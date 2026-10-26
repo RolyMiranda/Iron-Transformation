@@ -17,7 +17,27 @@ export type ShowroomHotspot = {
   visible: boolean;
 };
 export type ShowroomScene = { id: string; title: string; imageUrl: string; hotspots: ShowroomHotspot[] };
-export type ShowroomData = { title: string; description: string; scenes: ShowroomScene[] };
+export type PilotStep = {
+  id: "frame" | "pickets" | "rings" | "hardware";
+  title: string;
+  description: string;
+  cameraViewId: "front" | "side" | "hinge";
+};
+export type PilotConfig = {
+  schemaVersion: 1;
+  revision: number;
+  productId: number;
+  generator: "spear-ring-gate-v1";
+  widthRatio: number;
+  heightRatio: number;
+  picketCount: number;
+  explodeDistance: number;
+  maxOpenDegrees: number;
+  partLabels?: Record<PilotStep["id"], string>;
+  partOffsets?: Record<PilotStep["id"], number>;
+  steps: PilotStep[];
+};
+export type ShowroomData = { title: string; description: string; scenes: ShowroomScene[]; interactivePilot?: PilotConfig };
 
 export type SelectionItem = {
   productId: number;
@@ -25,6 +45,7 @@ export type SelectionItem = {
   finish: string;
   width: string;
   height: string;
+  revision?: number;
 };
 
 const STORAGE_KEY = "it-showroom-selection-v1";
@@ -59,6 +80,7 @@ export function loadSelection(): SelectionItem[] {
         finish: String(i.finish ?? ""),
         width: String(i.width ?? ""),
         height: String(i.height ?? ""),
+        revision: Number.isInteger(i.revision) && i.revision > 0 ? i.revision : undefined,
       }));
   } catch {
     return [];
@@ -81,6 +103,7 @@ export function buildQuoteNotes(items: SelectionItem[], products: Map<number, Pr
       `${index + 1}. ${p?.name ?? "Product"} (${source?.sourceType || "product"} ID ${source?.sourceId ?? item.productId})`,
       ...(p ? [`Catalog: ${showroomProductPath(p)}`] : []),
       `Qty: ${item.quantity}`,
+      ...(item.revision ? [`Visual concept revision: ${item.revision} (not fabrication approved)`] : []),
       `Finish: ${item.finish || "not specified"}`,
       `Width (in): ${item.width || "not specified"}`,
       `Height (in): ${item.height || "not specified"}`,

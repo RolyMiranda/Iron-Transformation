@@ -4,6 +4,7 @@ import { Button } from "@workspace/iron-transformation-design-system/components/
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { SceneCanvas } from "./showroom/scene-canvas";
+import { PilotEditor } from "./showroom/pilot-editor";
 import {
   SessionExpiredError, adminRequest, emptyHotspot, emptyScene, uploadImage, validateConfig,
   type Config, type Hotspot, type Product, type Scene, type State,
@@ -141,8 +142,14 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   const scene = scenes[Math.min(sceneIndex, scenes.length - 1)];
   const hotspot = scene?.hotspots.find((h) => h.id === hotspotId);
   const checks = validateConfig(state.draft, products);
+  if (state.draft.interactivePilot) {
+    checks.push({
+      ok: products.some((p) => p.id === state.draft.interactivePilot?.productId && p.isActive && p.slug === "spear-ring-arched-driveway-gate"),
+      title: "Portón piloto", detail: "Debe estar vinculado al portón compatible de lanzas y anillos.",
+    });
+  }
   const allOk = checks.every((c) => c.ok);
-  const categories = Array.from(new Set(["Doors", "Gates", "Railings", "Lighting", ...products.map((p) => p.category)]));
+  const categories = Array.from(new Set(["Doors", "Gates", "Railings", "Lighting", "Fencing", ...products.map((p) => p.category)]));
   const linkable = hotspot ? products.filter((p) => p.isActive && p.category.toLowerCase() === hotspot.category.toLowerCase()) : [];
 
   return (
@@ -260,6 +267,11 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           {hotspot && <Button size="sm" variant="ghost" className="w-full" onClick={() => setHotspotId("")}><X />Cerrar punto</Button>}
         </aside>
       </div>
+      <PilotEditor
+        value={state.draft.interactivePilot}
+        gateProducts={products.filter((product) => product.isActive && product.slug === "spear-ring-arched-driveway-gate")}
+        onChange={(interactivePilot) => edit((draft) => ({ ...draft, interactivePilot }))}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className={`${panel} space-y-2`}>

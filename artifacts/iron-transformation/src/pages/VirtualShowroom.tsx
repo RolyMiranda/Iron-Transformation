@@ -55,7 +55,11 @@ export default function VirtualShowroom() {
   const showroom = (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
   const scenes = showroom?.scenes ?? [];
   const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
-  const hotspots = scene?.hotspots.filter((h) => h.visible) ?? [];
+  // The room image has no fence display. Link its real catalog without inventing a pin on the image.
+  const hotspots = [
+    ...(scene?.hotspots.filter((h) => h.visible) ?? []),
+    { id: "fencing-collection", label: "Fencing", category: "Fencing", productIds: [], x: 0, y: 0, visible: true },
+  ];
   const hotspot = hotspots.find((h) => h.id === hotspotId);
 
   const allProducts = useMemo(() => {
@@ -143,6 +147,7 @@ export default function VirtualShowroom() {
           <div className="absolute bottom-24 left-3 z-20 hidden max-w-xs rounded-md border border-border bg-background p-3 shadow-md md:bottom-6 md:block">
             <p className="text-sm font-semibold">{showroom?.title || "Welcome to our virtual showroom"}</p>
             <p className="text-xs text-muted-foreground">Click on a category to explore our products.</p>
+            <Button variant="link" size="sm" className="mt-1 h-auto p-0" onClick={() => openHotspot("fencing-collection")}>Explore fencing</Button>
           </div>
         )}
 
@@ -193,7 +198,7 @@ export default function VirtualShowroom() {
         </SheetContent>
       </Sheet>
 
-      <ProductDialog product={detail} existing={editing} onClose={() => setDetail(null)} onQuote={quoteItem} />
+      <ProductDialog product={detail} existing={editing} pilot={showroom?.interactivePilot} onClose={() => setDetail(null)} onQuote={quoteItem} />
 
       <Dialog open={quoteOpen} onOpenChange={setQuoteOpen}>
         <DialogContent className="max-h-[100dvh] w-full max-w-5xl overflow-y-auto sm:max-h-[92dvh]">

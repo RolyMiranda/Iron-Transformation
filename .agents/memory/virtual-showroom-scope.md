@@ -32,3 +32,19 @@ El usuario quiere interacciones animadas sobre las imágenes que desplieguen det
 **Why:** pidió explícitamente que al pasar el mouse la imagen se despiece en otros detalles.
 
 **How to apply:** desplegar solo vistas reales disponibles y medidas introducidas o verificadas, sin presentar fotos planas como geometría 3D ni inventar especificaciones. Dar alternativa táctil y de teclado y respetar movimiento reducido.
+
+## Geometría animada por código
+
+La especificación del usuario pide generar geometría con React/Three.js y animar con GSAP; Blender y archivos GLB externos no son requisitos. La entrega se organiza primero con un portón piloto, después otras familias y sus parámetros administrativos.
+
+**Why:** el usuario entregó una especificación que corrige la idea de exigir modelos externos para poder animar piezas.
+
+**How to apply:** generar piezas identificables desde JSON validado y versionado. Las proporciones ilustrativas deben seguir marcadas como concepto pendiente de revisión; nunca convertirlas en cotas, soldaduras o especificaciones certificadas. Vincular cada generador solo con diseños compatibles, conservar fallback a fotografías, carga diferida, accesibilidad y restauración.
+
+## Verificación sin WebGL
+
+El navegador automatizado puede no ofrecer WebGL aunque el sitio funcione. Una prueba satisfactoria del fallback SVG no valida visualmente el renderer Three.js.
+
+**Why:** la prueba del showroom activó correctamente el fallback por falta de WebGL; no hubo una excepción del visor.
+
+**How to apply:** comprobar que el fallback sea funcional, no un espacio vacío, y distinguir en el informe qué renderer se verificó. No afirmar que el 3D fue probado solo porque se abrió la ficha.

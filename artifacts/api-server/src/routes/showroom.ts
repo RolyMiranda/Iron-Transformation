@@ -26,10 +26,45 @@ const SceneSchema = z.object({
   "Use a public image URL or a site image path"),
   hotspots: z.array(HotspotSchema).max(100).default([]),
 });
+const PilotStepSchema = z.object({
+  id: z.enum(["frame", "pickets", "rings", "hardware"]),
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(240),
+  cameraViewId: z.enum(["front", "side", "hinge"]),
+});
+const PilotSchema = z.object({
+  schemaVersion: z.literal(1),
+  revision: z.number().int().min(1),
+  productId: z.number().int().negative(),
+  generator: z.literal("spear-ring-gate-v1"),
+  widthRatio: z.number().min(2.4).max(4.2),
+  heightRatio: z.number().min(1.4).max(2.6),
+  picketCount: z.number().int().min(4).max(12),
+  explodeDistance: z.number().min(0.2).max(2),
+  maxOpenDegrees: z.number().min(0).max(110),
+  partLabels: z.object({
+    frame: z.string().trim().min(1).max(60),
+    pickets: z.string().trim().min(1).max(60),
+    rings: z.string().trim().min(1).max(60),
+    hardware: z.string().trim().min(1).max(60),
+  }).optional(),
+  partOffsets: z.object({
+    frame: z.number().min(0).max(2),
+    pickets: z.number().min(0).max(2),
+    rings: z.number().min(0).max(2),
+    hardware: z.number().min(0).max(2),
+  }).optional(),
+  steps: z.array(PilotStepSchema).min(1).max(4),
+}).superRefine((pilot, context) => {
+  if (new Set(pilot.steps.map((step) => step.id)).size !== pilot.steps.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["steps"], message: "Steps must be unique" });
+  }
+});
 const ConfigSchema = z.object({
   title: z.string().min(1).max(160),
   description: z.string().max(1000).default(""),
   scenes: z.array(SceneSchema).min(1).max(30),
+  interactivePilot: PilotSchema.optional(),
 }).superRefine((config, context) => {
   if (new Set(config.scenes.map((scene) => scene.id)).size !== config.scenes.length) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["scenes"], message: "Scene IDs must be unique" });
@@ -66,6 +101,18 @@ const DEFAULT_CONFIG: State["draft"] = {
       { id: "lighting", label: "Lighting", category: "Lighting", productIds: [], x: 86, y: 48, visible: true },
     ],
   }],
+  interactivePilot: {
+    schemaVersion: 1, revision: 1, productId: -12, generator: "spear-ring-gate-v1",
+    widthRatio: 3.2, heightRatio: 2, picketCount: 7, explodeDistance: 0.9, maxOpenDegrees: 85,
+    partLabels: { frame: "Frame", pickets: "Pickets", rings: "Ornament", hardware: "Hinges" },
+    partOffsets: { frame: 0.3, pickets: 0.8, rings: 1.2, hardware: 1.6 },
+    steps: [
+      { id: "frame", title: "Frame", description: "Visual outline of the swing-gate frame.", cameraViewId: "front" },
+      { id: "pickets", title: "Pickets", description: "Illustrative picket layout; dimensions require review.", cameraViewId: "front" },
+      { id: "rings", title: "Ornament", description: "Ring motif shown as a visual representation.", cameraViewId: "side" },
+      { id: "hardware", title: "Hinges", description: "Conceptual pivot; confirm actual hinge placement before fabrication.", cameraViewId: "hinge" },
+    ],
+  },
 };
 const DEFAULT_STATE: State = {
   enabled: true,
@@ -108,10 +155,14 @@ async function mutateState(change: (state: State) => void | Promise<void>): Prom
 async function publicationErrors(config: State["draft"]): Promise<string[]> {
   const activeProducts = await showroomCatalog();
   const ids = new Set(activeProducts.map((product) => product.id));
-  const categories = new Set(["doors", "iron doors", "gates", "railings", "lighting", ...activeProducts.map((product) => product.category.trim().toLowerCase())]);
+  const categories = new Set(["doors", "iron doors", "gates", "railings", "lighting", "fencing", ...activeProducts.map((product) => product.category.trim().toLowerCase())]);
   const points = config.scenes.flatMap((scene) => scene.hotspots.filter((point) => point.visible));
   const errors: string[] = [];
   if (!points.length) errors.push("Add at least one visible point before publishing.");
+  if (config.interactivePilot && !activeProducts.some((product) =>
+    product.id === config.interactivePilot?.productId && product.sourceType === "gate" && product.slug === "spear-ring-arched-driveway-gate")) {
+    errors.push("The spear-and-ring pilot must reference the compatible active spear-and-ring gate.");
+  }
   for (const point of points) {
     if (point.productIds.length) {
       if (point.productIds.some((id) => !ids.has(id))) errors.push(`${point.label}: one or more linked products are not active.`);
@@ -160,6 +211,14 @@ router.post("/admin/showroom/publish", fullAdminAuth, async (_req, res) => {
     if (errors.length) return;
     if (!current.versions.length && current.published) {
       current.versions.push({ id: randomUUID(), publishedAt: new Date().toISOString(), config: current.published });
+    }
+    if (config.interactivePilot) {
+      const revisions = [
+        current.published?.interactivePilot?.revision ?? 0,
+        ...current.versions.map((version) => version.config.interactivePilot?.revision ?? 0),
+      ];
+      config.interactivePilot.revision = Math.max(...revisions) + 1;
+      current.draft = structuredClone(config);
     }
     current.published = structuredClone(config);
     current.enabled = true;
