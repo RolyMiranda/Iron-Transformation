@@ -337,6 +337,8 @@ export default function QuoteConfigurator() {
   const [measurementsUnknown, setMeasurementsUnknown] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
+  const [earlyContactValidation, setEarlyContactValidation] = useState(false);
+  const [hasStartedQuote, setHasStartedQuote] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [draftSyncState, setDraftSyncState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [submitError, setSubmitError] = useState("");
@@ -588,6 +590,9 @@ export default function QuoteConfigurator() {
       setContextId(draft.contextId);
       setIsQuickRequest(draft.formData.quickRequestMode === true);
       setQuickProjectType(typeof draft.formData.quickProjectType === "string" ? draft.formData.quickProjectType : "");
+      const savedName = typeof draft.formData.customerName === "string" ? draft.formData.customerName : "";
+      const savedPhone = typeof draft.formData.customerPhone === "string" ? draft.formData.customerPhone : "";
+      setHasStartedQuote(savedName.trim().length >= 2 && isValidQuoteContactPhone(savedPhone));
       setFormData((previous) => ({
         ...previous,
         ...Object.fromEntries(Object.entries(draft.formData).filter(([key]) => key in previous)),
@@ -650,7 +655,7 @@ export default function QuoteConfigurator() {
           setDraftSyncState("saved");
         })
         .catch(() => setDraftSyncState("error"));
-    }, 800);
+    }, 350);
 
     return () => window.clearTimeout(timer);
   }, [contextId, draftReady, formData, initialProjectId, projectId, quoteFlowId, serverDraftUrl, step, uploadedPhotos]);
@@ -813,6 +818,16 @@ export default function QuoteConfigurator() {
     (!formData.siteAddress.trim() || formData.siteAddress.trim().length >= 3) &&
     (!formData.siteState.trim() || formData.siteState.trim().length >= 2) &&
     (!formData.zipCode.trim() || /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()));
+  const earlyContactReady =
+    formData.customerName.trim().length >= 2 &&
+    isValidQuoteContactPhone(formData.customerPhone);
+  const handleBeginQuote = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setEarlyContactValidation(true);
+    if (!earlyContactReady) return;
+    setHasStartedQuote(true);
+    handleFirstResponse();
+  };
   const updateForm = <K extends keyof typeof formData>(field: K, value: (typeof formData)[K]) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
   };
@@ -1271,6 +1286,85 @@ export default function QuoteConfigurator() {
             <button onClick={() => setLocation(isIronDoorsQuote ? "/iron-doors#projects" : isIronGatesQuote ? "/gates#projects" : "/portfolio")} className="inline-flex h-12 flex-1 items-center justify-center border border-border px-8 text-xs font-bold uppercase tracking-widest text-foreground transition-colors hover:border-primary">{t("quote.btn_view_work")}</button>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (!hasStartedQuote) {
+    return (
+      <div className="min-h-dvh bg-background px-3 py-3 text-foreground sm:px-6 sm:py-16">
+        <form
+          onSubmit={handleBeginQuote}
+          noValidate
+          className="mx-auto w-full max-w-2xl border border-border bg-card p-4 shadow-sm sm:p-9"
+          data-testid="quote-start-contact-form"
+        >
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+            {t("quote.start_contact_eyebrow")}
+          </p>
+          <h1 className="mt-2 font-display text-2xl font-bold leading-tight tracking-[-0.04em] sm:mt-3 sm:text-4xl">
+            {t("quote.start_contact_title")}
+          </h1>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground sm:mt-3 sm:text-sm sm:leading-6">
+            {t("quote.start_contact_sub")}
+          </p>
+
+          <div className="mt-3 border border-border bg-background px-3 py-2 text-[11px] leading-4 text-muted-foreground sm:mt-6 sm:px-4 sm:py-3 sm:text-xs sm:leading-5" role="note">
+            {t("quote.start_contact_privacy")}
+            {draftSyncState !== "idle" && (
+              <span className="mt-1 block" role="status">
+                {t(`quote.draft_sync_${draftSyncState}`)}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 max-[360px]:grid-cols-1 sm:mt-6 sm:gap-4">
+            <label className="block">
+              <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                {t("quote.contact_req_name")} *
+              </span>
+              <Input
+                required
+                minLength={2}
+                maxLength={160}
+                autoComplete="name"
+                aria-invalid={earlyContactValidation && formData.customerName.trim().length < 2}
+                value={formData.customerName}
+                onChange={(event) => updateForm("customerName", event.target.value)}
+                placeholder={t("quote.contact_name")}
+                className="h-11 rounded-none sm:h-12"
+                data-testid="input-quote-start-name"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                {t("quote.contact_req_phone")} *
+              </span>
+              <Input
+                required
+                type="tel"
+                maxLength={40}
+                autoComplete="tel"
+                aria-invalid={earlyContactValidation && !isValidQuoteContactPhone(formData.customerPhone)}
+                value={formData.customerPhone}
+                onChange={(event) => updateForm("customerPhone", event.target.value)}
+                placeholder="(813) 000-0000"
+                className="h-11 rounded-none sm:h-12"
+                data-testid="input-quote-start-phone"
+              />
+            </label>
+          </div>
+
+          {earlyContactValidation && !earlyContactReady && (
+            <p className="mt-4 text-sm font-semibold text-destructive" role="alert">
+              {t("quote.start_contact_error")}
+            </p>
+          )}
+          <Button type="submit" className="mt-5 min-h-11 w-full rounded-none text-xs font-bold uppercase tracking-widest sm:mt-6 sm:min-h-12">
+            {t("quote.start_contact_action")}
+            <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+          </Button>
+        </form>
       </div>
     );
   }
