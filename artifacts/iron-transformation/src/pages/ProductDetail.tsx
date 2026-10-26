@@ -605,7 +605,8 @@ export default function ProductDetail() {
                     />
                     <PublicConsentFields
                       idPrefix="product"
-                      showAutomatedVoiceCallNotice
+                      showOptionalNotice={false}
+                      showTransactionalSmsConsent={false}
                       automatedVoiceCallConsent={automatedVoiceCallConsent}
                       transactionalSmsConsent={transactionalSmsConsent}
                       onAutomatedVoiceCallConsentChange={setAutomatedVoiceCallConsent}

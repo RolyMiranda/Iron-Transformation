@@ -927,7 +927,6 @@
   "consent": {
     "optionalNotice": "Las opciones mostradas son opcionales y no condicionan la cotización.",
     "automatedVoiceCall": "Opcional: acepto recibir una sola llamada de voz automatizada de Mía sobre esta solicitud, normalmente unos cinco minutos después de enviarla durante el horario de oficina. Si el horario programado cae fuera del horario de oficina, esperará hasta la próxima apertura. Este permiso no autoriza SMS ni llamadas promocionales.",
-    "quoteFollowUpCallNotice": "Después de enviar una solicitud de cotización, nuestro asistente automatizado hará una llamada de seguimiento unos cinco minutos después durante el horario de oficina. Las solicitudes enviadas fuera de horario recibirán la llamada en la próxima apertura.",
     "transactionalSms": "Opcional: acepto recibir mensajes SMS transaccionales sobre mi cotización o proyecto. Esto no es una condición para recibir una cotización."
   },
   "appointment": {

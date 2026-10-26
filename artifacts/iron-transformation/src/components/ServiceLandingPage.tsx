@@ -800,7 +800,8 @@ export default function ServiceLandingPage({
                     <PublicConsentFields
                       idPrefix="service-hero"
                       className="sm:col-span-2"
-                      showAutomatedVoiceCallNotice
+                      showOptionalNotice={false}
+                      showTransactionalSmsConsent={false}
                       automatedVoiceCallConsent={formState.automatedVoiceCallConsent}
                       transactionalSmsConsent={formState.transactionalSmsConsent}
                       onAutomatedVoiceCallConsentChange={(checked) => updateForm("automatedVoiceCallConsent", checked)}
@@ -1714,7 +1715,8 @@ export default function ServiceLandingPage({
                   />
                   <PublicConsentFields
                     idPrefix="service-details"
-                    showAutomatedVoiceCallNotice
+                    showOptionalNotice={false}
+                    showTransactionalSmsConsent={false}
                     automatedVoiceCallConsent={formState.automatedVoiceCallConsent}
                     transactionalSmsConsent={formState.transactionalSmsConsent}
                     onAutomatedVoiceCallConsentChange={(checked) => updateForm("automatedVoiceCallConsent", checked)}

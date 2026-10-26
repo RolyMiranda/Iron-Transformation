@@ -8,7 +8,8 @@ interface PublicConsentFieldsProps {
   onAutomatedVoiceCallConsentChange?: (checked: boolean) => void;
   onTransactionalSmsConsentChange: (checked: boolean) => void;
   showAutomatedVoiceCallConsent?: boolean;
-  showAutomatedVoiceCallNotice?: boolean;
+  showOptionalNotice?: boolean;
+  showTransactionalSmsConsent?: boolean;
   className?: string;
   idPrefix?: string;
 }
@@ -19,20 +20,19 @@ export default function PublicConsentFields({
   onAutomatedVoiceCallConsentChange = () => {},
   onTransactionalSmsConsentChange,
   showAutomatedVoiceCallConsent = false,
-  showAutomatedVoiceCallNotice = false,
+  showOptionalNotice = true,
+  showTransactionalSmsConsent = true,
   className = "",
   idPrefix = "public",
 }: PublicConsentFieldsProps) {
   const { t } = useTranslation();
+  if (!showOptionalNotice && !showAutomatedVoiceCallConsent && !showTransactionalSmsConsent) return null;
 
   return (
     <div className={`space-y-3 ${className}`} data-testid="public-contact-consents">
-      <p className="text-xs leading-5 text-muted-foreground">
-        {t("consent.optionalNotice")}
-      </p>
-      {showAutomatedVoiceCallNotice && (
+      {showOptionalNotice && (
         <p className="text-xs leading-5 text-muted-foreground">
-          {t("consent.quoteFollowUpCallNotice")}
+          {t("consent.optionalNotice")}
         </p>
       )}
       {showAutomatedVoiceCallConsent && (
@@ -48,17 +48,19 @@ export default function PublicConsentFields({
           </Label>
         </div>
       )}
-      <div className="flex items-start gap-2">
-        <Checkbox
-          id={`${idPrefix}-transactional-sms-consent`}
-          checked={transactionalSmsConsent}
-          onCheckedChange={(checked) => onTransactionalSmsConsentChange(checked === true)}
-          data-testid={`${idPrefix}-checkbox-transactional-sms-consent`}
-        />
-        <Label htmlFor={`${idPrefix}-transactional-sms-consent`} className="cursor-pointer text-xs font-normal leading-5">
-          {t("consent.transactionalSms")}
-        </Label>
-      </div>
+      {showTransactionalSmsConsent && (
+        <div className="flex items-start gap-2">
+          <Checkbox
+            id={`${idPrefix}-transactional-sms-consent`}
+            checked={transactionalSmsConsent}
+            onCheckedChange={(checked) => onTransactionalSmsConsentChange(checked === true)}
+            data-testid={`${idPrefix}-checkbox-transactional-sms-consent`}
+          />
+          <Label htmlFor={`${idPrefix}-transactional-sms-consent`} className="cursor-pointer text-xs font-normal leading-5">
+            {t("consent.transactionalSms")}
+          </Label>
+        </div>
+      )}
     </div>
   );
 }
