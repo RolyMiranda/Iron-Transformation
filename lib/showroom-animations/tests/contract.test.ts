@@ -43,6 +43,30 @@ test("lighting only accepts real products explicitly classified as lighting", ()
   assert.equal(productFamily({ id: -14, sourceType: "fence", category: "Fencing" }), "fence");
 });
 
+test("railings, fences, and lights activate only against their own active, confirmed catalog designs", () => {
+  const candidates = [
+    { family: "railing" as const, product: { id: -31, slug: "straight-railing", sourceType: "stair-railing", category: "Railings", isActive: true } },
+    { family: "fence" as const, product: { id: -42, slug: "flat-top-fence", sourceType: "fence", category: "Fencing", isActive: true } },
+    { family: "lighting" as const, product: { id: 23, slug: "wall-light", sourceType: "product", category: "Lighting", isActive: true } },
+  ];
+  for (const { family, product } of candidates) {
+    const config = {
+      ...createFamilyAnimation(family, `${family}-catalog-design`),
+      productId: product.id,
+      productSlug: product.slug,
+      compatibilityConfirmed: true,
+      enabled: true,
+    };
+    assert.equal(animationPublicationErrors([config], []).length, 1, `${family}: empty catalog must block publication`);
+    assert.equal(animationPublicationErrors([config], [{ ...product, sourceType: "door", category: "Doors" }]).length, 1, `${family}: wrong catalog family must be rejected`);
+    assert.equal(animationPublicationErrors([config], [{ ...product, isActive: false }]).length, 1, `${family}: inactive designs must be rejected`);
+    assert.equal(animationPublicationErrors([config], [product]).length, 0, `${family}: exact active design should pass`);
+    assert.equal(resolveFamilyAnimation([config], product)?.id, config.id);
+    assert.equal(resolveFamilyAnimation([config], { ...product, isActive: false }), undefined);
+    assert.equal(FamilyAnimationSchema.safeParse({ ...config, compatibilityConfirmed: false }).success, false);
+  }
+});
+
 test("activation requires a real binding and visual compatibility confirmation", () => {
   for (const change of [
     { productId: null }, { productSlug: "" }, { compatibilityConfirmed: false },

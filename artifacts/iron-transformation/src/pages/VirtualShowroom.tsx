@@ -80,11 +80,14 @@ export default function VirtualShowroom() {
   useEffect(() => { saveSelection(selection); }, [selection]);
 
   const validSelection = useMemo(() => selection.filter((i) => allProducts.has(i.productId)), [selection, allProducts]);
-  const drawerProducts = useMemo(() => {
+  const categoryProducts = useMemo(() => {
     if (!hotspot) return [];
+    return Array.from(allProducts.values()).filter((p) => productMatchesHotspot(p, hotspot));
+  }, [hotspot, allProducts]);
+  const drawerProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return Array.from(allProducts.values()).filter((p) => productMatchesHotspot(p, hotspot) && (!q || p.name.toLowerCase().includes(q)));
-  }, [hotspot, allProducts, search]);
+    return categoryProducts.filter((p) => !q || p.name.toLowerCase().includes(q));
+  }, [categoryProducts, search]);
 
   const quoteItem = useCallback((item: SelectionItem) => {
     setSelection([item]);
@@ -181,7 +184,9 @@ export default function VirtualShowroom() {
             ) : !productsReady ? (
               <div className="grid grid-cols-2 gap-3"><Skeleton className="aspect-[3/4]" /><Skeleton className="aspect-[3/4]" /><Skeleton className="aspect-[3/4]" /><Skeleton className="aspect-[3/4]" /></div>
             ) : drawerProducts.length === 0 ? (
-              <p className="border border-border bg-card p-4 text-sm text-muted-foreground">No products match this category.</p>
+              <p className="border border-border bg-card p-4 text-sm text-muted-foreground">
+                {categoryProducts.length === 0 ? "No active designs are available in this collection yet." : "No designs match your search."}
+              </p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {drawerProducts.map((p, index) => (
