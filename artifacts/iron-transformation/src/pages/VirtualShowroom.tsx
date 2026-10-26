@@ -173,12 +173,12 @@ export default function VirtualShowroom() {
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(19rem,0.8fr)] lg:gap-8">
           <div className="min-w-0">
-            <div className="relative overflow-hidden border border-border bg-card">
+            <div className="relative aspect-video overflow-hidden border border-border bg-card">
               <img
                 key={activeScene.id}
                 src={activeScene.imageUrl}
                 alt={`${activeScene.title} showroom scene`}
-                className="block h-auto w-full"
+                className="absolute inset-0 h-full w-full object-cover"
                 loading="eager"
               />
               {visibleHotspots.map((hotspot, index) => {
@@ -196,7 +196,7 @@ export default function VirtualShowroom() {
                     title={hotspot.label}
                     onClick={() => setActiveHotspotId(hotspot.id)}
                     className="absolute z-10 h-11 w-11 -translate-x-1/2 -translate-y-1/2 border-2 border-background shadow-md"
-                    style={{ left: `${x}%`, top: `${y}%` }}
+                    style={{ position: "absolute", left: `${x}%`, top: `${y}%` }}
                   >
                     <span className="font-mono text-xs">{String(index + 1).padStart(2, "0")}</span>
                   </Button>

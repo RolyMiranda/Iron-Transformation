@@ -126,8 +126,7 @@ const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: st
 };
 
 function Router() {
-  const [, setLocation] = useLocation();
-  const [currentPath] = useLocation();
+  const [currentPath, setLocation] = useLocation();
   if (
     currentPath.split("?")[0].replace(/\/+$/, "") === "/virtual-showroom"
     || (typeof window !== "undefined" && window.location.pathname.replace(/\/+$/, "").endsWith("/virtual-showroom"))
