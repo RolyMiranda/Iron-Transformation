@@ -41,6 +41,14 @@ La especificación del usuario pide generar geometría con React/Three.js y anim
 
 **How to apply:** generar piezas identificables desde JSON validado y versionado. Las proporciones ilustrativas deben seguir marcadas como concepto pendiente de revisión; nunca convertirlas en cotas, soldaduras o especificaciones certificadas. Vincular cada generador solo con diseños compatibles, conservar fallback a fotografías, carga diferida, accesibilidad y restauración.
 
+## Fotos de despiece
+
+Las vistas cercanas de bisagras, vidrio, perfiles y otros componentes deben ser fotos reales agregadas desde el administrador. Si faltan, dejar la colección vacía y el editor listo para recibirlas; no fabricar ni superponer detalles sobre la foto general.
+
+**Why:** el usuario aclaró que “despiece” significa mostrar partes reales y detalles cercanos, y entregó una referencia visual para las fotos.
+
+**How to apply:** guardar cada foto como adjunto administrable, relacionarla con un grupo de pieza y mostrarla en su propia tarjeta, separada de la imagen del diseño.
+
 ## Verificación sin WebGL
 
 El navegador automatizado puede no ofrecer WebGL aunque el sitio funcione. Una prueba satisfactoria del fallback SVG no valida visualmente el renderer Three.js.

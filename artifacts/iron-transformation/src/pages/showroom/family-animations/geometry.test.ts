@@ -79,3 +79,11 @@ test("0%, 50%, 100% and reset are absolute poses with no cumulative drift", () =
     assert.equal(JSON.stringify(buildModel(config)), original);
   }
 });
+
+test("each family moves its four exploded groups in distinct directions instead of stacking them", () => {
+  for (const family of families) {
+    const config = createFamilyAnimation(family, family);
+    const positions = partIds.map((part) => explodeOffset(config, part, 100).map((n) => Math.round(n * 10000) / 10000).join(","));
+    assert.equal(new Set(positions).size, partIds.length, `${family}: exploded groups share a position`);
+  }
+});

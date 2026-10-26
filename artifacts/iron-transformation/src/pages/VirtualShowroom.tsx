@@ -147,7 +147,6 @@ export default function VirtualShowroom() {
           <div className="absolute bottom-24 left-3 z-20 hidden max-w-xs rounded-md border border-border bg-background p-3 shadow-md md:bottom-6 md:block">
             <p className="text-sm font-semibold">{showroom?.title || "Welcome to our virtual showroom"}</p>
             <p className="text-xs text-muted-foreground">Click on a category to explore our products.</p>
-            <Button variant="link" size="sm" className="mt-1 h-auto p-0" onClick={() => openHotspot("fencing-collection")}>Explore fencing</Button>
           </div>
         )}
 

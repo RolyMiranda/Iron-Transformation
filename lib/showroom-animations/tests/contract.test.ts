@@ -83,6 +83,22 @@ test("steps cannot duplicate groups or introduce unreviewed arbitrary camera dat
   assert.equal(FamilyAnimationSchema.safeParse({ ...config, steps: [{ ...config.steps[0], cameraViewId: "external-script" }] }).success, false);
 });
 
+test("real component close-ups are separate, validated, admin-ready attachments", () => {
+  const config = createFamilyAnimation("door", "door");
+  const legacy = { ...config } as Partial<typeof config>;
+  delete legacy.components;
+  const parsedLegacy = FamilyAnimationSchema.safeParse(legacy);
+  assert.equal(parsedLegacy.success, true, "older showroom configurations stay compatible");
+  if (parsedLegacy.success) assert.deepEqual(parsedLegacy.data.components, []);
+
+  const detail = { id: "top-hinge", partId: "hardware", title: "Top hinge", imageUrl: "/images/door-hinge-detail.webp", description: "Catalog close-up." };
+  const withDetail = FamilyAnimationSchema.safeParse({ ...config, components: [detail] });
+  assert.equal(withDetail.success, true);
+  assert.equal(FamilyAnimationSchema.safeParse({ ...config, components: [{ ...detail, imageUrl: "javascript:alert(1)" }] }).success, false);
+  assert.equal(FamilyAnimationSchema.safeParse({ ...config, components: [detail, detail] }).success, false);
+  assert.equal(FamilyAnimationSchema.safeParse({ ...config, components: Array.from({ length: 13 }, (_, i) => ({ ...detail, id: `detail-${i}` })) }).success, false);
+});
+
 test("publication prevents duplicate IDs and multiple animations on one design", () => {
   const config = confirmedDoor();
   const errors = animationPublicationErrors([config, { ...config }], [door]);
