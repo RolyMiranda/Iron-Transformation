@@ -623,7 +623,7 @@ export default function Home() {
                     {isEs ? "Opiniones de Google" : "Google reviews"} · {publicSettings.googleReviewsRating}/5 · {publicSettings.googleReviewsCount}
                   </a>
                 )}
-                 <div id="quote" className="order-last mt-8 max-w-[500px] scroll-mt-28">
+                  <div id="quote" className="order-first mb-8 max-w-[500px] scroll-mt-28">
                   <form
                     onSubmit={handleQuickQuote}
                     onFocusCapture={handleQuickQuoteActivity}
