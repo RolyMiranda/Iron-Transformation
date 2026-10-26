@@ -1,13 +1,14 @@
 import { adminApiUrl } from "@/lib/admin-api";
+import type { FamilyAnimation } from "@workspace/showroom-animations";
 
 export type Hotspot = { id: string; label: string; category: string; productIds: number[]; x: number; y: number; visible: boolean };
 export type Scene = { id: string; title: string; imageUrl: string; hotspots: Hotspot[] };
 export type PilotStep = { id: "frame" | "pickets" | "rings" | "hardware"; title: string; description: string; cameraViewId: "front" | "side" | "hinge" };
 export type PilotConfig = { schemaVersion: 1; revision: number; productId: number; generator: "spear-ring-gate-v1"; widthRatio: number; heightRatio: number; picketCount: number; explodeDistance: number; maxOpenDegrees: number; partLabels?: Record<PilotStep["id"], string>; partOffsets?: Record<PilotStep["id"], number>; steps: PilotStep[] };
-export type Config = { title: string; description: string; scenes: Scene[]; interactivePilot?: PilotConfig };
+export type Config = { title: string; description: string; scenes: Scene[]; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[] };
 export type Version = { id: string; publishedAt: string; config: Config };
 export type State = { enabled: boolean; draft: Config; published: Config | null; versions: Version[] };
-export type Product = { id: number; name: string; category: string; slug?: string; isActive: boolean };
+export type Product = { id: number; name: string; category: string; slug?: string; sourceType?: string; isActive: boolean };
 
 export const emptyScene = (): Scene => ({ id: crypto.randomUUID(), title: "Nueva escena", imageUrl: "", hotspots: [] });
 export const emptyHotspot = (): Hotspot => ({ id: crypto.randomUUID(), label: "Explorar", category: "Gates", productIds: [], x: 50, y: 50, visible: true });

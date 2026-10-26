@@ -8,8 +8,10 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/iron-transformation-design-system/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { finishOptions, showroomProductPath, type PilotConfig, type SelectionItem } from "./model";
+import { resolveFamilyAnimation, type FamilyAnimation } from "@workspace/showroom-animations";
 
 const GatePilotViewer = lazy(() => import("./GatePilotViewer"));
+const FamilyAnimationViewer = lazy(() => import("./family-animations/FamilyAnimationViewer"));
 
 class ViewerBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -23,6 +25,7 @@ type Props = {
   onClose: () => void;
   onQuote: (item: SelectionItem) => void;
   pilot?: PilotConfig;
+  animations?: FamilyAnimation[];
 };
 
 // Detail-card positions around the main image (percent offsets), max 4 cards.
@@ -131,7 +134,7 @@ function ProductInspector({ product, width, height }: { product: Product; width:
   );
 }
 
-export function ProductDialog({ product, existing, onClose, onQuote, pilot }: Props) {
+export function ProductDialog({ product, existing, onClose, onQuote, pilot, animations }: Props) {
   const reduce = useReducedMotion();
   const [tab, setTab] = useState("overview");
   const [finish, setFinish] = useState("");
@@ -151,6 +154,7 @@ export function ProductDialog({ product, existing, onClose, onQuote, pilot }: Pr
 
   if (!product) return null;
   const options = finishOptions(product);
+  const animation = resolveFamilyAnimation(animations, product);
   const fade = reduce ? {} : { initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.18 } };
 
   return (
@@ -158,7 +162,13 @@ export function ProductDialog({ product, existing, onClose, onQuote, pilot }: Pr
       <DialogContent className="max-h-[100dvh] w-full max-w-3xl overflow-y-auto overflow-x-hidden p-0 sm:max-h-[90dvh]">
         <div className="grid min-w-0 gap-0 md:grid-cols-2">
           <div className="min-w-0 p-4">
-            {tab === "details" && pilot?.productId === product.id ? (
+            {tab === "details" && animation ? (
+              <ViewerBoundary key={`${product.id}-${animation.id}-${animation.revision}`} fallback={<ProductInspector product={product} width={width.trim()} height={height.trim()} />}>
+                <Suspense fallback={<div role="status" className="flex aspect-[4/5] items-center justify-center bg-card p-5 text-sm text-muted-foreground">Loading interactive design…</div>}>
+                  <FamilyAnimationViewer config={animation} />
+                </Suspense>
+              </ViewerBoundary>
+            ) : tab === "details" && pilot?.productId === product.id ? (
               <ViewerBoundary key={product.id} fallback={<><p role="alert" className="text-xs text-muted-foreground">Interactive view unavailable. Photo views remain available.</p><ProductInspector product={product} width={width.trim()} height={height.trim()} /></>}>
                 <Suspense fallback={<div className="flex aspect-[4/5] items-center justify-center bg-card p-5 text-sm text-muted-foreground">Loading interactive gate…</div>}>
                   <GatePilotViewer pilot={pilot} />
@@ -224,7 +234,11 @@ export function ProductDialog({ product, existing, onClose, onQuote, pilot }: Pr
               size="lg"
               className="w-full"
               data-testid="button-request-quote"
-              onClick={() => onQuote({ productId: product.id, quantity, finish, width: width.trim(), height: height.trim(), revision: pilot?.productId === product.id ? pilot.revision : undefined })}
+              onClick={() => onQuote({
+                productId: product.id, quantity, finish, width: width.trim(), height: height.trim(),
+                revision: animation?.revision ?? (pilot?.productId === product.id ? pilot.revision : undefined),
+                animationId: animation?.id, generator: animation?.generator,
+              })}
             >
               <Send aria-hidden="true" /> Request a quote
             </Button>

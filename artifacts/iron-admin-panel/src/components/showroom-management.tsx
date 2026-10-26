@@ -5,6 +5,8 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { SceneCanvas } from "./showroom/scene-canvas";
 import { PilotEditor } from "./showroom/pilot-editor";
+import { FamilyAnimationEditor } from "./showroom/family-animation-editor";
+import { animationPublicationErrors, FamilyAnimationSchema } from "@workspace/showroom-animations";
 import {
   SessionExpiredError, adminRequest, emptyHotspot, emptyScene, uploadImage, validateConfig,
   type Config, type Hotspot, type Product, type Scene, type State,
@@ -148,6 +150,18 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
       title: "Portón piloto", detail: "Debe estar vinculado al portón compatible de lanzas y anillos.",
     });
   }
+  if (state.draft.familyAnimations?.length) {
+    const configs = state.draft.familyAnimations;
+    const valid = configs.every((config) => FamilyAnimationSchema.safeParse(config).success);
+    const bindingErrors = valid ? animationPublicationErrors(configs, products) : [];
+    checks.push({
+      ok: valid && bindingErrors.length === 0,
+      title: "Animaciones por familia",
+      detail: valid && !bindingErrors.length
+        ? "Parámetros válidos y diseños activos compatibles; los borradores desactivados no se muestran."
+        : "Revisa parámetros, confirmación visual y vínculos: un diseño activo por animación, sin duplicados.",
+    });
+  }
   const allOk = checks.every((c) => c.ok);
   const categories = Array.from(new Set(["Doors", "Gates", "Railings", "Lighting", "Fencing", ...products.map((p) => p.category)]));
   const linkable = hotspot ? products.filter((p) => p.isActive && p.category.toLowerCase() === hotspot.category.toLowerCase()) : [];
@@ -271,6 +285,11 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         value={state.draft.interactivePilot}
         gateProducts={products.filter((product) => product.isActive && product.slug === "spear-ring-arched-driveway-gate")}
         onChange={(interactivePilot) => edit((draft) => ({ ...draft, interactivePilot }))}
+      />
+      <FamilyAnimationEditor
+        value={state.draft.familyAnimations ?? []}
+        products={products}
+        onChange={(familyAnimations) => edit((draft) => ({ ...draft, familyAnimations }))}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">

@@ -198,7 +198,7 @@ export default function VirtualShowroom() {
         </SheetContent>
       </Sheet>
 
-      <ProductDialog product={detail} existing={editing} pilot={showroom?.interactivePilot} onClose={() => setDetail(null)} onQuote={quoteItem} />
+      <ProductDialog product={detail} existing={editing} pilot={showroom?.interactivePilot} animations={showroom?.familyAnimations} onClose={() => setDetail(null)} onQuote={quoteItem} />
 
       <Dialog open={quoteOpen} onOpenChange={setQuoteOpen}>
         <DialogContent className="max-h-[100dvh] w-full max-w-5xl overflow-y-auto sm:max-h-[92dvh]">

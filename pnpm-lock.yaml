@@ -114,6 +114,9 @@ importers:
       '@workspace/service-area':
         specifier: workspace:*
         version: link:../../lib/service-area
+      '@workspace/showroom-animations':
+        specifier: workspace:*
+        version: link:../../lib/showroom-animations
       archiver:
         specifier: ^8.0.0
         version: 8.0.0
@@ -189,6 +192,10 @@ importers:
         version: 3.1.0
 
   artifacts/iron-admin-panel:
+    dependencies:
+      '@workspace/showroom-animations':
+        specifier: workspace:*
+        version: link:../../lib/showroom-animations
     devDependencies:
       '@hookform/resolvers':
         specifier: ^3.10.0
@@ -409,6 +416,9 @@ importers:
       '@workspace/service-area':
         specifier: workspace:*
         version: link:../../lib/service-area
+      '@workspace/showroom-animations':
+        specifier: workspace:*
+        version: link:../../lib/showroom-animations
       gsap:
         specifier: ^3.15.0
         version: 3.15.0
@@ -1048,6 +1058,12 @@ importers:
         version: 19.2.17
 
   lib/service-area: {}
+
+  lib/showroom-animations:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 3.25.76
 
   scripts:
     devDependencies:

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
 import { showroomCatalog } from "../lib/showroomCatalog";
+import { FamilyAnimationSchema, animationPublicationErrors, reviseFamilyAnimations } from "@workspace/showroom-animations";
 
 const router: IRouter = Router();
 const SETTING_KEY = "virtual_showroom_state";
@@ -65,7 +66,13 @@ const ConfigSchema = z.object({
   description: z.string().max(1000).default(""),
   scenes: z.array(SceneSchema).min(1).max(30),
   interactivePilot: PilotSchema.optional(),
+  familyAnimations: z.array(FamilyAnimationSchema).max(80).optional(),
 }).superRefine((config, context) => {
+  const animationIds = (config.familyAnimations ?? []).map((animation) => animation.id);
+  const bindings = (config.familyAnimations ?? []).flatMap((animation) => animation.productId === null ? [] : [animation.productId]);
+  if (new Set(animationIds).size !== animationIds.length || new Set(bindings).size !== bindings.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["familyAnimations"], message: "Use unique animation IDs and one animation per catalog design." });
+  }
   if (new Set(config.scenes.map((scene) => scene.id)).size !== config.scenes.length) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["scenes"], message: "Scene IDs must be unique" });
   }
@@ -163,6 +170,7 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
     product.id === config.interactivePilot?.productId && product.sourceType === "gate" && product.slug === "spear-ring-arched-driveway-gate")) {
     errors.push("The spear-and-ring pilot must reference the compatible active spear-and-ring gate.");
   }
+  errors.push(...animationPublicationErrors(config.familyAnimations ?? [], activeProducts));
   for (const point of points) {
     if (point.productIds.length) {
       if (point.productIds.some((id) => !ids.has(id))) errors.push(`${point.label}: one or more linked products are not active.`);
@@ -218,8 +226,14 @@ router.post("/admin/showroom/publish", fullAdminAuth, async (_req, res) => {
         ...current.versions.map((version) => version.config.interactivePilot?.revision ?? 0),
       ];
       config.interactivePilot.revision = Math.max(...revisions) + 1;
-      current.draft = structuredClone(config);
     }
+    if (config.familyAnimations) {
+      config.familyAnimations = reviseFamilyAnimations(config.familyAnimations, [
+        current.published?.familyAnimations ?? [],
+        ...current.versions.map((version) => version.config.familyAnimations ?? []),
+      ]);
+    }
+    current.draft = structuredClone(config);
     current.published = structuredClone(config);
     current.enabled = true;
     current.versions = [{ id: randomUUID(), publishedAt: new Date().toISOString(), config }, ...current.versions].slice(0, 30);

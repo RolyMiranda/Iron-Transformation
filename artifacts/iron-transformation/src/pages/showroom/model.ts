@@ -1,4 +1,5 @@
 import type { Product } from "@workspace/api-client-react";
+import type { FamilyAnimation } from "@workspace/showroom-animations";
 import { productPath } from "@/lib/seoPaths";
 
 type CatalogSource = Product & { sourceId?: number; sourceType?: string; showroomHref?: string };
@@ -37,7 +38,7 @@ export type PilotConfig = {
   partOffsets?: Record<PilotStep["id"], number>;
   steps: PilotStep[];
 };
-export type ShowroomData = { title: string; description: string; scenes: ShowroomScene[]; interactivePilot?: PilotConfig };
+export type ShowroomData = { title: string; description: string; scenes: ShowroomScene[]; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[] };
 
 export type SelectionItem = {
   productId: number;
@@ -46,6 +47,8 @@ export type SelectionItem = {
   width: string;
   height: string;
   revision?: number;
+  animationId?: string;
+  generator?: string;
 };
 
 const STORAGE_KEY = "it-showroom-selection-v1";
@@ -81,6 +84,8 @@ export function loadSelection(): SelectionItem[] {
         width: String(i.width ?? ""),
         height: String(i.height ?? ""),
         revision: Number.isInteger(i.revision) && i.revision > 0 ? i.revision : undefined,
+        animationId: typeof i.animationId === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(i.animationId) ? i.animationId : undefined,
+        generator: ["door-panel-v1", "railing-run-v1", "fence-panel-v1", "wall-light-v1"].includes(i.generator) ? i.generator : undefined,
       }));
   } catch {
     return [];
@@ -104,6 +109,7 @@ export function buildQuoteNotes(items: SelectionItem[], products: Map<number, Pr
       ...(p ? [`Catalog: ${showroomProductPath(p)}`] : []),
       `Qty: ${item.quantity}`,
       ...(item.revision ? [`Visual concept revision: ${item.revision} (not fabrication approved)`] : []),
+      ...(item.animationId && item.generator ? [`Animation: ${item.animationId} / ${item.generator}`] : []),
       `Finish: ${item.finish || "not specified"}`,
       `Width (in): ${item.width || "not specified"}`,
       `Height (in): ${item.height || "not specified"}`,

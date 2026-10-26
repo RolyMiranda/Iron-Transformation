@@ -4,6 +4,9 @@
   "files": [],
   "references": [
     {
+      "path": "./lib/showroom-animations"
+    },
+    {
       "path": "./lib/db"
     },
     {
