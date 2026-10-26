@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "wouter";
 import { useGetShowroom, useListShowroomProducts, type Product } from "@workspace/api-client-react";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformation-design-system/components/ui/alert";
@@ -7,10 +8,10 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@workspace/iron-transformation-design-system/components/ui/sheet";
-import { ChevronLeft, Heart, RefreshCw, Search } from "lucide-react";
+import { ChevronLeft, Send, RefreshCw, Search } from "lucide-react";
 
 import { useSEO } from "@/hooks/useSEO";
-import { useBrandSettings, resolveBrandAssetUrl } from "@/context/BrandSettingsContext";
+import PublicLayout from "@/components/layout/PublicLayout";
 import { SceneViewer } from "./showroom/SceneViewer";
 import { ProductDialog } from "./showroom/ProductDialog";
 import { QuotePanel } from "./showroom/QuotePanel";
@@ -39,7 +40,7 @@ export default function VirtualShowroom() {
     description: "Explore Iron Transformation's real gates, railings, doors, and custom ironwork in an interactive virtual showroom.",
     canonical: "https://irontransformation.com/virtual-showroom",
   });
-  const brand = useBrandSettings();
+  const reducedMotion = useReducedMotion();
   const showroomQuery = useGetShowroom();
   const preview = usePreviewDraft();
   const catalogQuery = useListShowroomProducts();
@@ -81,29 +82,16 @@ export default function VirtualShowroom() {
     return Array.from(allProducts.values()).filter((p) => productMatchesHotspot(p, hotspot) && (!q || p.name.toLowerCase().includes(q)));
   }, [hotspot, allProducts, search]);
 
-  const addItem = useCallback((item: SelectionItem) => {
-    setSelection((cur) => [...cur.filter((i) => i.productId !== item.productId), item]);
+  const quoteItem = useCallback((item: SelectionItem) => {
+    setSelection([item]);
+    setDetail(null);
+    setHotspotId("");
+    setQuoteOpen(true);
   }, []);
   const openHotspot = (id: string) => { setHotspotId(id); setSearch(""); };
 
-  const header = (
-    <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-3 md:px-6">
-      <Link href="/" className="flex shrink-0 items-center">
-        <img src={resolveBrandAssetUrl(brand.publicLogoUrl)} alt={brand.siteName} className="h-9 w-auto" />
-      </Link>
-      <nav className="hidden items-center gap-6 text-sm font-semibold md:flex">
-        <span className="border-b-2 border-primary py-1">Virtual Showroom</span>
-        <Link href="/catalog">Products</Link>
-        <Link href="/quote">Get an estimate</Link>
-      </nav>
-      <Button variant="outline" size="sm" onClick={() => setQuoteOpen(true)}>
-        <Heart aria-hidden="true" /> My selection ({validSelection.length})
-      </Button>
-    </header>
-  );
-
   const shell = (children: React.ReactNode) => (
-    <div className="flex min-h-[100dvh] flex-col bg-background">{header}<main className="flex flex-1 items-center justify-center p-4">{children}</main></div>
+    <PublicLayout immersive><div className="flex flex-1 items-center justify-center p-4">{children}</div></PublicLayout>
   );
 
   if (isPreview ? preview.loading : showroomQuery.isLoading) {
@@ -133,9 +121,12 @@ export default function VirtualShowroom() {
   const editing = detail ? selection.find((i) => i.productId === detail.id) : undefined;
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      {header}
+    <PublicLayout immersive>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
       <div className="relative min-h-0 flex-1">
+        {validSelection.length > 0 && (
+          <Button className="absolute right-3 top-3 z-20" size="sm" onClick={() => { setHotspotId(""); setQuoteOpen(true); }}><Send className="h-4 w-4" /> Continue quote</Button>
+        )}
         <SceneViewer scene={scene} activeCategory={hotspotId} onHotspot={openHotspot} />
 
         {isPreview && <div className="absolute left-3 top-3 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
@@ -189,12 +180,12 @@ export default function VirtualShowroom() {
               <p className="border border-border bg-card p-4 text-sm text-muted-foreground">No products match this category.</p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                {drawerProducts.map((p) => (
-                  <div key={p.id} className="flex min-w-0 flex-col rounded-md border border-border bg-background p-2">
+                {drawerProducts.map((p, index) => (
+                  <motion.div key={p.id} initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(index * 0.025, 0.15) }} whileHover={reducedMotion ? undefined : { y: -3 }} className="flex min-w-0 flex-col rounded-md border border-border bg-background p-2">
                     <button type="button" className="aspect-[3/4] overflow-hidden rounded-sm bg-card p-2" onClick={() => setDetail(p)} aria-label={`View ${p.name}`}>{p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-contain" loading="lazy" />}</button>
                     <p className="mt-2 truncate text-center text-xs font-semibold">{p.name}</p>
                     <Button size="sm" className="mt-1 h-7 text-xs" onClick={() => setDetail(p)}>View details</Button>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             )}
@@ -202,12 +193,12 @@ export default function VirtualShowroom() {
         </SheetContent>
       </Sheet>
 
-      <ProductDialog product={detail} existing={editing} onClose={() => setDetail(null)} onAdd={addItem} />
+      <ProductDialog product={detail} existing={editing} onClose={() => setDetail(null)} onQuote={quoteItem} />
 
       <Dialog open={quoteOpen} onOpenChange={setQuoteOpen}>
         <DialogContent className="max-h-[100dvh] w-full max-w-5xl overflow-y-auto sm:max-h-[92dvh]">
           <DialogTitle className="font-sans text-xl font-semibold">Request a Quote</DialogTitle>
-          <DialogDescription className="-mt-2 text-xs">Review your selection and tell us about your project.</DialogDescription>
+          <DialogDescription className="-mt-2 text-xs">Confirm this design and tell us about your project.</DialogDescription>
           <QuotePanel
             items={validSelection}
             products={allProducts}
@@ -219,5 +210,6 @@ export default function VirtualShowroom() {
         </DialogContent>
       </Dialog>
     </div>
+    </PublicLayout>
   );
 }

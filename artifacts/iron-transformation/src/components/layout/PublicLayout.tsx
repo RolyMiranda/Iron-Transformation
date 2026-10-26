@@ -2,7 +2,7 @@ import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/ser
 
 import { Link, useLocation } from "wouter";
 import { Menu, X, ArrowRight, Search, ShoppingCart, Facebook, Instagram, Youtube, ChevronDown, Phone, Clock, MapPin, Mail, ExternalLink } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
 import { configureGoogleAdsTracking, sendVisitorPresence, trackCatalogDownload, trackEvent } from "@/lib/analytics";
@@ -89,7 +89,18 @@ function LangSwitcher() {
   );
 }
 
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export default function PublicLayout({ children, immersive = false }: { children: React.ReactNode; immersive?: boolean }) {
+  const navbarRef = useRef<HTMLElement>(null);
+  const [navbarHeight, setNavbarHeight] = useState(92);
+  useLayoutEffect(() => {
+    if (!immersive || !navbarRef.current) return;
+    const element = navbarRef.current;
+    const measure = () => setNavbarHeight(element.getBoundingClientRect().height);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [immersive]);
   const brand = useBrandSettings();
   const logoPath = resolveBrandAssetUrl(brand.publicLogoUrl);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -327,10 +338,11 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   };
 
   return (
-    <div className={`min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-white ${isQuotePage ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0"}`}>
+    <div className={`flex flex-col bg-background text-foreground selection:bg-primary selection:text-white ${immersive ? "h-[100dvh] overflow-hidden" : `min-h-screen ${isQuotePage ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0"}`}`}>
       <SessionReplayRecorder consented={analyticsConsent} path={location} />
       {/* Navbar */}
       <header
+        ref={navbarRef}
         className="fixed top-0 z-50 w-full border-b border-border/80 bg-background/95 py-4 backdrop-blur-md transition-all duration-300"
       >
         <div className="container mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
@@ -558,10 +570,11 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
 
-      <main className="flex-grow flex flex-col">
-        <PageTransition>{children}</PageTransition>
+      <main className={`flex-grow flex flex-col ${immersive ? "min-h-0" : ""}`} style={immersive ? { paddingTop: navbarHeight } : undefined}>
+        {immersive ? children : <PageTransition>{children}</PageTransition>}
       </main>
 
+      {!immersive && <>
       {/* Footer */}
       <footer className="bg-card border-t border-border pt-12 pb-6">
         <div className="container mx-auto px-6 md:px-12">
@@ -824,6 +837,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       {/* Mía public assistant floating chat widget */}
       <AISecretary />
        <QuoteRecoveryPrompt />
+      </>}
     </div>
   );
 }

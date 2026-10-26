@@ -93,7 +93,7 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
     <div className="grid min-w-0 gap-4 md:grid-cols-2 md:items-start">
       <section className="rounded-md border border-border bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-sans text-sm font-semibold">Your selection ({items.length})</h3>
+          <h3 className="font-sans text-sm font-semibold">Design to quote</h3>
           {items.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={onClear}>Remove all</Button>}
         </div>
         {items.length === 0 && <p className="text-sm text-muted-foreground">Nothing selected yet. Explore the scene and add products.</p>}
