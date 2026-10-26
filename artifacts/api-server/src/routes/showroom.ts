@@ -100,7 +100,7 @@ const DEFAULT_CONFIG: State["draft"] = {
   scenes: [{
     id: "entrance",
     title: "Entrance",
-    imageUrl: "/images/showroom-stair-railings.png",
+    imageUrl: "/images/showroom-stair-railings-oct-2026.webp",
     hotspots: [
       { id: "railings", label: "Railings", category: "Railings", productIds: [], x: 8, y: 43, visible: true },
       { id: "doors", label: "Doors", category: "Doors", productIds: [], x: 34, y: 48, visible: true },

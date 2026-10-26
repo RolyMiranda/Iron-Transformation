@@ -4,12 +4,14 @@ export const families = ["door", "railing", "fence", "lighting"] as const;
 export type AnimationFamily = typeof families[number];
 export const partIds = ["frame", "infill", "detail", "hardware"] as const;
 export type AnimationPart = typeof partIds[number];
+export type AnimationComponent = { id: string; partId: AnimationPart; title: string; imageUrl: string; description: string };
 type AnimationBase = {
   id: string; schemaVersion: 1; revision: number; enabled: boolean; compatibilityConfirmed: boolean;
   productId: number | null; productSlug: string;
   widthRatio: number; heightRatio: number; depthRatio: number; explodeDistance: number;
   partLabels: Record<AnimationPart, string>;
   partOffsets: Record<AnimationPart, number>;
+  components: AnimationComponent[];
   steps: { partId: AnimationPart; title: string; description: string; cameraViewId: "front" | "side" | "detail" }[];
 };
 export type FamilyAnimation = AnimationBase & (
@@ -33,6 +35,15 @@ const base = {
   explodeDistance: z.number().min(0.2).max(2),
   partLabels: partValues(z.string().trim().min(1).max(60)),
   partOffsets: partValues(z.number().min(0).max(2)),
+  components: z.array(z.object({
+    id: z.string().trim().min(1).max(80).regex(/^[a-zA-Z0-9_-]+$/),
+    partId: z.enum(partIds),
+    title: z.string().trim().min(1).max(80),
+    imageUrl: z.string().trim().min(1).max(2048).refine((value) =>
+      (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value),
+      "Use a public image URL or a site image path"),
+    description: z.string().trim().max(240),
+  }).strict()).max(12).refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Component IDs must be unique").default([]),
   steps: z.array(z.object({
     partId: z.enum(partIds),
     title: z.string().trim().min(1).max(80),
@@ -40,7 +51,7 @@ const base = {
     cameraViewId: z.enum(["front", "side", "detail"]),
   }).strict()).min(1).max(4),
 };
-export const FamilyAnimationSchema: z.ZodType<FamilyAnimation> = z.discriminatedUnion("family", [
+export const FamilyAnimationSchema: z.ZodType<FamilyAnimation, z.ZodTypeDef, unknown> = z.discriminatedUnion("family", [
   z.object({ ...base, family: z.literal("door"), generator: z.literal("door-panel-v1"),
     parameters: z.object({
       leafCount: z.union([z.literal(1), z.literal(2)]),
@@ -124,7 +135,7 @@ export function createFamilyAnimation(family: AnimationFamily, id: string): Fami
     id, schemaVersion: 1 as const, revision: 1, enabled: false, compatibilityConfirmed: false,
     productId: null, productSlug: "", widthRatio: family === "door" ? 1.2 : family === "lighting" ? 0.6 : 3.2,
     heightRatio: family === "lighting" ? 1.5 : 2.2, depthRatio: 0.16, explodeDistance: 0.8,
-    partLabels: labels, partOffsets: { frame: 0.2, infill: 0.6, detail: 1, hardware: 1.4 },
+    partLabels: labels, partOffsets: { frame: 0.2, infill: 0.6, detail: 1, hardware: 1.4 }, components: [],
     steps: partIds.map((partId, index) => ({
       partId, title: labels[partId],
       description: "Illustrative assembly component. Engineering details require review.",

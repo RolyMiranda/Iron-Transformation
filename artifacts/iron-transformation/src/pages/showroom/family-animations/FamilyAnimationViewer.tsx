@@ -42,15 +42,27 @@ export default function FamilyAnimationViewer({ config }: { config: FamilyAnimat
   const [stepIndex, setStepIndex] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const tl = useRef<gsap.core.Timeline | null>(null);
+  const hoverTween = useRef<gsap.core.Tween | null>(null);
   const camTween = useRef<gsap.core.Tween | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const proxy = useRef({ explode: 0 });
 
-  const stopPlay = () => { tl.current?.kill(); tl.current = null; setPlaying(false); };
-  useEffect(() => () => { tl.current?.kill(); camTween.current?.kill(); }, []);
+  const stopPlay = () => { tl.current?.kill(); tl.current = null; hoverTween.current?.kill(); hoverTween.current = null; setPlaying(false); };
+  useEffect(() => () => { tl.current?.kill(); hoverTween.current?.kill(); camTween.current?.kill(); }, []);
   const scrub = (v: number) => { stopPlay(); proxy.current.explode = v; setExplode(v); };
+  const hoverExplode = (to: number) => {
+    stopPlay();
+    camTween.current?.kill();
+    if (reduce) return;
+    hoverTween.current = gsap.to(proxy.current, {
+      explode: to, duration: 0.72, ease: "power2.inOut",
+      onUpdate: () => setExplode(Math.round(proxy.current.explode * 10) / 10),
+      onComplete: () => { hoverTween.current = null; },
+    });
+  };
   const togglePlay = () => {
     if (playing) { stopPlay(); return; }
+    hoverTween.current?.kill(); hoverTween.current = null; camTween.current?.kill();
     if (reduce) { scrub(explode > 50 ? 0 : 100); return; }
     proxy.current.explode = explode;
     // Each cycle animates absolute targets 100 → 0 so repeated loops never drift.
@@ -60,6 +72,7 @@ export default function FamilyAnimationViewer({ config }: { config: FamilyAnimat
     setPlaying(true);
   };
   const goView = (target: Orbit) => {
+    stopPlay();
     camTween.current?.kill();
     if (reduce) { setOrbit(target); return; }
     const p = { ...orbit };
@@ -68,14 +81,19 @@ export default function FamilyAnimationViewer({ config }: { config: FamilyAnimat
   const goStep = (i: number) => {
     const s = steps[i];
     if (!s) return;
+    stopPlay();
     setStepIndex(i); setSelected(s.partId); goView(VIEWS[s.cameraViewId]);
   };
   const reset = () => {
     stopPlay(); camTween.current?.kill(); proxy.current.explode = 0;
     setExplode(0); setOpenDeg(0); setLightOn(true); setOrbit(VIEWS.front); setSelected(null); setIsolate(false); setStepIndex(-1);
   };
-  const pick = (id: AnimationPart) => { setSelected(id); setStepIndex(steps.findIndex((s) => s.partId === id)); };
+  const pick = (id: AnimationPart) => {
+    stopPlay(); camTween.current?.kill();
+    setSelected(id); setStepIndex(steps.findIndex((s) => s.partId === id));
+  };
   const nudge = (daz: number, del: number, ddist = 0) => {
+    stopPlay();
     camTween.current?.kill();
     setOrbit((o) => ({ az: clamp(o.az + daz, -LIMITS.az, LIMITS.az), el: clamp(o.el + del, LIMITS.elMin, LIMITS.elMax), dist: clamp(o.dist + ddist, LIMITS.distMin, LIMITS.distMax) }));
   };
@@ -103,7 +121,9 @@ export default function FamilyAnimationViewer({ config }: { config: FamilyAnimat
 
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid={`viewer-family-${config.family}`}>
-      <div className="relative aspect-[4/5] overflow-hidden border border-border bg-card">
+      <div className="relative aspect-[4/5] overflow-hidden border border-border bg-card"
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") hoverExplode(100); }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") hoverExplode(0); }}>
         <div tabIndex={0} role="application" aria-label={`Interactive ${FAMILY_NAME[config.family].toLowerCase()} concept. Drag or use arrow keys to orbit, plus and minus to zoom.`}
           className="h-full w-full touch-pan-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} onWheel={onWheel} onKeyDown={onKey}
@@ -138,7 +158,7 @@ export default function FamilyAnimationViewer({ config }: { config: FamilyAnimat
         ))}
         {config.family === "lighting" && (
           <label className="ml-auto flex items-center gap-2 text-xs">
-            <Switch checked={lightOn} onCheckedChange={setLightOn} data-testid="switch-family-light" /> Light
+            <Switch checked={lightOn} onCheckedChange={(value) => { stopPlay(); setLightOn(value); }} data-testid="switch-family-light" /> Light
           </label>
         )}
       </div>
@@ -151,10 +171,29 @@ export default function FamilyAnimationViewer({ config }: { config: FamilyAnimat
         {maxOpen > 0 && (
           <label className="grid gap-2 text-xs font-medium">
             <span className="flex justify-between"><span>Open door</span><span className="font-mono text-muted-foreground">{Math.round(openDeg)}°</span></span>
-            <Slider min={0} max={maxOpen} step={1} value={[openDeg]} onValueChange={([v]) => setOpenDeg(v)} aria-label="Open door" data-testid="slider-family-open" />
+            <Slider min={0} max={maxOpen} step={1} value={[openDeg]} onValueChange={([v]) => { stopPlay(); setOpenDeg(v); }} aria-label="Open door" data-testid="slider-family-open" />
           </label>
         )}
       </div>
+
+      {config.components.length > 0 && (
+        <section className="space-y-2" aria-label="Real detail photos">
+          <h3 className="text-sm font-semibold">Design details</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {config.components.map((component, index) => (
+              <button key={component.id} type="button" onClick={() => pick(component.partId)}
+                aria-pressed={selected === component.partId} data-testid={`button-family-component-${component.id}`}
+                className={`group min-w-0 overflow-hidden border bg-card p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected === component.partId ? "border-primary" : "border-border"}`}>
+                <img src={component.imageUrl} alt={`${component.title} on ${config.partLabels[component.partId]}`}
+                  className="aspect-video w-full bg-background object-contain transition-transform duration-200 motion-reduce:transition-none group-hover:scale-[1.025]" />
+                <span className="mt-2 block truncate text-xs font-semibold">{component.title}</span>
+                {component.description && <span className="mt-1 block text-xs text-muted-foreground">{component.description}</span>}
+                <span className="mt-1 block text-[10px] uppercase tracking-wide text-primary">{config.partLabels[component.partId]} · Detail {index + 1}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Select part">
         {(Object.keys(config.partLabels) as AnimationPart[]).map((id) => (

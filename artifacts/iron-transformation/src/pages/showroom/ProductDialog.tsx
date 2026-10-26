@@ -28,34 +28,19 @@ type Props = {
   animations?: FamilyAnimation[];
 };
 
-// Detail-card positions around the main image (percent offsets), max 4 cards.
-const SLOTS = [
-  { x: "-38%", y: "-30%", r: -6 },
-  { x: "38%", y: "-26%", r: 5 },
-  { x: "-36%", y: "30%", r: 4 },
-  { x: "36%", y: "32%", r: -5 },
-];
-
 function ProductInspector({ product, width, height }: { product: Product; width: string; height: string }) {
   const reduce = useReducedMotion();
   const images = product.imageUrls ?? [];
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
-  const [hover, setHover] = useState(false);
   useEffect(() => { setIndex(0); setOpen(false); }, [product.id]);
 
   const secondary = images.map((src, i) => ({ src, i })).filter((x) => x.i !== index).slice(0, 4);
-  const fanned = (open || (hover && !reduce)) && secondary.length > 0;
-  const zoom = (open || (hover && !reduce)) && secondary.length === 0 && images.length > 0;
   const dims = width || height;
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div
-        className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-card p-6"
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-      >
+      <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-card p-6">
         <AnimatePresence mode="wait" initial={false}>
           {images[index] ? (
             <motion.img
@@ -65,31 +50,13 @@ function ProductInspector({ product, width, height }: { product: Product; width:
               data-testid="img-product-main"
               className="h-full w-full object-contain"
               initial={reduce ? false : { opacity: 0, scale: 0.97 }}
-              animate={{ opacity: fanned ? 0.35 : 1, scale: reduce ? 1 : zoom ? 1.35 : fanned ? 0.9 : 1 }}
+              animate={{ opacity: 1, scale: 1 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
               transition={{ duration: reduce ? 0 : 0.3, ease: "easeOut" }}
             />
           ) : (
             <span className="font-display text-3xl text-muted-foreground">IT</span>
           )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {fanned && secondary.map(({ src, i }, n) => (
-            <motion.button
-              key={src + i}
-              type="button"
-              aria-label={`Show view ${i + 1}`}
-              data-testid={`button-detail-view-${i}`}
-              onClick={() => { setIndex(i); setOpen(false); }}
-              className="absolute w-2/5 border border-border bg-background p-1 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, x: 0, y: 0, rotate: 0, scale: 0.6 }}
-              animate={reduce ? { opacity: 1, x: SLOTS[n].x, y: SLOTS[n].y } : { opacity: 1, x: SLOTS[n].x, y: SLOTS[n].y, rotate: SLOTS[n].r, scale: 1 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, x: 0, y: 0, rotate: 0, scale: 0.6 }}
-              transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 24, delay: n * 0.04 }}
-            >
-              <img src={src} alt="" className="aspect-square w-full object-cover" />
-            </motion.button>
-          ))}
         </AnimatePresence>
         {dims && (
           <div className="absolute bottom-2 left-2 bg-background px-2 py-1 text-xs shadow-sm" data-testid="text-requested-dimensions">
@@ -104,28 +71,29 @@ function ProductInspector({ product, width, height }: { product: Product; width:
           size="sm"
           variant="outline"
           aria-pressed={open}
-          disabled={images.length === 0}
+          disabled={secondary.length === 0}
           data-testid="button-inspect-views"
           onClick={() => setOpen((o) => !o)}
         >
           <Layers aria-hidden="true" />
-          {secondary.length > 0 ? (open ? "Hide views" : `Inspect ${secondary.length} more view${secondary.length > 1 ? "s" : ""}`) : open ? "Reset zoom" : "Inspect"}
+          {open ? "Hide extra views" : `Show ${secondary.length} extra view${secondary.length === 1 ? "" : "s"}`}
         </Button>
-        {images.length > 0 && secondary.length === 0 && <span className="text-xs text-muted-foreground">No extra views</span>}
+        {secondary.length === 0 && <span className="text-xs text-muted-foreground">No extra catalog details</span>}
       </div>
-      {images.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto">
-          {images.map((src, i) => (
+      {open && secondary.length > 0 && (
+        <div className="grid grid-cols-2 gap-2" data-testid="product-detail-gallery">
+          {secondary.map(({ src, i }) => (
             <button
-              key={src + i}
+              key={`${src}-${i}`}
               type="button"
-              aria-label={`Image ${i + 1}`}
-              aria-current={i === index}
+              aria-label={`Show catalog view ${i + 1}`}
+              aria-pressed={false}
               data-testid={`button-thumb-${i}`}
-              onClick={() => setIndex(i)}
-              className={`h-12 w-12 shrink-0 border bg-card p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${i === index ? "border-primary" : "border-border"}`}
+              onClick={() => { setIndex(i); setOpen(false); }}
+              className="group overflow-hidden border border-border bg-card p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <img src={src} alt="" className="h-full w-full object-cover" />
+              <img src={src} alt={`${product.name}, catalog detail ${i + 1}`} className="aspect-video w-full object-contain transition-transform motion-reduce:transition-none group-hover:scale-[1.025]" />
+              <span className="mt-1 block text-xs text-muted-foreground">View {i + 1}</span>
             </button>
           ))}
         </div>

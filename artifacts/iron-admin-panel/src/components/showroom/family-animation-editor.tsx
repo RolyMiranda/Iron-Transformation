@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { ImagePlus, LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
@@ -8,7 +8,8 @@ import { Switch } from "@workspace/iron-transformation-design-system/components/
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@workspace/iron-transformation-design-system/components/ui/alert-dialog";
-import { createFamilyAnimation, families, partIds, productFamily, type AnimationFamily, type FamilyAnimation } from "@workspace/showroom-animations";
+import { createFamilyAnimation, families, partIds, productFamily, type AnimationFamily, type AnimationPart, type FamilyAnimation } from "@workspace/showroom-animations";
+import { uploadImage } from "./showroom-model";
 
 type Product = { id: number; name: string; slug?: string; category: string; sourceType?: string; isActive: boolean };
 type Props = { value: FamilyAnimation[]; products: Product[]; onChange: (value: FamilyAnimation[]) => void };
@@ -52,6 +53,7 @@ const RATIOS = [
 const field = "w-full border border-border bg-background px-3 py-2 text-xs text-foreground";
 const label = "space-y-1 text-xs font-medium";
 const UNBIND = { enabled: false, compatibilityConfirmed: false } as const;
+const cased = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 export function FamilyAnimationEditor({ value, products, onChange }: Props) {
   const [family, setFamily] = useState<AnimationFamily>("door");
@@ -103,6 +105,7 @@ function ConfigCard({ config, products, others, onChange, onDelete }: {
   config: FamilyAnimation; products: Product[]; others: FamilyAnimation[];
   onChange: (next: (c: FamilyAnimation) => FamilyAnimation) => void; onDelete: () => void;
 }) {
+  const [uploadingDetail, setUploadingDetail] = useState(false);
   const eligible = products.filter((p) => p.isActive && productFamily(p) === config.family);
   const taken = new Set(others.filter((o) => o.id !== config.id && o.productId !== null).map((o) => o.productId));
   const bound = eligible.find((p) => p.id === config.productId && p.slug === config.productSlug);
@@ -110,6 +113,21 @@ function ConfigCard({ config, products, others, onChange, onDelete }: {
   const setParam = (key: string, v: string | number) => onChange((c) => ({ ...c, ...UNBIND, parameters: { ...c.parameters, [key]: v } }) as FamilyAnimation);
   const params = config.parameters as Record<string, string | number>;
   const tid = config.id;
+  const details = config.components ?? [];
+  const addDetailImage = async (file?: File) => {
+    if (!file) return;
+    setUploadingDetail(true);
+    try {
+      const imageUrl = await uploadImage(file);
+      const title = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").slice(0, 80) || "Component detail";
+      onChange((c) => (c.components ?? []).length >= 12 ? c : ({
+        ...c,
+        components: [...(c.components ?? []), { id: `detail-${crypto.randomUUID()}`, partId: "detail", title, imageUrl, description: "" }],
+      }));
+    } catch (cause) {
+      window.alert(cause instanceof Error ? cause.message : "No se pudo subir la imagen.");
+    } finally { setUploadingDetail(false); }
+  };
 
   return (
     <div className="space-y-4 border border-border p-3" data-testid={`card-family-animation-${tid}`}>
@@ -181,6 +199,46 @@ function ConfigCard({ config, products, others, onChange, onDelete }: {
             </label>
           </div>
         ))}
+      </div>
+      <div className="space-y-3 border-t border-border pt-4" data-testid={`component-details-${tid}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-semibold">Fotos de detalles y piezas</h4>
+            <p className="text-xs text-muted-foreground">Cada foto aparece en su propia tarjeta, sin montarse sobre la imagen del diseño. No se inventan piezas: agrega solo detalles que existan en el catálogo.</p>
+          </div>
+          <label className={`inline-flex cursor-pointer items-center gap-2 border border-primary px-3 py-2 text-xs font-semibold text-primary ${uploadingDetail || details.length >= 12 ? "pointer-events-none opacity-50" : ""}`}>
+            {uploadingDetail ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
+            {uploadingDetail ? "Subiendo..." : "Subir foto de pieza"}
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={uploadingDetail || details.length >= 12}
+              data-testid={`input-detail-image-${tid}`} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void addDetailImage(file); }} />
+          </label>
+        </div>
+        {details.length === 0 && <p className="border border-dashed border-border p-4 text-xs text-muted-foreground">Aún no hay fotos de detalles para este diseño. Sube una imagen real del catálogo cuando esté disponible.</p>}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {details.map((component, index) => (
+            <div className="space-y-2 border border-border p-3" key={component.id} data-testid={`component-detail-${component.id}`}>
+              <div className="relative aspect-video overflow-hidden bg-background">
+                <img src={component.imageUrl} alt={component.title} className="h-full w-full object-contain" />
+                <Button type="button" size="icon" variant="outline" className="absolute right-1 top-1" aria-label="Eliminar foto de detalle"
+                  onClick={() => { if (!window.confirm("¿Quitar esta foto de detalle del borrador?")) return; onChange((c) => ({ ...c, components: (c.components ?? []).filter((item) => item.id !== component.id) })); }}>
+                  <Trash2 aria-hidden="true" />
+                </Button>
+              </div>
+              <label className={label}>Nombre de la pieza
+                <Input maxLength={80} value={component.title} onChange={(e) => onChange((c) => ({ ...c, components: (c.components ?? []).map((item) => item.id === component.id ? { ...item, title: e.target.value } : item) }))} />
+              </label>
+              <label className={label}>Grupo que se separa en la animación
+                <select className={field} value={component.partId} onChange={(e) => onChange((c) => ({ ...c, components: (c.components ?? []).map((item) => item.id === component.id ? { ...item, partId: e.target.value as AnimationPart } : item) }))}>
+                  {partIds.map((partId) => <option key={partId} value={partId}>{cased(config.partLabels[partId])}</option>)}
+                </select>
+              </label>
+              <label className={label}>Descripción (opcional)
+                <Textarea rows={2} maxLength={240} value={component.description} onChange={(e) => onChange((c) => ({ ...c, components: (c.components ?? []).map((item) => item.id === component.id ? { ...item, description: e.target.value } : item) }))} />
+              </label>
+              <span className="text-[10px] text-muted-foreground">Foto {index + 1} · se conserva en el borrador hasta publicar.</span>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         {config.steps.map((step, i) => {

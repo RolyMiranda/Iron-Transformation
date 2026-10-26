@@ -14,10 +14,6 @@ export type Leaf = { pivotX: number; dir: 1 | -1 };
 export type Beam = { y: number; dir: 1 | -1; width: number; length: number };
 export type Model = { els: Element[]; leaves: Leaf[]; beams: Beam[]; W: number; H: number; D: number };
 
-export const EXPLODE_DIR: Record<AnimationPart, [number, number, number]> = {
-  frame: [0, 0, -1], infill: [0, 0, 0.6], detail: [0, 0.12, 1], hardware: [0, -0.1, 1],
-};
-
 const bar = (part: AnimationPart, x: number, y: number, z: number, w: number, h: number, d: number, extra: Partial<Element> = {}): Element =>
   ({ part, kind: "bar", c: [x, y, z], s: [w, h, d], ...extra });
 
@@ -187,5 +183,13 @@ export function buildModel(config: FamilyAnimation): Model {
 
 export function explodeOffset(config: FamilyAnimation, part: AnimationPart, explode: number): [number, number, number] {
   const k = (explode / 100) * config.explodeDistance * config.partOffsets[part];
-  return EXPLODE_DIR[part].map((v) => v * k) as [number, number, number];
+  // Four deliberately distinct directions avoid the old stacking effect:
+  // the frame recedes, infill moves left, detail moves up, and hardware moves right.
+  const directions: Record<AnimationPart, [number, number, number]> = {
+    frame: [-config.widthRatio * 0.18, -config.heightRatio * 0.08, -config.depthRatio * 0.3],
+    infill: [-config.widthRatio * 0.22, 0, config.depthRatio * 0.18],
+    detail: [0, config.heightRatio * 0.2, config.depthRatio * 0.22],
+    hardware: [config.widthRatio * 0.22, -config.heightRatio * 0.12, -config.depthRatio * 0.08],
+  };
+  return directions[part].map((v) => v * k) as [number, number, number];
 }
