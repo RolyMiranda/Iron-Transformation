@@ -20,8 +20,8 @@ export default function NotFound() {
           <EmptyTitle>{isSpanish ? "Página no disponible" : "Page not available"}</EmptyTitle>
           <EmptyDescription>
             {isSpanish
-              ? "Esta página local no forma parte de nuestra área de servicio actual."
-              : "This local page is not part of our current service area."}
+              ? "Esta página local no está disponible. Aun así, puedes contarnos sobre tu proyecto y nuestro equipo revisará los detalles contigo."
+              : "This local page is unavailable. You can still tell us about your project, and our team will review the details with you."}
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>

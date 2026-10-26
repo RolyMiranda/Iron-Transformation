@@ -189,8 +189,8 @@ export default function Home() {
       ? "Portones, barandas y puertas de hierro | Clearwater, FL"
       : "Custom Iron Gates, Railings & Doors | Clearwater, FL";
   const fallbackSeoDescription = isEs
-    ? "Portones, barandas, puertas y herrería arquitectónica diseñados y fabricados en Clearwater. Confirma la disponibilidad por código postal antes de programar una instalación."
-    : "Custom gates, railings, doors, and architectural metalwork, designed and fabricated in Clearwater. Confirm ZIP availability before scheduling installation.";
+    ? "Portones, barandas, puertas y herrería arquitectónica diseñados y fabricados en Clearwater. Cuéntanos sobre tu proyecto y nuestro equipo revisará los detalles contigo."
+    : "Custom gates, railings, doors, and architectural metalwork designed and fabricated in Clearwater. Tell us about your project and our team will review the details with you.";
   const seoTitle = removeServiceAreaClaim(
     siteText(homeContent, "seoTitle", isEs ? "es" : "en", fallbackSeoTitle),
   ) || fallbackSeoTitle;
@@ -1265,12 +1265,12 @@ export default function Home() {
             {(isEs ? [
               ["¿Cuánto cuesta un proyecto personalizado?", "Depende de medidas, material, acabado, detalle e instalación. Revisamos el sitio y entregamos una cotización clara."],
               ["¿Tengo que saber exactamente lo que quiero?", "No. Puedes comenzar con una foto, una idea o una necesidad; te ayudamos a definir la dirección."],
-              ["¿Atienden fuera de Clearwater?", "Sí. La disponibilidad de instalación depende del código postal de la propiedad; confírmalo antes de programar."],
+              ["¿Atienden proyectos fuera de Clearwater?", "Cuéntanos dónde está el proyecto y qué necesitas. Nuestro equipo revisará los detalles contigo y te explicará los siguientes pasos."],
               ["¿Qué pasa después de enviar el formulario?", "Revisamos tu información y te contactamos para confirmar el alcance, la ubicación y el siguiente paso."],
             ] : [
               ["How much does a custom project cost?", "It depends on measurements, material, finish, detail, and installation. We review the site and provide a clear estimate."],
               ["Do I need to know exactly what I want?", "No. Start with a photo, an idea, or a need; we help define the right direction."],
-              ["Do you work outside Clearwater?", "Yes. Installation availability depends on the property's ZIP code; confirm it before scheduling."],
+              ["Do you work on projects outside Clearwater?", "Tell us where the project is and what you need. Our team will review the details with you and discuss next steps."],
               ["What happens after I send the form?", "We review the details and contact you to confirm the scope, location, and next step."],
             ]).map(([question, answer]) => (
               <details key={question} className="group py-5">

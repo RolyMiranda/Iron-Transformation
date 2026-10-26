@@ -3,12 +3,12 @@ name: Área de servicio de cotizaciones
 description: Regla comercial para clasificar solicitudes locales y calcular desplazamiento.
 ---
 
-La lista de zonas aprobadas delimita el contenido y las landing pages locales; no debe bloquear el acceso público ni las solicitudes de cotización. El formulario puede requerir un ZIP válido para estimar desplazamiento, pero cualquier ZIP con formato válido puede continuar y enviarse. Los payloads API históricos sin ZIP siguen siendo compatibles.
+La lista de zonas delimita el contenido de las landing pages locales y la clasificación operativa; no bloquea solicitudes de cotización. La web no debe pedir al visitante que confirme cobertura ni presentar ZIP aprobados como condición para cotizar o programar. La oficina revisa ubicación, alcance y desplazamiento y decide si acepta el proyecto. Los payloads API históricos sin ZIP siguen siendo compatibles.
 
 La clasificación local o extendida es independiente de esa lista: usa un radio de 40 millas en línea recta desde el ZIP configurado del taller. La distancia por carretera, el tiempo y las visitas son datos operativos; cualquier cargo aplicable se confirma en la propuesta final.
 
-La cobertura de instalación depende de ZIP aprobados, no de todos los ZIP de un condado ni de toda Florida. El copy público debe ser breve y localizado; no repetir la lista extensa en el hero. Los ZIP y ciudades de landing pages siguen siendo contenido SEO, no una restricción para enviar cotizaciones.
+No afirmar cobertura completa de un estado o condado. El copy público debe ser breve y localizado; no repetir la lista extensa en el hero. Los ZIP y ciudades de landing pages sirven para contenido SEO y clasificación operativa, no como condición para enviar cotizaciones; la oficina revisa cada proyecto.
 
-**Why:** El 25 de septiembre de 2026, la persona usuaria aclaró que las zonas sirven para redactar landings, no para rechazar solicitudes. El 26 de septiembre de 2026, añadió que no se afirme cobertura estatal o de condado completo y que la lista extensa del hero sobra porque Google Ads gestiona la segmentación.
+**Why:** El 25 de septiembre de 2026, la persona usuaria aclaró que las zonas sirven para redactar landings, no para rechazar solicitudes. El 26 de septiembre de 2026, añadió que no se afirme cobertura estatal o de condado completo y que la lista extensa del hero sobra porque Google Ads gestiona la segmentación. El 26 de octubre de 2026, indicó que la oficina decide qué proyectos acepta; el copy público no debe frenar cotizaciones con controles previos de cobertura.
 
-**How to apply:** Usa la lista compartida para el copy y las páginas locales, nunca como bloqueo de cotizaciones. Conserva la validación del ZIP y los cálculos de distancia; presenta la instalación como disponible en ZIP aprobados y confirma antes de prometerla. Mantén indexables las páginas de ciudades y acepta cotizaciones de cualquier ZIP válido.
+**How to apply:** Invita a enviar solicitudes desde cualquier ubicación y deja a la oficina revisar cobertura, traslado y viabilidad. No solicites confirmar ZIP antes de enviar una cotización o continuar una conversación. Conserva los cálculos internos de distancia y las páginas de ciudades, sin convertirlos en una barrera pública.

@@ -54,10 +54,10 @@ interface PublicSeoSettings {
 const FALLBACK_PROFILE: BusinessProfile = {
   siteName: "Iron Transformation",
   siteUrl: "https://irontransformation.com",
-  siteDescription: "Custom iron fabrication for residential and commercial properties in our approved Florida service area.",
+  siteDescription: "Custom iron fabrication for residential and commercial projects. Tell us what you have in mind and our team will discuss next steps.",
   businessPhone: "+1 813 797 2316",
   businessAddress: "Clearwater, FL",
-  serviceArea: SERVICE_AREA_SUMMARY_EN,
+  serviceArea: "Clearwater, Florida; other project locations reviewed by the studio.",
   businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
   email: "sales@irontransformation.com",
   openingHoursSpecification: [

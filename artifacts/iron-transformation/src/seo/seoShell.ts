@@ -49,7 +49,7 @@ const SERVICE_RELATED_LINKS: Record<string, string[]> = {
 
 const SERVICE_FAQS: Record<string, Array<{ question: string; answer: string }>> = {
   "/gates": [
-    { question: "How much does a custom iron gate cost?", answer: "The final price depends on the opening, automation, finish, design detail, and site conditions. We provide a clear estimate after a measurement visit; outside the local area, travel is included in the final price." },
+    { question: "How much does a custom iron gate cost?", answer: "The final price depends on the opening, automation, finish, design detail, and site conditions. Tell us about your project and we will review the details with you." },
     { question: "Can you automate an iron driveway gate?", answer: "Yes. We coordinate gate leaves, posts, hinges, latches, and automation requirements so the finished entrance works as one system." },
     { question: "How long does a custom gate project take?", answer: "Timing depends on design approval, finish, automation, and installation conditions. The expected schedule is explained with your quote." },
     { question: "Can you match an existing gate or architectural style?", answer: "Yes. Bring a photo, sketch, or existing detail and we can develop a measured gate design that belongs to the property." },
@@ -64,13 +64,13 @@ const SERVICE_FAQS: Record<string, Array<{ question: string; answer: string }>> 
     { question: "Can you replace an existing iron railing?", answer: "Yes. We review the current stair, balcony, porch, or terrace conditions and design a new railing that fits the structure and daily use." },
     { question: "Do you build interior and exterior railings?", answer: "Yes. Interior and exterior railings can be finished to complement wood, stone, tile, landscaping, and the conditions where they live." },
     { question: "Can you match a photo or existing railing style?", answer: "Absolutely. A reference photo, sketch, or existing detail can be translated into a measured design with the right profile and rhythm." },
-    { question: "How do you quote a custom railing?", answer: "We review location, length, height, access, material, finish, and level of detail during a measurement visit. Outside the local area, travel is included in the final price." },
+    { question: "How do you quote a custom railing?", answer: "We review the location, length, height, access, material, finish, and level of detail with you before preparing an estimate." },
   ],
   "/stairs": [
     { question: "Do you build railings for existing staircases?", answer: "Yes. We measure existing stairs and design a railing that fits the structure, landings, finishes, and everyday movement through the home." },
     { question: "Can you build modern or ornamental stair railings?", answer: "Yes. We fabricate clean modern lines, traditional ornamental work, curved details, spiral railings, and custom combinations." },
     { question: "Do you work with wood, tile, or stone stairs?", answer: "Yes. We coordinate the ironwork with wood treads, tile, stone, painted walls, and existing architectural details." },
-    { question: "How do you quote a staircase railing project?", answer: "We review the run, rise, landing, access, height, material, finish, and design detail during a measurement visit. Outside the local area, travel is included in the final price." },
+    { question: "How do you quote a staircase railing project?", answer: "We review the run, rise, landing, access, height, material, finish, and design detail with you before preparing an estimate." },
   ],
   "/iron-doors": [
     { question: "What finish is best for a Florida iron entry door?", answer: "We select preparation and finish around the opening, sun, rain, humidity, coastal exposure, and the level of maintenance the property can support." },
@@ -133,7 +133,7 @@ const PORTFOLIO_SEO_PAGES: Record<string, {
 const STATIC_PAGES: Record<string, SeoPage> = {
   "/": {
     title: "Custom Ironwork in Florida | Iron Transformation",
-    description: "Custom iron gates, railings, doors, fencing, and architectural metalwork fabricated and installed in our approved Florida service area. Request a free estimate.",
+    description: "Custom iron gates, railings, doors, fencing, and architectural metalwork for homes and businesses. Tell us about your project for a free estimate.",
     h1: "Custom ironwork, made for the way you live.",
     eyebrow: "Iron Transformation · Florida",
     lead: "A custom iron fabrication studio for gates, doors, railings, fences, staircases, and architectural metalwork.",
@@ -145,10 +145,10 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/services": {
     title: "Custom Ironwork Services in Florida | Iron Transformation",
-    description: "Explore custom iron gates, fencing, railings, staircases, and entry doors designed, fabricated, and installed in our approved Florida service area.",
-    h1: "Custom ironwork in our Florida service area.",
+    description: "Explore custom iron gates, fencing, railings, staircases, and entry doors designed for homes and businesses. Send us your project details to get started.",
+    h1: "Custom ironwork, designed around your property.",
     eyebrow: "Services & locations · Florida",
-    lead: "One accountable studio for measured gates, fencing, railings, staircases, and iron entry doors — serving homeowners, builders, designers, and businesses in our approved Florida service area.",
+    lead: "One accountable studio for measured gates, fencing, railings, staircases, and iron entry doors for homeowners, builders, designers, and businesses.",
     sections: [
       { heading: "The right service for the property", text: "Every project starts with the opening, structure, access, finish, and way the space will be used. We keep design, fabrication, finishing, and installation connected." },
       { heading: "A local point of view in every city", text: "Explore a city page for context about local architecture, weather, and the kind of ironwork that belongs there. We never substitute a generic gallery for a real local relationship." },
@@ -161,7 +161,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     description: "Meet Iron Transformation, a Florida custom iron fabrication studio creating gates, doors, railings, fencing, and architectural metalwork.",
     h1: "Florida ironwork with a human point of view.",
     eyebrow: "About Iron Transformation",
-    lead: "We design and build custom ironwork for homes, businesses, builders, and properties in our approved Florida service area.",
+    lead: "We design and build custom ironwork for homes, businesses, builders, and properties. Tell us what you have in mind and we'll discuss next steps.",
     sections: [
       { heading: "One accountable studio", text: "Design, fabrication, finishing, and installation stay connected so the result is measured, durable, and considered from every angle." },
       { heading: "Built around the property", text: "We listen to the brief, study the opening and architecture, and create work that supports the way the property is actually used." },
@@ -169,13 +169,13 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/contact": {
     title: "Contact Iron Transformation | Florida Ironwork",
-    description: "Contact Iron Transformation about custom gates, doors, railings, fencing, staircases, and architectural ironwork in our approved Florida service area.",
+    description: "Contact Iron Transformation about custom gates, doors, railings, fencing, staircases, and architectural ironwork. Tell us about your project to get started.",
     h1: "Let's talk about your project.",
     eyebrow: "Contact Iron Transformation",
     lead: "Call the studio or request a quote for a clear next step on your custom ironwork project.",
     sections: [
       { heading: "A direct conversation", text: "Share the property, the opening, the style you have in mind, and the practical needs the work must solve." },
-      { heading: "Our service area", text: "Iron Transformation works with residential and commercial properties in its approved Florida service area from its Clearwater-area studio." },
+      { heading: "Tell us about your project", text: "Our Clearwater-area studio works with residential and commercial projects. Share the details and our team will discuss the next steps with you." },
     ],
   },
   "/portfolio": {
@@ -195,15 +195,15 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     description: "Find answers about custom iron gates, railings, doors, fencing, staircases, estimates, installation, finishes, and service areas.",
     h1: "Answers before the first site visit.",
     eyebrow: "Help & frequently asked questions",
-    lead: "Learn how custom ironwork is designed, priced, fabricated, finished, and installed in our approved Florida service area.",
+    lead: "Learn how custom ironwork is designed, priced, fabricated, finished, and installed, from the first conversation through the final details.",
     sections: [
       { heading: "From idea to installation", text: "We review your property, measurements, access, desired style, finish, and budget before preparing a clear estimate." },
       { heading: "Still have a question?", text: "Call or text the studio for a direct answer, or send a project brief through the quote form." },
     ],
     faqs: [
-      { question: "Do you charge for a site visit?", answer: "Local measurement visits have no travel charge. For projects outside the local area, travel for the visit and installation is included in the final price." },
+      { question: "What happens after I send a project request?", answer: "The studio reviews your project details and follows up to discuss the right next step." },
       { question: "How do custom ironwork projects begin?", answer: "Send a brief with the property location, project type, photos, references, and timing. The studio will recommend the right next step." },
-      { question: "Do you serve outside Clearwater?", answer: "Yes. Installation availability depends on the property's ZIP code; confirm it before scheduling." },
+      { question: "Do you work on projects outside Clearwater?", answer: "Tell us where the project is and what you need. Our team will review the details with you and discuss next steps." },
       { question: "Do you sell ready-to-order products?", answer: "Selected store pieces have listed prices and checkout. Larger architectural work is quoted separately after we learn about the property." },
       { question: "What should I send with my inquiry?", answer: "Photos, approximate dimensions, the city, the kind of ironwork you need, and any style or finish references are useful." },
     ],
@@ -216,7 +216,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     lead: "Share the property, the product, the look, and the timing. We will use your brief to prepare the right next step.",
     sections: [
       { heading: "What we can quote", text: "Custom gates, iron entry doors, fencing, railings, staircases, and architectural metalwork for residential and commercial properties." },
-      { heading: "A practical next step", text: "After reviewing your request, the studio can arrange a call or measurement visit when the project needs conditions reviewed in person. Outside the local area, travel is included in the final price." },
+      { heading: "A practical next step", text: "After reviewing your request, the studio will contact you to discuss the project and the right next step." },
     ],
   },
   "/careers/welders": {
@@ -255,7 +255,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/ornament-bulk-order": {
     title: "Bulk Iron Ornament Orders | Iron Transformation",
-    description: "Request a fabrication quote for repeated iron ornaments used on fences, gates, railings, and architectural details in our approved Florida service area.",
+    description: "Request a fabrication quote for repeated iron ornaments used on fences, gates, railings, and architectural details.",
     h1: "Repeat the detail.",
     eyebrow: "Architectural ornament · Quantity quotes",
     lead: "Choose a reference, estimate how many pieces your fence or gate needs, and send the studio a fabrication brief without using the store checkout.",
@@ -282,7 +282,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/gates": {
     title: "Custom Iron Gates in Florida | Iron Transformation",
-    description: "Custom driveway, pedestrian, and garden iron gates designed for Florida properties. Request a measurement visit with Iron Transformation; outside the local area, travel is included in the final price.",
+    description: "Custom driveway, pedestrian, and garden iron gates designed for Florida properties. Tell us about your project and request a free estimate.",
     h1: "Custom iron gates that make an entrance.",
     eyebrow: "Custom driveway & pedestrian gates · Florida",
     lead: "Driveway, pedestrian, and garden gates designed around the opening, the way you arrive, and the architecture beyond it.",
@@ -294,7 +294,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/fencing": {
     title: "Custom Iron Fencing in Florida | Iron Transformation",
-    description: "Premium custom iron fencing for homes and businesses in our approved Florida service area. Durable, measured, and installed by Iron Transformation.",
+    description: "Premium custom iron fencing for homes and businesses. Durable, measured, and installed by Iron Transformation.",
     h1: "Custom iron fencing that completes the property.",
     eyebrow: "Custom architectural iron fencing · Florida",
     lead: "Perimeter fencing with a measured rhythm—designed to define the property, guide arrival, and stand up to Florida weather.",
@@ -306,7 +306,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/railings": {
     title: "Custom Iron Railings in Florida | Iron Transformation",
-    description: "Custom interior and exterior iron railings for stairs, balconies, porches, and terraces in our approved Florida service area. Request a free estimate.",
+    description: "Custom interior and exterior iron railings for stairs, balconies, porches, and terraces. Request a free estimate.",
     h1: "Custom iron railings for the way you live.",
     eyebrow: "Custom interior & exterior iron railings · Florida",
     lead: "Hand-finished railings for stairs, balconies, porches, and terraces—built for the way people move through the home.",
@@ -318,7 +318,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/stairs": {
     title: "Custom Iron Staircases in Florida | Iron Transformation",
-    description: "Custom stair railings and architectural ironwork fabricated and installed in our approved Florida service area. Request a measurement visit; outside the local area, travel is included in the final price.",
+    description: "Custom stair railings and architectural ironwork fabricated and installed for homes and businesses. Tell us about your project to get started.",
     h1: "Custom stair railings built for the ascent.",
     eyebrow: "Custom stair railings & ironwork · Florida",
     lead: "Measured stair railings and architectural ironwork that make every ascent feel safer, stronger, and more intentional.",
@@ -352,7 +352,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/railings/portfolio": {
     title: "Custom Iron Railing Portfolio | Iron Transformation",
-    description: "Explore custom interior and exterior iron railings for stairs, balconies, porches, and terraces in our approved Florida service area.",
+    description: "Explore custom interior and exterior iron railings for stairs, balconies, porches, and terraces. Send us your project details to get started.",
     h1: "Railings with a measured rhythm.",
     eyebrow: "Railing portfolio",
     lead: "Explore hand-finished railings designed for daily use, architectural proportion, and a confident connection under the hand.",
@@ -382,7 +382,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/fencing/portfolio": {
     title: "Custom Iron Fencing Portfolio | Iron Transformation",
-    description: "Explore ornamental iron fencing, perimeter boundaries, and matching gates fabricated and installed in our approved Florida service area.",
+    description: "Explore ornamental iron fencing, perimeter boundaries, and matching gates fabricated and installed by Iron Transformation.",
     h1: "A boundary with character.",
     eyebrow: "Fencing portfolio",
     lead: "Browse ornamental fence systems that add security, rhythm, and a finished architectural edge to a property.",
@@ -604,7 +604,7 @@ function dynamicPage(pathname: string): SeoPage | null {
     const name = project?.title ?? titleFromSlug(slug);
     return {
       title: `${name} | ${project?.type ?? "Custom Ironwork"} | Iron Transformation`,
-      description: project?.description ?? `Explore the ${name} custom ironwork project from Iron Transformation, serving homes and businesses in our approved Florida service area.`,
+      description: project?.description ?? `Explore the ${name} custom ironwork project from Iron Transformation.`,
       h1: project ? name : `${name} custom ironwork project`,
       eyebrow: `${project?.type ?? "Project portfolio"} · ${project?.city ?? "Florida"}`,
       lead: project?.description ?? "Explore the design, fabrication, finish, and installation details behind this Iron Transformation project.",
@@ -688,7 +688,7 @@ export function getSeoPage(pathname: string): SeoPage {
   const normalized = normalizePath(pathname);
   const page = dynamicPage(normalized) ?? STATIC_PAGES[normalized] ?? PRIVATE_PAGES[normalized] ?? {
     title: "Iron Transformation | Custom Florida Ironwork",
-    description: "Custom iron gates, doors, railings, fencing, staircases, and architectural metalwork fabricated in our approved Florida service area.",
+    description: "Custom iron gates, doors, railings, fencing, staircases, and architectural metalwork for homes and businesses.",
     h1: "Custom ironwork in Florida",
     eyebrow: "Iron Transformation",
     lead: "Custom gates, doors, railings, fences, staircases, and architectural metalwork made for real properties.",
@@ -796,7 +796,7 @@ function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): s
            ${page.showCityIndex ? `
            <section>
              <h2>Serving properties in our Florida service area</h2>
-             <p>Iron Transformation works with homeowners, builders, designers, and businesses in our approved Florida service area. Explore a local service page or send a project brief to begin.</p>
+             <p>Iron Transformation works with homeowners, builders, designers, and businesses on custom ironwork. Send us a project brief and our team will discuss the next steps.</p>
              <ul class="seo-shell__services">${cityLinks}</ul>
            </section>` : ""}
         </article>
@@ -890,7 +890,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
           addressRegion: "FL",
           addressCountry: "US",
         },
-        areaServed: SERVICE_AREA_SUMMARY_EN,
+        areaServed: "Clearwater, Florida; other project locations reviewed by the studio.",
         openingHoursSpecification: [
           { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "17:00" },
           { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:00", closes: "14:00" },

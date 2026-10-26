@@ -133,7 +133,7 @@ export function isServiceAreaZipAllowed(value: string): boolean {
 }
 
 export const SERVICE_AREA_SUMMARY_EN =
-  "We serve approved ZIP codes in selected Florida service areas. Confirm your ZIP before scheduling an installation.";
+  "Tell us where your project is and what you would like to build. Our team will review the details with you and discuss next steps.";
 
 export const SERVICE_AREA_SUMMARY_ES =
-  "Atendemos códigos postales aprobados en zonas seleccionadas de Florida. Confirma tu código postal antes de programar una instalación.";
+  "Cuéntanos dónde está tu proyecto y qué te gustaría construir. Nuestro equipo revisará los detalles y te explicará cómo continuar.";

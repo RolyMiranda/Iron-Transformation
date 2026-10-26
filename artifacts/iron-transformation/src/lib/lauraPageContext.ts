@@ -99,8 +99,8 @@ export function getLauraProactivePrompt(context: LauraPageContext): LauraProacti
   if (context.pageType === "service") {
     return {
       message: es
-        ? `¿Estás considerando ${quotedSubject}? Puedo orientarte con estilos, trabajos similares y el siguiente paso para una visita de medición. Fuera del área local, el desplazamiento se incluye en el precio final.`
-        : `Are you considering ${quotedSubject}? I can help with styles, similar work, and the next step for a measurement visit. Outside the local area, travel is included in the final price.`,
+        ? `¿Estás considerando ${quotedSubject}? Puedo orientarte con estilos, trabajos similares y el siguiente paso para tu proyecto.`
+        : `Are you considering ${quotedSubject}? I can help with styles, similar work, and the next step for your project.`,
       quickReplies: es
         ? ["Ver trabajos similares", "Cómo funciona el proceso", "Solicitar visita de medición"]
         : ["See similar work", "How the process works", "Request a measurement visit"],
@@ -122,8 +122,8 @@ export function getLauraProactivePrompt(context: LauraPageContext): LauraProacti
 
   return {
     message: es
-        ? "¿Tienes un proyecto en mente? Puedo ayudarte a encontrar el servicio adecuado o explicarte cómo empezar con una visita de medición. Fuera del área local, el desplazamiento se incluye en el precio final."
-        : "Do you have a project in mind? I can help you find the right service or explain how to start with a measurement visit. Outside the local area, travel is included in the final price.",
+        ? "¿Tienes un proyecto en mente? Puedo ayudarte a encontrar el servicio adecuado y explicarte el siguiente paso."
+        : "Do you have a project in mind? I can help you find the right service and explain the next step.",
     quickReplies: es
       ? ["Explorar servicios", "Ver proyectos", "Solicitar cotización"]
       : ["Explore services", "See projects", "Request a quote"],

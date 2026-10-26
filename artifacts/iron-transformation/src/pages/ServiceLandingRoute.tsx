@@ -75,7 +75,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Can you automate an iron driveway gate?", answer: "Yes. We can coordinate gate leaves, posts, hinges, latches, motors, controls, and automation requirements so the finished entrance works as one system." },
       { question: "Can the gate use keys, sensors, or a keypad?", answer: "Yes. The access plan can include keyed locks, remotes, keypads, intercoms, vehicle detection, and other compatible controls selected for the property." },
       { question: "Can you create custom or CNC-cut patterns?", answer: "Yes. Automated CNC cutting can produce panels, screens, logos, and detailed geometry, while the rest of the gate is finished and assembled by hand." },
-      { question: "Do you install gates outside Clearwater?", answer: "Yes. Installation availability depends on the property's ZIP code; confirm it before scheduling." },
+      { question: "Do you work on projects outside Clearwater?", answer: "Tell us where the project is and what you need. Our team will review the details with you and discuss next steps." },
       { question: "How long does a gate project take?", answer: "Timing depends on design approval, finish, automation, and installation conditions. We will explain the expected schedule with your quote." },
     ],
     proofStats: [
@@ -219,11 +219,11 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
       { title: "Un solo estudio", description: "Diseño, fabricación, acabado e instalación quedan bajo un mismo equipo." },
     ],
     faqs: [
-      { question: "¿Cuánto cuesta un portón de hierro a medida?", answer: "El precio depende de la abertura, automatización, acabado, nivel de detalle y condiciones del sitio. Entregamos una cotización clara después de una visita de medición; fuera del área local, el desplazamiento se incluye en el precio final." },
+      { question: "¿Cuánto cuesta un portón de hierro a medida?", answer: "El precio depende de la abertura, automatización, acabado, nivel de detalle y condiciones del sitio. Cuéntanos sobre tu proyecto y revisaremos los detalles contigo para preparar una cotización." },
       { question: "¿Pueden automatizar un portón vehicular?", answer: "Sí. Coordinamos hojas, postes, bisagras, cerraduras y requisitos de automatización como un solo sistema." },
       { question: "¿El portón puede usar llaves, sensores o teclado?", answer: "Sí. El plan de acceso puede incluir cerraduras con llave, controles remotos, teclados, intercomunicadores, detección vehicular y otros controles compatibles con la propiedad." },
       { question: "¿Pueden crear diseños o patrones cortados con CNC?", answer: "Sí. El corte CNC automatizado permite fabricar paneles, celosías, logotipos y geometrías detalladas, mientras el resto del portón se termina y ensambla a mano." },
-      { question: "¿Instalan portones fuera de Clearwater?", answer: "Sí. La disponibilidad depende del código postal de la propiedad; confírmalo antes de programar." },
+      { question: "¿Trabajan en proyectos fuera de Clearwater?", answer: "Cuéntanos dónde está el proyecto y qué necesitas. Nuestro equipo revisará los detalles y te explicará cómo continuar." },
       { question: "¿Cuánto demora el proyecto?", answer: "Depende de la aprobación del diseño, acabado, automatización y condiciones de instalación. Explicamos el calendario con tu cotización." },
     ],
   },
@@ -268,7 +268,7 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
       { question: "¿Pueden reemplazar una baranda existente?", answer: "Sí. Revisamos las condiciones actuales y diseñamos una nueva baranda para la escalera, balcón o porche." },
       { question: "¿Construyen barandas interiores?", answer: "Sí. Diseñamos barandas interiores que complementan madera, piedra, azulejo y otros detalles arquitectónicos." },
       { question: "¿Pueden igualar una foto o estilo existente?", answer: "Claro. Podemos convertir una referencia, dibujo o detalle existente en un diseño medido." },
-      { question: "¿Cómo cotizan una baranda?", answer: "Revisamos ubicación, longitud, altura, acceso, material, acabado y nivel de detalle durante una visita de medición. Fuera del área local, el desplazamiento se incluye en el precio final." },
+      { question: "¿Cómo cotizan una baranda?", answer: "Revisamos contigo la ubicación, longitud, altura, acceso, material, acabado y nivel de detalle antes de preparar una cotización." },
     ],
   },
   stairs: {
@@ -278,7 +278,7 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     intro: "Barandas y hierro arquitectónico medidos para que cada ascenso se sienta más seguro, sólido y pensado.",
     description: "Una escalera es una experiencia diaria, no solo un camino entre pisos.",
     seoTitle: "Escaleras de Hierro a Medida en Florida | Cotización Gratis",
-     seoDescription: "Barandas y trabajos arquitectónicos de hierro para escaleras, fabricados e instalados en Florida. Solicita una visita de medición; fuera del área local, el desplazamiento se incluye en el precio final.",
+     seoDescription: "Barandas y trabajos arquitectónicos de hierro para escaleras, fabricados e instalados por Iron Transformation. Cuéntanos sobre tu proyecto para comenzar.",
     portfolioHref: "/stairs/portfolio",
     serviceFeatures: [
       { title: "Medidas para tu escalera", description: "Trabajamos con huellas, contrahuellas, descansos, muros y el uso real de la escalera." },
@@ -290,7 +290,7 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
       { question: "¿Trabajan con escaleras existentes?", answer: "Sí. Medimos la escalera actual y diseñamos una baranda que respete su estructura, acabados y uso diario." },
       { question: "¿Pueden hacer barandas modernas u ornamentales?", answer: "Sí. Fabricamos líneas modernas, trabajos ornamentales, detalles curvos, barandas espirales y combinaciones personalizadas." },
       { question: "¿Trabajan con escalones de madera o azulejo?", answer: "Sí. Coordinamos el hierro con madera, azulejo, piedra, muros pintados y detalles arquitectónicos existentes." },
-      { question: "¿Cómo cotizan un proyecto de escalera?", answer: "Revisamos escalera, descanso, acceso, altura, material, acabado y detalle durante una visita de medición. Fuera del área local, el desplazamiento se incluye en el precio final." },
+      { question: "¿Cómo cotizan un proyecto de escalera?", answer: "Revisamos contigo la escalera, el descanso, el acceso, la altura, el material, el acabado y los detalles antes de preparar una cotización." },
     ],
   },
   "iron-doors": {

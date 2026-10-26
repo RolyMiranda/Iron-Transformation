@@ -220,10 +220,10 @@ export default function ServiceLandingPage({
     territoryIntro: isSpanish
       ? SERVICE_AREA_SUMMARY_ES
       : SERVICE_AREA_SUMMARY_EN,
-    territoryTitle: isSpanish ? "Trabajo local. Cobertura por código postal." : "Local craft. ZIP-based availability.",
+    territoryTitle: isSpanish ? "Cuéntanos dónde está tu proyecto." : "Tell us where your project is.",
     areaNote: isSpanish
-    ? "¿No sabes si tu código postal está cubierto? Confirma disponibilidad antes de programar."
-    : "Not sure if your ZIP is covered? Confirm availability before scheduling.",
+    ? "Comparte los detalles y nuestro equipo te explicará cómo continuar."
+    : "Share the details and our team will discuss next steps with you.",
     formTitle: isSpanish
       ? "Demos el primer paso correcto."
       : "Let's make the right first move.",

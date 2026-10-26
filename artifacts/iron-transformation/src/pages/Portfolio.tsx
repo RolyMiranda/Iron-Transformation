@@ -30,7 +30,7 @@ export default function Portfolio() {
   useSEO({
     title: "Portfolio – Custom Iron Fabrication Projects",
     description:
-      "Explore completed custom iron gates, railings, doors, fences, and architectural metalwork. Quote requests are welcome from any location; installation availability is confirmed by ZIP code.",
+      "Explore completed custom iron gates, railings, doors, fences, and architectural metalwork. Tell us about your project and our team will discuss the next steps with you.",
     canonical: "https://irontransformation.com/portfolio",
   });
 
