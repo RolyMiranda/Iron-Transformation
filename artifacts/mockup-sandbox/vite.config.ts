@@ -36,6 +36,7 @@ export default defineConfig({
     runtimeErrorOverlay(),
   ],
   resolve: {
+    dedupe: ["react", "react-dom"],
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
     },

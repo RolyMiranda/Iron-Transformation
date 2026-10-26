@@ -12,6 +12,8 @@ import { Current as CurrentLauraCalls } from './mockups/laura-calls/Current';
 import { Sectioned as SectionedLauraCalls } from './mockups/laura-calls/Sectioned';
 import { Current as CurrentMobileAdmin } from './mockups/mobile-admin/Current';
 import { MobileDashboard } from './mockups/mobile-admin/MobileDashboard';
+import { CurrentHomeQuote } from './mockups/home-quote/Current';
+import { RefinedHomeQuote } from './mockups/home-quote/Refined';
 
 const previews = {
   'appointments/Current': Current,
@@ -27,6 +29,8 @@ const previews = {
   'laura-calls/Sectioned': SectionedLauraCalls,
   'mobile-admin/Current': CurrentMobileAdmin,
   'mobile-admin/MobileDashboard': MobileDashboard,
+  'home-quote/Current': CurrentHomeQuote,
+  'home-quote/Refined': RefinedHomeQuote,
 };
 
 function getPreviewPath() {
