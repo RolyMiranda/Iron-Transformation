@@ -1,9 +1,10 @@
 import { Router, type IRouter } from "express";
 import { eq, sql } from "drizzle-orm";
-import { db, productsTable, systemSettingsTable } from "@workspace/db";
+import { db, systemSettingsTable } from "@workspace/db";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
+import { showroomCatalog } from "../lib/showroomCatalog";
 
 const router: IRouter = Router();
 const SETTING_KEY = "virtual_showroom_state";
@@ -12,7 +13,7 @@ const HotspotSchema = z.object({
   id: z.string().min(1).max(80),
   label: z.string().min(1).max(120),
   category: z.string().min(1).max(80),
-  productIds: z.array(z.number().int().positive()).max(100).default([]),
+  productIds: z.array(z.number().int().refine((id) => id !== 0)).max(100).default([]),
   x: z.number().min(0).max(100),
   y: z.number().min(0).max(100),
   visible: z.boolean().default(true),
@@ -57,11 +58,12 @@ const DEFAULT_CONFIG: State["draft"] = {
   scenes: [{
     id: "entrance",
     title: "Entrance",
-    imageUrl: "/images/showroom-entrance.png",
+    imageUrl: "/images/showroom-stair-railings.png",
     hotspots: [
-      { id: "doors", label: "Entry doors", category: "Iron Doors", productIds: [], x: 35, y: 34, visible: true },
-      { id: "gates", label: "Gates", category: "Gates", productIds: [], x: 58, y: 37, visible: true },
-      { id: "railings", label: "Window grilles", category: "Railings", productIds: [], x: 15, y: 36, visible: true },
+      { id: "railings", label: "Railings", category: "Railings", productIds: [], x: 8, y: 43, visible: true },
+      { id: "doors", label: "Doors", category: "Doors", productIds: [], x: 34, y: 48, visible: true },
+      { id: "gates", label: "Gates", category: "Gates", productIds: [], x: 59, y: 44, visible: true },
+      { id: "lighting", label: "Lighting", category: "Lighting", productIds: [], x: 86, y: 48, visible: true },
     ],
   }],
 };
@@ -104,10 +106,9 @@ async function mutateState(change: (state: State) => void | Promise<void>): Prom
 }
 
 async function publicationErrors(config: State["draft"]): Promise<string[]> {
-  const activeProducts = await db.select({ id: productsTable.id, category: productsTable.category })
-    .from(productsTable).where(eq(productsTable.isActive, true));
+  const activeProducts = await showroomCatalog();
   const ids = new Set(activeProducts.map((product) => product.id));
-  const categories = new Set(activeProducts.map((product) => product.category.trim().toLowerCase()));
+  const categories = new Set(["doors", "iron doors", "gates", "railings", "lighting", ...activeProducts.map((product) => product.category.trim().toLowerCase())]);
   const points = config.scenes.flatMap((scene) => scene.hotspots.filter((point) => point.visible));
   const errors: string[] = [];
   if (!points.length) errors.push("Add at least one visible point before publishing.");
@@ -120,6 +121,11 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
   }
   return errors;
 }
+
+router.get("/showroom/products", async (_req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json(await showroomCatalog());
+});
 
 router.get("/showroom", async (_req, res): Promise<void> => {
   res.setHeader("Cache-Control", "no-store");

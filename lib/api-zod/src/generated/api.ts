@@ -699,6 +699,86 @@ export const AiSearchResponse = zod.object({
 
 
 /**
+ * @summary Active showroom designs from the dedicated door, gate and railing catalogs
+ */
+export const listShowroomProductsResponseOneIsUpcomingDefault = false;
+export const listShowroomProductsResponseOneIdentifierExistsDefault = false;
+export const listShowroomProductsResponseOneConditionDefault = `new`;
+export const listShowroomProductsResponseOneAvailabilityDefault = `in_stock`;
+
+export const ListShowroomProductsResponseItem = zod.object({
+  "id": zod.number(),
+  "slug": zod.string().optional(),
+  "name": zod.string(),
+  "category": zod.string(),
+  "style": zod.string(),
+  "material": zod.string(),
+  "finish": zod.string(),
+  "description": zod.string().nullish(),
+  "price": zod.number().nullish(),
+  "pricePerFt": zod.number().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "isCustom": zod.boolean(),
+  "isActive": zod.boolean(),
+  "specs": zod.string().nullish(),
+  "isFeatured": zod.boolean(),
+  "isShopItem": zod.boolean(),
+  "isUpcoming": zod.boolean().default(listShowroomProductsResponseOneIsUpcomingDefault).describe('Public coming-soon preview; active previews are visible in Shop but cannot be purchased.'),
+  "pickupOnly": zod.boolean(),
+  "pickupSla": zod.union([zod.literal('same_day'),zod.literal('next_day'),zod.literal('2-day'),zod.literal('3-day'),zod.literal('4-day'),zod.literal('5-day'),zod.literal('6-day'),zod.literal('multi-week'),zod.literal(null)]).nullish(),
+  "inventoryQuantity": zod.number().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "sku": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "gtin": zod.string().nullish(),
+  "mpn": zod.string().nullish(),
+  "identifierExists": zod.boolean().default(listShowroomProductsResponseOneIdentifierExistsDefault),
+  "condition": zod.enum(['new', 'refurbished', 'used']).default(listShowroomProductsResponseOneConditionDefault),
+  "availability": zod.enum(['in_stock', 'out_of_stock', 'preorder', 'backorder']).default(listShowroomProductsResponseOneAvailabilityDefault),
+  "googleProductCategory": zod.string().nullish(),
+  "productType": zod.string().nullish(),
+  "merchantShippingLabel": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "technicalSpecs": zod.object({
+  "units": zod.enum(['in', 'cm', 'mm']).optional(),
+  "pieceType": zod.string().optional(),
+  "dimensions": zod.object({
+  "diameter": zod.number().nullish(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "depth": zod.number().nullish(),
+  "thickness": zod.number().nullish()
+}).optional(),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "weight": zod.number().nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()).optional(),
+  "finishes": zod.array(zod.string()).optional(),
+  "processes": zod.array(zod.string()).optional(),
+  "hardware": zod.array(zod.string()).optional(),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish()
+}).optional()
+}).and(zod.object({
+  "sourceId": zod.number().optional(),
+  "sourceType": zod.string().optional(),
+  "showroomHref": zod.string().optional()
+}))
+export const ListShowroomProductsResponse = zod.array(ListShowroomProductsResponseItem)
+
+
+/**
  * @summary Get the published showroom configuration
  */
 export const GetShowroomResponse = zod.record(zod.string(), zod.unknown())

@@ -161,6 +161,7 @@ export * from './listProductsParams';
 export * from './listProjectDossiersParams';
 export * from './listQuotesParams';
 export * from './listSeoContentDraftsParams';
+export * from './listShowroomProducts200Item';
 export * from './manualProjectDossierInput';
 export * from './manualProjectDossierInputActionType';
 export * from './manualProjectDossierInputSource';

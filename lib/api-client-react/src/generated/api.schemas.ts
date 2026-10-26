@@ -3914,6 +3914,12 @@ export interface AdminGateDesignerDesignResponse {
   design: AdminGateDesignerDesign;
 }
 
+export type ListShowroomProducts200Item = Product & {
+  sourceId?: number;
+  sourceType?: string;
+  showroomHref?: string;
+};
+
 export type GetShowroom200 = { [key: string]: unknown };
 
 export type GetAdminShowroom200 = { [key: string]: unknown };

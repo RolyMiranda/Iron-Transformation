@@ -39,7 +39,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     try {
       const [config, list] = await Promise.all([
         adminRequest<State>("/admin/showroom"),
-        adminRequest<Product[]>("/products?includeInactive=true"),
+        adminRequest<Product[]>("/showroom/products"),
       ]);
       setState(config); setProducts(list); setDirty(false); setHistory([]);
     } catch (cause) { fail(cause, "No se pudo cargar el showroom."); }
@@ -142,7 +142,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   const hotspot = scene?.hotspots.find((h) => h.id === hotspotId);
   const checks = validateConfig(state.draft, products);
   const allOk = checks.every((c) => c.ok);
-  const categories = Array.from(new Set(products.map((p) => p.category)));
+  const categories = Array.from(new Set(["Doors", "Gates", "Railings", "Lighting", ...products.map((p) => p.category)]));
   const linkable = hotspot ? products.filter((p) => p.isActive && p.category.toLowerCase() === hotspot.category.toLowerCase()) : [];
 
   return (

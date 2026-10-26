@@ -111,6 +111,7 @@ import type {
   ListProjectDossiersParams,
   ListQuotesParams,
   ListSeoContentDraftsParams,
+  ListShowroomProducts200Item,
   ManualProjectDossierInput,
   MarketingPost,
   MarketingPostInput,
@@ -1641,6 +1642,83 @@ export const useAiSearch = <TError = ErrorType<void>,
       > => {
       return useMutation(getAiSearchMutationOptions(options));
     }
+
+export const getListShowroomProductsUrl = () => {
+
+
+
+
+  return `/api/showroom/products`
+}
+
+/**
+ * @summary Active showroom designs from the dedicated door, gate and railing catalogs
+ */
+export const listShowroomProducts = async ( options?: Parameters<typeof customFetch>[1]): Promise<ListShowroomProducts200Item[]> => {
+
+  return customFetch<ListShowroomProducts200Item[]>(getListShowroomProductsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListShowroomProductsQueryKey = () => {
+    return [
+    `/api/showroom/products`
+    ] as const;
+    }
+
+
+export const getListShowroomProductsQueryOptions = <TData = Awaited<ReturnType<typeof listShowroomProducts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listShowroomProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListShowroomProductsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listShowroomProducts>>> = ({ signal }) => listShowroomProducts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listShowroomProducts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListShowroomProductsQueryResult = NonNullable<Awaited<ReturnType<typeof listShowroomProducts>>>
+export type ListShowroomProductsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Active showroom designs from the dedicated door, gate and railing catalogs
+ */
+
+export function useListShowroomProducts<TData = Awaited<ReturnType<typeof listShowroomProducts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listShowroomProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListShowroomProductsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetShowroomUrl = () => {
 

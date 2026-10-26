@@ -1,7 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { Home, Maximize2, Minus, Plus } from "lucide-react";
+import { DoorOpen, Fence, Home, Lamp, LayoutGrid, Maximize2, Minus, Plus, TrendingUp } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import type { ShowroomScene } from "./model";
+
+function pinIcon(label: string) {
+  const l = label.toLowerCase();
+  if (l.includes("rail") || l.includes("stair")) return TrendingUp;
+  if (l.includes("door")) return DoorOpen;
+  if (l.includes("gate") || l.includes("fence")) return Fence;
+  if (l.includes("light")) return Lamp;
+  return LayoutGrid;
+}
 
 type Props = {
   scene: ShowroomScene;
@@ -98,7 +107,7 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => onHotspot(h.id)}
             aria-label={`Explore ${h.label}`}
-            className="group absolute z-10 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center"
+            className={`absolute z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-xs font-semibold text-foreground shadow-md transition-transform hover:scale-105 ${activeCategory === h.id ? "border-primary ring-2 ring-ring" : "border-border"}`}
             style={{
               left: `${Math.max(0, Math.min(100, h.x))}%`,
               top: `${Math.max(0, Math.min(100, h.y))}%`,
@@ -107,10 +116,8 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
                 ? "hidden" : "visible",
             }}
           >
-            <span className={`flex h-8 w-8 items-center justify-center border-2 border-background bg-primary shadow-md ${activeCategory === h.id ? "ring-2 ring-ring" : ""}`}>
-              <span className="h-2.5 w-2.5 bg-primary-foreground" />
-            </span>
-            <span className={`absolute whitespace-nowrap bg-background px-2 py-1 text-xs font-semibold text-foreground shadow-md ${(size.w - pw) / 2 + pan.x + pw * h.x / 100 > size.w - 160 ? "right-full mr-1" : "left-full ml-1"}`}>{h.label}</span>
+            {(() => { const Icon = pinIcon(h.label); return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground"><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span>; })()}
+            <span className={`absolute top-1/2 -z-10 -translate-y-1/2 whitespace-nowrap rounded-r-md border border-l-0 border-border bg-background py-1.5 pl-3 pr-3 ${((size.w - pw) / 2 + pan.x + pw * h.x / 100) > size.w - 125 ? "right-6 rounded-l-md pr-3" : "left-6"}`}>{h.label}</span>
           </button>
         ))}
       </div>
@@ -120,7 +127,7 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
         </div>
       )}
       {!failed && size.w > 0 && (
-        <div className="absolute bottom-6 right-16 z-20 hidden h-16 w-28 overflow-hidden border border-border bg-background shadow-md md:block" aria-hidden="true">
+        <div className="absolute bottom-6 right-16 z-20 hidden h-16 w-28 overflow-hidden rounded-md border border-border bg-background shadow-md md:block" aria-hidden="true">
           <img src={scene.imageUrl} alt="" className="h-full w-full object-cover opacity-70" />
           {scene.hotspots.filter((h) => h.visible).map((h) => (
             <span key={h.id} className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 bg-primary" style={{ left: `${h.x}%`, top: `${h.y}%` }} />

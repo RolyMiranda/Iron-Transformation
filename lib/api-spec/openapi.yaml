@@ -425,6 +425,29 @@ paths:
           description: AI search is temporarily unavailable
 
   # ── Virtual showroom ──────────────────────────────────────────────────────
+  /showroom/products:
+    get:
+      operationId: listShowroomProducts
+      tags: [showroom]
+      summary: Active showroom designs from the dedicated door, gate and railing catalogs
+      responses:
+        "200":
+          description: Catalog designs with stable namespaced IDs; no private construction plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/Product"
+                    - type: object
+                      properties:
+                        sourceId:
+                          type: number
+                        sourceType:
+                          type: string
+                        showroomHref:
+                          type: string
   /showroom:
     get:
       operationId: getShowroom

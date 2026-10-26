@@ -10,6 +10,7 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 type DoorModel = {
   id: number;
+  slug: string;
   name: string;
   doorType: string;
   descriptionEn?: string | null;
@@ -66,7 +67,8 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
       .then((data) => {
         if (!active) return;
         setCatalog(data);
-        setSelectedDoorId(data.doors[0]?.id ?? null);
+        const requestedSlug = new URLSearchParams(window.location.search).get("door");
+        setSelectedDoorId(data.doors.find((door) => door.slug === requestedSlug)?.id ?? data.doors[0]?.id ?? null);
         setSelectedGlassId(data.glassOptions[0]?.id ?? null);
       })
       .catch(() => {

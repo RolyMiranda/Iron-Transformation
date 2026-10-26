@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { useGetShowroom, useListProducts, type Product } from "@workspace/api-client-react";
+import { useGetShowroom, useListShowroomProducts, type Product } from "@workspace/api-client-react";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformation-design-system/components/ui/alert";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@workspace/iron-transformation-design-system/components/ui/sheet";
-import { Heart, RefreshCw } from "lucide-react";
+import { ChevronLeft, Heart, RefreshCw, Search } from "lucide-react";
 
 import { useSEO } from "@/hooks/useSEO";
 import { useBrandSettings, resolveBrandAssetUrl } from "@/context/BrandSettingsContext";
@@ -42,8 +42,7 @@ export default function VirtualShowroom() {
   const brand = useBrandSettings();
   const showroomQuery = useGetShowroom();
   const preview = usePreviewDraft();
-  const catalogQuery = useListProducts({ channel: "catalog" });
-  const shopQuery = useListProducts({ channel: "shop" });
+  const catalogQuery = useListShowroomProducts();
 
   const [sceneId, setSceneId] = useState("");
   const [hotspotId, setHotspotId] = useState("");
@@ -59,15 +58,15 @@ export default function VirtualShowroom() {
   const hotspot = hotspots.find((h) => h.id === hotspotId);
 
   const allProducts = useMemo(() => {
-    const list = [...(catalogQuery.data ?? []), ...(shopQuery.data ?? [])].filter((p) => p.isActive !== false);
+    const list = (catalogQuery.data ?? []).filter((p) => p.isActive !== false);
     return new Map(list.map((p) => [p.id, p]));
-  }, [catalogQuery.data, shopQuery.data]);
-  const productsReady = !catalogQuery.isLoading && !shopQuery.isLoading;
-  const productsFailed = catalogQuery.isError && shopQuery.isError;
+  }, [catalogQuery.data]);
+  const productsReady = !catalogQuery.isLoading;
+  const productsFailed = catalogQuery.isError;
 
   // revalidate stored product IDs against current active products
   useEffect(() => {
-    if (!productsReady || catalogQuery.isError || shopQuery.isError) return;
+    if (!productsReady || catalogQuery.isError) return;
     setSelection((cur) => {
       const next = cur.filter((i) => allProducts.has(i.productId));
       return next.length === cur.length ? cur : next;
@@ -150,7 +149,7 @@ export default function VirtualShowroom() {
         )}
 
         {!hotspotId && (
-          <div className="absolute bottom-24 left-3 z-20 hidden max-w-xs border border-border bg-background p-3 shadow-md md:bottom-6 md:block">
+          <div className="absolute bottom-24 left-3 z-20 hidden max-w-xs rounded-md border border-border bg-background p-3 shadow-md md:bottom-6 md:block">
             <p className="text-sm font-semibold">{showroom?.title || "Welcome to our virtual showroom"}</p>
             <p className="text-xs text-muted-foreground">Click on a category to explore our products.</p>
           </div>
@@ -166,29 +165,35 @@ export default function VirtualShowroom() {
       </div>
 
       <Sheet open={!!hotspot} onOpenChange={(o) => { if (!o) setHotspotId(""); }}>
-        <SheetContent side="right" className="flex w-full max-w-full flex-col gap-3 sm:max-w-md">
-          <SheetTitle className="text-2xl">{hotspot?.label}</SheetTitle>
-          <SheetDescription>{productsReady ? `${drawerProducts.length} designs` : "Loading designs"}</SheetDescription>
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${hotspot?.label.toLowerCase() ?? ""}...`} aria-label="Search products" />
+        <SheetContent side="right" className="flex w-full max-w-full flex-col gap-3 p-4 sm:max-w-sm">
+          <Button variant="ghost" size="sm" className="self-start px-0" onClick={() => setHotspotId("")}><ChevronLeft aria-hidden="true" /> Back</Button>
+          <div>
+            <SheetTitle className="font-sans text-lg font-semibold">{hotspot?.label}</SheetTitle>
+            <SheetDescription className="text-xs">{productsReady ? `${drawerProducts.length} designs` : "Loading designs"}</SheetDescription>
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${hotspot?.label.toLowerCase() ?? ""}...`} aria-label="Search products" className="pl-9" />
+          </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {productsFailed ? (
               <Alert variant="destructive">
                 <AlertTitle>Products could not be loaded</AlertTitle>
                 <AlertDescription className="mt-2">
-                  <Button variant="outline" onClick={() => { void catalogQuery.refetch(); void shopQuery.refetch(); }}><RefreshCw aria-hidden="true" /> Retry</Button>
+                  <Button variant="outline" onClick={() => { void catalogQuery.refetch(); }}><RefreshCw aria-hidden="true" /> Retry</Button>
                 </AlertDescription>
               </Alert>
             ) : !productsReady ? (
-              <div className="grid grid-cols-2 gap-3"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>
+              <div className="grid grid-cols-2 gap-3"><Skeleton className="aspect-[3/4]" /><Skeleton className="aspect-[3/4]" /><Skeleton className="aspect-[3/4]" /><Skeleton className="aspect-[3/4]" /></div>
             ) : drawerProducts.length === 0 ? (
               <p className="border border-border bg-card p-4 text-sm text-muted-foreground">No products match this category.</p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {drawerProducts.map((p) => (
-                  <div key={p.id} className="flex min-w-0 flex-col border border-border bg-card p-2">
-                    <div className="aspect-square bg-secondary">{p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-cover" loading="lazy" />}</div>
-                    <p className="mt-2 truncate text-sm font-semibold">{p.name}</p>
-                    <Button size="sm" className="mt-2" onClick={() => setDetail(p)}>View details</Button>
+                  <div key={p.id} className="flex min-w-0 flex-col rounded-md border border-border bg-background p-2">
+                    <button type="button" className="aspect-[3/4] overflow-hidden rounded-sm bg-card p-2" onClick={() => setDetail(p)} aria-label={`View ${p.name}`}>{p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-contain" loading="lazy" />}</button>
+                    <p className="mt-2 truncate text-center text-xs font-semibold">{p.name}</p>
+                    <Button size="sm" className="mt-1 h-7 text-xs" onClick={() => setDetail(p)}>View details</Button>
                   </div>
                 ))}
               </div>
@@ -200,9 +205,9 @@ export default function VirtualShowroom() {
       <ProductDialog product={detail} existing={editing} onClose={() => setDetail(null)} onAdd={addItem} />
 
       <Dialog open={quoteOpen} onOpenChange={setQuoteOpen}>
-        <DialogContent className="max-h-[100dvh] w-full max-w-2xl overflow-y-auto sm:max-h-[92dvh]">
-          <DialogTitle className="text-2xl">Request a Quote</DialogTitle>
-          <DialogDescription>Review your selection and tell us about your project.</DialogDescription>
+        <DialogContent className="max-h-[100dvh] w-full max-w-5xl overflow-y-auto sm:max-h-[92dvh]">
+          <DialogTitle className="font-sans text-xl font-semibold">Request a Quote</DialogTitle>
+          <DialogDescription className="-mt-2 text-xs">Review your selection and tell us about your project.</DialogDescription>
           <QuotePanel
             items={validSelection}
             products={allProducts}

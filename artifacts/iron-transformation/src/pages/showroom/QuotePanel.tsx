@@ -90,10 +90,10 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
   }
 
   return (
-    <div className="min-w-0 space-y-5">
-      <section className="border border-border bg-card p-4">
+    <div className="grid min-w-0 gap-4 md:grid-cols-2 md:items-start">
+      <section className="rounded-md border border-border bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-base">Your selection ({items.length})</h3>
+          <h3 className="font-sans text-sm font-semibold">Your selection ({items.length})</h3>
           {items.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={onClear}>Remove all</Button>}
         </div>
         {items.length === 0 && <p className="text-sm text-muted-foreground">Nothing selected yet. Explore the scene and add products.</p>}
@@ -103,7 +103,7 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
             if (!p) return null;
             return (
               <div key={item.productId} className="flex min-w-0 gap-3 border-t border-border pt-3 first:border-0 first:pt-0">
-                <div className="h-16 w-16 shrink-0 bg-secondary">{p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-cover" />}</div>
+                <div className="h-20 w-16 shrink-0 bg-background p-1">{p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-contain" />}</div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{p.name}</p>
                   <p className="truncate text-xs text-muted-foreground">{[item.finish, item.width && `W ${item.width} in`, item.height && `H ${item.height} in`].filter(Boolean).join(" · ") || p.category}</p>
@@ -120,8 +120,8 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
           })}
         </div>
       </section>
-      <form onSubmit={submit} className="space-y-3 border border-border bg-card p-4">
-        <h3 className="text-base">Tell us about your project</h3>
+      <form onSubmit={submit} className="space-y-3 rounded-md border border-border bg-background p-4">
+        <h3 className="font-sans text-sm font-semibold">Tell us about your project</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-medium">Name *<Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1" /></label>
           <label className="text-xs font-medium">Phone *<Input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1" /></label>

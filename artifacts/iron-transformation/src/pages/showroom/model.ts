@@ -1,4 +1,11 @@
 import type { Product } from "@workspace/api-client-react";
+import { productPath } from "@/lib/seoPaths";
+
+type CatalogSource = Product & { sourceId?: number; sourceType?: string; showroomHref?: string };
+
+export function showroomProductPath(product: Product) {
+  return (product as CatalogSource).showroomHref || productPath(product);
+}
 
 export type ShowroomHotspot = {
   id: string;
@@ -30,7 +37,8 @@ export function productMatchesHotspot(product: Product, hotspot: ShowroomHotspot
   if (hotspot.productIds.length > 0) return hotspot.productIds.includes(product.id);
   const a = normalizeCategory(hotspot.category);
   const b = normalizeCategory(product.category);
-  return !!a && !!b && (a === b || a.includes(b) || b.includes(a));
+  const category = (value: string) => value === "iron doors" || value === "entry doors" ? "doors" : value;
+  return !!a && !!b && category(a) === category(b);
 }
 
 export function finishOptions(product: Product): string[] {
@@ -68,8 +76,10 @@ export function saveSelection(items: SelectionItem[]) {
 export function buildQuoteNotes(items: SelectionItem[], products: Map<number, Product>, extra: string) {
   const lines = items.map((item, index) => {
     const p = products.get(item.productId);
+    const source = p as CatalogSource | undefined;
     const parts = [
-      `${index + 1}. ${p?.name ?? "Product"} (ID ${item.productId})`,
+      `${index + 1}. ${p?.name ?? "Product"} (${source?.sourceType || "product"} ID ${source?.sourceId ?? item.productId})`,
+      ...(p ? [`Catalog: ${showroomProductPath(p)}`] : []),
       `Qty: ${item.quantity}`,
       `Finish: ${item.finish || "not specified"}`,
       `Width (in): ${item.width || "not specified"}`,
