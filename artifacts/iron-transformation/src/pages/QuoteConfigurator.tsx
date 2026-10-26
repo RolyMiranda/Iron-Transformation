@@ -340,7 +340,6 @@ export default function QuoteConfigurator() {
   const [earlyContactValidation, setEarlyContactValidation] = useState(false);
   const [hasStartedQuote, setHasStartedQuote] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
-  const [draftSyncState, setDraftSyncState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [submitError, setSubmitError] = useState("");
   const [doorSelection, setDoorSelection] = useState<DoorCatalogSelection | null>(null);
   const [doorSelectionLoading, setDoorSelectionLoading] = useState(isDirectDoorQuote);
@@ -636,7 +635,6 @@ export default function QuoteConfigurator() {
     if (!draftReady || step === 4 || !hasProgress) return;
 
     const timer = window.setTimeout(() => {
-      setDraftSyncState("saving");
       void fetch(serverDraftUrl, {
         method: "POST",
         credentials: "include",
@@ -652,9 +650,8 @@ export default function QuoteConfigurator() {
       })
         .then((response) => {
           if (!response.ok) throw new Error("Draft save failed");
-          setDraftSyncState("saved");
         })
-        .catch(() => setDraftSyncState("error"));
+        .catch(() => undefined);
     }, 350);
 
     return () => window.clearTimeout(timer);
@@ -1292,33 +1289,18 @@ export default function QuoteConfigurator() {
 
   if (!hasStartedQuote) {
     return (
-      <div className="min-h-dvh bg-background px-3 py-3 text-foreground sm:px-6 sm:py-16">
+      <div className="min-h-dvh bg-background px-3 pb-3 pt-24 text-foreground sm:px-6 sm:pb-16 sm:pt-28">
         <form
           onSubmit={handleBeginQuote}
           noValidate
           className="mx-auto w-full max-w-2xl border border-border bg-card p-4 shadow-sm sm:p-9"
           data-testid="quote-start-contact-form"
         >
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-            {t("quote.start_contact_eyebrow")}
-          </p>
-          <h1 className="mt-2 font-display text-2xl font-bold leading-tight tracking-[-0.04em] sm:mt-3 sm:text-4xl">
+          <h1 className="font-display text-2xl font-bold leading-tight tracking-[-0.04em] sm:text-4xl">
             {t("quote.start_contact_title")}
           </h1>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground sm:mt-3 sm:text-sm sm:leading-6">
-            {t("quote.start_contact_sub")}
-          </p>
 
-          <div className="mt-3 border border-border bg-background px-3 py-2 text-[11px] leading-4 text-muted-foreground sm:mt-6 sm:px-4 sm:py-3 sm:text-xs sm:leading-5" role="note">
-            {t("quote.start_contact_privacy")}
-            {draftSyncState !== "idle" && (
-              <span className="mt-1 block" role="status">
-                {t(`quote.draft_sync_${draftSyncState}`)}
-              </span>
-            )}
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-3 max-[360px]:grid-cols-1 sm:mt-6 sm:gap-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 max-[360px]:grid-cols-1 sm:mt-6 sm:gap-4">
             <label className="block">
               <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                 {t("quote.contact_req_name")} *
@@ -1749,14 +1731,6 @@ export default function QuoteConfigurator() {
                 <div className={`flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] ${isQuickRequest ? "text-primary" : "text-[#a07c5c]"}`}><Mail className="h-4 w-4" /> {isQuickRequest ? (isEs ? "COTIZACIÓN PERSONALIZADA" : "YOUR CUSTOM QUOTE") : t("quote.contact_eyebrow")}</div>
                 <h2 className={`mt-4 max-w-2xl font-display text-4xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-5xl lg:text-6xl ${isQuickRequest ? "text-background" : ""}`}>{isQuickRequest ? t("quote.quick_request_title") : <>{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></>}</h2>
                 <p className={`mt-5 max-w-lg text-sm leading-6 ${isQuickRequest ? "text-background/75" : "text-muted-foreground"}`}>{isQuickRequest ? t("quote.quick_request_sub") : t("quote.contact_sub")}</p>
-                <div className={`mt-5 px-4 py-3 text-xs leading-5 ${isQuickRequest ? "border-t border-background/20 pt-4 text-background/75" : "border border-border bg-card text-muted-foreground"}`} role="note">
-                  {t("quote.draft_saved_notice")}
-                  {draftSyncState !== "idle" && (
-                    <span className="mt-1 block" role="status">
-                      {t(`quote.draft_sync_${draftSyncState}`)}
-                    </span>
-                  )}
-                </div>
               </div>
 
               <div className={`mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${isQuickRequest ? "[&_label>span]:text-xs" : ""}`}>
