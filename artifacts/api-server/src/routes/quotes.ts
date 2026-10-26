@@ -311,7 +311,7 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
 
   const missingLocationFields = getMissingQuoteLocationFields(
     data,
-    data.pageSource === "home-studio" || data.pageSource === "quote-quick",
+    data.pageSource === "home-studio" || data.pageSource === "quote-quick" || data.pageSource === "virtual-showroom",
   );
   const locationErrorMessages = {
     city: "City is required.",
@@ -323,7 +323,7 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
       message: locationErrorMessages[field],
     });
   }
-  if (data.pageSource === "quote-quick" && !/^\d{5}(?:-\d{4})?$/.test(data.zipCode?.trim() ?? "")) {
+  if ((data.pageSource === "quote-quick" || data.pageSource === "virtual-showroom") && !/^\d{5}(?:-\d{4})?$/.test(data.zipCode?.trim() ?? "")) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["zipCode"], message: "A valid ZIP code is required for a quick quote." });
   }
   if (data.fulfillmentOption !== undefined && !["installation", "fabrication_delivery", "fabrication_pickup"].includes(data.fulfillmentOption)) {

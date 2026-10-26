@@ -1,40 +1,36 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { useGetShowroom, useListProducts } from "@workspace/api-client-react";
+import { useGetShowroom, useListProducts, type Product } from "@workspace/api-client-react";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformation-design-system/components/ui/alert";
-import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
-import { ArrowRight, RefreshCw, ScanSearch } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@workspace/iron-transformation-design-system/components/ui/sheet";
+import { Heart, RefreshCw } from "lucide-react";
 
 import { useSEO } from "@/hooks/useSEO";
-import { productPath } from "@/lib/seoPaths";
+import { useBrandSettings, resolveBrandAssetUrl } from "@/context/BrandSettingsContext";
+import { SceneViewer } from "./showroom/SceneViewer";
+import { ProductDialog } from "./showroom/ProductDialog";
+import { QuotePanel } from "./showroom/QuotePanel";
+import { loadSelection, productMatchesHotspot, saveSelection, type SelectionItem, type ShowroomData } from "./showroom/model";
 
-type ShowroomHotspot = {
-  id: string;
-  label: string;
-  category: string;
-  productIds: number[];
-  x: number;
-  y: number;
-  visible: boolean;
-};
+const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1";
 
-type ShowroomScene = {
-  id: string;
-  title: string;
-  imageUrl: string;
-  hotspots: ShowroomHotspot[];
-};
-
-type ShowroomData = {
-  title: string;
-  description: string;
-  scenes: ShowroomScene[];
-};
-
-function normalizeCategory(value: string) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+function usePreviewDraft() {
+  const [state, setState] = useState<{ data?: ShowroomData; error?: string; loading: boolean }>({ loading: isPreview });
+  useEffect(() => {
+    if (!isPreview) return;
+    fetch("/api/admin/showroom", { credentials: "include" })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(r.status === 401 ? "Sign in to the admin panel to preview the draft." : "Draft could not be loaded.");
+        return r.json() as Promise<{ draft: ShowroomData }>;
+      })
+      .then((j) => setState({ data: j.draft, loading: false }))
+      .catch((e: Error) => setState({ error: e.message, loading: false }));
+  }, []);
+  return state;
 }
 
 export default function VirtualShowroom() {
@@ -43,307 +39,180 @@ export default function VirtualShowroom() {
     description: "Explore Iron Transformation's real gates, railings, doors, and custom ironwork in an interactive virtual showroom.",
     canonical: "https://irontransformation.com/virtual-showroom",
   });
-
+  const brand = useBrandSettings();
   const showroomQuery = useGetShowroom();
+  const preview = usePreviewDraft();
   const catalogQuery = useListProducts({ channel: "catalog" });
   const shopQuery = useListProducts({ channel: "shop" });
-  const [activeSceneId, setActiveSceneId] = useState("");
-  const [activeHotspotId, setActiveHotspotId] = useState("");
 
-  const showroom = showroomQuery.data as unknown as ShowroomData | undefined;
+  const [sceneId, setSceneId] = useState("");
+  const [hotspotId, setHotspotId] = useState("");
+  const [search, setSearch] = useState("");
+  const [detail, setDetail] = useState<Product | null>(null);
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [selection, setSelection] = useState<SelectionItem[]>(() => loadSelection());
+
+  const showroom = (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
   const scenes = showroom?.scenes ?? [];
-  const activeScene = scenes.find((scene) => scene.id === activeSceneId) ?? scenes[0];
-  const visibleHotspots = activeScene?.hotspots?.filter((hotspot) => hotspot.visible) ?? [];
-  const activeHotspot = visibleHotspots.find((hotspot) => hotspot.id === activeHotspotId) ?? visibleHotspots[0];
+  const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
+  const hotspots = scene?.hotspots.filter((h) => h.visible) ?? [];
+  const hotspot = hotspots.find((h) => h.id === hotspotId);
 
-  const products = useMemo(() => {
-    const allProducts = [...(catalogQuery.data ?? []), ...(shopQuery.data ?? [])];
-    const uniqueProducts = Array.from(new Map(allProducts.map((product) => [product.id, product])).values());
-    if (!activeHotspot) return [];
+  const allProducts = useMemo(() => {
+    const list = [...(catalogQuery.data ?? []), ...(shopQuery.data ?? [])].filter((p) => p.isActive !== false);
+    return new Map(list.map((p) => [p.id, p]));
+  }, [catalogQuery.data, shopQuery.data]);
+  const productsReady = !catalogQuery.isLoading && !shopQuery.isLoading;
+  const productsFailed = catalogQuery.isError && shopQuery.isError;
 
-    if (activeHotspot.productIds.length > 0) {
-      const ids = new Set(activeHotspot.productIds);
-      return uniqueProducts.filter((product) => ids.has(product.id));
-    }
-
-    const selectedCategory = normalizeCategory(activeHotspot.category);
-    return uniqueProducts.filter((product) => {
-      const productCategory = normalizeCategory(product.category);
-      return productCategory === selectedCategory
-        || productCategory.includes(selectedCategory)
-        || selectedCategory.includes(productCategory);
+  // revalidate stored product IDs against current active products
+  useEffect(() => {
+    if (!productsReady || catalogQuery.isError || shopQuery.isError) return;
+    setSelection((cur) => {
+      const next = cur.filter((i) => allProducts.has(i.productId));
+      return next.length === cur.length ? cur : next;
     });
-  }, [activeHotspot, catalogQuery.data, shopQuery.data]);
+  }, [productsReady, productsFailed, allProducts]);
+  useEffect(() => { saveSelection(selection); }, [selection]);
 
-  if (showroomQuery.isLoading) {
-    return (
-      <main className="min-h-screen bg-background pb-20 pt-28">
-        <div className="container mx-auto space-y-8 px-6 md:px-12">
-          <div className="space-y-4">
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-12 w-2/3" />
-            <Skeleton className="h-6 w-full max-w-2xl" />
-          </div>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,0.8fr)]">
-            <Skeleton className="aspect-video w-full" />
-            <Skeleton className="min-h-80 w-full" />
-          </div>
-        </div>
-      </main>
+  const validSelection = useMemo(() => selection.filter((i) => allProducts.has(i.productId)), [selection, allProducts]);
+  const drawerProducts = useMemo(() => {
+    if (!hotspot) return [];
+    const q = search.trim().toLowerCase();
+    return Array.from(allProducts.values()).filter((p) => productMatchesHotspot(p, hotspot) && (!q || p.name.toLowerCase().includes(q)));
+  }, [hotspot, allProducts, search]);
+
+  const addItem = useCallback((item: SelectionItem) => {
+    setSelection((cur) => [...cur.filter((i) => i.productId !== item.productId), item]);
+  }, []);
+  const openHotspot = (id: string) => { setHotspotId(id); setSearch(""); };
+
+  const header = (
+    <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-3 md:px-6">
+      <Link href="/" className="flex shrink-0 items-center">
+        <img src={resolveBrandAssetUrl(brand.publicLogoUrl)} alt={brand.siteName} className="h-9 w-auto" />
+      </Link>
+      <nav className="hidden items-center gap-6 text-sm font-semibold md:flex">
+        <span className="border-b-2 border-primary py-1">Virtual Showroom</span>
+        <Link href="/catalog">Products</Link>
+        <Link href="/quote">Get an estimate</Link>
+      </nav>
+      <Button variant="outline" size="sm" onClick={() => setQuoteOpen(true)}>
+        <Heart aria-hidden="true" /> My selection ({validSelection.length})
+      </Button>
+    </header>
+  );
+
+  const shell = (children: React.ReactNode) => (
+    <div className="flex min-h-[100dvh] flex-col bg-background">{header}<main className="flex flex-1 items-center justify-center p-4">{children}</main></div>
+  );
+
+  if (isPreview ? preview.loading : showroomQuery.isLoading) {
+    return shell(<Skeleton className="h-64 w-full max-w-3xl" />);
+  }
+  if (isPreview ? !!preview.error : showroomQuery.isError) {
+    return shell(
+      <Alert variant="destructive" className="max-w-xl">
+        <AlertTitle>Showroom unavailable</AlertTitle>
+        <AlertDescription className="mt-2 flex flex-col items-start gap-3">
+          <span>{isPreview ? preview.error : "We could not load the showroom. Please try again."}</span>
+          {!isPreview && <Button variant="outline" onClick={() => void showroomQuery.refetch()}><RefreshCw aria-hidden="true" /> Retry</Button>}
+        </AlertDescription>
+      </Alert>,
+    );
+  }
+  if (!scene) {
+    return shell(
+      <div className="max-w-md border border-border bg-card p-8 text-center">
+        <h1 className="font-display text-2xl">The showroom is coming soon</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Explore the current catalog in the meantime.</p>
+        <Button asChild className="mt-4"><Link href="/catalog">Explore the catalog</Link></Button>
+      </div>,
     );
   }
 
-  if (showroomQuery.isError) {
-    return (
-      <main className="min-h-screen bg-background px-6 pb-20 pt-32 md:px-12">
-        <div className="container mx-auto max-w-3xl">
-          <Alert variant="destructive">
-            <AlertTitle>Showroom unavailable</AlertTitle>
-            <AlertDescription className="mt-2 flex flex-col items-start gap-4">
-              <span>We could not load the published showroom. Please try again.</span>
-              <Button variant="outline" onClick={() => void showroomQuery.refetch()}>
-                <RefreshCw aria-hidden="true" />
-                Retry
-              </Button>
-            </AlertDescription>
-          </Alert>
-        </div>
-      </main>
-    );
-  }
-
-  if (!showroom || scenes.length === 0) {
-    return (
-      <main className="min-h-screen bg-background px-6 pb-20 pt-32 md:px-12">
-        <div className="container mx-auto max-w-3xl border border-border bg-card p-8 text-center md:p-12">
-          <ScanSearch className="mx-auto h-8 w-8 text-primary" aria-hidden="true" />
-          <p className="mt-5 text-xs font-bold uppercase tracking-widest text-primary">Virtual showroom</p>
-          <h1 className="mt-3 font-display text-3xl font-bold tracking-tight">A closer look is coming soon</h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-            Our interactive collection is being prepared. Explore the current catalog in the meantime.
-          </p>
-          <Button asChild className="mt-6">
-            <Link href="/catalog">Explore the catalog <ArrowRight aria-hidden="true" /></Link>
-          </Button>
-        </div>
-      </main>
-    );
-  }
-
-  const productsLoading = catalogQuery.isLoading || shopQuery.isLoading;
-  const productsError = catalogQuery.isError || shopQuery.isError;
+  const editing = detail ? selection.find((i) => i.productId === detail.id) : undefined;
 
   return (
-    <main className="min-h-screen bg-background pb-20 pt-28">
-      <div className="container mx-auto px-6 md:px-12">
-        <header className="mb-10 max-w-3xl md:mb-12">
-          <p className="mb-4 text-xs font-bold uppercase tracking-widest text-primary">Explore the collection</p>
-          <h1 className="font-display text-4xl font-bold uppercase tracking-tight sm:text-5xl md:text-6xl">
-            {showroom.title}
-          </h1>
-          {showroom.description && (
-            <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
-              {showroom.description}
-            </p>
-          )}
-        </header>
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
+      {header}
+      <div className="relative min-h-0 flex-1">
+        <SceneViewer scene={scene} activeCategory={hotspotId} onHotspot={openHotspot} />
+
+        {isPreview && <div className="absolute left-3 top-3 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
 
         {scenes.length > 1 && (
-          <nav aria-label="Showroom scenes" className="mb-6 flex flex-wrap gap-2">
-            {scenes.map((scene, index) => {
-              const isActive = scene.id === activeScene.id;
-              return (
-                <Button
-                  key={scene.id}
-                  type="button"
-                  variant={isActive ? "default" : "outline"}
-                  aria-pressed={isActive}
-                  onClick={() => {
-                    setActiveSceneId(scene.id);
-                    setActiveHotspotId("");
-                  }}
-                >
-                  <span className="font-mono text-xs">{String(index + 1).padStart(2, "0")}</span>
-                  {scene.title}
-                </Button>
-              );
-            })}
-          </nav>
+          <div className="absolute left-3 top-12 z-20 flex max-w-[70%] flex-wrap gap-1">
+            {scenes.map((s) => (
+              <Button key={s.id} size="sm" variant={s.id === scene.id ? "default" : "outline"} onClick={() => { setSceneId(s.id); setHotspotId(""); }}>{s.title}</Button>
+            ))}
+          </div>
         )}
 
-        <section className="grid gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(19rem,0.8fr)] lg:gap-8">
-          <div className="min-w-0">
-            <div className="relative aspect-video overflow-hidden border border-border bg-card">
-              <img
-                key={activeScene.id}
-                src={activeScene.imageUrl}
-                alt={`${activeScene.title} showroom scene`}
-                className="absolute inset-0 h-full w-full object-cover"
-                loading="eager"
-              />
-              {visibleHotspots.map((hotspot, index) => {
-                const isActive = hotspot.id === activeHotspot?.id;
-                const x = Math.max(0, Math.min(100, hotspot.x));
-                const y = Math.max(0, Math.min(100, hotspot.y));
-                return (
-                  <Button
-                    key={hotspot.id}
-                    type="button"
-                    variant={isActive ? "default" : "outline"}
-                    size="icon"
-                    aria-label={`Explore ${hotspot.label}`}
-                    aria-pressed={isActive}
-                    title={hotspot.label}
-                    onClick={() => setActiveHotspotId(hotspot.id)}
-                    className="absolute z-10 h-11 w-11 -translate-x-1/2 -translate-y-1/2 border-2 border-background shadow-md"
-                    style={{ position: "absolute", left: `${x}%`, top: `${y}%` }}
-                  >
-                    <span className="font-mono text-xs">{String(index + 1).padStart(2, "0")}</span>
-                  </Button>
-                );
-              })}
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">Current scene</p>
-                <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">{activeScene.title}</h2>
-              </div>
-              <p className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
-                {visibleHotspots.length} {visibleHotspots.length === 1 ? "point" : "points"} to explore
-              </p>
-            </div>
-
-            {visibleHotspots.length > 0 ? (
-              <div className="mt-4 flex flex-wrap gap-2" aria-label="Scene products">
-                {visibleHotspots.map((hotspot, index) => (
-                  <Button
-                    key={hotspot.id}
-                    type="button"
-                    variant={hotspot.id === activeHotspot?.id ? "secondary" : "ghost"}
-                    aria-pressed={hotspot.id === activeHotspot?.id}
-                    onClick={() => setActiveHotspotId(hotspot.id)}
-                    className="justify-start whitespace-normal text-left"
-                  >
-                    <span className="font-mono text-xs text-primary">{String(index + 1).padStart(2, "0")}</span>
-                    {hotspot.label}
-                  </Button>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-4 border border-border bg-card p-4 text-sm text-muted-foreground">
-                This scene has no interactive products yet. Choose another scene to continue exploring.
-              </p>
-            )}
+        {!hotspotId && (
+          <div className="absolute bottom-24 left-3 z-20 hidden max-w-xs border border-border bg-background p-3 shadow-md md:bottom-6 md:block">
+            <p className="text-sm font-semibold">{showroom?.title || "Welcome to our virtual showroom"}</p>
+            <p className="text-xs text-muted-foreground">Click on a category to explore our products.</p>
           </div>
+        )}
 
-          <aside className="min-w-0 border border-border bg-card p-5 md:p-6">
-            {activeHotspot ? (
-              <>
-                <div className="flex items-start justify-between gap-4 border-b border-border pb-5">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-primary">Featured in this scene</p>
-                    <h2 className="mt-2 font-display text-2xl font-bold tracking-tight">{activeHotspot.label}</h2>
-                  </div>
-                  <Badge variant="outline">{activeHotspot.category}</Badge>
-                </div>
-
-                {productsError ? (
-                  <Alert variant="destructive" className="mt-5">
-                    <AlertTitle>Products could not be loaded</AlertTitle>
-                    <AlertDescription className="mt-2 flex flex-col items-start gap-3">
-                      <span>Please retry to view the products connected to this scene.</span>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          void catalogQuery.refetch();
-                          void shopQuery.refetch();
-                        }}
-                      >
-                        <RefreshCw aria-hidden="true" />
-                        Retry products
-                      </Button>
-                    </AlertDescription>
-                  </Alert>
-                ) : productsLoading ? (
-                  <div className="mt-5 space-y-3" aria-label="Loading products">
-                    <Skeleton className="h-24 w-full" />
-                    <Skeleton className="h-24 w-full" />
-                    <Skeleton className="h-24 w-full" />
-                  </div>
-                ) : products.length > 0 ? (
-                  <div className="mt-5 space-y-3">
-                    {products.map((product) => (
-                      <Link
-                        key={product.id}
-                        href={productPath(product)}
-                        className="group flex min-h-24 gap-4 border border-border bg-background p-3 transition-colors hover:border-primary"
-                      >
-                        <div className="h-20 w-20 shrink-0 overflow-hidden bg-secondary">
-                          {product.imageUrls?.[0] ? (
-                            <img
-                              src={product.imageUrls[0]}
-                              alt={product.name}
-                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center font-display text-xl font-bold text-muted-foreground">
-                              IT
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex min-w-0 flex-1 flex-col justify-center">
-                          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                            {product.category}
-                          </p>
-                          <h3 className="mt-1 font-semibold leading-snug">{product.name}</h3>
-                          <span className="mt-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
-                            View details <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-                          </span>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="mt-5 border border-border bg-background p-5">
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      No catalog pieces are currently linked to this point. Browse the full collection to discover more.
-                    </p>
-                    <Button asChild variant="outline" className="mt-4">
-                      <Link href="/catalog">Browse catalog <ArrowRight aria-hidden="true" /></Link>
-                    </Button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="flex min-h-64 flex-col justify-center">
-                <ScanSearch className="h-8 w-8 text-primary" aria-hidden="true" />
-                <p className="mt-5 text-xs font-bold uppercase tracking-widest text-primary">Explore this view</p>
-                <h2 className="mt-2 font-display text-2xl font-bold tracking-tight">Select a point in the scene</h2>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  Choose one of the numbered points to see the existing catalog pieces featured here.
-                </p>
-              </div>
-            )}
-          </aside>
-        </section>
-
-        <div className="mt-10 flex flex-col gap-4 border border-border bg-secondary p-5 sm:flex-row sm:items-center sm:justify-between md:p-6">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-primary">Keep exploring</p>
-            <p className="mt-1 text-sm text-muted-foreground">Browse every existing piece or request a custom project quote.</p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild variant="outline">
-              <Link href="/catalog">Full catalog <ArrowRight aria-hidden="true" /></Link>
-            </Button>
-            <Button asChild>
-              <Link href="/quote">Request a quote <ArrowRight aria-hidden="true" /></Link>
-            </Button>
-          </div>
+        {/* mobile category strip */}
+        <div className="absolute inset-x-0 bottom-0 z-20 flex gap-2 overflow-x-auto border-t border-border bg-background p-2 md:hidden" aria-label="Categories">
+          {hotspots.map((h) => (
+            <Button key={h.id} variant={h.id === hotspotId ? "default" : "outline"} className="shrink-0" onClick={() => openHotspot(h.id)}>{h.label}</Button>
+          ))}
+          {hotspots.length === 0 && <p className="p-2 text-sm text-muted-foreground">No categories in this scene.</p>}
         </div>
       </div>
-    </main>
+
+      <Sheet open={!!hotspot} onOpenChange={(o) => { if (!o) setHotspotId(""); }}>
+        <SheetContent side="right" className="flex w-full max-w-full flex-col gap-3 sm:max-w-md">
+          <SheetTitle className="text-2xl">{hotspot?.label}</SheetTitle>
+          <SheetDescription>{productsReady ? `${drawerProducts.length} designs` : "Loading designs"}</SheetDescription>
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${hotspot?.label.toLowerCase() ?? ""}...`} aria-label="Search products" />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {productsFailed ? (
+              <Alert variant="destructive">
+                <AlertTitle>Products could not be loaded</AlertTitle>
+                <AlertDescription className="mt-2">
+                  <Button variant="outline" onClick={() => { void catalogQuery.refetch(); void shopQuery.refetch(); }}><RefreshCw aria-hidden="true" /> Retry</Button>
+                </AlertDescription>
+              </Alert>
+            ) : !productsReady ? (
+              <div className="grid grid-cols-2 gap-3"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>
+            ) : drawerProducts.length === 0 ? (
+              <p className="border border-border bg-card p-4 text-sm text-muted-foreground">No products match this category.</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {drawerProducts.map((p) => (
+                  <div key={p.id} className="flex min-w-0 flex-col border border-border bg-card p-2">
+                    <div className="aspect-square bg-secondary">{p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-cover" loading="lazy" />}</div>
+                    <p className="mt-2 truncate text-sm font-semibold">{p.name}</p>
+                    <Button size="sm" className="mt-2" onClick={() => setDetail(p)}>View details</Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <ProductDialog product={detail} existing={editing} onClose={() => setDetail(null)} onAdd={addItem} />
+
+      <Dialog open={quoteOpen} onOpenChange={setQuoteOpen}>
+        <DialogContent className="max-h-[100dvh] w-full max-w-2xl overflow-y-auto sm:max-h-[92dvh]">
+          <DialogTitle className="text-2xl">Request a Quote</DialogTitle>
+          <DialogDescription>Review your selection and tell us about your project.</DialogDescription>
+          <QuotePanel
+            items={validSelection}
+            products={allProducts}
+            onEdit={(item) => { const p = allProducts.get(item.productId); if (p) { setQuoteOpen(false); setDetail(p); } }}
+            onQuantity={(id, q) => setSelection((cur) => cur.map((i) => i.productId === id ? { ...i, quantity: q } : i))}
+            onRemove={(id) => setSelection((cur) => cur.filter((i) => i.productId !== id))}
+            onClear={() => setSelection([])}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

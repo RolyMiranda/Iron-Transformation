@@ -8,3 +8,11 @@ El showroom debe reutilizar productos del catálogo actual y continuar por las f
 **Why:** el usuario eligió el catálogo existente como fuente de productos y pidió conservar una forma de volver atrás si el showroom no funciona bien.
 
 **How to apply:** vincular hotspots a categorías o productos reales; no duplicar precios ni inventar inventario, checkout o cotizaciones dentro del showroom.
+
+## Pantalla completa y referencia
+
+El showroom debe ocupar la pantalla completa y seguir el flujo visual del PDF que entregó el usuario: escena, colección lateral, ficha, selección conjunta y formulario corto. No convertirlo en una página editorial con introducciones largas.
+
+**Why:** el usuario corrigió explícitamente la primera implementación porque no se parecía a sus referencias y sus visitantes llegan apurados, sin tiempo para recorridos complicados.
+
+**How to apply:** mostrar la escena de inmediato, usar controles accesibles y directos, mantener los colores de Iron Transformation y separar esta ruta del header, footer y overlays generales del sitio. La selección conjunta utiliza el proceso existente de cotizaciones, no uno paralelo.

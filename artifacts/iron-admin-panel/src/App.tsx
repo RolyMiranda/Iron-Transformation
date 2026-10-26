@@ -580,7 +580,12 @@ function App() {
         ) : currentPage === "Páginas del sitio" ? (
           <SitePageManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Showroom virtual" ? (
-          <ShowroomManagement onSessionExpired={handleSessionExpired} />
+          <ShowroomManagement
+            onSessionExpired={handleSessionExpired}
+            canPublish={hasFullAdminAccess}
+            onOpenProducts={() => { setSection("Operaciones"); setCurrentPage("Productos"); }}
+            onOpenQuotes={() => window.location.assign("/admin/quotes")}
+          />
         ) : currentPage === "SEO" ? (
           <SeoAutopilotManagement onSessionExpired={handleSessionExpired} />
         ) : (

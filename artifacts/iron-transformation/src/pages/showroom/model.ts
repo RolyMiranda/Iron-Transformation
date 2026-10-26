@@ -1,0 +1,87 @@
+import type { Product } from "@workspace/api-client-react";
+
+export type ShowroomHotspot = {
+  id: string;
+  label: string;
+  category: string;
+  productIds: number[];
+  x: number;
+  y: number;
+  visible: boolean;
+};
+export type ShowroomScene = { id: string; title: string; imageUrl: string; hotspots: ShowroomHotspot[] };
+export type ShowroomData = { title: string; description: string; scenes: ShowroomScene[] };
+
+export type SelectionItem = {
+  productId: number;
+  quantity: number;
+  finish: string;
+  width: string;
+  height: string;
+};
+
+const STORAGE_KEY = "it-showroom-selection-v1";
+
+export function normalizeCategory(value: string) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+}
+
+export function productMatchesHotspot(product: Product, hotspot: ShowroomHotspot) {
+  if (hotspot.productIds.length > 0) return hotspot.productIds.includes(product.id);
+  const a = normalizeCategory(hotspot.category);
+  const b = normalizeCategory(product.category);
+  return !!a && !!b && (a === b || a.includes(b) || b.includes(a));
+}
+
+export function finishOptions(product: Product): string[] {
+  const fromSpecs = product.technicalSpecs?.finishes?.filter(Boolean) ?? [];
+  if (fromSpecs.length > 0) return fromSpecs;
+  return product.finish ? [product.finish] : [];
+}
+
+export function loadSelection(): SelectionItem[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((i) => i && typeof i.productId === "number")
+      .map((i) => ({
+        productId: i.productId,
+        quantity: Math.max(1, Math.min(99, Math.floor(Number(i.quantity)) || 1)),
+        finish: String(i.finish ?? ""),
+        width: String(i.width ?? ""),
+        height: String(i.height ?? ""),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function saveSelection(items: SelectionItem[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function buildQuoteNotes(items: SelectionItem[], products: Map<number, Product>, extra: string) {
+  const lines = items.map((item, index) => {
+    const p = products.get(item.productId);
+    const parts = [
+      `${index + 1}. ${p?.name ?? "Product"} (ID ${item.productId})`,
+      `Qty: ${item.quantity}`,
+      `Finish: ${item.finish || "not specified"}`,
+      `Width (in): ${item.width || "not specified"}`,
+      `Height (in): ${item.height || "not specified"}`,
+    ];
+    return parts.join(" | ");
+  });
+  const urls = items.flatMap((i) => products.get(i.productId)?.imageUrls?.slice(0, 1) ?? []);
+  return [
+    "Virtual showroom selection:",
+    ...lines,
+    urls.length ? `Image URLs:\n${urls.join("\n")}` : "",
+    extra.trim() ? `Customer notes: ${extra.trim()}` : "",
+  ].filter(Boolean).join("\n");
+}

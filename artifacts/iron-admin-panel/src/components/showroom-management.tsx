@@ -1,133 +1,299 @@
-import { useCallback, useEffect, useState } from "react";
-import { Image, Plus, RotateCcw, Save, Send, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Check, Eye, ImagePlus, Minus, Monitor, Plus, RotateCcw, Save, Send, Smartphone, Trash2, Undo2, X, AlertTriangle } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
-import { adminApiUrl } from "@/lib/admin-api";
+import { SceneCanvas } from "./showroom/scene-canvas";
+import {
+  SessionExpiredError, adminRequest, emptyHotspot, emptyScene, uploadImage, validateConfig,
+  type Config, type Hotspot, type Product, type Scene, type State,
+} from "./showroom/showroom-model";
 
-type Hotspot = { id: string; label: string; category: string; productIds: number[]; x: number; y: number; visible: boolean };
-type Scene = { id: string; title: string; imageUrl: string; hotspots: Hotspot[] };
-type Config = { title: string; description: string; scenes: Scene[] };
-type Version = { id: string; publishedAt: string; config: Config };
-type State = { enabled: boolean; draft: Config; published: Config | null; versions: Version[] };
-type Product = { id: number; name: string; category: string; isActive: boolean };
+const field = "w-full border border-border bg-background px-3 py-2 text-[12px] text-foreground";
+const label = "mb-1 block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground";
+const panel = "border border-border bg-card p-4";
 
-const emptyScene = (): Scene => ({ id: crypto.randomUUID(), title: "New scene", imageUrl: "", hotspots: [] });
-const emptyHotspot = (): Hotspot => ({ id: crypto.randomUUID(), label: "Explore", category: "Gates", productIds: [], x: 50, y: 50, visible: true });
-
-export default function ShowroomManagement({ onSessionExpired }: { onSessionExpired: () => void }) {
+export default function ShowroomManagement({ onSessionExpired, canPublish = false, onOpenProducts, onOpenQuotes }: { onSessionExpired: () => void; canPublish?: boolean; onOpenProducts?: () => void; onOpenQuotes?: () => void }) {
   const [state, setState] = useState<State | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
-  const [selectedScene, setSelectedScene] = useState(0);
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const [hotspotId, setHotspotId] = useState("");
+  const [mobile, setMobile] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [dirty, setDirty] = useState(false);
+  const [history, setHistory] = useState<Config[]>([]);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const stateRef = useRef<State | null>(null);
+  stateRef.current = state;
 
-  const request = useCallback(async (path: string, init?: RequestInit) => {
-    const response = await fetch(adminApiUrl(path), {
-      ...init,
-      credentials: "include",
-      headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers },
-    });
-    if (response.status === 401) { onSessionExpired(); throw new Error("La sesión venció."); }
-    if (!response.ok) {
-      const payload = await response.json().catch(() => ({})) as { error?: string };
-      throw new Error(payload.error ?? "No se pudo guardar la configuración.");
-    }
-    return response.json();
+  const fail = useCallback((cause: unknown, fallback: string) => {
+    if (cause instanceof SessionExpiredError) { onSessionExpired(); return; }
+    setError(cause instanceof Error ? cause.message : fallback);
   }, [onSessionExpired]);
 
   const load = useCallback(async () => {
     setError("");
     try {
-      const [config, productList] = await Promise.all([
-        request("/admin/showroom"),
-        request("/products?includeInactive=true"),
+      const [config, list] = await Promise.all([
+        adminRequest<State>("/admin/showroom"),
+        adminRequest<Product[]>("/products?includeInactive=true"),
       ]);
-      setState(config as State);
-      setProducts(productList as Product[]);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo cargar el showroom.");
-    }
-  }, [request]);
+      setState(config); setProducts(list); setDirty(false); setHistory([]);
+    } catch (cause) { fail(cause, "No se pudo cargar el showroom."); }
+  }, [fail]);
   useEffect(() => { void load(); }, [load]);
 
-  const updateDraft = (updater: (draft: Config) => Config) =>
-    setState((current) => current ? { ...current, draft: updater(current.draft) } : current);
-  const updateScene = (index: number, patch: Partial<Scene>) => updateDraft((draft) => ({
-    ...draft, scenes: draft.scenes.map((scene, i) => i === index ? { ...scene, ...patch } : scene),
-  }));
-  const updateHotspot = (sceneIndex: number, hotspotIndex: number, patch: Partial<Hotspot>) =>
-    updateDraft((draft) => ({ ...draft, scenes: draft.scenes.map((scene, i) => i !== sceneIndex ? scene : {
-      ...scene, hotspots: scene.hotspots.map((hotspot, j) => j === hotspotIndex ? { ...hotspot, ...patch } : hotspot),
-    }) }));
+  const pushHistory = () => setHistory((h) => stateRef.current ? [...h.slice(-29), stateRef.current.draft] : h);
+  const edit = (updater: (d: Config) => Config, record = true) => {
+    if (record) pushHistory();
+    setState((cur) => cur ? { ...cur, draft: updater(cur.draft) } : cur);
+    setDirty(true);
+  };
+  const undo = () => {
+    const prev = history[history.length - 1];
+    if (!prev) return;
+    setHistory((h) => h.slice(0, -1));
+    setState((cur) => cur ? { ...cur, draft: prev } : cur);
+    setDirty(true);
+  };
+  const patchScene = (patch: Partial<Scene>, record = true) =>
+    edit((d) => ({ ...d, scenes: d.scenes.map((s, i) => i === sceneIndex ? { ...s, ...patch } : s) }), record);
+  const patchHotspot = (id: string, patch: Partial<Hotspot>, record = true) =>
+    edit((d) => ({ ...d, scenes: d.scenes.map((s, i) => i !== sceneIndex ? s : { ...s, hotspots: s.hotspots.map((h) => h.id === id ? { ...h, ...patch } : h) }) }), record);
 
-  const mutate = async (path: string, method: string, body?: unknown, message?: string) => {
+  const run = async (fn: () => Promise<void>) => {
+    if (busy) return;
     setBusy(true); setError(""); setNotice("");
-    try {
-      const result = await request(path, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
-      setState(result as State);
-      if (message) setNotice(message);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Ocurrió un error.");
+    try { await fn(); } catch (cause) {
+      const details = (cause as { details?: unknown })?.details;
+      fail(cause, "Ocurrió un error.");
+      if (details) setError((e) => `${e} ${JSON.stringify(details)}`);
     } finally { setBusy(false); }
   };
+  const saveDraft = async () => {
+    const draft = stateRef.current!.draft;
+    const result = await adminRequest<State>("/admin/showroom", { method: "PUT", body: JSON.stringify(draft) });
+    setState(result); setDirty(false);
+  };
+  const onSave = () => run(async () => { await saveDraft(); setNotice("Borrador guardado."); });
+  const onPreview = () => {
+    const win = window.open("about:blank", "_blank");
+    return run(async () => {
+      try {
+        await saveDraft();
+      } catch (cause) {
+        win?.close();
+        throw cause;
+      }
+      if (win) { win.location.href = "/virtual-showroom?preview=1"; setNotice("Borrador guardado. Vista previa abierta."); }
+      else setNotice("Borrador guardado, pero el navegador bloqueó la ventana. Permite ventanas emergentes e inténtalo de nuevo.");
+    });
+  };
+  const onPublish = () => {
+    if (!canPublish) return;
+    return run(async () => {
+      await saveDraft();
+      const result = await adminRequest<State>("/admin/showroom/publish", { method: "POST" });
+      setState(result); setNotice("Cambios publicados.");
+    });
+  };
+  const onRestore = (versionId: string, n: number) => {
+    if (!canPublish) return;
+    if (!window.confirm(`¿Restaurar la versión ${n}? Se reemplazará el borrador y el contenido publicado.`)) return;
+    return run(async () => {
+      const result = await adminRequest<State>("/admin/showroom/restore", { method: "POST", body: JSON.stringify({ versionId }) });
+      setState(result); setDirty(false); setHistory([]); setNotice("Versión restaurada.");
+    });
+  };
+  const onStatus = (enabled: boolean) => {
+    if (!canPublish) return;
+    return run(async () => {
+      const result = await adminRequest<State>("/admin/showroom/status", { method: "PATCH", body: JSON.stringify({ enabled }) });
+      setState((cur) => cur ? { ...cur, enabled: result.enabled } : result);
+      setNotice(enabled ? "Showroom activado." : "Showroom desactivado.");
+    });
+  };
 
-  if (!state) return <section className="space-y-4"><h1 className="text-2xl font-semibold">Showroom virtual</h1>{error ? <p role="alert" className="text-destructive">{error}</p> : <p className="text-muted-foreground">Cargando configuración…</p>}<Button variant="outline" onClick={() => void load()}>Actualizar</Button></section>;
-  const scene = state.draft.scenes[selectedScene];
+  const onUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true); setError(""); setNotice("");
+    try { patchScene({ imageUrl: await uploadImage(file) }); setNotice("Imagen subida. Guarda el borrador para conservarla."); }
+    catch (cause) { fail(cause, "No se pudo subir la imagen."); }
+    finally { setUploading(false); }
+  };
+
+  if (!state) {
+    return (
+      <section className="dark space-y-4 text-foreground" data-testid="showroom-management">
+        <h1 className="text-2xl font-semibold">Showroom virtual</h1>
+        {error ? <p role="alert" className="text-destructive">{error}</p> : <div className="h-40 animate-pulse bg-secondary" />}
+        <Button variant="outline" onClick={() => void load()}>Reintentar</Button>
+      </section>
+    );
+  }
+
+  const scenes = state.draft.scenes;
+  const scene = scenes[Math.min(sceneIndex, scenes.length - 1)];
+  const hotspot = scene?.hotspots.find((h) => h.id === hotspotId);
+  const checks = validateConfig(state.draft, products);
+  const allOk = checks.every((c) => c.ok);
+  const categories = Array.from(new Set(products.map((p) => p.category)));
+  const linkable = hotspot ? products.filter((p) => p.isActive && p.category.toLowerCase() === hotspot.category.toLowerCase()) : [];
 
   return (
-    <section className="space-y-6" data-testid="showroom-management">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="text-xs font-bold uppercase tracking-widest text-primary">Contenido</p><h1 className="mt-2 text-2xl font-semibold">Showroom virtual</h1><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Edita escenas y puntos interactivos. Los productos se vinculan al catálogo actual.</p></div>
+    <section className="dark space-y-4 text-foreground" data-testid="showroom-management">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-primary">Contenido</p>
+          <h1 className="mt-1 text-2xl font-semibold">Editor de escenas</h1>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {dirty ? "Cambios sin guardar" : "Borrador al día"} · {state.published ? "Hay versión publicada" : "Sin publicar"} · {state.enabled ? "Visible en el sitio" : "Oculto en el sitio"}
+          </p>
+        </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={busy} onClick={() => void mutate("/admin/showroom", "PUT", state.draft, "Borrador guardado.")}><Save />Guardar borrador</Button>
-          <Button disabled={busy} onClick={() => void mutate("/admin/showroom/publish", "POST", undefined, "Cambios publicados.")}><Send />Publicar</Button>
+          <Button variant="outline" disabled={busy} onClick={() => void onSave()}><Save />Guardar borrador</Button>
+          <Button variant="outline" disabled={busy} onClick={() => void onPreview()}><Eye />Vista previa</Button>
+          {canPublish && <Button disabled={busy || !allOk} onClick={() => void onPublish()}><Send />Publicar</Button>}
         </div>
       </header>
-      {error && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive break-words">{error}</p>}
       {notice && <p role="status" className="border border-primary/40 bg-primary/10 p-3 text-sm">{notice}</p>}
-      <label className="flex items-center gap-3 border border-border bg-card p-4 text-sm">
-        <input type="checkbox" checked={state.enabled} onChange={(event) => void mutate("/admin/showroom/status", "PATCH", { enabled: event.target.checked }, event.target.checked ? "Showroom activado." : "Showroom desactivado.")} />
-        Mostrar showroom publicado en el sitio
-      </label>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]">
-        <div className="space-y-5">
-          <div className="grid gap-4 border border-border bg-card p-5">
-            <label className="space-y-1.5 text-sm font-medium">Título<Input value={state.draft.title} onChange={(e) => updateDraft((draft) => ({ ...draft, title: e.target.value }))} /></label>
-            <label className="space-y-1.5 text-sm font-medium">Descripción<Textarea value={state.draft.description} onChange={(e) => updateDraft((draft) => ({ ...draft, description: e.target.value }))} rows={3} /></label>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {state.draft.scenes.map((item, index) => <Button key={item.id} size="sm" variant={index === selectedScene ? "default" : "outline"} onClick={() => setSelectedScene(index)}>{item.title}</Button>)}
-            <Button size="sm" variant="outline" onClick={() => { updateDraft((draft) => ({ ...draft, scenes: [...draft.scenes, emptyScene()] })); setSelectedScene(state.draft.scenes.length); }}><Plus />Agregar escena</Button>
-          </div>
-          {scene && <div className="space-y-4 border border-border bg-card p-5">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1.5 text-sm font-medium">Nombre de escena<Input value={scene.title} onChange={(e) => updateScene(selectedScene, { title: e.target.value })} /></label>
-              <label className="space-y-1.5 text-sm font-medium">URL de imagen de fondo<Input value={scene.imageUrl} placeholder="/images/showroom-entrance.png" onChange={(e) => updateScene(selectedScene, { imageUrl: e.target.value })} /></label>
-            </div>
-            {scene.imageUrl && <div className="relative overflow-hidden border border-border" style={{ aspectRatio: "16 / 9" }}><img src={scene.imageUrl} alt="" className="h-full w-full object-cover" />{scene.hotspots.map((point) => <span key={point.id} className="absolute -translate-x-1/2 -translate-y-1/2 border-2 border-background bg-primary px-2 py-1 text-xs text-primary-foreground" style={{ left: `${point.x}%`, top: `${point.y}%` }}>{point.label}</span>)}</div>}
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => updateScene(selectedScene, { hotspots: [...scene.hotspots, emptyHotspot()] })}><Plus />Agregar punto</Button>
-              <Button variant="outline" onClick={() => { if (state.draft.scenes.length <= 1) return; updateDraft((draft) => ({ ...draft, scenes: draft.scenes.filter((_, i) => i !== selectedScene) })); setSelectedScene(Math.max(0, selectedScene - 1)); }}><Trash2 />Eliminar escena</Button>
-            </div>
-            {scene.hotspots.map((point, index) => <div key={point.id} className="space-y-3 border border-border p-4">
-              <div className="flex justify-between"><strong className="text-sm">Punto {index + 1}</strong><Button size="icon" variant="ghost" aria-label="Eliminar punto" onClick={() => updateScene(selectedScene, { hotspots: scene.hotspots.filter((_, i) => i !== index) })}><Trash2 /></Button></div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-xs">Etiqueta<Input value={point.label} onChange={(e) => updateHotspot(selectedScene, index, { label: e.target.value })} /></label>
-                <label className="space-y-1 text-xs">Categoría del catálogo<Input value={point.category} onChange={(e) => updateHotspot(selectedScene, index, { category: e.target.value })} /></label>
-                <label className="space-y-1 text-xs">X (%)<Input type="number" min="0" max="100" value={point.x} onChange={(e) => updateHotspot(selectedScene, index, { x: Number(e.target.value) })} /></label>
-                <label className="space-y-1 text-xs">Y (%)<Input type="number" min="0" max="100" value={point.y} onChange={(e) => updateHotspot(selectedScene, index, { y: Number(e.target.value) })} /></label>
-              </div>
-              <fieldset className="max-h-36 space-y-2 overflow-auto border-t border-border pt-3"><legend className="px-1 text-xs font-semibold">Productos vinculados (opcional)</legend>{products.filter((product) => product.category.toLowerCase() === point.category.toLowerCase()).map((product) => <label key={product.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={point.productIds.includes(product.id)} onChange={(e) => updateHotspot(selectedScene, index, { productIds: e.target.checked ? [...point.productIds, product.id] : point.productIds.filter((id) => id !== product.id) })} />{product.name}</label>)}</fieldset>
-            </div>)}
-          </div>}
-        </div>
-        <aside className="space-y-4 border border-border bg-card p-5">
-          <div className="flex items-center gap-2"><Image className="h-4 w-4 text-primary" /><h2 className="font-semibold">Versiones publicadas</h2></div>
-          {state.versions.length === 0 ? <p className="text-sm text-muted-foreground">Aún no hay versiones guardadas.</p> : state.versions.map((version, index) => <div key={version.id} className="flex items-center justify-between gap-3 border-t border-border py-3"><div><p className="text-sm font-medium">Versión {state.versions.length - index}</p><p className="text-xs text-muted-foreground">{new Date(version.publishedAt).toLocaleString()}</p></div><Button size="sm" variant="outline" disabled={busy} onClick={() => void mutate("/admin/showroom/restore", "POST", { versionId: version.id }, "Versión restaurada.")}><RotateCcw />Restaurar</Button></div>)}
-          <div className="border-t border-border pt-4 text-xs text-muted-foreground"><p>Productos disponibles en el catálogo: {products.filter((product) => product.isActive).length}</p><p className="mt-2">El showroom puede desactivarse sin cambiar la Home ni las páginas actuales.</p></div>
+
+      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)_280px]">
+        {/* scenes */}
+        <aside className={`${panel} space-y-3`}>
+          <h2 className="text-sm font-semibold">Escenas</h2>
+          {scenes.map((s, i) => (
+            <button key={s.id} type="button" onClick={() => { setSceneIndex(i); setHotspotId(""); }} className={`flex w-full items-center gap-2 border p-2 text-left text-xs ${i === sceneIndex ? "border-primary bg-secondary" : "border-border"}`}>
+              <span className="h-8 w-10 shrink-0 bg-background">{s.imageUrl && <img src={s.imageUrl} alt="" className="h-full w-full object-cover" />}</span>
+              <span className="truncate">{s.title}</span>
+            </button>
+          ))}
+          <Button size="sm" variant="outline" className="w-full" onClick={() => { edit((d) => ({ ...d, scenes: [...d.scenes, emptyScene()] })); setSceneIndex(scenes.length); }}><Plus />Añadir escena</Button>
+          {scene && (
+            <>
+              <h3 className="border-t border-border pt-3 text-xs font-semibold">Puntos de esta escena</h3>
+              {scene.hotspots.length === 0 && <p className="text-[11px] text-muted-foreground">Sin puntos todavía.</p>}
+              {scene.hotspots.map((h) => (
+                <button key={h.id} type="button" onClick={() => setHotspotId(h.id)} className={`flex w-full items-center justify-between border px-2 py-1.5 text-left text-xs ${h.id === hotspotId ? "border-primary" : "border-border"} ${h.visible ? "" : "opacity-50"}`}>
+                  <span className="truncate">{h.label}</span>
+                </button>
+              ))}
+            </>
+          )}
         </aside>
+
+        {/* canvas */}
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" disabled={!scene} onClick={() => { const h = emptyHotspot(); patchScene({ hotspots: [...(scene?.hotspots ?? []), h] }); setHotspotId(h.id); }}><Plus />Añadir punto</Button>
+            <Button size="sm" variant="outline" disabled={history.length === 0} onClick={undo}><Undo2 />Deshacer</Button>
+            <div className="ml-auto flex items-center gap-1">
+              <Button size="icon" variant="outline" aria-label="Alejar" onClick={() => setZoom((z) => Math.max(1, z - 0.25))}><Minus /></Button>
+              <span className="w-12 text-center font-mono text-xs">{Math.round(zoom * 100)}%</span>
+              <Button size="icon" variant="outline" aria-label="Acercar" onClick={() => setZoom((z) => Math.min(2, z + 0.25))}><Plus /></Button>
+              <Button size="icon" variant={mobile ? "outline" : "default"} aria-label="Escritorio" onClick={() => setMobile(false)}><Monitor /></Button>
+              <Button size="icon" variant={mobile ? "default" : "outline"} aria-label="Móvil" onClick={() => setMobile(true)}><Smartphone /></Button>
+            </div>
+          </div>
+          {scene ? (
+            <SceneCanvas scene={scene} mobile={mobile} zoom={zoom} selectedId={hotspotId} onSelect={setHotspotId} onCommit={pushHistory}
+              onMove={(id, x, y) => patchHotspot(id, { x, y }, false)} />
+          ) : <div className={`${panel} text-sm text-muted-foreground`}>Añade una escena para comenzar.</div>}
+          <p className="text-[11px] text-muted-foreground">Arrastra un punto para cambiar su posición. {scene?.hotspots.length ?? 0} puntos.</p>
+        </div>
+
+        {/* inspector */}
+        <aside className={`${panel} min-w-0 space-y-3`}>
+          {hotspot ? (
+            <>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold">Punto seleccionado</h2>
+                <Button size="icon" variant="ghost" aria-label="Eliminar punto" onClick={() => { if (!window.confirm("¿Eliminar este punto?")) return; patchScene({ hotspots: scene.hotspots.filter((h) => h.id !== hotspot.id) }); setHotspotId(""); }}><Trash2 /></Button>
+              </div>
+              <label><span className={label}>Etiqueta</span><Input value={hotspot.label} onChange={(e) => patchHotspot(hotspot.id, { label: e.target.value })} /></label>
+              <label><span className={label}>Categoría del catálogo</span>
+                <Input list="showroom-categories" value={hotspot.category} onChange={(e) => patchHotspot(hotspot.id, { category: e.target.value, productIds: [] })} />
+                <datalist id="showroom-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label><span className={label}>X (%)</span><Input type="number" min="0" max="100" step="0.1" value={hotspot.x} onChange={(e) => patchHotspot(hotspot.id, { x: Math.max(0, Math.min(100, Number(e.target.value))) })} /></label>
+                <label><span className={label}>Y (%)</span><Input type="number" min="0" max="100" step="0.1" value={hotspot.y} onChange={(e) => patchHotspot(hotspot.id, { y: Math.max(0, Math.min(100, Number(e.target.value))) })} /></label>
+              </div>
+              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={hotspot.visible} onChange={(e) => patchHotspot(hotspot.id, { visible: e.target.checked })} className="accent-primary" />Visible</label>
+              <fieldset className="max-h-40 space-y-1.5 overflow-auto border-t border-border pt-2">
+                <legend className="px-1 text-xs font-semibold">Productos (opcional)</legend>
+                {linkable.length === 0 && <p className="text-[11px] text-muted-foreground">Sin productos activos en esta categoría. Se mostrará toda la categoría.</p>}
+                {linkable.map((p) => (
+                  <label key={p.id} className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" className="accent-primary" checked={hotspot.productIds.includes(p.id)} onChange={(e) => patchHotspot(hotspot.id, { productIds: e.target.checked ? [...hotspot.productIds, p.id] : hotspot.productIds.filter((id) => id !== p.id) })} />
+                    <span className="truncate">{p.name}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </>
+          ) : scene ? (
+            <>
+              <h2 className="text-sm font-semibold">Escena</h2>
+              <label><span className={label}>Nombre</span><Input value={scene.title} onChange={(e) => patchScene({ title: e.target.value })} /></label>
+              <div>
+                <span className={label}>Imagen de fondo</span>
+                {scene.imageUrl && <img src={scene.imageUrl} alt="" className="mb-2 aspect-video w-full object-cover" />}
+                <input id="showroom-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={onUpload} disabled={uploading} />
+                <label htmlFor="showroom-image" className={`flex cursor-pointer items-center justify-center gap-2 border border-dashed border-primary px-3 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-primary ${uploading ? "cursor-wait opacity-50" : ""}`}>
+                  <ImagePlus className="h-4 w-4" />{uploading ? "Subiendo..." : scene.imageUrl ? "Cambiar imagen" : "Subir imagen"}
+                </label>
+                <label className="mt-2 block"><span className={label}>O URL manual</span><input className={field} value={scene.imageUrl} onChange={(e) => patchScene({ imageUrl: e.target.value })} /></label>
+              </div>
+              <Button size="sm" variant="outline" className="w-full" disabled={scenes.length <= 1} onClick={() => { if (!window.confirm(`¿Eliminar la escena "${scene.title}"?`)) return; edit((d) => ({ ...d, scenes: d.scenes.filter((_, i) => i !== sceneIndex) })); setSceneIndex(Math.max(0, sceneIndex - 1)); }}><Trash2 />Eliminar escena</Button>
+              <div className="space-y-2 border-t border-border pt-3">
+                <label><span className={label}>Título del showroom</span><Input value={state.draft.title} onChange={(e) => edit((d) => ({ ...d, title: e.target.value }))} /></label>
+                <label><span className={label}>Descripción</span><Textarea rows={2} value={state.draft.description} onChange={(e) => edit((d) => ({ ...d, description: e.target.value }))} /></label>
+              </div>
+            </>
+          ) : null}
+          {hotspot && <Button size="sm" variant="ghost" className="w-full" onClick={() => setHotspotId("")}><X />Cerrar punto</Button>}
+        </aside>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className={`${panel} space-y-2`}>
+          <h2 className="text-sm font-semibold">Validación del borrador</h2>
+          {checks.map((c) => (
+            <div key={c.title} className="flex items-start gap-2 text-xs">
+              {c.ok ? <Check className="mt-0.5 h-4 w-4 text-primary" /> : <AlertTriangle className="mt-0.5 h-4 w-4 text-destructive" />}
+              <div><p className="font-semibold">{c.title}</p><p className="text-muted-foreground">{c.detail}</p></div>
+            </div>
+          ))}
+          {canPublish ? (
+            <label className="flex items-center gap-2 border-t border-border pt-3 text-xs">
+              <input type="checkbox" className="accent-primary" disabled={busy} checked={state.enabled} onChange={(e) => void onStatus(e.target.checked)} />Mostrar showroom publicado en el sitio
+            </label>
+          ) : <p className="border-t border-border pt-3 text-[11px] text-muted-foreground">Solo un administrador puede publicar o activar el showroom.</p>}
+        </div>
+        <div className={`${panel} space-y-2`}>
+          <h2 className="text-sm font-semibold">Historial de versiones</h2>
+          {state.versions.length === 0 && <p className="text-xs text-muted-foreground">Aún no hay versiones publicadas.</p>}
+          {state.versions.map((v, i) => {
+            const n = state.versions.length - i;
+            return (
+              <div key={v.id} className="flex items-center justify-between gap-2 border-t border-border py-2">
+                <div><p className="text-xs font-medium">Versión {n}{i === 0 ? " (más reciente)" : ""}</p><p className="text-[11px] text-muted-foreground">{new Date(v.publishedAt).toLocaleString()}</p></div>
+                {canPublish && <Button size="sm" variant="outline" disabled={busy} onClick={() => void onRestore(v.id, n)}><RotateCcw />Restaurar</Button>}
+              </div>
+            );
+          })}
+          <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+            <Button size="sm" variant="outline" disabled={!onOpenProducts} onClick={onOpenProducts}>Abrir productos</Button>
+            <Button size="sm" variant="outline" disabled={!onOpenQuotes} onClick={onOpenQuotes}>Abrir solicitudes</Button>
+          </div>
+          <p className="text-[11px] text-muted-foreground">Las solicitudes llegan a Cotizaciones con origen virtual-showroom.</p>
+        </div>
       </div>
     </section>
   );

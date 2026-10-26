@@ -131,7 +131,7 @@ function Router() {
     currentPath.split("?")[0].replace(/\/+$/, "") === "/virtual-showroom"
     || (typeof window !== "undefined" && window.location.pathname.replace(/\/+$/, "").endsWith("/virtual-showroom"))
   ) {
-    return <LayoutWrapper path="/virtual-showroom"><VirtualShowroom /></LayoutWrapper>;
+    return <VirtualShowroom />;
   }
   return (
     <Switch>
@@ -298,7 +298,7 @@ function Router() {
         {() => <LayoutWrapper path="/careers/welders"><CareersWelders /></LayoutWrapper>}
       </Route>
       <Route path="/virtual-showroom">
-        {() => <LayoutWrapper path="/virtual-showroom"><VirtualShowroom /></LayoutWrapper>}
+        {() => <VirtualShowroom />}
       </Route>
       <Route path="/">
         {() => <LayoutWrapper path="/"><Home /></LayoutWrapper>}
@@ -488,7 +488,7 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
 
 function GlobalOverlays() {
   const [location] = useLocation();
-  if (location.startsWith("/project-upload/") || location === "/book" || location.startsWith("/schedule/")) return null;
+  if (location.split("?")[0].replace(/\/+$/, "") === "/virtual-showroom" || location.startsWith("/project-upload/") || location === "/book" || location.startsWith("/schedule/")) return null;
   return (
     <>
       <CookieConsent />

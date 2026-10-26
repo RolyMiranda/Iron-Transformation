@@ -118,3 +118,4 @@
 - [Alcance del diseñador CAD admin](admin-gate-designer-scope.md) — completar la guía paramétrica por fases dentro de `/admin`, exclusivamente para el administrador general; no presentar un prototipo como alcance completo.
 - [Conversión de referencias DWG](libredwg-review.md) — revisar el DXF convertido contra el DWG original; LibreDWG puede omitir entidades y no certifica geometría.
 - [Alcance del showroom virtual](virtual-showroom-scope.md) — usar productos reales y sus flujos de compra/cotización; permitir desactivar el showroom y restaurar versiones.
+- [Destino de datos de pruebas](test-database-target.md) — verificar que las cuentas temporales se creen mediante la conexión real del API antes de diagnosticar fallos de login.

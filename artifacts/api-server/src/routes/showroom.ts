@@ -1,9 +1,9 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
-import { db, systemSettingsTable } from "@workspace/db";
+import { eq, sql } from "drizzle-orm";
+import { db, productsTable, systemSettingsTable } from "@workspace/db";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { fullAdminAuth } from "../middleware/adminAuth";
+import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
 const SETTING_KEY = "virtual_showroom_state";
@@ -20,13 +20,24 @@ const HotspotSchema = z.object({
 const SceneSchema = z.object({
   id: z.string().min(1).max(80),
   title: z.string().min(1).max(120),
-  imageUrl: z.string().min(1).max(2048),
+  imageUrl: z.string().min(1).max(2048).refine((value) =>
+    (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value),
+  "Use a public image URL or a site image path"),
   hotspots: z.array(HotspotSchema).max(100).default([]),
 });
 const ConfigSchema = z.object({
   title: z.string().min(1).max(160),
   description: z.string().max(1000).default(""),
   scenes: z.array(SceneSchema).min(1).max(30),
+}).superRefine((config, context) => {
+  if (new Set(config.scenes.map((scene) => scene.id)).size !== config.scenes.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["scenes"], message: "Scene IDs must be unique" });
+  }
+  for (const [index, scene] of config.scenes.entries()) {
+    if (new Set(scene.hotspots.map((point) => point.id)).size !== scene.hotspots.length) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["scenes", index, "hotspots"], message: "Point IDs must be unique within each scene" });
+    }
+  }
 });
 const StateSchema = z.object({
   enabled: z.boolean().default(false),
@@ -61,15 +72,16 @@ const DEFAULT_STATE: State = {
   versions: [],
 };
 
-async function readState(): Promise<State> {
-  const [row] = await db.select({ value: systemSettingsTable.value })
+type StoreDb = Pick<typeof db, "select" | "insert">;
+async function readState(client: StoreDb = db): Promise<State> {
+  const [row] = await client.select({ value: systemSettingsTable.value })
     .from(systemSettingsTable).where(eq(systemSettingsTable.key, SETTING_KEY)).limit(1);
-  if (!row?.value) return DEFAULT_STATE;
-  try { return StateSchema.parse(JSON.parse(row.value)); } catch { return DEFAULT_STATE; }
+  if (!row?.value) return structuredClone(DEFAULT_STATE);
+  return StateSchema.parse(JSON.parse(row.value));
 }
 
-async function writeState(state: State): Promise<void> {
-  await db.insert(systemSettingsTable).values({
+async function writeState(state: State, client: StoreDb = db): Promise<void> {
+  await client.insert(systemSettingsTable).values({
     key: SETTING_KEY,
     value: JSON.stringify(state),
     label: "Virtual showroom configuration and revisions",
@@ -81,7 +93,36 @@ async function writeState(state: State): Promise<void> {
   });
 }
 
+async function mutateState(change: (state: State) => void | Promise<void>): Promise<State> {
+  return db.transaction(async (transaction) => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${SETTING_KEY}))`);
+    const state = await readState(transaction);
+    await change(state);
+    await writeState(state, transaction);
+    return state;
+  });
+}
+
+async function publicationErrors(config: State["draft"]): Promise<string[]> {
+  const activeProducts = await db.select({ id: productsTable.id, category: productsTable.category })
+    .from(productsTable).where(eq(productsTable.isActive, true));
+  const ids = new Set(activeProducts.map((product) => product.id));
+  const categories = new Set(activeProducts.map((product) => product.category.trim().toLowerCase()));
+  const points = config.scenes.flatMap((scene) => scene.hotspots.filter((point) => point.visible));
+  const errors: string[] = [];
+  if (!points.length) errors.push("Add at least one visible point before publishing.");
+  for (const point of points) {
+    if (point.productIds.length) {
+      if (point.productIds.some((id) => !ids.has(id))) errors.push(`${point.label}: one or more linked products are not active.`);
+    } else if (!categories.has(point.category.trim().toLowerCase())) {
+      errors.push(`${point.label}: the linked category has no active products.`);
+    }
+  }
+  return errors;
+}
+
 router.get("/showroom", async (_req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
   const state = await readState();
   if (!state.enabled || !state.published) {
     res.status(404).json({ error: "Showroom is not available" });
@@ -90,29 +131,35 @@ router.get("/showroom", async (_req, res): Promise<void> => {
   res.json(state.published);
 });
 
-router.get("/admin/showroom", fullAdminAuth, async (_req, res) => {
+router.get("/admin/showroom", adminAuth, async (_req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
   res.json(await readState());
 });
 
-router.put("/admin/showroom", fullAdminAuth, async (req, res): Promise<void> => {
+router.put("/admin/showroom", adminAuth, async (req, res): Promise<void> => {
   const parsed = ConfigSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid showroom draft", details: parsed.error.flatten() });
     return;
   }
-  const state = await readState();
-  state.draft = parsed.data;
-  await writeState(state);
+  const state = await mutateState((current) => { current.draft = parsed.data; });
   res.json(state);
 });
 
 router.post("/admin/showroom/publish", fullAdminAuth, async (_req, res) => {
-  const state = await readState();
-  const config = ConfigSchema.parse(state.draft);
-  state.published = config;
-  state.enabled = true;
-  state.versions = [{ id: randomUUID(), publishedAt: new Date().toISOString(), config }, ...state.versions].slice(0, 30);
-  await writeState(state);
+  let errors: string[] = [];
+  const state = await mutateState(async (current) => {
+    const config = ConfigSchema.parse(current.draft);
+    errors = await publicationErrors(config);
+    if (errors.length) return;
+    if (!current.versions.length && current.published) {
+      current.versions.push({ id: randomUUID(), publishedAt: new Date().toISOString(), config: current.published });
+    }
+    current.published = structuredClone(config);
+    current.enabled = true;
+    current.versions = [{ id: randomUUID(), publishedAt: new Date().toISOString(), config }, ...current.versions].slice(0, 30);
+  });
+  if (errors.length) { res.status(422).json({ error: errors.join(" "), details: errors }); return; }
   res.json(state);
 });
 
@@ -122,17 +169,18 @@ router.post("/admin/showroom/restore", fullAdminAuth, async (req, res): Promise<
     res.status(400).json({ error: "Invalid version" });
     return;
   }
-  const state = await readState();
-  const version = state.versions.find((item) => item.id === parsed.data.versionId);
+  const existing = await readState();
+  const version = existing.versions.find((item) => item.id === parsed.data.versionId);
   if (!version) {
     res.status(404).json({ error: "Showroom version not found" });
     return;
   }
-  state.draft = version.config;
-  state.published = version.config;
-  state.enabled = true;
-  state.versions = [{ id: randomUUID(), publishedAt: new Date().toISOString(), config: version.config }, ...state.versions].slice(0, 30);
-  await writeState(state);
+  const state = await mutateState((current) => {
+    current.draft = structuredClone(version.config);
+    current.published = structuredClone(version.config);
+    current.enabled = true;
+    current.versions = [{ id: randomUUID(), publishedAt: new Date().toISOString(), config: version.config }, ...current.versions].slice(0, 30);
+  });
   res.json(state);
 });
 
@@ -142,9 +190,7 @@ router.patch("/admin/showroom/status", fullAdminAuth, async (req, res): Promise<
     res.status(400).json({ error: "Invalid showroom status" });
     return;
   }
-  const state = await readState();
-  state.enabled = parsed.data.enabled && Boolean(state.published);
-  await writeState(state);
+  const state = await mutateState((current) => { current.enabled = parsed.data.enabled && Boolean(current.published); });
   res.json(state);
 });
 

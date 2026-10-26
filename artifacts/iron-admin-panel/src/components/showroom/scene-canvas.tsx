@@ -1,0 +1,70 @@
+import { useRef, useState, type PointerEvent } from "react";
+import type { Scene } from "./showroom-model";
+
+type Props = {
+  scene: Scene;
+  mobile: boolean;
+  zoom: number;
+  selectedId: string;
+  onSelect: (id: string) => void;
+  onMove: (id: string, x: number, y: number) => void;
+  onCommit: () => void;
+};
+
+/** Hotspot positions are percentages of the image plane, matching the public viewer. */
+export function SceneCanvas({ scene, mobile, zoom, selectedId, onSelect, onMove, onCommit }: Props) {
+  const plane = useRef<HTMLDivElement>(null);
+  const dragging = useRef<string | null>(null);
+  const [imageRatio, setImageRatio] = useState(16 / 9);
+  const viewportRatio = mobile ? 9 / 16 : imageRatio;
+  const planeWidth = Math.max(1, imageRatio / viewportRatio) * 100;
+
+  const move = (e: PointerEvent) => {
+    const id = dragging.current;
+    const el = plane.current;
+    if (!id || !el) return;
+    const r = el.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
+    onMove(id, Math.round(x * 10) / 10, Math.round(y * 10) / 10);
+  };
+  const end = () => { if (dragging.current) { dragging.current = null; } };
+
+  return (
+    <div className="overflow-auto border border-border bg-background p-3">
+      <div className={`mx-auto ${mobile ? "max-w-[280px]" : ""}`} style={{ width: `${zoom * 100}%`, minWidth: mobile ? undefined : "100%" }}>
+        <div className="relative w-full overflow-hidden" style={{ aspectRatio: viewportRatio }}>
+          <div
+          ref={plane}
+          className="absolute left-1/2 top-1/2 touch-none select-none"
+          style={{ width: `${planeWidth}%`, aspectRatio: imageRatio, transform: "translate(-50%, -50%)" }}
+          onPointerMove={move}
+          onPointerUp={end}
+          onPointerLeave={end}
+        >
+          {scene.imageUrl ? (
+            <img key={scene.imageUrl} src={scene.imageUrl} alt={scene.title} draggable={false} className="absolute inset-0 h-full w-full" onLoad={(event) => {
+              if (event.currentTarget.naturalHeight) setImageRatio(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight);
+            }} />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center bg-secondary text-[11px] text-muted-foreground">Sube una imagen de fondo</div>
+          )}
+          {scene.hotspots.map((h) => (
+            <button
+              key={h.id}
+              type="button"
+              aria-label={`Punto ${h.label}`}
+              onPointerDown={(e) => { e.preventDefault(); onSelect(h.id); onCommit(); dragging.current = h.id; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}
+              className={`absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 cursor-grab place-items-center ${h.visible ? "" : "opacity-40"}`}
+              style={{ left: `${h.x}%`, top: `${h.y}%` }}
+            >
+              <span className={`h-5 w-5 border-2 bg-primary ${h.id === selectedId ? "border-foreground ring-2 ring-primary" : "border-border"}`} />
+              <span className="absolute left-full ml-1 whitespace-nowrap bg-background/90 px-1.5 py-0.5 text-[10px] text-foreground">{h.label}</span>
+            </button>
+          ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
