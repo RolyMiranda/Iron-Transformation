@@ -38,7 +38,7 @@ export function RefinedHomeQuote() {
               <Label htmlFor="quote-city">City *</Label>
               <Input id="quote-city" autoComplete="address-level2" />
             </label>
-            <fieldset className="grid gap-2">
+            <fieldset className="grid gap-2 sm:col-span-2">
               <legend className="text-sm font-medium text-foreground">Project type *</legend>
               <div className="grid grid-cols-3 gap-2">
                 {projects.map(({ id, label, Icon }) => {

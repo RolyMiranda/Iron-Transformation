@@ -676,7 +676,7 @@ export default function Home() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="grid grid-cols-1 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <label className="block">
                           <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{isEs ? "Nombre *" : "Full name *"}</span>
                           <Input id="home-quote-name" required type="text" autoComplete="name" value={quickQuote.name} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, name: e.target.value})} className="h-12 w-full" />
@@ -686,7 +686,7 @@ export default function Home() {
                           <Input id="home-quote-phone" required type="tel" autoComplete="tel" inputMode="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, phone: e.target.value})} className="h-12 w-full" />
                         </label>
                       </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3">
                         <label className="block">
                             <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{isEs ? "Ciudad *" : "City *"}</span>
                             <Input id="home-quote-city" required type="text" autoComplete="address-level2" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="h-12 w-full" />
