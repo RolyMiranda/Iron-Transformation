@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { DoorOpen, Fence, Home, Lamp, LayoutGrid, Maximize2, Minus, Plus, TrendingUp } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { DoorOpen, Fence, Lamp, LayoutGrid, Maximize2, Minus, Plus, RotateCcw, TrendingUp } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import type { ShowroomScene } from "./model";
 
@@ -20,6 +21,7 @@ type Props = {
 
 /** Image and hotspots live in one plane sized by cover-scale * zoom, so they always stay aligned. */
 export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
+  const reducedMotion = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [natural, setNatural] = useState({ w: 16, h: 9 });
@@ -100,26 +102,43 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
             if (img.naturalWidth) setNatural({ w: img.naturalWidth, h: img.naturalHeight });
           }}
         />
-        {scene.hotspots.filter((h) => h.visible).map((h) => (
-          <button
-            key={h.id}
-            type="button"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => onHotspot(h.id)}
-            aria-label={`Explore ${h.label}`}
-            className={`absolute z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-xs font-semibold text-foreground shadow-md transition-transform hover:scale-105 ${activeCategory === h.id ? "border-primary ring-2 ring-ring" : "border-border"}`}
-            style={{
-              left: `${Math.max(0, Math.min(100, h.x))}%`,
-              top: `${Math.max(0, Math.min(100, h.y))}%`,
-              visibility: (size.w - pw) / 2 + pan.x + pw * h.x / 100 < 20
-                || (size.w - pw) / 2 + pan.x + pw * h.x / 100 > size.w - 20
-                ? "hidden" : "visible",
-            }}
-          >
-            {(() => { const Icon = pinIcon(h.label); return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground"><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span>; })()}
-            <span className={`absolute top-1/2 -z-10 -translate-y-1/2 whitespace-nowrap rounded-r-md border border-l-0 border-border bg-background py-1.5 pl-3 pr-3 ${((size.w - pw) / 2 + pan.x + pw * h.x / 100) > size.w - 125 ? "right-6 rounded-l-md pr-3" : "left-6"}`}>{h.label}</span>
-          </button>
-        ))}
+        {scene.hotspots.filter((h) => h.visible).map((h, index) => {
+          const Icon = pinIcon(h.label);
+          const screenX = (size.w - pw) / 2 + pan.x + pw * h.x / 100;
+          const labelOnLeft = screenX > size.w - 210;
+          return (
+            <div
+              key={h.id}
+              className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+              style={{
+                left: `${Math.max(0, Math.min(100, h.x))}%`,
+                top: `${Math.max(0, Math.min(100, h.y))}%`,
+                visibility: screenX < 24 || screenX > size.w - 24 ? "hidden" : "visible",
+              }}
+            >
+              <motion.button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => onHotspot(h.id)}
+                aria-label={`Explore ${h.label}`}
+                aria-pressed={activeCategory === h.id}
+                initial={reducedMotion ? false : { opacity: 0, scale: 0.78 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
+                whileHover={reducedMotion ? undefined : { scale: 1.04 }}
+                whileFocus={reducedMotion ? undefined : { scale: 1.04 }}
+                className="group flex items-center gap-0 rounded-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              >
+                {labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-3 py-2 text-xs font-semibold text-foreground shadow-md backdrop-blur-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
+                <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-lg transition-shadow ${activeCategory === h.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {!reducedMotion && <span className="pointer-events-none absolute inset-0 rounded-full border border-primary motion-safe:animate-ping motion-safe:[animation-duration:1.8s] motion-safe:[animation-iteration-count:1]" aria-hidden="true" />}
+                </span>
+                {!labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-3 py-2 text-xs font-semibold text-foreground shadow-md backdrop-blur-sm">{h.label}</span></>}
+              </motion.button>
+            </div>
+          );
+        })}
       </div>
       {failed && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-background p-6 text-center">
@@ -143,13 +162,13 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
           />
         </div>
       )}
-      <div className="absolute bottom-24 right-3 z-20 flex flex-col gap-1 md:bottom-6" onPointerDown={(e) => e.stopPropagation()}>
-        <Button size="icon" variant="outline" aria-label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><Home /></Button>
+      <div className="absolute bottom-24 right-3 z-20 flex flex-col gap-1.5 md:bottom-6" onPointerDown={(e) => e.stopPropagation()}>
+        <Button size="icon" variant="outline" className="h-10 w-10 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus /></Button>
+        <Button size="icon" variant="outline" className="h-10 w-10 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus /></Button>
+        <Button size="icon" variant="outline" className="h-10 w-10 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><RotateCcw /></Button>
         {canFullscreen && (
-          <Button size="icon" variant="outline" aria-label="Toggle full screen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }}><Maximize2 /></Button>
+          <Button size="icon" variant="outline" className="h-10 w-10 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Toggle full screen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }}><Maximize2 /></Button>
         )}
-        <Button size="icon" variant="outline" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus /></Button>
-        <Button size="icon" variant="outline" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus /></Button>
       </div>
     </div>
   );

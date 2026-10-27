@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useUpload } from "@workspace/object-storage-web";
 import { useCreateQuote, type Product } from "@workspace/api-client-react";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformation-design-system/components/ui/alert";
@@ -11,13 +11,14 @@ import { buildQuoteNotes, type SelectionItem } from "./model";
 type Props = {
   items: SelectionItem[];
   products: Map<number, Product>;
+  categoryInterest: string;
   onEdit: (item: SelectionItem) => void;
   onQuantity: (productId: number, quantity: number) => void;
   onRemove: (productId: number) => void;
   onClear: () => void;
 };
 
-export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onClear }: Props) {
+export function QuotePanel({ items, products, categoryInterest, onEdit, onQuantity, onRemove, onClear }: Props) {
   const createQuote = useCreateQuote({});
   const submitting = useRef(false);
   const [name, setName] = useState("");
@@ -25,12 +26,15 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
   const [email, setEmail] = useState("");
   const [zip, setZip] = useState("");
   const [notes, setNotes] = useState("");
+  const [interest, setInterest] = useState(categoryInterest);
   const [error, setError] = useState("");
   const storageBase = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/storage`;
   const { uploadFile, isUploading } = useUpload({ basePath: storageBase });
   const fileRef = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<{ name: string; url: string; previewUrl: string; isPdf: boolean }[]>([]);
   const [reference, setReference] = useState<string | null>(null);
+
+  useEffect(() => setInterest(categoryInterest), [categoryInterest]);
 
   const onPhotos = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []).slice(0, 6 - photos.length);
@@ -47,7 +51,7 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (submitting.current || isUploading || items.length === 0) return;
+    if (submitting.current || isUploading || (items.length === 0 && !interest.trim())) return;
     if (!name.trim() || !phone.trim() || !zip.trim()) {
       setError("Please enter your name, phone and ZIP code.");
       return;
@@ -64,9 +68,13 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
           customerPhone: phone.trim(),
           ...(email.trim() ? { customerEmail: email.trim() } : {}),
           zipCode: zip.trim(),
-          projectType: "Virtual showroom selection",
+          projectType: items.length > 0 ? "Virtual showroom selection" : "Virtual showroom category inquiry",
           pageSource: "virtual-showroom",
-          notes: buildQuoteNotes(items, products, notes) + (photos.length ? `\nCustomer photos:\n${photos.map((p) => p.url).join("\n")}` : ""),
+          notes: [
+            buildQuoteNotes(items, products, notes),
+            interest.trim() ? `Product or category of interest: ${interest.trim()}` : "",
+            photos.length ? `Customer photos:\n${photos.map((p) => p.url).join("\n")}` : "",
+          ].filter(Boolean).join("\n"),
           imageUrls,
         },
       });
@@ -93,10 +101,10 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
     <div className="grid min-w-0 gap-4 md:grid-cols-2 md:items-start">
       <section className="rounded-md border border-border bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-sans text-sm font-semibold">Design to quote</h3>
+        <h3 className="font-sans text-sm font-semibold">Design to quote</h3>
           {items.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={onClear}>Remove all</Button>}
         </div>
-        {items.length === 0 && <p className="text-sm text-muted-foreground">Nothing selected yet. Explore the scene and add products.</p>}
+        {items.length === 0 && <p className="text-sm text-muted-foreground">{interest ? `Quote request for ${interest}.` : "Choose a product or enter a category of interest."}</p>}
         <div className="space-y-3">
           {items.map((item) => {
             const p = products.get(item.productId);
@@ -122,6 +130,9 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
       </section>
       <form onSubmit={submit} className="space-y-3 rounded-md border border-border bg-background p-4">
         <h3 className="font-sans text-sm font-semibold">Tell us about your project</h3>
+        <label className="block text-xs font-medium">Product or category of interest *
+          <Input value={interest} onChange={(e) => setInterest(e.target.value)} className="mt-1" required />
+        </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-medium">Name *<Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1" /></label>
           <label className="text-xs font-medium">Phone *<Input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1" /></label>
@@ -150,7 +161,7 @@ export function QuotePanel({ items, products, onEdit, onQuantity, onRemove, onCl
         </div>
         <label className="block text-xs font-medium">Additional notes (optional)<Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1" /></label>
         {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-        <Button type="submit" className="w-full" disabled={createQuote.isPending || isUploading || items.length === 0}>{createQuote.isPending ? "Sending..." : "Request my quote"}</Button>
+        <Button type="submit" className="w-full" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>{createQuote.isPending ? "Sending..." : "Request my quote"}</Button>
       </form>
     </div>
   );
