@@ -41,6 +41,14 @@ Doors, Gates y Railings deben alimentarse de sus catálogos específicos, no de 
 
 **How to apply:** mantener la relación directa con cada catálogo administrable; no rellenar huecos con productos de otra fuente ni duplicar inventario. Conservar la escena anterior como versión restaurable al sustituirla.
 
+## Salas y catálogo del ejemplo
+
+El ejemplo ZIP incluye una segunda galería y modelos estáticos de muestra; la galería puede usar una escena de fondo, pero sus puntos deben abrir el catálogo real. No separar los portones en filtros de una hoja/ornamentales ni mostrar cantidades del ejemplo hasta que el catálogo tenga esa clasificación administrable.
+
+**Why:** los modelos y el formulario del ZIP son de demostración; el formulario no envía cotizaciones y la base actual no clasifica todos los portones como “single” u “ornamental”.
+
+**How to apply:** conservar el envío real y añadir puntos separados solo después de definir atributos verificables en el catálogo. La configuración y el orden de escenas siguen siendo editables desde administración.
+
 ## Inspección animada
 
 El usuario quiere interacciones animadas sobre las imágenes que desplieguen detalles y acotes, además de transiciones al explorar.

@@ -18,10 +18,12 @@ type Props = {
   activeCategory: string;
   cameraFocusId: string;
   onHotspot: (id: string) => void;
+  interactive?: boolean;
+  controlsVisible?: boolean;
 };
 
 /** Image and hotspots live in one plane sized by cover-scale * zoom, so they always stay aligned. */
-export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot }: Props) {
+export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, interactive = true, controlsVisible = true }: Props) {
   const reducedMotion = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -48,9 +50,13 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot }:
     setFailed(false);
   }, [scene.id]);
 
-  const cover = Math.max(size.w / natural.w, size.h / natural.h) || 1;
+  const fitsPortrait = size.h > size.w * 1.25;
+  const cover = (fitsPortrait
+    ? Math.min(size.w / natural.w, size.h / natural.h)
+    : Math.max(size.w / natural.w, size.h / natural.h)) || 1;
   const pw = natural.w * cover * zoom;
   const ph = natural.h * cover * zoom;
+  const imageCenterY = fitsPortrait ? Math.max(ph / 2 + 16, size.h * 0.2) : size.h / 2;
   const clamp = (p: { x: number; y: number }, z = zoom) => {
     const w = natural.w * cover * z;
     const h = natural.h * cover * z;
@@ -69,8 +75,9 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot }:
     const point = scene.hotspots.find((hotspot) => hotspot.id === cameraFocusId && hotspot.visible);
     if (!point) return;
     const targetX = size.w / 2 - (size.w - pw) / 2 - pw * point.x / 100;
-    setPan((current) => clamp({ x: targetX, y: current.y }));
-  }, [cameraFocusId, scene.hotspots, size.w, pw]);
+    const targetY = size.h / 2 - (imageCenterY - ph / 2) - ph * point.y / 100;
+    setPan((current) => clamp({ x: targetX, y: current.y === 0 ? targetY : current.y }));
+  }, [cameraFocusId, scene.hotspots, size.w, size.h, pw, ph, imageCenterY]);
 
   const down = (e: PointerEvent) => {
     drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, moved: false };
@@ -80,6 +87,7 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot }:
     if (!d) return;
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
+    if (e.pointerType === "touch" && Math.abs(dy) > Math.abs(dx)) return;
     if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
     if (d.moved) setPan(clamp({ x: d.px + dx, y: d.py + dy }));
   };
@@ -88,16 +96,24 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot }:
   return (
     <div
       ref={box}
-      className="absolute inset-0 touch-none select-none overflow-hidden bg-secondary"
+      className="absolute inset-0 touch-pan-y select-none overflow-hidden bg-secondary"
+      aria-hidden={!interactive}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerLeave={up}
-      onWheel={(e) => setZ(zoom + (e.deltaY < 0 ? 0.2 : -0.2))}
     >
+      {fitsPortrait && (
+        <img
+          src={scene.imageUrl}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-xl"
+        />
+      )}
       <div
-        className="absolute left-1/2 top-1/2"
-        style={{ width: pw, height: ph, transform: `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px))` }}
+        className="absolute left-1/2"
+        style={{ top: imageCenterY, width: pw, height: ph, transform: `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px))` }}
       >
         <img
           key={scene.id}
@@ -131,6 +147,7 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot }:
                 onClick={() => onHotspot(h.id)}
                 aria-label={`Explore ${h.label}`}
                 aria-pressed={activeCategory === h.id}
+                tabIndex={interactive ? 0 : -1}
                 initial={reducedMotion ? false : { opacity: 0, scale: 0.78 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
@@ -154,7 +171,7 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot }:
           <p className="max-w-sm text-sm text-muted-foreground">This showroom scene image is unavailable right now. Please try another scene or come back shortly.</p>
         </div>
       )}
-      {!failed && size.w > 0 && (
+      {controlsVisible && !failed && size.w > 0 && (
         <div className="absolute right-20 top-3 z-20 hidden h-16 w-28 overflow-hidden rounded-md border border-border bg-background shadow-md md:block" aria-hidden="true">
           <img src={scene.imageUrl} alt="" className="h-full w-full object-cover opacity-70" />
           {scene.hotspots.filter((h) => h.visible).map((h) => (
@@ -171,14 +188,14 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot }:
           />
         </div>
       )}
-      <div className="absolute right-3 top-3 z-20 flex flex-row gap-1.5 md:bottom-3 md:top-auto md:flex-col" onPointerDown={(e) => e.stopPropagation()}>
+      {controlsVisible && <div className="absolute right-3 top-3 z-20 flex flex-row gap-1.5 md:bottom-3 md:top-auto md:flex-col" onPointerDown={(e) => e.stopPropagation()}>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><RotateCcw className="h-5 w-5" /></Button>
         {canFullscreen && (
           <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Toggle full screen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }}><Maximize2 className="h-5 w-5" /></Button>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "wouter";
 import { useGetShowroom, useListShowroomProducts, type Product } from "@workspace/api-client-react";
@@ -8,7 +8,7 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@workspace/iron-transformation-design-system/components/ui/sheet";
-import { ChevronLeft, DoorOpen, Fence, Lamp, RefreshCw, Search, TrendingUp } from "lucide-react";
+import { ArrowDown, ChevronLeft, CircleHelp, DoorOpen, Fence, Lamp, RefreshCw, Search, TrendingUp } from "lucide-react";
 
 import { useSEO } from "@/hooks/useSEO";
 import PublicLayout from "@/components/layout/PublicLayout";
@@ -66,10 +66,25 @@ export default function VirtualShowroom() {
   const [activeCategoryLabel, setActiveCategoryLabel] = useState("Gates");
   const [quoteMobileExpanded, setQuoteMobileExpanded] = useState(true);
   const [selection, setSelection] = useState<SelectionItem[]>(() => loadSelection());
+  const journeyRef = useRef<HTMLDivElement>(null);
+  const scrollFrame = useRef<number | null>(null);
+  const [journeyHeight, setJourneyHeight] = useState(0);
+  const [journeyWidth, setJourneyWidth] = useState(0);
+  const [journeyProgress, setJourneyProgress] = useState(0);
 
   const showroom = (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
   const scenes = showroom?.scenes ?? [];
   const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
+  const scenePosition = journeyProgress * Math.max(0, scenes.length - 1);
+  const activeSceneIndex = Math.min(Math.max(0, scenes.length - 1), Math.round(scenePosition));
+  const layerBaseIndex = scenes.length > 1 ? Math.min(scenes.length - 2, Math.floor(scenePosition)) : 0;
+  const layerProgress = scenes.length > 1 ? Math.max(0, Math.min(1, scenePosition - layerBaseIndex)) : 0;
+  const sceneLayers = scenes.length > 1
+    ? [
+        { scene: scenes[layerBaseIndex], index: layerBaseIndex, opacity: 1 - layerProgress },
+        { scene: scenes[layerBaseIndex + 1], index: layerBaseIndex + 1, opacity: layerProgress },
+      ]
+    : scenes.map((item, index) => ({ scene: item, index, opacity: 1 }));
   const hotspots = scene?.hotspots.filter((h) => h.visible) ?? [];
   const categoryDestinations = showroomCategories.map((category) => {
     const key = normalized(category.label);
@@ -89,6 +104,56 @@ export default function VirtualShowroom() {
   });
   const activeHotspot = hotspots.find((item) => item.id === hotspotId) ?? categoryDestinations.find((item) => item.id === hotspotId);
   const activeCategory = categoryDestinations.find((item) => item.id === hotspotId)?.label ?? activeHotspot?.label ?? activeCategoryLabel;
+  const activeScene = scenes[activeSceneIndex] ?? scene;
+  const portraitShowroom = journeyWidth > 0 && journeyWidth < 768 && journeyHeight > journeyWidth * 1.25;
+
+  useEffect(() => {
+    const viewport = journeyRef.current;
+    if (!viewport) return;
+    const measure = () => {
+      setJourneyHeight(viewport.clientHeight);
+      setJourneyWidth(viewport.clientWidth);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const viewport = journeyRef.current;
+    if (!viewport) return;
+    const syncProgress = () => {
+      if (scrollFrame.current !== null) return;
+      scrollFrame.current = requestAnimationFrame(() => {
+        scrollFrame.current = null;
+        const range = Math.max(1, viewport.scrollHeight - viewport.clientHeight);
+        const progress = Math.max(0, Math.min(1, viewport.scrollTop / range));
+        setJourneyProgress(progress);
+        const nextIndex = Math.min(scenes.length - 1, Math.round(progress * Math.max(0, scenes.length - 1)));
+        const nextId = scenes[nextIndex]?.id;
+        if (nextId) setSceneId((current) => current === nextId ? current : nextId);
+      });
+    };
+    viewport.addEventListener("scroll", syncProgress, { passive: true });
+    syncProgress();
+    return () => {
+      viewport.removeEventListener("scroll", syncProgress);
+      if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+      scrollFrame.current = null;
+    };
+  }, [scenes.map((item) => item.id).join("|"), journeyHeight]);
+
+  useEffect(() => {
+    if (activeSceneIndex > 0) setQuoteMobileExpanded(false);
+  }, [activeSceneIndex]);
+
+  useEffect(() => {
+    setHotspotId("");
+    setCameraFocusId("");
+    setActiveCategoryLabel("Gates");
+    setQuoteCategory("Gates");
+  }, [scene?.id]);
 
   const allProducts = useMemo(() => {
     const list = (catalogQuery.data ?? []).filter((p) => p.isActive !== false);
@@ -121,6 +186,7 @@ export default function VirtualShowroom() {
     setSelection([item]);
     const product = allProducts.get(item.productId);
     setQuoteCategory(product?.category ?? "");
+    setQuoteMobileExpanded(true);
     setDetail(null);
     setHotspotId("");
   }, [allProducts]);
@@ -147,6 +213,20 @@ export default function VirtualShowroom() {
       setQuoteCategory(category.label);
     }
   };
+  const navigateToScene = useCallback((id: string) => {
+    const index = scenes.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    setSceneId(id);
+    setHotspotId("");
+    setCameraFocusId("");
+    const viewport = journeyRef.current;
+    if (viewport && journeyHeight > 0) {
+      viewport.scrollTo({
+        top: index * journeyHeight,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+    }
+  }, [scenes, journeyHeight, reducedMotion]);
   const shell = (children: React.ReactNode) => (
     <PublicLayout immersive><div className="flex flex-1 items-center justify-center p-4">{children}</div></PublicLayout>
   );
@@ -180,63 +260,119 @@ export default function VirtualShowroom() {
   return (
     <PublicLayout immersive>
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
-      <div className="relative min-h-0 flex-1">
-        <SceneViewer scene={scene} activeCategory={hotspotId} cameraFocusId={cameraFocusId} onHotspot={openHotspot} />
-
-        {isPreview && <div className="absolute left-3 top-3 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
-
-        {scenes.length > 1 && (
-          <div className="absolute left-3 top-3 z-20 flex max-w-[60%] flex-wrap gap-1">
-            {scenes.map((s) => (
-              <Button key={s.id} size="sm" variant={s.id === scene.id ? "default" : "outline"} onClick={() => { setSceneId(s.id); setHotspotId(""); setCameraFocusId(""); }}>{s.title}</Button>
-            ))}
-          </div>
-        )}
-
-        <motion.nav
-          initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.1 }}
-          className="absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto border border-border/80 bg-background/90 p-1.5 shadow-xl backdrop-blur-md sm:gap-2 sm:px-2 md:bottom-4"
-          aria-label="Showroom categories"
+      <div ref={journeyRef} className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
+        <div
+          className="relative w-full"
+          style={{ height: journeyHeight > 0 ? journeyHeight * Math.max(1, scenes.length) : "100%" }}
         >
-          {categoryDestinations.map(({ id, label, icon: Icon }) => (
-            <Button
-              key={id}
-              type="button"
-              size="sm"
-              variant={activeCategory === label ? "default" : "ghost"}
-              className="h-11 shrink-0 gap-2 px-3 text-sm sm:px-4"
-              aria-pressed={activeCategory === label}
-              onClick={() => openCategory(id)}
+          <div
+            className="sticky top-0 min-h-full w-full overflow-hidden"
+            style={journeyHeight > 0 ? { height: journeyHeight } : undefined}
+          >
+            {sceneLayers.map(({ scene: layerScene, index, opacity }) => {
+              const isInteractive = index === activeSceneIndex;
+              return (
+                <div
+                  key={layerScene.id}
+                  className="absolute inset-0"
+                  style={{ opacity, pointerEvents: isInteractive ? "auto" : "none" }}
+                  aria-hidden={!isInteractive}
+                >
+                  <SceneViewer
+                    scene={layerScene}
+                    activeCategory={hotspotId}
+                    cameraFocusId={cameraFocusId}
+                    onHotspot={openHotspot}
+                    interactive={isInteractive}
+                    controlsVisible={isInteractive}
+                  />
+                </div>
+              );
+            })}
+
+            {isPreview && <div className="absolute left-3 top-3 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
+
+            {scenes.length > 1 && (
+              <div className="absolute bottom-4 left-3 z-20 hidden items-center gap-2 lg:flex lg:left-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-12 justify-start gap-2 border-border bg-background/90 px-3 py-2 text-left shadow-lg backdrop-blur-md"
+                  onClick={() => setHelpOpen(true)}
+                >
+                  <CircleHelp className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="flex flex-col items-start leading-tight">
+                    <span className="font-semibold">Virtual showroom</span>
+                    <span className="text-xs text-muted-foreground">Tap a point to explore.</span>
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-12 gap-2 border-border bg-background/90 px-3 shadow-lg backdrop-blur-md"
+                  aria-label={`Go to ${activeSceneIndex < scenes.length - 1 ? scenes[activeSceneIndex + 1]?.title : scenes[0]?.title}`}
+                  onClick={() => navigateToScene(scenes[activeSceneIndex < scenes.length - 1 ? activeSceneIndex + 1 : 0]?.id ?? scenes[0].id)}
+                >
+                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                  <span className="max-w-32 truncate text-sm">{activeSceneIndex < scenes.length - 1 ? scenes[activeSceneIndex + 1]?.title : "Back to entrance"}</span>
+                </Button>
+              </div>
+            )}
+
+            <motion.nav
+              initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.1 }}
+              className="absolute bottom-3 left-2 right-2 z-20 flex max-w-none translate-x-0 items-center justify-between gap-0.5 overflow-x-auto border border-border/80 bg-background/90 p-1.5 shadow-xl backdrop-blur-md sm:left-1/2 sm:right-auto sm:max-w-[calc(100%-1.5rem)] sm:-translate-x-1/2 sm:gap-1 sm:px-2 lg:bottom-4 lg:left-[40%] xl:left-[44%]"
+              aria-label="Showroom categories"
             >
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              <span>{label}</span>
-            </Button>
-          ))}
-        </motion.nav>
+              {categoryDestinations.map(({ id, label, icon: Icon }) => (
+                <Button
+                  key={id}
+                  type="button"
+                  size="sm"
+                  variant={activeCategory === label ? "default" : "ghost"}
+                  className="h-11 min-w-0 shrink-0 gap-1 px-1.5 text-[10px] sm:px-2 sm:text-xs"
+                  aria-pressed={activeCategory === label}
+                  onClick={() => openCategory(id)}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span>{label}</span>
+                </Button>
+              ))}
+            </motion.nav>
 
-        <motion.aside
-          initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reducedMotion ? 0 : 0.25 }}
-          className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[5.25rem] pt-3 sm:px-4 md:pb-4"
-          aria-label="Request a quote"
-          data-testid="showroom-quote-widget"
-        >
-          <QuotePanel
-            items={validSelection}
-            products={allProducts}
-            categoryInterest={quoteCategory || activeCategory}
-            mobileExpanded={quoteMobileExpanded}
-            onMobileExpandedChange={setQuoteMobileExpanded}
-            onHelp={() => setHelpOpen(true)}
-            onEdit={(item) => { const p = allProducts.get(item.productId); if (p) setDetail(p); }}
-            onQuantity={(id, q) => setSelection((cur) => cur.map((i) => i.productId === id ? { ...i, quantity: q } : i))}
-            onRemove={(id) => setSelection((cur) => cur.filter((i) => i.productId !== id))}
-            onClear={() => setSelection([])}
-          />
-        </motion.aside>
+            <motion.aside
+              initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.25 }}
+              className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[5.25rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
+              style={portraitShowroom ? {
+                top: journeyHeight * 0.2 + journeyWidth * 0.28125 + 16,
+                bottom: "auto",
+                alignItems: "flex-start",
+                justifyContent: "center",
+                paddingTop: 0,
+                paddingBottom: 0,
+              } : undefined}
+              aria-label="Request a quote"
+              data-testid="showroom-quote-widget"
+            >
+              <QuotePanel
+                items={validSelection}
+                products={allProducts}
+                categoryInterest={quoteCategory || activeCategory}
+                mobileExpanded={quoteMobileExpanded}
+                onMobileExpandedChange={setQuoteMobileExpanded}
+                onHelp={() => setHelpOpen(true)}
+                onEdit={(item) => { const p = allProducts.get(item.productId); if (p) setDetail(p); }}
+                onQuantity={(id, q) => setSelection((cur) => cur.map((i) => i.productId === id ? { ...i, quantity: q } : i))}
+                onRemove={(id) => setSelection((cur) => cur.filter((i) => i.productId !== id))}
+                onClear={() => setSelection([])}
+              />
+            </motion.aside>
+          </div>
+        </div>
       </div>
 
       <Sheet open={!!activeHotspot} onOpenChange={(o) => { if (!o) setHotspotId(""); }}>
@@ -286,7 +422,7 @@ export default function VirtualShowroom() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <DialogTitle className="font-sans text-lg font-semibold">Explore the showroom</DialogTitle>
-              <DialogDescription className="mt-1">A quick way to find the right design.</DialogDescription>
+              <DialogDescription className="mt-1">A quick way to find the right design. Scroll to move between showroom rooms.</DialogDescription>
             </div>
           </div>
           <ol className="mt-2 space-y-4 text-base">

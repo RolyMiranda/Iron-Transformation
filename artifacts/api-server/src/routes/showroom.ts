@@ -97,17 +97,27 @@ type State = z.infer<typeof StateSchema>;
 const DEFAULT_CONFIG: State["draft"] = {
   title: "Virtual Showroom",
   description: "Explore our custom gates, doors, railings, and fences.",
-  scenes: [{
-    id: "entrance",
-    title: "Entrance",
-    imageUrl: "/images/showroom-stair-railings-oct-2026.webp",
-    hotspots: [
-      { id: "railings", label: "Railings", category: "Railings", productIds: [], x: 8, y: 43, visible: true },
-      { id: "doors", label: "Doors", category: "Doors", productIds: [], x: 34, y: 48, visible: true },
-      { id: "gates", label: "Gates", category: "Gates", productIds: [], x: 59, y: 44, visible: true },
-      { id: "lighting", label: "Lighting", category: "Lighting", productIds: [], x: 86, y: 48, visible: true },
-    ],
-  }],
+  scenes: [
+    {
+      id: "entrance",
+      title: "Entrance",
+      imageUrl: "/images/showroom-stair-railings-oct-2026.webp",
+      hotspots: [
+        { id: "railings", label: "Railings", category: "Railings", productIds: [], x: 8, y: 43, visible: true },
+        { id: "doors", label: "Doors", category: "Doors", productIds: [], x: 34, y: 48, visible: true },
+        { id: "gates", label: "Gates", category: "Gates", productIds: [], x: 59, y: 44, visible: true },
+        { id: "lighting", label: "Lighting", category: "Lighting", productIds: [], x: 86, y: 48, visible: true },
+      ],
+    },
+    {
+      id: "gate-gallery",
+      title: "Gate Gallery",
+      imageUrl: "/images/showroom-gate-gallery-example.webp",
+      hotspots: [
+        { id: "all-gates", label: "Explore gates", category: "Gates", productIds: [], x: 80, y: 42, visible: true },
+      ],
+    },
+  ],
   interactivePilot: {
     schemaVersion: 1, revision: 1, productId: -12, generator: "spear-ring-gate-v1",
     widthRatio: 3.2, heightRatio: 2, picketCount: 7, explodeDistance: 0.9, maxOpenDegrees: 85,
