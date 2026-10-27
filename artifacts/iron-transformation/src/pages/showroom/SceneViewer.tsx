@@ -130,7 +130,7 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
         {scene.hotspots.filter((h) => h.visible).map((h, index) => {
           const Icon = pinIcon(h.label);
           const screenX = (size.w - pw) / 2 + pan.x + pw * h.x / 100;
-          const labelOnLeft = screenX > size.w - 210;
+          const labelOnLeft = screenX > size.w - 150;
           return (
             <div
               key={h.id}
@@ -155,12 +155,12 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
                 whileFocus={reducedMotion ? undefined : { scale: 1.04 }}
                 className="group flex items-center gap-0 rounded-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
-                {labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-4 py-2.5 text-sm font-bold text-foreground shadow-md backdrop-blur-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
-                <span className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-lg transition-shadow ${activeCategory === h.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                {labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
+                <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-lg transition-shadow sm:h-12 sm:w-12 ${activeCategory === h.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                   {!reducedMotion && <span className="pointer-events-none absolute inset-0 rounded-full border border-primary motion-safe:animate-ping motion-safe:[animation-duration:1.8s] motion-safe:[animation-iteration-count:1]" aria-hidden="true" />}
                 </span>
-                {!labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-4 py-2.5 text-sm font-bold text-foreground shadow-md backdrop-blur-sm">{h.label}</span></>}
+                {!labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span></>}
               </motion.button>
             </div>
           );

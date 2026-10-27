@@ -346,7 +346,7 @@ export default function VirtualShowroom() {
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.25 }}
-              className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[5.25rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
+              className="showroom-quote-portrait pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[5.25rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
               style={portraitShowroom ? {
                 top: journeyHeight * 0.2 + journeyWidth * 0.28125 + 16,
                 bottom: "auto",
