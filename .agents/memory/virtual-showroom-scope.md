@@ -17,6 +17,14 @@ El showroom debe ocupar la pantalla disponible bajo el navbar normal de la pági
 
 **How to apply:** reutilizar el navbar público real y reservar su altura; omitir footer y overlays generales para mantener el salón visible. Usar los colores de Iron Transformation. El botón de la ficha abre la cotización directamente con ese diseño y sus opciones, sin el paso “Añadir a mi selección”, conservando el proceso existente de cotizaciones.
 
+## Cotizador centrado y vertical
+
+Cuando está abierto, el formulario de cotización va centrado en la escena y muestra sus campos en una sola columna, con etiquetas y controles grandes. Su panel y los campos deben ser translúcidos para que el salón siga visible detrás y alrededor.
+
+**Why:** el usuario corrigió la barra inferior y pidió explícitamente el formulario en medio, un campo debajo del otro, legible para personas mayores y sin ocultar la escena.
+
+**How to apply:** no volver al dock inferior ni a una tarjeta en esquina. Mantener contraste suficiente para leer y escribir, sin hacer opaca toda la tarjeta ni los campos.
+
 ## Zonas visibles protegidas
 
 Los productos exhibidos y sus pines no deben quedar tapados por formularios, controles ni barras flotantes. El cotizador y sus superficies deben ser claramente translúcidos para conservar visible la escena detrás, no solo desplazarse a otra parte. En pantallas pequeñas, el cotizador permanece contraído hasta que la persona lo abre.

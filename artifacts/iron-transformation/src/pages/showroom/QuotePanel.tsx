@@ -97,7 +97,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
 
   if (reference) {
     return (
-      <div className="flex max-h-full items-center justify-between gap-4 border border-border/70 bg-background/35 px-4 py-3 text-foreground shadow-2xl">
+      <div className="pointer-events-auto flex max-h-full w-full max-w-md items-center justify-between gap-4 border border-border/70 bg-background/45 px-4 py-3 text-foreground shadow-2xl">
         <Alert className="min-w-0 border-0 bg-transparent p-0 text-base shadow-none" role="status" aria-live="polite">
           <AlertTitle className="text-base">Quote request sent</AlertTitle>
           <AlertDescription className="mt-1 text-sm">Reference: <span className="font-mono font-semibold">{reference}</span>.</AlertDescription>
@@ -109,7 +109,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
 
   return (
     <div
-      className="flex min-h-0 max-h-full flex-col overflow-hidden border border-border/70 bg-background/20 text-foreground shadow-2xl"
+      className="pointer-events-auto flex min-h-0 max-h-[min(76dvh,44rem)] w-full max-w-md flex-col overflow-hidden border border-border/70 bg-background/40 text-foreground shadow-2xl"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-background/25 px-4 py-2.5">
         <div>
@@ -137,30 +137,30 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
         </div>
       </header>
 
-      <form onSubmit={submit} className="flex min-h-0 flex-col">
-        <div className={`${mobileExpanded ? "grid" : "hidden"} shrink-0 gap-3 border-b border-border/70 bg-background/15 p-3 md:grid md:grid-cols-3 xl:grid-cols-[minmax(12rem,1.2fr)_minmax(10rem,1fr)_minmax(11rem,1.15fr)_minmax(8rem,.7fr)_minmax(11rem,1fr)]`}>
+      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className={`${mobileExpanded ? "flex" : "hidden"} shrink-0 flex-col gap-3 border-b border-border/70 bg-background/15 p-4 md:flex`}>
           <label htmlFor="showroom-quote-interest" className="block text-base font-semibold leading-5">
             Product or category <span className="font-bold text-foreground">(required)</span>
-            <Input id="showroom-quote-interest" value={interest} onChange={(e) => setInterest(e.target.value)} className="mt-1 h-12 bg-background/45 text-base" autoComplete="off" required />
+            <Input id="showroom-quote-interest" value={interest} onChange={(e) => setInterest(e.target.value)} className="mt-1 h-14 bg-background/35 text-lg backdrop-blur-sm" autoComplete="off" required />
           </label>
           <label htmlFor="showroom-quote-name" className="block text-base font-semibold leading-5">
             Your name <span className="font-bold text-foreground">(required)</span>
-            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-12 bg-background/45 text-base" required />
+            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-14 bg-background/35 text-lg backdrop-blur-sm" required />
           </label>
           <label htmlFor="showroom-quote-phone" className="block text-base font-semibold leading-5">
             Phone number <span className="font-bold text-foreground">(required)</span>
-            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-12 bg-background/45 text-base" required />
+            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-14 bg-background/35 text-lg backdrop-blur-sm" required />
           </label>
           <label htmlFor="showroom-quote-zip" className="block text-base font-semibold leading-5">
             ZIP code <span className="font-bold text-foreground">(required)</span>
-            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-12 bg-background/45 text-base" required />
+            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-14 bg-background/35 text-lg backdrop-blur-sm" required />
           </label>
-          <Button type="submit" className="min-h-12 self-end text-base font-bold" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
+          <Button type="submit" className="min-h-14 w-full text-lg font-bold" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
             {createQuote.isPending ? "Sending…" : "Request my quote"}
           </Button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+        <div className="border-t border-border/70 px-4 pb-3">
           {items.length > 0 && (
             <section aria-label="Selected designs" className="flex flex-wrap items-center gap-2 border-b border-border py-2">
               <h3 className="mr-1 text-sm font-bold">Selected designs:</h3>
@@ -206,11 +206,11 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
                   <div className="grid gap-3 border border-border/70 bg-card/25 p-3 md:grid-cols-3">
                     <label htmlFor="showroom-quote-email" className="block text-base font-semibold leading-5">
                       Email (optional)
-                      <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-12 bg-background/45 text-base" />
+                      <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-12 bg-background/35 text-base backdrop-blur-sm" />
                     </label>
                     <div>
                       <p className="text-base font-semibold leading-5">Add a photo or PDF (optional)</p>
-                      <button type="button" disabled={isUploading || photos.length >= 6} onClick={() => fileRef.current?.click()} className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 border border-dashed border-border bg-background/45 px-3 text-center text-sm font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
+                      <button type="button" disabled={isUploading || photos.length >= 6} onClick={() => fileRef.current?.click()} className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 border border-dashed border-border bg-background/35 px-3 text-center text-base font-semibold text-foreground backdrop-blur-sm hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
                         {isUploading ? <Upload className="h-5 w-5 animate-pulse text-primary" aria-hidden="true" /> : <ImagePlus className="h-5 w-5" aria-hidden="true" />}
                         {isUploading ? "Uploading…" : "Choose a file"}
                       </button>
@@ -225,7 +225,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
                     </div>
                     <label htmlFor="showroom-quote-notes" className="block text-base font-semibold leading-5">
                       Project notes (optional)
-                      <Textarea id="showroom-quote-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 min-h-24 resize-y bg-background/45 text-base" />
+                      <Textarea id="showroom-quote-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 min-h-24 resize-y bg-background/35 text-base backdrop-blur-sm" />
                     </label>
                   </div>
                 </motion.div>

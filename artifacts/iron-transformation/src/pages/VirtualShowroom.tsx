@@ -64,7 +64,7 @@ export default function VirtualShowroom() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [quoteCategory, setQuoteCategory] = useState("Gates");
   const [activeCategoryLabel, setActiveCategoryLabel] = useState("Gates");
-  const [quoteMobileExpanded, setQuoteMobileExpanded] = useState(false);
+  const [quoteMobileExpanded, setQuoteMobileExpanded] = useState(true);
   const [selection, setSelection] = useState<SelectionItem[]>(() => loadSelection());
 
   const showroom = (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
@@ -220,7 +220,7 @@ export default function VirtualShowroom() {
           initial={reducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.25 }}
-          className={`absolute inset-x-0 bottom-0 z-30 overflow-hidden border-t border-border/90 shadow-2xl transition-[max-height] duration-300 ease-out ${quoteMobileExpanded ? "max-h-[65dvh]" : "max-h-24"} md:max-h-[min(38dvh,24rem)]`}
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-6"
           aria-label="Request a quote"
           data-testid="showroom-quote-widget"
         >
