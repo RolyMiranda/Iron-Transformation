@@ -197,7 +197,7 @@ export default function VirtualShowroom() {
           initial={reducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.1 }}
-          className={`absolute bottom-28 left-1/2 top-auto z-20 flex max-w-[min(56rem,calc(100%-6.5rem))] -translate-x-1/2 items-center gap-1 overflow-x-auto border border-border/80 bg-background/95 p-1.5 shadow-xl backdrop-blur-md md:bottom-auto md:top-3 sm:gap-2 sm:px-2 ${quoteMobileExpanded ? "max-md:hidden" : ""}`}
+          className="absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto border border-border/80 bg-background/90 p-1.5 shadow-xl backdrop-blur-md sm:gap-2 sm:px-2 md:bottom-4"
           aria-label="Showroom categories"
         >
           {categoryDestinations.map(({ id, label, icon: Icon }) => (
@@ -206,7 +206,7 @@ export default function VirtualShowroom() {
               type="button"
               size="sm"
               variant={activeCategory === label ? "default" : "ghost"}
-              className="h-12 shrink-0 gap-2 px-3 text-sm sm:px-4"
+              className="h-11 shrink-0 gap-2 px-3 text-sm sm:px-4"
               aria-pressed={activeCategory === label}
               onClick={() => openCategory(id)}
             >
@@ -220,7 +220,7 @@ export default function VirtualShowroom() {
           initial={reducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.25 }}
-          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-6"
+          className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[5.25rem] pt-3 sm:px-4 md:pb-4"
           aria-label="Request a quote"
           data-testid="showroom-quote-widget"
         >
