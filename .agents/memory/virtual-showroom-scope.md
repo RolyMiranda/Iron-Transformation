@@ -17,6 +17,14 @@ El showroom debe ocupar la pantalla disponible bajo el navbar normal de la pági
 
 **How to apply:** reutilizar el navbar público real y reservar su altura; omitir footer y overlays generales para mantener el salón visible. Usar los colores de Iron Transformation. El botón de la ficha abre la cotización directamente con ese diseño y sus opciones, sin el paso “Añadir a mi selección”, conservando el proceso existente de cotizaciones.
 
+## Zonas visibles protegidas
+
+Los productos exhibidos y sus pines no deben quedar tapados por formularios, controles ni barras flotantes. El cotizador y sus superficies deben ser claramente translúcidos para conservar visible la escena detrás, no solo desplazarse a otra parte. En pantallas pequeñas, el cotizador permanece contraído hasta que la persona lo abre.
+
+**Why:** el usuario señaló explícitamente que hay zonas del salón —incluidas las barandas— que no se pueden tapar.
+
+**How to apply:** comprobar cada overlay frente a los productos y hotspots de la escena, tanto en escritorio como en móvil. Usar fondos con transparencia visible y poco desenfoque, manteniendo contraste suficiente en campos y etiquetas. No asumir que una esquina está libre sin revisar el encuadre.
+
 ## Colecciones y referencia del salón
 
 Doors, Gates y Railings deben alimentarse de sus catálogos específicos, no de productos generales con una categoría parecida. Una colección vacía permanece vacía. La referencia actual del salón muestra escaleras y barandales a la izquierda, no rejas de ventana.

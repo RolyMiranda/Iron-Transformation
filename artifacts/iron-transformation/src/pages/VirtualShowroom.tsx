@@ -58,11 +58,13 @@ export default function VirtualShowroom() {
 
   const [sceneId, setSceneId] = useState("");
   const [hotspotId, setHotspotId] = useState("");
+  const [cameraFocusId, setCameraFocusId] = useState("");
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<Product | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [quoteCategory, setQuoteCategory] = useState("Gates");
   const [activeCategoryLabel, setActiveCategoryLabel] = useState("Gates");
+  const [quoteMobileExpanded, setQuoteMobileExpanded] = useState(false);
   const [selection, setSelection] = useState<SelectionItem[]>(() => loadSelection());
 
   const showroom = (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
@@ -123,6 +125,7 @@ export default function VirtualShowroom() {
     setHotspotId("");
   }, [allProducts]);
   const openHotspot = (id: string) => {
+    setCameraFocusId("");
     setHotspotId(id);
     setSearch("");
     const category = categoryDestinations.find((item) => item.id === id);
@@ -135,6 +138,7 @@ export default function VirtualShowroom() {
     }
   };
   const openCategory = (id: string) => {
+    setCameraFocusId(id);
     setHotspotId(id);
     setSearch("");
     const category = categoryDestinations.find((item) => item.id === id);
@@ -177,14 +181,14 @@ export default function VirtualShowroom() {
     <PublicLayout immersive>
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
       <div className="relative min-h-0 flex-1">
-        <SceneViewer scene={scene} activeCategory={hotspotId} onHotspot={openHotspot} />
+        <SceneViewer scene={scene} activeCategory={hotspotId} cameraFocusId={cameraFocusId} onHotspot={openHotspot} />
 
         {isPreview && <div className="absolute left-3 top-3 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
 
         {scenes.length > 1 && (
           <div className="absolute left-3 top-3 z-20 flex max-w-[60%] flex-wrap gap-1">
             {scenes.map((s) => (
-              <Button key={s.id} size="sm" variant={s.id === scene.id ? "default" : "outline"} onClick={() => { setSceneId(s.id); setHotspotId(""); }}>{s.title}</Button>
+              <Button key={s.id} size="sm" variant={s.id === scene.id ? "default" : "outline"} onClick={() => { setSceneId(s.id); setHotspotId(""); setCameraFocusId(""); }}>{s.title}</Button>
             ))}
           </div>
         )}
@@ -193,7 +197,7 @@ export default function VirtualShowroom() {
           initial={reducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.1 }}
-          className="absolute bottom-2 left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto border border-border/80 bg-background/95 p-1.5 shadow-xl backdrop-blur-md sm:bottom-4 sm:gap-2 sm:px-2"
+          className={`absolute bottom-28 left-1/2 top-auto z-20 flex max-w-[min(56rem,calc(100%-6.5rem))] -translate-x-1/2 items-center gap-1 overflow-x-auto border border-border/80 bg-background/95 p-1.5 shadow-xl backdrop-blur-md md:bottom-auto md:top-3 sm:gap-2 sm:px-2 ${quoteMobileExpanded ? "max-md:hidden" : ""}`}
           aria-label="Showroom categories"
         >
           {categoryDestinations.map(({ id, label, icon: Icon }) => (
@@ -202,11 +206,11 @@ export default function VirtualShowroom() {
               type="button"
               size="sm"
               variant={activeCategory === label ? "default" : "ghost"}
-              className="h-10 shrink-0 gap-2 px-3 text-xs sm:px-4 sm:text-sm"
+              className="h-12 shrink-0 gap-2 px-3 text-sm sm:px-4"
               aria-pressed={activeCategory === label}
               onClick={() => openCategory(id)}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <Icon className="h-5 w-5" aria-hidden="true" />
               <span>{label}</span>
             </Button>
           ))}
@@ -216,11 +220,7 @@ export default function VirtualShowroom() {
           initial={reducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.25 }}
-          className="absolute bottom-20 left-3 z-30"
-          style={{
-            width: "min(26rem, calc(100vw - 4.25rem))",
-            maxHeight: "min(72dvh, 42rem)",
-          }}
+          className={`absolute inset-x-0 bottom-0 z-30 overflow-hidden border-t border-border/90 shadow-2xl transition-[max-height] duration-300 ease-out ${quoteMobileExpanded ? "max-h-[65dvh]" : "max-h-24"} md:max-h-[min(38dvh,24rem)]`}
           aria-label="Request a quote"
           data-testid="showroom-quote-widget"
         >
@@ -228,6 +228,8 @@ export default function VirtualShowroom() {
             items={validSelection}
             products={allProducts}
             categoryInterest={quoteCategory || activeCategory}
+            mobileExpanded={quoteMobileExpanded}
+            onMobileExpandedChange={setQuoteMobileExpanded}
             onHelp={() => setHelpOpen(true)}
             onEdit={(item) => { const p = allProducts.get(item.productId); if (p) setDetail(p); }}
             onQuantity={(id, q) => setSelection((cur) => cur.map((i) => i.productId === id ? { ...i, quantity: q } : i))}

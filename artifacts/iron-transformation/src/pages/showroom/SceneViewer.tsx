@@ -16,11 +16,12 @@ function pinIcon(label: string) {
 type Props = {
   scene: ShowroomScene;
   activeCategory: string;
+  cameraFocusId: string;
   onHotspot: (id: string) => void;
 };
 
 /** Image and hotspots live in one plane sized by cover-scale * zoom, so they always stay aligned. */
-export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
+export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot }: Props) {
   const reducedMotion = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -62,6 +63,14 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
     setZoom(next);
     setPan((p) => clamp(p, next));
   };
+
+  useEffect(() => {
+    if (!cameraFocusId || size.w >= 768) return;
+    const point = scene.hotspots.find((hotspot) => hotspot.id === cameraFocusId && hotspot.visible);
+    if (!point) return;
+    const targetX = size.w / 2 - (size.w - pw) / 2 - pw * point.x / 100;
+    setPan((current) => clamp({ x: targetX, y: current.y }));
+  }, [cameraFocusId, scene.hotspots, size.w, pw]);
 
   const down = (e: PointerEvent) => {
     drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, moved: false };
@@ -146,7 +155,7 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
         </div>
       )}
       {!failed && size.w > 0 && (
-        <div className="absolute bottom-6 right-16 z-20 hidden h-16 w-28 overflow-hidden rounded-md border border-border bg-background shadow-md md:block" aria-hidden="true">
+        <div className="absolute right-20 top-3 z-20 hidden h-16 w-28 overflow-hidden rounded-md border border-border bg-background shadow-md md:block" aria-hidden="true">
           <img src={scene.imageUrl} alt="" className="h-full w-full object-cover opacity-70" />
           {scene.hotspots.filter((h) => h.visible).map((h) => (
             <span key={h.id} className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 bg-primary" style={{ left: `${h.x}%`, top: `${h.y}%` }} />
@@ -162,7 +171,7 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
           />
         </div>
       )}
-      <div className="absolute bottom-24 right-3 z-20 flex flex-col gap-1.5 md:bottom-6" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="absolute right-3 top-3 z-20 flex flex-row gap-1.5 md:flex-col" onPointerDown={(e) => e.stopPropagation()}>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><RotateCcw className="h-5 w-5" /></Button>

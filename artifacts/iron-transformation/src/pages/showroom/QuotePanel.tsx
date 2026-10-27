@@ -13,6 +13,8 @@ type Props = {
   items: SelectionItem[];
   products: Map<number, Product>;
   categoryInterest: string;
+  mobileExpanded: boolean;
+  onMobileExpandedChange: (expanded: boolean) => void;
   onHelp: () => void;
   onEdit: (item: SelectionItem) => void;
   onQuantity: (productId: number, quantity: number) => void;
@@ -20,7 +22,7 @@ type Props = {
   onClear: () => void;
 };
 
-export function QuotePanel({ items, products, categoryInterest, onHelp, onEdit, onQuantity, onRemove, onClear }: Props) {
+export function QuotePanel({ items, products, categoryInterest, mobileExpanded, onMobileExpandedChange, onHelp, onEdit, onQuantity, onRemove, onClear }: Props) {
   const reducedMotion = useReducedMotion();
   const createQuote = useCreateQuote({});
   const submitting = useRef(false);
@@ -84,6 +86,7 @@ export function QuotePanel({ items, products, categoryInterest, onHelp, onEdit, 
       });
       const q = quote as unknown as { id?: number; orderNumber?: string | null };
       setReference(q.orderNumber || (q.id != null ? `#${q.id}` : "received"));
+      onMobileExpandedChange(true);
       onClear();
     } catch (cause) {
       setError(cause instanceof Error && cause.message ? cause.message : "We could not send your request. Please try again.");
@@ -94,155 +97,142 @@ export function QuotePanel({ items, products, categoryInterest, onHelp, onEdit, 
 
   if (reference) {
     return (
-      <div className="flex max-h-full flex-col gap-4 overflow-auto border border-border bg-background/95 p-5 text-foreground shadow-2xl backdrop-blur-xl">
-        <Alert className="text-base">
-          <AlertTitle className="text-lg">Quote request sent</AlertTitle>
-          <AlertDescription className="mt-1 text-base">Reference: <span className="font-mono font-semibold">{reference}</span>. We will contact you shortly.</AlertDescription>
+      <div className="flex max-h-full items-center justify-between gap-4 border border-border/70 bg-background/35 px-4 py-3 text-foreground shadow-2xl">
+        <Alert className="min-w-0 border-0 bg-transparent p-0 text-base shadow-none" role="status" aria-live="polite">
+          <AlertTitle className="text-base">Quote request sent</AlertTitle>
+          <AlertDescription className="mt-1 text-sm">Reference: <span className="font-mono font-semibold">{reference}</span>.</AlertDescription>
         </Alert>
-        <p className="text-sm text-muted-foreground">You can keep exploring the showroom while we review your request.</p>
+        <Button type="button" variant="outline" className="min-h-12 shrink-0 px-4 text-sm" onClick={() => onMobileExpandedChange(false)}>Continue exploring</Button>
       </div>
     );
   }
 
   return (
     <div
-      className="flex min-h-0 flex-col overflow-hidden border border-border bg-background/80 text-foreground shadow-2xl backdrop-blur-xl"
-      style={{ maxHeight: "min(72dvh, 42rem)" }}
+      className="flex min-h-0 max-h-full flex-col overflow-hidden border border-border/70 bg-background/20 text-foreground shadow-2xl"
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-background/25 px-4 py-2.5">
         <div>
-          <h2 className="font-sans text-xl font-bold leading-tight">Request a quote</h2>
-          <p className="mt-1 text-sm leading-5 text-muted-foreground">Tell us what you’re looking for.</p>
+          <h2 className="font-sans text-lg font-bold leading-tight">Request a quote</h2>
+          <p className="mt-1 text-base font-medium leading-5 text-foreground">
+            {items.length > 0 ? `${items.length} design${items.length === 1 ? "" : "s"} selected` : `Interested in ${interest || "a showroom category"}`}
+          </p>
         </div>
-        <Button type="button" size="icon" variant="outline" className="h-12 w-12 shrink-0" aria-label="Showroom help" onClick={onHelp}>
-          <CircleHelp className="h-6 w-6" aria-hidden="true" />
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button type="button" size="icon" variant="outline" className="h-12 w-12 md:hidden" aria-label="Showroom help" onClick={onHelp}>
+            <CircleHelp className="h-5 w-5" aria-hidden="true" />
+          </Button>
+          <Button type="button" variant="outline" className="hidden min-h-12 px-4 text-sm md:inline-flex" onClick={onHelp}>
+            <CircleHelp className="h-5 w-5" aria-hidden="true" /> Help
+          </Button>
+          <Button
+            type="button"
+            variant={mobileExpanded ? "outline" : "default"}
+            className="min-h-12 px-4 text-sm md:hidden"
+            aria-expanded={mobileExpanded}
+            onClick={() => onMobileExpandedChange(!mobileExpanded)}
+          >
+            {mobileExpanded ? "Close form" : "Open form"}
+          </Button>
+        </div>
       </header>
 
-      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-          <label htmlFor="showroom-quote-interest" className="block text-sm font-semibold leading-5">
-            Product or category of interest <span className="font-bold text-foreground">(required)</span>
-            <Input
-              id="showroom-quote-interest"
-              value={interest}
-              onChange={(e) => setInterest(e.target.value)}
-              className="mt-1.5 h-12 bg-background text-base"
-              autoComplete="off"
-              required
-            />
+      <form onSubmit={submit} className="flex min-h-0 flex-col">
+        <div className={`${mobileExpanded ? "grid" : "hidden"} shrink-0 gap-3 border-b border-border/70 bg-background/15 p-3 md:grid md:grid-cols-3 xl:grid-cols-[minmax(12rem,1.2fr)_minmax(10rem,1fr)_minmax(11rem,1.15fr)_minmax(8rem,.7fr)_minmax(11rem,1fr)]`}>
+          <label htmlFor="showroom-quote-interest" className="block text-base font-semibold leading-5">
+            Product or category <span className="font-bold text-foreground">(required)</span>
+            <Input id="showroom-quote-interest" value={interest} onChange={(e) => setInterest(e.target.value)} className="mt-1 h-12 bg-background/45 text-base" autoComplete="off" required />
           </label>
-
-          {items.length > 0 ? (
-            <section aria-label="Selected designs" className="border border-border bg-card/90 p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold">Selected designs ({items.length})</h3>
-                <Button type="button" variant="outline" className="h-11 px-3 text-sm" onClick={onClear}>Clear</Button>
-              </div>
-              <div className="max-h-36 space-y-2 overflow-y-auto">
-                {items.map((item) => {
-                  const p = products.get(item.productId);
-                  if (!p) return null;
-                  return (
-                    <div key={item.productId} className="flex min-w-0 items-center gap-2 border-t border-border pt-2 first:border-0 first:pt-0">
-                      <div className="h-12 w-12 shrink-0 border border-border bg-background p-0.5">
-                        {p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt="" className="h-full w-full object-contain" />}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{p.name}</p>
-                        <p className="truncate text-sm text-muted-foreground">{p.category} · Qty {item.quantity}</p>
-                      </div>
-                      <Button type="button" variant="outline" className="h-11 shrink-0 px-3 text-sm" onClick={() => onEdit(item)}>Edit</Button>
-                      <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={`Remove ${p.name}`} onClick={() => onRemove(item.productId)}><Trash2 className="h-5 w-5" /></Button>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label htmlFor="showroom-quote-name" className="block text-sm font-semibold leading-5">
-              Your name <span className="font-bold text-foreground">(required)</span>
-              <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1.5 h-12 bg-background text-base" required />
-            </label>
-
-            <label htmlFor="showroom-quote-phone" className="block text-sm font-semibold leading-5">
-              Phone number <span className="font-bold text-foreground">(required)</span>
-              <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1.5 h-12 bg-background text-base" required />
-            </label>
-          </div>
-
-          <label htmlFor="showroom-quote-zip" className="block text-sm font-semibold leading-5">
+          <label htmlFor="showroom-quote-name" className="block text-base font-semibold leading-5">
+            Your name <span className="font-bold text-foreground">(required)</span>
+            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-12 bg-background/45 text-base" required />
+          </label>
+          <label htmlFor="showroom-quote-phone" className="block text-base font-semibold leading-5">
+            Phone number <span className="font-bold text-foreground">(required)</span>
+            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-12 bg-background/45 text-base" required />
+          </label>
+          <label htmlFor="showroom-quote-zip" className="block text-base font-semibold leading-5">
             ZIP code <span className="font-bold text-foreground">(required)</span>
-            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1.5 h-12 bg-background text-base" required />
+            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-12 bg-background/45 text-base" required />
           </label>
-
-          <button
-            type="button"
-            className="flex min-h-12 w-full items-center justify-between gap-3 border border-border bg-card/90 px-3 text-left text-sm font-semibold hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            aria-expanded={detailsOpen}
-            onClick={() => setDetailsOpen((open) => !open)}
-          >
-            <span>{detailsOpen ? "Hide optional details" : "Add a photo, email, or notes (optional)"}</span>
-            <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${detailsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-          </button>
-
-          <AnimatePresence initial={false}>
-            {detailsOpen && (
-              <motion.div
-                key="quote-details"
-                initial={reducedMotion ? false : { height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={reducedMotion ? undefined : { height: 0, opacity: 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.24 }}
-                className="overflow-hidden"
-              >
-                <div className="space-y-3 border border-border bg-card/70 p-3">
-                  <label htmlFor="showroom-quote-email" className="block text-sm font-semibold leading-5">
-                    Email (optional)
-                    <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1.5 h-12 text-base" />
-                  </label>
-                  <div>
-                    <p className="text-sm font-semibold leading-5">Add a photo or PDF (optional)</p>
-                    <button
-                      type="button"
-                      disabled={isUploading || photos.length >= 6}
-                      onClick={() => fileRef.current?.click()}
-                      className="mt-1.5 flex min-h-14 w-full items-center justify-center gap-2 border border-dashed border-border bg-background px-3 text-center text-sm font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60"
-                    >
-                      {isUploading ? <Upload className="h-5 w-5 animate-pulse text-primary" aria-hidden="true" /> : <ImagePlus className="h-5 w-5" aria-hidden="true" />}
-                      {isUploading ? "Uploading…" : "Choose a file"}
-                    </button>
-                    <p className="mt-1 text-sm text-muted-foreground">Up to 6 files. Images or PDF.</p>
-                    <input ref={fileRef} type="file" multiple accept="image/*,.pdf" className="sr-only" onChange={(e) => void onPhotos(e)} />
-                    {photos.length > 0 && (
-                      <div className="mt-2 grid grid-cols-4 gap-2">
-                        {photos.map((ph, i) => (
-                          <div key={ph.url} className="relative aspect-square overflow-hidden border border-border bg-secondary">
-                            {ph.isPdf ? <span className="flex h-full items-center justify-center text-sm font-semibold">PDF</span> : <img src={ph.previewUrl} alt={ph.name} className="h-full w-full object-cover" />}
-                            <Button type="button" size="icon" variant="outline" className="absolute right-0 top-0 h-11 w-11" aria-label={`Remove ${ph.name}`} onClick={() => { URL.revokeObjectURL(ph.previewUrl); setPhotos((prev) => prev.filter((_, idx) => idx !== i)); }}><X className="h-5 w-5" /></Button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <label htmlFor="showroom-quote-notes" className="block text-sm font-semibold leading-5">
-                    Project notes (optional)
-                    <Textarea id="showroom-quote-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} className="mt-1.5 min-h-28 resize-y text-base" />
-                  </label>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {error && <Alert variant="destructive" role="alert"><AlertTitle className="text-base">We couldn’t send your request</AlertTitle><AlertDescription className="mt-1 text-sm">{error}</AlertDescription></Alert>}
+          <Button type="submit" className="min-h-12 self-end text-base font-bold" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
+            {createQuote.isPending ? "Sending…" : "Request my quote"}
+          </Button>
         </div>
 
-        <div className="shrink-0 border-t border-border bg-background/95 p-3">
-          <Button type="submit" className="min-h-14 w-full text-base font-bold" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
-            {createQuote.isPending ? "Sending your request…" : "Request my quote"}
-          </Button>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+          {items.length > 0 && (
+            <section aria-label="Selected designs" className="flex flex-wrap items-center gap-2 border-b border-border py-2">
+              <h3 className="mr-1 text-sm font-bold">Selected designs:</h3>
+              {items.map((item) => {
+                const p = products.get(item.productId);
+                if (!p) return null;
+                return (
+                  <div key={item.productId} className="flex items-center gap-1.5 border border-border/70 bg-card/40 px-2 py-1">
+                    <span className="max-w-36 truncate text-sm font-semibold">{p.name}</span>
+                    <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={`Decrease ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.max(1, item.quantity - 1))}>−</Button>
+                    <span className="min-w-6 text-center text-base font-semibold" aria-label={`Quantity ${item.quantity}`}>{item.quantity}</span>
+                    <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={`Increase ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.min(99, item.quantity + 1))}>+</Button>
+                    <Button type="button" variant="ghost" className="h-11 px-2 text-sm" onClick={() => onEdit(item)}>Edit</Button>
+                    <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={`Remove ${p.name}`} onClick={() => onRemove(item.productId)}><Trash2 className="h-5 w-5" /></Button>
+                  </div>
+                );
+              })}
+              <Button type="button" variant="outline" className="min-h-11 px-3 text-sm" onClick={onClear}>Clear all</Button>
+            </section>
+          )}
+
+          <div className={`${mobileExpanded ? "block" : "hidden"} md:block`}>
+            <button
+              type="button"
+              className="mt-2 flex min-h-12 w-full items-center justify-between gap-3 border border-border/70 bg-card/30 px-3 text-left text-sm font-semibold hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              aria-expanded={detailsOpen}
+              onClick={() => setDetailsOpen((open) => !open)}
+            >
+              <span>{detailsOpen ? "Hide optional details" : "Add a photo, email, or notes (optional)"}</span>
+              <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${detailsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            </button>
+
+            <AnimatePresence initial={false}>
+              {detailsOpen && (
+                <motion.div
+                  key="quote-details"
+                  initial={reducedMotion ? false : { height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={reducedMotion ? undefined : { height: 0, opacity: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.24 }}
+                  className="overflow-hidden"
+                >
+                  <div className="grid gap-3 border border-border/70 bg-card/25 p-3 md:grid-cols-3">
+                    <label htmlFor="showroom-quote-email" className="block text-base font-semibold leading-5">
+                      Email (optional)
+                      <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-12 bg-background/45 text-base" />
+                    </label>
+                    <div>
+                      <p className="text-base font-semibold leading-5">Add a photo or PDF (optional)</p>
+                      <button type="button" disabled={isUploading || photos.length >= 6} onClick={() => fileRef.current?.click()} className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 border border-dashed border-border bg-background/45 px-3 text-center text-sm font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
+                        {isUploading ? <Upload className="h-5 w-5 animate-pulse text-primary" aria-hidden="true" /> : <ImagePlus className="h-5 w-5" aria-hidden="true" />}
+                        {isUploading ? "Uploading…" : "Choose a file"}
+                      </button>
+                      <p className="mt-1 text-sm text-muted-foreground">Up to 6 files. Images or PDF.</p>
+                      <input ref={fileRef} type="file" multiple accept="image/*,.pdf" className="sr-only" onChange={(e) => void onPhotos(e)} />
+                      {photos.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{photos.map((ph, i) => (
+                        <div key={ph.url} className="relative h-14 w-14 overflow-hidden border border-border bg-secondary">
+                          {ph.isPdf ? <span className="flex h-full items-center justify-center text-sm font-semibold">PDF</span> : <img src={ph.previewUrl} alt={ph.name} className="h-full w-full object-cover" />}
+                          <Button type="button" size="icon" variant="outline" className="absolute right-0 top-0 h-11 w-11" aria-label={`Remove ${ph.name}`} onClick={() => { URL.revokeObjectURL(ph.previewUrl); setPhotos((prev) => prev.filter((_, idx) => idx !== i)); }}><X className="h-5 w-5" /></Button>
+                        </div>
+                      ))}</div>}
+                    </div>
+                    <label htmlFor="showroom-quote-notes" className="block text-base font-semibold leading-5">
+                      Project notes (optional)
+                      <Textarea id="showroom-quote-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 min-h-24 resize-y bg-background/45 text-base" />
+                    </label>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+          {error && <Alert variant="destructive" role="alert" className="mt-2"><AlertTitle className="text-base">We couldn’t send your request</AlertTitle><AlertDescription className="mt-1 text-sm">{error}</AlertDescription></Alert>}
         </div>
       </form>
     </div>
