@@ -129,12 +129,12 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
                 whileFocus={reducedMotion ? undefined : { scale: 1.04 }}
                 className="group flex items-center gap-0 rounded-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
-                {labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-3 py-2 text-xs font-semibold text-foreground shadow-md backdrop-blur-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
-                <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-lg transition-shadow ${activeCategory === h.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                {labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-4 py-2.5 text-sm font-bold text-foreground shadow-md backdrop-blur-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
+                <span className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-lg transition-shadow ${activeCategory === h.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
                   {!reducedMotion && <span className="pointer-events-none absolute inset-0 rounded-full border border-primary motion-safe:animate-ping motion-safe:[animation-duration:1.8s] motion-safe:[animation-iteration-count:1]" aria-hidden="true" />}
                 </span>
-                {!labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-3 py-2 text-xs font-semibold text-foreground shadow-md backdrop-blur-sm">{h.label}</span></>}
+                {!labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-4 py-2.5 text-sm font-bold text-foreground shadow-md backdrop-blur-sm">{h.label}</span></>}
               </motion.button>
             </div>
           );
@@ -163,11 +163,11 @@ export function SceneViewer({ scene, activeCategory, onHotspot }: Props) {
         </div>
       )}
       <div className="absolute bottom-24 right-3 z-20 flex flex-col gap-1.5 md:bottom-6" onPointerDown={(e) => e.stopPropagation()}>
-        <Button size="icon" variant="outline" className="h-10 w-10 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus /></Button>
-        <Button size="icon" variant="outline" className="h-10 w-10 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus /></Button>
-        <Button size="icon" variant="outline" className="h-10 w-10 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><RotateCcw /></Button>
+        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus className="h-5 w-5" /></Button>
+        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus className="h-5 w-5" /></Button>
+        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><RotateCcw className="h-5 w-5" /></Button>
         {canFullscreen && (
-          <Button size="icon" variant="outline" className="h-10 w-10 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Toggle full screen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }}><Maximize2 /></Button>
+          <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Toggle full screen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }}><Maximize2 className="h-5 w-5" /></Button>
         )}
       </div>
     </div>

@@ -8,7 +8,7 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@workspace/iron-transformation-design-system/components/ui/sheet";
-import { ChevronLeft, CircleHelp, DoorOpen, Fence, Lamp, RefreshCw, Search, Send, TrendingUp } from "lucide-react";
+import { ChevronLeft, DoorOpen, Fence, Lamp, RefreshCw, Search, TrendingUp } from "lucide-react";
 
 import { useSEO } from "@/hooks/useSEO";
 import PublicLayout from "@/components/layout/PublicLayout";
@@ -60,9 +60,8 @@ export default function VirtualShowroom() {
   const [hotspotId, setHotspotId] = useState("");
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<Product | null>(null);
-  const [quoteOpen, setQuoteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [quoteCategory, setQuoteCategory] = useState("");
+  const [quoteCategory, setQuoteCategory] = useState("Gates");
   const [activeCategoryLabel, setActiveCategoryLabel] = useState("Gates");
   const [selection, setSelection] = useState<SelectionItem[]>(() => loadSelection());
 
@@ -122,7 +121,6 @@ export default function VirtualShowroom() {
     setQuoteCategory(product?.category ?? "");
     setDetail(null);
     setHotspotId("");
-    setQuoteOpen(true);
   }, [allProducts]);
   const openHotspot = (id: string) => {
     setHotspotId(id);
@@ -145,11 +143,6 @@ export default function VirtualShowroom() {
       setQuoteCategory(category.label);
     }
   };
-  const openCategoryQuote = () => {
-    if (validSelection.length === 0) setQuoteCategory((current) => current || activeCategory || "Showroom project");
-    setQuoteOpen(true);
-  };
-
   const shell = (children: React.ReactNode) => (
     <PublicLayout immersive><div className="flex flex-1 items-center justify-center p-4">{children}</div></PublicLayout>
   );
@@ -196,36 +189,6 @@ export default function VirtualShowroom() {
           </div>
         )}
 
-        <motion.div
-          initial={reducedMotion ? false : { opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reducedMotion ? 0 : 0.24 }}
-          className="absolute right-3 top-3 z-20"
-        >
-          <Button size="sm" onClick={openCategoryQuote} className="min-h-11 gap-2 px-4 shadow-lg">
-            <Send className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">{validSelection.length ? `Request a quote · ${validSelection.length}` : "Request a quote"}</span>
-            <span className="sm:hidden">Quote</span>
-          </Button>
-        </motion.div>
-
-        {!hotspotId && (
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.24, delay: reducedMotion ? 0 : 0.08 }}
-            className="absolute bottom-[5.25rem] left-3 z-20"
-          >
-            <button type="button" onClick={() => setHelpOpen(true)} className="flex items-center gap-2 border border-border bg-background/95 px-3 py-2.5 text-left shadow-lg backdrop-blur-sm transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-primary text-primary-foreground"><CircleHelp className="h-4 w-4" aria-hidden="true" /></span>
-              <span className="min-w-0">
-                <span className="block text-xs font-semibold">{showroom?.title || "Virtual showroom"}</span>
-                <span className="block text-[11px] text-muted-foreground">Choose a point or category to explore.</span>
-              </span>
-            </button>
-          </motion.div>
-        )}
-
         <motion.nav
           initial={reducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -248,18 +211,42 @@ export default function VirtualShowroom() {
             </Button>
           ))}
         </motion.nav>
+
+        <motion.aside
+          initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.25 }}
+          className="absolute bottom-20 left-3 z-30"
+          style={{
+            width: "min(26rem, calc(100vw - 4.25rem))",
+            maxHeight: "min(72dvh, 42rem)",
+          }}
+          aria-label="Request a quote"
+          data-testid="showroom-quote-widget"
+        >
+          <QuotePanel
+            items={validSelection}
+            products={allProducts}
+            categoryInterest={quoteCategory || activeCategory}
+            onHelp={() => setHelpOpen(true)}
+            onEdit={(item) => { const p = allProducts.get(item.productId); if (p) setDetail(p); }}
+            onQuantity={(id, q) => setSelection((cur) => cur.map((i) => i.productId === id ? { ...i, quantity: q } : i))}
+            onRemove={(id) => setSelection((cur) => cur.filter((i) => i.productId !== id))}
+            onClear={() => setSelection([])}
+          />
+        </motion.aside>
       </div>
 
       <Sheet open={!!activeHotspot} onOpenChange={(o) => { if (!o) setHotspotId(""); }}>
-        <SheetContent side="right" className="flex w-full max-w-full flex-col gap-3 p-4 sm:max-w-sm">
-          <Button variant="ghost" size="sm" className="self-start px-0" onClick={() => setHotspotId("")}><ChevronLeft aria-hidden="true" /> Back</Button>
+        <SheetContent side="right" className="flex w-full max-w-full flex-col gap-4 p-5 sm:max-w-sm">
+          <Button variant="ghost" className="min-h-12 self-start px-2 text-base" onClick={() => setHotspotId("")}><ChevronLeft aria-hidden="true" /> Back</Button>
           <div>
-            <SheetTitle className="font-sans text-lg font-semibold">{activeHotspot?.label}</SheetTitle>
-            <SheetDescription className="text-xs">{productsReady ? `${drawerProducts.length} designs` : "Loading designs"}</SheetDescription>
+            <SheetTitle className="font-sans text-xl font-bold">{activeHotspot?.label}</SheetTitle>
+            <SheetDescription className="text-base">{productsReady ? `${drawerProducts.length} designs` : "Loading designs"}</SheetDescription>
           </div>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${activeHotspot?.label.toLowerCase() ?? ""}...`} aria-label="Search products" className="pl-9" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${activeHotspot?.label.toLowerCase() ?? ""}...`} aria-label="Search products" className="h-12 pl-10 text-base" />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {productsFailed ? (
@@ -280,8 +267,8 @@ export default function VirtualShowroom() {
                 {drawerProducts.map((p, index) => (
                   <motion.div key={p.id} initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(index * 0.025, 0.15) }} whileHover={reducedMotion ? undefined : { y: -3 }} className="flex min-w-0 flex-col rounded-md border border-border bg-background p-2">
                     <button type="button" className="aspect-[3/4] overflow-hidden rounded-sm bg-card p-2" onClick={() => setDetail(p)} aria-label={`View ${p.name}`}>{p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-contain" loading="lazy" />}</button>
-                    <p className="mt-2 truncate text-center text-xs font-semibold">{p.name}</p>
-                    <Button size="sm" className="mt-1 h-7 text-xs" onClick={() => setDetail(p)}>View details</Button>
+                    <p className="mt-2 truncate text-center text-base font-semibold">{p.name}</p>
+                    <Button className="mt-2 min-h-11 text-sm" onClick={() => setDetail(p)}>View details</Button>
                   </motion.div>
                 ))}
               </div>
@@ -292,22 +279,6 @@ export default function VirtualShowroom() {
 
       <ProductDialog product={detail} existing={editing} pilot={showroom?.interactivePilot} animations={showroom?.familyAnimations} onClose={() => setDetail(null)} onQuote={quoteItem} />
 
-      <Dialog open={quoteOpen} onOpenChange={setQuoteOpen}>
-        <DialogContent className="max-h-[100dvh] w-full max-w-5xl overflow-y-auto sm:max-h-[92dvh]">
-          <DialogTitle className="font-sans text-xl font-semibold">Request a Quote</DialogTitle>
-          <DialogDescription className="-mt-2 text-xs">Confirm this design and tell us about your project.</DialogDescription>
-          <QuotePanel
-            items={validSelection}
-            products={allProducts}
-            categoryInterest={quoteCategory}
-            onEdit={(item) => { const p = allProducts.get(item.productId); if (p) { setQuoteOpen(false); setDetail(p); } }}
-            onQuantity={(id, q) => setSelection((cur) => cur.map((i) => i.productId === id ? { ...i, quantity: q } : i))}
-            onRemove={(id) => setSelection((cur) => cur.filter((i) => i.productId !== id))}
-            onClear={() => setSelection([])}
-          />
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
         <DialogContent className="max-w-md">
           <div className="flex items-start justify-between gap-4">
@@ -316,10 +287,10 @@ export default function VirtualShowroom() {
               <DialogDescription className="mt-1">A quick way to find the right design.</DialogDescription>
             </div>
           </div>
-          <ol className="mt-2 space-y-3 text-sm">
+          <ol className="mt-2 space-y-4 text-base">
             {["Choose a category or a point on the room photo.", "Browse the real catalog and open a design for details.", "Request a quote with your product or category selected."].map((step, index) => (
               <li key={step} className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center bg-primary font-mono text-xs text-primary-foreground">{index + 1}</span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-primary font-mono text-sm font-bold text-primary-foreground">{index + 1}</span>
                 <span className="pt-0.5 text-muted-foreground">{step}</span>
               </li>
             ))}
