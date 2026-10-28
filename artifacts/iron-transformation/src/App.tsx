@@ -86,6 +86,7 @@ import CareersWelders from '@/pages/CareersWelders';
 import AdminHiring from '@/pages/admin/AdminHiring';
 import AdminDirectWorkers from '@/pages/admin/AdminDirectWorkers';
 import InstallerModule from '../../iron-admin-panel/src/components/installer-module';
+import ShowroomManagement from '../../iron-admin-panel/src/components/showroom-management';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 import CallIntentModal from '@/components/CallIntentModal';
@@ -111,6 +112,19 @@ const MASTER_ONLY_ADMIN_ROUTES = new Set([
 function FullAdminRoute({ path, children }: { path: string; children: React.ReactNode }) {
   const { isFullAdmin } = useAdminAccess();
   return isFullAdmin || !MASTER_ONLY_ADMIN_ROUTES.has(path) ? <>{children}</> : <AdminAccessRestricted />;
+}
+
+function AdminShowroom() {
+  const { isFullAdmin } = useAdminAccess();
+  const [, setLocation] = useLocation();
+  return (
+    <ShowroomManagement
+      canPublish={isFullAdmin}
+      onSessionExpired={() => setLocation("/admin/login?returnTo=%2Fadmin%2Fshowroom")}
+      onOpenProducts={() => setLocation("/admin/products")}
+      onOpenQuotes={() => setLocation("/admin/quotes")}
+    />
+  );
 }
 
 const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: string }) => {
@@ -230,6 +244,9 @@ function Router() {
       </Route>
       <Route path="/admin/site-content">
         {() => <LayoutWrapper path="/admin"><AdminSiteContent /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/showroom">
+        {() => <LayoutWrapper path="/admin"><AdminShowroom /></LayoutWrapper>}
       </Route>
       <Route path="/admin/connections">
         {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/connections"><AdminConnections /></FullAdminRoute></LayoutWrapper>}
