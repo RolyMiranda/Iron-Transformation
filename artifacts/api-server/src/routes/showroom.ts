@@ -101,12 +101,12 @@ const DEFAULT_CONFIG: State["draft"] = {
     {
       id: "entrance",
       title: "Entrance",
-      imageUrl: "/images/showroom-stair-railings-oct-2026.webp",
+      imageUrl: "/images/showroom-lobby-reference.webp",
       hotspots: [
-        { id: "railings", label: "Railings", category: "Railings", productIds: [], x: 8, y: 43, visible: true },
-        { id: "doors", label: "Doors", category: "Doors", productIds: [], x: 34, y: 48, visible: true },
-        { id: "gates", label: "Gates", category: "Gates", productIds: [], x: 59, y: 44, visible: true },
-        { id: "lighting", label: "Lighting", category: "Lighting", productIds: [], x: 86, y: 48, visible: true },
+        { id: "railings", label: "Explore railings", category: "Railings", productIds: [], x: 12.5, y: 51, visible: true },
+        { id: "doors", label: "Explore doors", category: "Doors", productIds: [], x: 40, y: 51, visible: true },
+        { id: "gates", label: "Explore gates", category: "Gates", productIds: [], x: 66.5, y: 51, visible: true },
+        { id: "lighting", label: "Explore lighting", category: "Lighting", productIds: [], x: 91, y: 54, visible: true },
       ],
     },
     {
@@ -114,7 +114,7 @@ const DEFAULT_CONFIG: State["draft"] = {
       title: "Gate Gallery",
       imageUrl: "/images/showroom-gate-gallery-example.webp",
       hotspots: [
-        { id: "all-gates", label: "Explore gates", category: "Gates", productIds: [], x: 80, y: 42, visible: true },
+        { id: "all-gates", label: "Explore gates", category: "Gates", productIds: [], x: 81, y: 43, visible: true },
       ],
     },
   ],

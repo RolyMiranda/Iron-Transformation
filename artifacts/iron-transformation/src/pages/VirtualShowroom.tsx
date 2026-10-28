@@ -30,6 +30,11 @@ function normalized(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
 }
 
+function smoothStep(start: number, end: number, value: number) {
+  const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
+
 function usePreviewDraft() {
   const [state, setState] = useState<{ data?: ShowroomData; error?: string; loading: boolean }>({ loading: isPreview });
   useEffect(() => {
@@ -76,15 +81,29 @@ export default function VirtualShowroom() {
   const scenes = showroom?.scenes ?? [];
   const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
   const scenePosition = journeyProgress * Math.max(0, scenes.length - 1);
-  const activeSceneIndex = Math.min(Math.max(0, scenes.length - 1), Math.round(scenePosition));
   const layerBaseIndex = scenes.length > 1 ? Math.min(scenes.length - 2, Math.floor(scenePosition)) : 0;
   const layerProgress = scenes.length > 1 ? Math.max(0, Math.min(1, scenePosition - layerBaseIndex)) : 0;
+  const activeSceneIndex = scenes.length > 1
+    ? Math.min(scenes.length - 1, layerBaseIndex + (layerProgress > 0.42 ? 1 : 0))
+    : 0;
   const sceneLayers = scenes.length > 1
     ? [
-        { scene: scenes[layerBaseIndex], index: layerBaseIndex, opacity: 1 - layerProgress },
-        { scene: scenes[layerBaseIndex + 1], index: layerBaseIndex + 1, opacity: layerProgress },
+        {
+          scene: scenes[layerBaseIndex],
+          index: layerBaseIndex,
+          opacity: reducedMotion ? (layerProgress > 0.42 ? 0 : 1) : 1 - smoothStep(0.20, 0.62, layerProgress),
+          scale: reducedMotion ? 1 : 1 + smoothStep(0, 0.52, layerProgress) * 0.15,
+          transformOrigin: "65% 51%",
+        },
+        {
+          scene: scenes[layerBaseIndex + 1],
+          index: layerBaseIndex + 1,
+          opacity: reducedMotion ? (layerProgress > 0.42 ? 1 : 0) : smoothStep(0.22, 0.57, layerProgress),
+          scale: reducedMotion ? 1 : 1.065 - smoothStep(0.25, 0.63, layerProgress) * 0.065,
+          transformOrigin: "50% 50%",
+        },
       ]
-    : scenes.map((item, index) => ({ scene: item, index, opacity: 1 }));
+    : scenes.map((item, index) => ({ scene: item, index, opacity: 1, scale: 1, transformOrigin: "50% 50%" }));
   const hotspots = scene?.hotspots.filter((h) => h.visible) ?? [];
   const categoryDestinations = showroomCategories.map((category) => {
     const key = normalized(category.label);
@@ -105,7 +124,6 @@ export default function VirtualShowroom() {
   const activeHotspot = hotspots.find((item) => item.id === hotspotId) ?? categoryDestinations.find((item) => item.id === hotspotId);
   const activeCategory = categoryDestinations.find((item) => item.id === hotspotId)?.label ?? activeHotspot?.label ?? activeCategoryLabel;
   const activeScene = scenes[activeSceneIndex] ?? scene;
-  const portraitShowroom = journeyWidth > 0 && journeyWidth < 768 && journeyHeight > journeyWidth * 1.25;
 
   useEffect(() => {
     const viewport = journeyRef.current;
@@ -118,7 +136,7 @@ export default function VirtualShowroom() {
     const observer = new ResizeObserver(measure);
     observer.observe(viewport);
     return () => observer.disconnect();
-  }, []);
+  }, [scenes.length]);
 
   useEffect(() => {
     const viewport = journeyRef.current;
@@ -130,7 +148,12 @@ export default function VirtualShowroom() {
         const range = Math.max(1, viewport.scrollHeight - viewport.clientHeight);
         const progress = Math.max(0, Math.min(1, viewport.scrollTop / range));
         setJourneyProgress(progress);
-        const nextIndex = Math.min(scenes.length - 1, Math.round(progress * Math.max(0, scenes.length - 1)));
+        const position = progress * Math.max(0, scenes.length - 1);
+        const baseIndex = scenes.length > 1 ? Math.min(scenes.length - 2, Math.floor(position)) : 0;
+        const localProgress = scenes.length > 1 ? Math.max(0, Math.min(1, position - baseIndex)) : 0;
+        const nextIndex = scenes.length > 1
+          ? Math.min(scenes.length - 1, baseIndex + (localProgress > 0.42 ? 1 : 0))
+          : 0;
         const nextId = scenes[nextIndex]?.id;
         if (nextId) setSceneId((current) => current === nextId ? current : nextId);
       });
@@ -143,10 +166,6 @@ export default function VirtualShowroom() {
       scrollFrame.current = null;
     };
   }, [scenes.map((item) => item.id).join("|"), journeyHeight]);
-
-  useEffect(() => {
-    if (activeSceneIndex > 0) setQuoteMobileExpanded(false);
-  }, [activeSceneIndex]);
 
   useEffect(() => {
     setHotspotId("");
@@ -216,17 +235,22 @@ export default function VirtualShowroom() {
   const navigateToScene = useCallback((id: string) => {
     const index = scenes.findIndex((item) => item.id === id);
     if (index < 0) return;
-    setSceneId(id);
     setHotspotId("");
     setCameraFocusId("");
     const viewport = journeyRef.current;
-    if (viewport && journeyHeight > 0) {
+    const maxScroll = viewport ? viewport.scrollHeight - viewport.clientHeight : 0;
+    const targetProgress = index === 0 ? 0 : (index / (scenes.length - 1)) * 0.74;
+    if (viewport && maxScroll > 0) {
       viewport.scrollTo({
-        top: index * journeyHeight,
+        top: targetProgress * maxScroll,
         behavior: reducedMotion ? "auto" : "smooth",
       });
+    } else {
+      setJourneyProgress(targetProgress);
+      setSceneId(id);
     }
-  }, [scenes, journeyHeight, reducedMotion]);
+  }, [scenes, reducedMotion]);
+
   const shell = (children: React.ReactNode) => (
     <PublicLayout immersive><div className="flex flex-1 items-center justify-center p-4">{children}</div></PublicLayout>
   );
@@ -260,22 +284,32 @@ export default function VirtualShowroom() {
   return (
     <PublicLayout immersive>
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
-      <div ref={journeyRef} className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
+      <div ref={journeyRef} tabIndex={0} aria-label="Showroom scenes. Scroll, swipe, or use the arrow keys to explore." className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
         <div
           className="relative w-full"
-          style={{ height: journeyHeight > 0 ? journeyHeight * Math.max(1, scenes.length) : "100%" }}
+          style={{
+            height: journeyHeight > 0
+              ? journeyHeight * (scenes.length < 2 ? 1 : journeyWidth < 768 ? 2.6 : 3.2)
+              : "320dvh",
+          }}
         >
           <div
-            className="sticky top-0 min-h-full w-full overflow-hidden"
-            style={journeyHeight > 0 ? { height: journeyHeight } : undefined}
+            className="sticky top-0 w-full overflow-hidden"
+            style={{ height: journeyHeight > 0 ? journeyHeight : "100%" }}
           >
-            {sceneLayers.map(({ scene: layerScene, index, opacity }) => {
+            {sceneLayers.map(({ scene: layerScene, index, opacity, scale, transformOrigin }) => {
               const isInteractive = index === activeSceneIndex;
               return (
                 <div
                   key={layerScene.id}
                   className="absolute inset-0"
-                  style={{ opacity, pointerEvents: isInteractive ? "auto" : "none" }}
+                  style={{
+                    opacity,
+                    pointerEvents: isInteractive ? "auto" : "none",
+                    transform: `scale(${scale})`,
+                    transformOrigin,
+                    willChange: reducedMotion ? undefined : "transform, opacity",
+                  }}
                   aria-hidden={!isInteractive}
                 >
                   <SceneViewer
@@ -293,7 +327,7 @@ export default function VirtualShowroom() {
             {isPreview && <div className="absolute left-3 top-3 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
 
             {scenes.length > 1 && (
-              <div className="absolute bottom-4 left-3 z-20 hidden items-center gap-2 lg:flex lg:left-4">
+              <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center justify-start gap-2 sm:left-4 sm:top-4" data-showroom-no-scene-step>
                 <Button
                   type="button"
                   variant="outline"
@@ -325,6 +359,7 @@ export default function VirtualShowroom() {
               transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.1 }}
               className="absolute bottom-3 left-2 right-2 z-20 flex max-w-none translate-x-0 items-center justify-between gap-0.5 overflow-x-auto border border-border/80 bg-background/90 p-1.5 shadow-xl backdrop-blur-md sm:left-1/2 sm:right-auto sm:max-w-[calc(100%-1.5rem)] sm:-translate-x-1/2 sm:gap-1 sm:px-2 lg:bottom-4 lg:left-[40%] xl:left-[44%]"
               aria-label="Showroom categories"
+              data-showroom-no-scene-step
             >
               {categoryDestinations.map(({ id, label, icon: Icon }) => (
                 <Button
@@ -346,15 +381,7 @@ export default function VirtualShowroom() {
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.25 }}
-              className="showroom-quote-portrait pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[5.25rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
-              style={portraitShowroom ? {
-                top: journeyHeight * 0.2 + journeyWidth * 0.28125 + 16,
-                bottom: "auto",
-                alignItems: "flex-start",
-                justifyContent: "center",
-                paddingTop: 0,
-                paddingBottom: 0,
-              } : undefined}
+              className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[5.25rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
               aria-label="Request a quote"
               data-testid="showroom-quote-widget"
             >

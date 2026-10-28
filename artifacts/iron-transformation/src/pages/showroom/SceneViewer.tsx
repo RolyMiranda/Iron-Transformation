@@ -22,7 +22,7 @@ type Props = {
   controlsVisible?: boolean;
 };
 
-/** Image and hotspots live in one plane sized by cover-scale * zoom, so they always stay aligned. */
+/** Image and hotspots share a contained image plane, so the full photo remains visible and aligned. */
 export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, interactive = true, controlsVisible = true }: Props) {
   const reducedMotion = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -50,13 +50,10 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
     setFailed(false);
   }, [scene.id]);
 
-  const fitsPortrait = size.h > size.w * 1.25;
-  const cover = (fitsPortrait
-    ? Math.min(size.w / natural.w, size.h / natural.h)
-    : Math.max(size.w / natural.w, size.h / natural.h)) || 1;
+  const cover = Math.max(size.w / natural.w, size.h / natural.h) || 1;
   const pw = natural.w * cover * zoom;
   const ph = natural.h * cover * zoom;
-  const imageCenterY = fitsPortrait ? Math.max(ph / 2 + 16, size.h * 0.2) : size.h / 2;
+  const imageCenterY = size.h / 2;
   const clamp = (p: { x: number; y: number }, z = zoom) => {
     const w = natural.w * cover * z;
     const h = natural.h * cover * z;
@@ -103,14 +100,6 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
       onPointerUp={up}
       onPointerLeave={up}
     >
-      {fitsPortrait && (
-        <img
-          src={scene.imageUrl}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-xl"
-        />
-      )}
       <div
         className="absolute left-1/2"
         style={{ top: imageCenterY, width: pw, height: ph, transform: `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px))` }}
@@ -172,7 +161,7 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
         </div>
       )}
       {controlsVisible && !failed && size.w > 0 && (
-        <div className="absolute right-20 top-3 z-20 hidden h-16 w-28 overflow-hidden rounded-md border border-border bg-background shadow-md md:block" aria-hidden="true">
+        <div className="absolute right-20 top-3 z-20 hidden h-16 w-28 overflow-hidden rounded-md border border-border bg-background shadow-md md:block" aria-hidden="true" data-showroom-no-scene-step>
           <img src={scene.imageUrl} alt="" className="h-full w-full object-cover opacity-70" />
           {scene.hotspots.filter((h) => h.visible).map((h) => (
             <span key={h.id} className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 bg-primary" style={{ left: `${h.x}%`, top: `${h.y}%` }} />
@@ -188,7 +177,7 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
           />
         </div>
       )}
-      {controlsVisible && <div className="absolute right-3 top-3 z-20 flex flex-row gap-1.5 md:bottom-3 md:top-auto md:flex-col" onPointerDown={(e) => e.stopPropagation()}>
+      {controlsVisible && <div className="absolute right-3 top-3 z-20 flex flex-row gap-1.5 md:bottom-3 md:top-auto md:flex-col" onPointerDown={(e) => e.stopPropagation()} data-showroom-no-scene-step>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><RotateCcw className="h-5 w-5" /></Button>

@@ -97,7 +97,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
 
   if (reference) {
     return (
-      <div className="pointer-events-auto mr-14 flex max-h-full w-[min(22rem,calc(100vw-1.5rem))] items-center justify-between gap-4 border border-border/70 bg-background/85 px-4 py-3 text-foreground shadow-2xl backdrop-blur-sm md:mr-16">
+      <div className="pointer-events-auto flex max-h-full w-[min(19rem,calc(100vw-1.5rem))] items-center justify-between gap-3 border border-border/70 bg-background/70 px-3 py-3 text-foreground shadow-2xl backdrop-blur-sm">
         <Alert className="min-w-0 border-0 bg-transparent p-0 text-base shadow-none" role="status" aria-live="polite">
           <AlertTitle className="text-base">Quote request sent</AlertTitle>
           <AlertDescription className="mt-1 text-sm">Reference: <span className="font-mono font-semibold">{reference}</span>.</AlertDescription>
@@ -109,9 +109,9 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
 
   return (
     <div
-      className="pointer-events-auto flex min-h-0 max-h-[min(68dvh,32rem)] w-[min(22rem,calc(100vw-1.5rem))] flex-col overflow-hidden border border-border/70 bg-background/85 text-foreground shadow-2xl backdrop-blur-sm md:mr-16"
+      className="pointer-events-auto flex min-h-0 max-h-[min(55dvh,28rem)] w-[min(19rem,calc(100vw-1.5rem))] flex-col overflow-hidden border border-border/70 bg-background/70 text-foreground shadow-2xl backdrop-blur-sm"
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/70 px-3 py-2">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/60 px-3 py-2">
         <div>
           <h2 className="font-sans text-base font-bold leading-tight">Request a quote</h2>
           <p className="mt-0.5 text-sm font-medium leading-4 text-foreground">
@@ -119,14 +119,14 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Button type="button" size="icon" variant="ghost" className="h-9 w-9" aria-label="Showroom help" onClick={onHelp}>
+        <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label="Showroom help" onClick={onHelp}>
             <CircleHelp className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             type="button"
             variant={mobileExpanded ? "outline" : "default"}
             size="icon"
-            className="h-9 w-9"
+            className="h-11 w-11"
             aria-expanded={mobileExpanded}
             aria-label={mobileExpanded ? "Collapse quote form" : "Expand quote form"}
             onClick={() => onMobileExpandedChange(!mobileExpanded)}
@@ -137,16 +137,16 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
       </header>
 
       <form onSubmit={submit} className={`${mobileExpanded ? "flex" : "hidden"} min-h-0 flex-1 flex-col overflow-y-auto`}>
-        <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-2 border-b border-border/70 bg-background/45 p-3">
-          <label htmlFor="showroom-quote-name" className="block text-xs font-semibold leading-4 sm:text-sm">
+        <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-2 border-b border-border/70 bg-background/35 p-3">
+          <label htmlFor="showroom-quote-name" className="block text-sm font-semibold leading-4">
             Name <span className="font-bold text-foreground">*</span>
             <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-11 bg-background/90 text-base" required />
           </label>
-          <label htmlFor="showroom-quote-phone" className="block text-xs font-semibold leading-4 sm:text-sm">
+          <label htmlFor="showroom-quote-phone" className="block text-sm font-semibold leading-4">
             Phone number <span className="font-bold text-foreground">*</span>
             <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-11 bg-background/90 text-base" required />
           </label>
-          <label htmlFor="showroom-quote-zip" className="block text-xs font-semibold leading-4 sm:text-sm">
+          <label htmlFor="showroom-quote-zip" className="block text-sm font-semibold leading-4">
             ZIP <span className="font-bold text-foreground">*</span>
             <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-11 bg-background/90 text-base" required />
           </label>
@@ -180,7 +180,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
           <div>
             <button
               type="button"
-              className="mt-1 flex min-h-10 w-full items-center justify-between gap-2 bg-transparent px-1 text-left text-xs font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:text-sm"
+              className="mt-1 flex min-h-11 w-full items-center justify-between gap-2 bg-transparent px-1 text-left text-sm font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               aria-expanded={detailsOpen}
               onClick={() => setDetailsOpen((open) => !open)}
             >

@@ -19,11 +19,11 @@ El showroom debe ocupar la pantalla disponible bajo el navbar normal de la pági
 
 ## Cotizador compacto en esquina
 
-El formulario de cotización permanece visible como tarjeta compacta y translúcida en la esquina inferior derecha; sus campos se agrupan en filas cortas como la referencia más reciente. La barra de categorías va abajo al centro y el navbar público existente se conserva.
+El formulario de cotización permanece visible, pequeño y translúcido en la esquina inferior derecha; la barra de categorías queda abajo al centro y se conserva el navbar público existente.
 
-**Why:** la referencia más reciente reemplaza la ubicación centrada anterior y muestra cotizador compacto en la esquina, categorías abajo al centro y la escena casi completa.
+**Why:** la instrucción más reciente del usuario cambió la ubicación a la esquina derecha y pide mantener el tamaño compacto.
 
-**How to apply:** usar la esquina derecha inferior sin cubrir pines ni zonas de producto; mantener los campos y el panel legibles con transparencia y una opción para contraer el formulario. En móvil ajustar el espacio para separar tarjeta, dock e interacciones.
+**How to apply:** proteger pines y zonas de producto; mantener texto y controles legibles, fondo translúcido y opción para contraer. En móvil separar la tarjeta, el dock y los controles de escena.
 
 ## Zonas visibles protegidas
 
@@ -72,6 +72,14 @@ Las vistas cercanas de bisagras, vidrio, perfiles y otros componentes deben ser 
 **Why:** el usuario aclaró que “despiece” significa mostrar partes reales y detalles cercanos, y entregó una referencia visual para las fotos.
 
 **How to apply:** guardar cada foto como adjunto administrable, relacionarla con un grupo de pieza y mostrarla en su propia tarjeta, separada de la imagen del diseño.
+
+## Fondos originales del ZIP
+
+Los fondos del showroom entregados dentro del ZIP deben conservarse exactamente como archivos fuente; la transición puede animar las capas, pero no editar, reexportar ni sobrescribir las fotos.
+
+**Why:** el usuario corrigió varias veces que la foto debía verse exactamente como en el ZIP.
+
+**How to apply:** copiar los bytes a una nueva ruta pública, comparar hashes y conservar la ruta anterior en el historial para poder restaurarla desde administración.
 
 ## Verificación sin WebGL
 
