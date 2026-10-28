@@ -39,6 +39,14 @@ Los productos exhibidos y sus pines no deben quedar tapados por formularios, con
 
 **How to apply:** comprobar cada overlay frente a los productos y hotspots de la escena, tanto en escritorio como en móvil. Usar fondos con transparencia visible y poco desenfoque, manteniendo contraste suficiente en campos y etiquetas. No asumir que una esquina está libre sin revisar el encuadre.
 
+## Selector de categorías
+
+Las flechas del selector inferior recorren categorías sin abrir el catálogo; el botón central abre la categoría activa y presenta el número real de productos disponibles.
+
+**Why:** la persona debe poder explorar las opciones sin perder la vista completa del salón y abrir el catálogo solo cuando lo elija.
+
+**How to apply:** mantener separada la categoría enfocada de la categoría abierta; contar solo productos activos del catálogo correspondiente.
+
 ## Colecciones y referencia del salón
 
 Doors, Gates y Railings deben alimentarse de sus catálogos específicos, no de productos generales con una categoría parecida. Una colección vacía permanece vacía. La referencia actual del salón muestra escaleras y barandales a la izquierda, no rejas de ventana.

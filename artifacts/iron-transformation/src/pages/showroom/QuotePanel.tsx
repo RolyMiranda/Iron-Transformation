@@ -99,7 +99,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
 
   if (reference) {
     return (
-      <div className="pointer-events-auto flex max-h-full w-[min(19rem,calc(100vw-1.5rem))] items-center justify-between gap-3 border border-border/70 bg-background/55 px-3 py-3 text-foreground shadow-2xl backdrop-blur-sm">
+      <div className="pointer-events-auto flex max-h-full w-[min(19rem,calc(100vw-1.5rem))] items-center justify-between gap-3 rounded-xl border-2 border-border bg-background/95 px-4 py-4 text-foreground shadow-2xl backdrop-blur-xl sm:w-[min(21rem,calc(100vw-2rem))]">
         <Alert className="min-w-0 border-0 bg-transparent p-0 text-base shadow-none" role="status" aria-live="polite">
           <AlertTitle className="text-base">{spanish ? "Solicitud enviada" : "Quote request sent"}</AlertTitle>
           <AlertDescription className="mt-1 text-sm">{spanish ? "Referencia:" : "Reference:"} <span className="font-mono font-semibold">{reference}</span>.</AlertDescription>
@@ -111,20 +111,20 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
 
   return (
     <div
-      className="pointer-events-auto flex min-h-0 max-h-[min(36dvh,20rem)] w-[min(16rem,calc(100vw-1.5rem))] flex-col overflow-hidden border border-border/70 bg-background/55 text-foreground shadow-2xl backdrop-blur-sm"
+      className="pointer-events-auto flex min-h-0 max-h-[min(52dvh,30rem)] w-[min(17rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border-2 border-border bg-background/90 text-foreground shadow-2xl backdrop-blur-xl sm:w-[min(19rem,calc(100vw-1.5rem))]"
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/45 px-2 py-1.5">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-3 py-2.5">
         <div>
-          <h2 className="font-sans text-sm font-bold leading-tight">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
-          <p className="mt-0.5 text-xs font-medium leading-4 text-foreground">
+          <h2 className="font-sans text-base font-bold leading-tight">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
+          <p className="mt-1 text-sm font-medium leading-5 text-muted-foreground">
             {items.length > 0
               ? (spanish ? `${items.length} diseño${items.length === 1 ? "" : "s"} seleccionado${items.length === 1 ? "" : "s"}` : `${items.length} design${items.length === 1 ? "" : "s"} selected`)
               : `${spanish ? "Interesado en" : "Interested in"} ${interest || (spanish ? "una categoría" : "a showroom category")}`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-            <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={spanish ? "Ayuda del showroom" : "Showroom help"} onClick={onHelp}>
-            <CircleHelp className="h-4 w-4" aria-hidden="true" />
+          <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={spanish ? "Ayuda del showroom" : "Showroom help"} onClick={onHelp}>
+            <CircleHelp className="h-5 w-5" aria-hidden="true" />
           </Button>
           <Button
             type="button"
@@ -141,21 +141,21 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
       </header>
 
       <form onSubmit={submit} className={`${mobileExpanded ? "flex" : "hidden"} min-h-0 flex-1 flex-col overflow-y-auto`}>
-        <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-1.5 border-b border-border/70 bg-background/25 p-2">
-          <label htmlFor="showroom-quote-name" className="block text-sm font-semibold leading-4">
+        <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-2 border-b border-border bg-background/40 p-3">
+          <label htmlFor="showroom-quote-name" className="block min-w-0 text-sm font-semibold leading-5">
             {spanish ? "Nombre" : "Name"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-11 bg-background/85 text-base" required />
+            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-11 bg-background text-base" required />
           </label>
-          <label htmlFor="showroom-quote-phone" className="block text-sm font-semibold leading-4">
+          <label htmlFor="showroom-quote-phone" className="block min-w-0 text-sm font-semibold leading-5">
             {spanish ? "Teléfono" : "Phone number"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-11 bg-background/85 text-base" required />
+            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-11 bg-background text-base" required />
           </label>
-          <label htmlFor="showroom-quote-zip" className="block text-sm font-semibold leading-4">
+          <label htmlFor="showroom-quote-zip" className="block min-w-0 text-sm font-semibold leading-5">
             {spanish ? "Código postal" : "ZIP"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-11 bg-background/85 text-base" required />
+            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-11 bg-background text-base" required />
           </label>
-          <Button type="submit" className="mt-5 min-h-11 self-end px-2 text-sm font-bold sm:text-base" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
-            {createQuote.isPending ? (spanish ? "Enviando…" : "Sending…") : <>{spanish ? "Solicitar" : "Request quote"} <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" /></>}
+          <Button type="submit" className="min-h-11 w-full whitespace-normal px-1 text-sm font-bold" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
+            {createQuote.isPending ? (spanish ? "Enviando…" : "Sending…") : <>{spanish ? "Cotizar" : "Get a quote"} <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" /></>}
           </Button>
         </div>
 

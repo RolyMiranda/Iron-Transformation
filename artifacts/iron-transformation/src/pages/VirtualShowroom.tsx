@@ -9,7 +9,7 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@workspace/iron-transformation-design-system/components/ui/sheet";
-import { ArrowDown, BookOpen, ChevronLeft, CircleHelp, DoorOpen, Fence, Heart, Lamp, RefreshCw, Search, TrendingUp } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, DoorOpen, Fence, Heart, Lamp, LayoutGrid, RefreshCw, Search, TrendingUp } from "lucide-react";
 
 import { useSEO } from "@/hooks/useSEO";
 import PublicLayout from "@/components/layout/PublicLayout";
@@ -96,6 +96,8 @@ export default function VirtualShowroom() {
   const [photoProduct, setPhotoProduct] = useState<Product | null>(null);
   const [previewDoorId, setPreviewDoorId] = useState<number | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [scenePickerOpen, setScenePickerOpen] = useState(false);
+  const [browseCategoryId, setBrowseCategoryId] = useState("");
   const [studioOpen, setStudioOpen] = useState(false);
   const [motionEnabled, setMotionEnabled] = useState(false);
   const [motionError, setMotionError] = useState("");
@@ -236,11 +238,17 @@ export default function VirtualShowroom() {
       setQuoteCategory("Doors");
       return;
     }
-    const primaryCategory = scene?.primaryCategory || scene?.hotspots.find((hotspot) => hotspot.visible)?.category || "Gates";
+    const primaryCategory = scene?.primaryCategory
+      || (scene?.id === "lobby" ? "Doors" : scene?.hotspots.find((hotspot) => hotspot.visible)?.category)
+      || "Gates";
     const translatedCategory = showroomCategories.find((category) => normalized(category.label) === normalized(primaryCategory));
     setActiveCategoryLabel(translatedCategory ? (spanish ? translatedCategory.labelEs : translatedCategory.label) : primaryCategory);
     setQuoteCategory(primaryCategory);
   }, [scene?.id, scene?.primaryCategory, spanish, previewDoorId, showroom?.defaultDoorProductId]);
+
+  useEffect(() => {
+    setBrowseCategoryId("");
+  }, [scene?.id]);
 
   const allProducts = useMemo(() => {
     const presentations = new Map((showroom?.productPresentations ?? []).map((presentation) => [presentation.productId, presentation]));
@@ -290,6 +298,14 @@ export default function VirtualShowroom() {
     return categoryProducts.filter((p) => (!q || `${p.name} ${p.style ?? ""} ${p.description ?? ""}`.toLowerCase().includes(q))
       && (!styleFilter || p.style?.trim().toLowerCase() === styleFilter.toLowerCase()));
   }, [categoryProducts, search, styleFilter]);
+  const browseDestination = categoryDestinations.find((item) => item.id === browseCategoryId)
+    ?? categoryDestinations.find((item) => item.displayLabel === activeCategory)
+    ?? categoryDestinations.find((item) => normalized(item.category) === normalized(quoteCategory))
+    ?? categoryDestinations[0];
+  const browseIndex = Math.max(0, categoryDestinations.findIndex((item) => item.id === browseDestination?.id));
+  const browseProductCount = browseDestination
+    ? Array.from(allProducts.values()).filter((product) => productMatchesHotspot(product, browseDestination)).length
+    : 0;
   const initialDoorId = showroom?.defaultDoorProductId ?? null;
   const candidateDoor = previewDoorId === null
     ? (initialDoorId === null ? null : allProducts.get(initialDoorId) ?? null)
@@ -318,6 +334,7 @@ export default function VirtualShowroom() {
     setSearch("");
     const category = categoryDestinations.find((item) => item.id === id);
     if (category) {
+      setBrowseCategoryId(category.id);
       setActiveCategoryLabel(category.displayLabel);
       setQuoteCategory(category.category);
       setStyleFilter("");
@@ -336,16 +353,24 @@ export default function VirtualShowroom() {
     setSearch("");
     const category = categoryDestinations.find((item) => item.id === id);
     if (category) {
+      setBrowseCategoryId(category.id);
       setActiveCategoryLabel(category.displayLabel);
       setQuoteCategory(category.category);
       setStyleFilter("");
     }
+  };
+  const cycleBrowseCategory = (direction: -1 | 1) => {
+    if (categoryDestinations.length === 0) return;
+    const nextIndex = (browseIndex + direction + categoryDestinations.length) % categoryDestinations.length;
+    const next = categoryDestinations[nextIndex];
+    if (next) setBrowseCategoryId(next.id);
   };
   const navigateToScene = useCallback((id: string, historyMode: "push" | "none" = "push") => {
     const index = scenes.findIndex((item) => item.id === id);
     if (index < 0) return;
     setHotspotId("");
     setCameraFocusId("");
+    setBrowseCategoryId("");
     const viewport = journeyRef.current;
     const maxScroll = viewport ? viewport.scrollHeight - viewport.clientHeight : 0;
     const targetProgress = scenes.length > 1 ? index / (scenes.length - 1) : 0;
@@ -546,23 +571,20 @@ export default function VirtualShowroom() {
               );
             })}
 
-            {isPreview && <div className="absolute left-3 top-3 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
+            {isPreview && <div className="absolute left-3 top-24 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
 
             {scenes.length > 1 && (
-              <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center justify-start gap-2 sm:left-4 sm:top-4" data-showroom-no-scene-step>
+              <div className="absolute left-3 top-24 z-20 flex flex-wrap items-center justify-start gap-2 sm:left-4" data-showroom-no-scene-step>
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-auto min-h-12 justify-start gap-2 border-border bg-background/90 px-3 py-2 text-left shadow-lg backdrop-blur-md"
-                  onClick={() => setHelpOpen(true)}
+                  className="h-12 gap-2 border-border bg-background/90 px-3 shadow-lg backdrop-blur-md"
+                  onClick={() => setScenePickerOpen(true)}
+                  aria-label={spanish ? `Salas, sala ${activeSceneIndex + 1} de ${scenes.length}` : `Rooms, room ${activeSceneIndex + 1} of ${scenes.length}`}
                 >
-                  <CircleHelp className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="flex flex-col items-start leading-tight">
-                    <span className="font-semibold">{localizedSceneName(activeScene, spanish) || (spanish ? "Showroom virtual" : "Virtual showroom")}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {spanish ? `${activeSceneIndex + 1} de ${scenes.length} · Toca un punto para explorar` : `${activeSceneIndex + 1} of ${scenes.length} · Tap a point to explore`}
-                    </span>
-                  </span>
+                  <LayoutGrid className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <span>{spanish ? "Salas" : "Rooms"}</span>
+                  <span className="text-xs font-semibold text-muted-foreground">{String(activeSceneIndex + 1).padStart(2, "0")} / {String(scenes.length).padStart(2, "0")}</span>
                 </Button>
                 <Button
                   type="button"
@@ -571,7 +593,7 @@ export default function VirtualShowroom() {
                   aria-label={`${spanish ? "Ir a" : "Go to"} ${localizedSceneName(activeSceneIndex < scenes.length - 1 ? scenes[activeSceneIndex + 1] : scenes[0], spanish)}`}
                   onClick={() => navigateToScene(scenes[activeSceneIndex < scenes.length - 1 ? activeSceneIndex + 1 : 0]?.id ?? scenes[0].id)}
                 >
-                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
                   <span className="max-w-32 truncate text-sm">{activeSceneIndex < scenes.length - 1 ? localizedSceneName(scenes[activeSceneIndex + 1], spanish) : (spanish ? "Volver al salón" : "Back to showroom")}</span>
                 </Button>
                 <Button type="button" variant="outline" size="icon" className="relative h-12 w-12 border-border bg-background/90 shadow-lg backdrop-blur-md" aria-label={spanish ? `Diseños guardados: ${favoriteProducts.length}` : `Saved designs: ${favoriteProducts.length}`} onClick={() => setFavoritesOpen(true)}>
@@ -581,35 +603,110 @@ export default function VirtualShowroom() {
               </div>
             )}
 
+            {scenes.length > 1 && (
+              <nav
+                className="absolute left-3 top-1/2 z-20 flex max-h-[64dvh] -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto rounded-full border border-border/80 bg-background/75 p-1 shadow-lg backdrop-blur-md sm:left-4"
+                aria-label={spanish ? "Elegir sala" : "Choose a room"}
+                data-showroom-no-scene-step
+              >
+                {scenes.map((room, index) => (
+                  <Button
+                    key={room.id}
+                    type="button"
+                    size="sm"
+                    variant={activeSceneIndex === index ? "default" : "ghost"}
+                    className="h-9 w-11 shrink-0 rounded-full px-0 text-xs font-semibold tabular-nums"
+                    aria-current={activeSceneIndex === index ? "page" : undefined}
+                    aria-label={`${spanish ? "Ir a sala" : "Go to room"} ${String(index + 1).padStart(2, "0")}: ${localizedSceneName(room, spanish)}`}
+                    title={localizedSceneName(room, spanish)}
+                    onClick={() => navigateToScene(room.id)}
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </Button>
+                ))}
+              </nav>
+            )}
+
             <motion.nav
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.1 }}
-              className="absolute bottom-3 left-2 right-2 z-20 flex max-w-none translate-x-0 items-center justify-between gap-0.5 overflow-x-auto border border-border/80 bg-background/90 p-1.5 shadow-xl backdrop-blur-md sm:left-1/2 sm:right-auto sm:max-w-[calc(100%-1.5rem)] sm:-translate-x-1/2 sm:gap-1 sm:px-2 lg:bottom-4 lg:left-[40%] xl:left-[44%]"
-              aria-label="Showroom categories"
+              className="absolute bottom-3 left-1/2 z-20 flex w-[min(24rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1 rounded-full border border-border/80 bg-background/95 p-1.5 shadow-xl backdrop-blur-xl sm:bottom-4"
+              aria-label={spanish ? "Explorar categorías" : "Explore categories"}
               data-showroom-no-scene-step
             >
-              {categoryDestinations.map(({ id, displayLabel, icon: Icon }) => (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-11 w-11 shrink-0 rounded-full"
+                aria-label={spanish ? "Categoría anterior" : "Previous category"}
+                onClick={() => cycleBrowseCategory(-1)}
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </Button>
+              {browseDestination && (
                 <Button
-                  key={id}
                   type="button"
-                  size="sm"
-                  variant={activeCategory === displayLabel ? "default" : "ghost"}
-                  className="h-11 min-w-0 shrink-0 gap-1 px-1.5 text-[10px] sm:px-2 sm:text-xs"
-                  aria-pressed={activeCategory === displayLabel}
-                  onClick={() => openCategory(id)}
+                  variant="ghost"
+                  className="h-12 min-w-0 flex-1 justify-center gap-2 rounded-full px-2 text-left"
+                  onClick={() => openCategory(browseDestination.id)}
+                  aria-label={spanish
+                    ? `Explorar ${browseDestination.displayLabel}, ${browseProductCount} diseños`
+                    : `Explore ${browseDestination.displayLabel}, ${browseProductCount} designs`}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  <span>{displayLabel}</span>
+                  <browseDestination.icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="min-w-0 truncate text-sm font-semibold">
+                    {spanish ? `Explorar ${browseDestination.displayLabel.toLowerCase()}` : `Explore ${browseDestination.displayLabel.toLowerCase()}`}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {productsReady
+                      ? `${browseProductCount} ${spanish ? "diseños" : "designs"}`
+                      : (spanish ? "Cargando…" : "Loading…")}
+                  </span>
                 </Button>
-              ))}
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-11 w-11 shrink-0 rounded-full"
+                aria-label={spanish ? "Categoría siguiente" : "Next category"}
+                onClick={() => cycleBrowseCategory(1)}
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </Button>
             </motion.nav>
+
+            <motion.aside
+              initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="absolute bottom-4 left-4 z-20 hidden w-72 items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/90 px-4 py-3 shadow-lg backdrop-blur-lg lg:flex"
+              aria-label={spanish ? "Bienvenida al salón" : "Welcome to the showroom"}
+              data-showroom-no-scene-step
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">{spanish ? "Bienvenido" : "Welcome"}</p>
+                <h2 className="truncate text-base font-bold">{localizedSceneName(activeScene, spanish)}</h2>
+                <p className="text-xs leading-4 text-muted-foreground">{spanish ? "Elige un producto. Hazlo tuyo." : "Choose a product. Make it yours."}</p>
+              </div>
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className="h-11 w-11 shrink-0"
+                aria-label={spanish ? "Abrir lista de salas" : "Open room list"}
+                onClick={() => setScenePickerOpen(true)}
+              >
+                <LayoutGrid className="h-5 w-5" aria-hidden="true" />
+              </Button>
+            </motion.aside>
 
             <motion.aside
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.25 }}
-              className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[8rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
+              className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[4.75rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
               aria-label="Request a quote"
               data-testid="showroom-quote-widget"
             >
@@ -688,6 +785,44 @@ export default function VirtualShowroom() {
               </div>
             )}
           </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={scenePickerOpen} onOpenChange={setScenePickerOpen}>
+        <SheetContent side="left" className="flex w-full max-w-full flex-col gap-4 p-5 sm:max-w-sm">
+          <div className="space-y-1">
+            <SheetTitle className="flex items-center gap-2 font-sans text-xl font-bold">
+              <LayoutGrid className="h-5 w-5 text-primary" aria-hidden="true" />
+              {spanish ? "Salas" : "Rooms"}
+            </SheetTitle>
+            <SheetDescription className="text-base">
+              {spanish ? "Elige una sala para continuar explorando." : "Choose a room to keep exploring."}
+            </SheetDescription>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">{spanish ? "Bienvenido" : "Welcome"}</p>
+            <h2 className="mt-1 text-lg font-bold">{localizedSceneName(activeScene, spanish)}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{spanish ? "Elige un producto. Hazlo tuyo." : "Choose a product. Make it yours."}</p>
+          </div>
+          <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto" aria-label={spanish ? "Lista de salas" : "Room list"}>
+            {scenes.map((room, index) => (
+              <Button
+                key={room.id}
+                type="button"
+                variant={activeSceneIndex === index ? "default" : "outline"}
+                className="min-h-14 w-full justify-start gap-3 whitespace-normal px-3 text-left"
+                aria-current={activeSceneIndex === index ? "page" : undefined}
+                onClick={() => {
+                  setScenePickerOpen(false);
+                  navigateToScene(room.id);
+                }}
+              >
+                <span className="w-8 shrink-0 font-mono text-sm font-bold tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+                <span className="min-w-0 flex-1 truncate">{localizedSceneName(room, spanish)}</span>
+                {activeSceneIndex === index && <span className="text-xs">{spanish ? "Actual" : "Current"}</span>}
+              </Button>
+            ))}
+          </nav>
         </SheetContent>
       </Sheet>
 
