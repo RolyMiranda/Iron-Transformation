@@ -7,8 +7,9 @@ import { Button } from "@workspace/iron-transformation-design-system/components/
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/iron-transformation-design-system/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
-import { finishOptions, showroomProductPath, type PilotConfig, type SelectionItem } from "./model";
+import { finishOptions, showroomProductPath, type PilotConfig, type ProductTechnicalDetails, type SelectionItem } from "./model";
 import { resolveFamilyAnimation, type FamilyAnimation } from "@workspace/showroom-animations";
+import { ProductPartsExplorer } from "./ProductPartsExplorer";
 
 const GatePilotViewer = lazy(() => import("./GatePilotViewer"));
 const FamilyAnimationViewer = lazy(() => import("./family-animations/FamilyAnimationViewer"));
@@ -28,6 +29,7 @@ type Props = {
   onVisualize?: (product: Product) => void;
   pilot?: PilotConfig;
   animations?: FamilyAnimation[];
+  technicalDetails?: ProductTechnicalDetails;
 };
 
 type ShowroomProduct = Product & { detailImageUrls?: string[] };
@@ -138,7 +140,7 @@ function ProductInspector({ product, width, height }: { product: Product; width:
   );
 }
 
-export function ProductDialog({ product, existing, onClose, onQuote, locale = "en", onVisualize, pilot, animations }: Props) {
+export function ProductDialog({ product, existing, onClose, onQuote, locale = "en", onVisualize, pilot, animations, technicalDetails }: Props) {
   const reduce = useReducedMotion();
   const spanish = locale === "es";
   const [tab, setTab] = useState("overview");
@@ -239,6 +241,9 @@ export function ProductDialog({ product, existing, onClose, onQuote, locale = "e
                       <p className="text-muted-foreground">Additional specifications have not been added to the catalog yet.</p>
                     )}
                   </motion.div>
+                  <div className="mt-6 border-t border-border pt-5">
+                    <ProductPartsExplorer product={product} technicalDetails={technicalDetails} locale={locale} />
+                  </div>
                   <section className="mt-6 space-y-3 border-t border-border pt-5" aria-labelledby="product-detail-photos-title">
                     <div>
                       <h3 id="product-detail-photos-title" className="text-sm font-semibold">{spanish ? "Fotos de detalles" : "Detail photos"}</h3>
@@ -254,7 +259,7 @@ export function ProductDialog({ product, existing, onClose, onQuote, locale = "e
                             transition={{ duration: reduce ? 0 : 0.18, delay: reduce ? 0 : Math.min(i * 0.035, 0.2) }}
                             className="group min-w-0 overflow-hidden border border-border bg-card"
                           >
-                            <img src={src} alt={spanish ? `${product.name}, vista de detalle ${i + 1}` : `${product.name} detail view ${i + 1}`} loading="lazy" className="aspect-[4/3] w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.03]" />
+                            <img src={src} alt={spanish ? `${product.name}, vista de detalle ${i + 1}` : `${product.name} detail view ${i + 1}`} loading="lazy" className="aspect-[4/3] w-full object-contain p-2" />
                             <figcaption className="border-t border-border px-2 py-1.5 text-xs font-medium text-muted-foreground">{spanish ? `Vista de detalle ${i + 1}` : `Detail view ${i + 1}`}</figcaption>
                           </motion.figure>
                         ))}

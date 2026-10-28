@@ -6,6 +6,7 @@ import { Textarea } from "@workspace/iron-transformation-design-system/component
 import { SceneCanvas } from "./showroom/scene-canvas";
 import { PilotEditor } from "./showroom/pilot-editor";
 import { FamilyAnimationEditor } from "./showroom/family-animation-editor";
+import { ProductTechnicalDetailsEditor } from "./showroom/product-technical-editor";
 import { animationPublicationErrors, FamilyAnimationSchema } from "@workspace/showroom-animations";
 import {
   SessionExpiredError, adminRequest, emptyHotspot, emptyScene, uploadImage, validateConfig,
@@ -350,6 +351,11 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         value={state.draft.familyAnimations ?? []}
         products={products}
         onChange={(familyAnimations) => edit((draft) => ({ ...draft, familyAnimations }))}
+      />
+      <ProductTechnicalDetailsEditor
+        products={products}
+        value={state.draft.productTechnicalDetails ?? []}
+        onChange={(productTechnicalDetails) => edit((draft) => ({ ...draft, productTechnicalDetails }))}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">

@@ -65,13 +65,13 @@ La especificación del usuario pide generar geometría con React/Three.js y anim
 
 **How to apply:** generar piezas identificables desde JSON validado y versionado. Las proporciones ilustrativas deben seguir marcadas como concepto pendiente de revisión; nunca convertirlas en cotas, soldaduras o especificaciones certificadas. Vincular cada generador solo con diseños compatibles, conservar fallback a fotografías, carga diferida, accesibilidad y restauración.
 
-## Fotos de despiece
+## Despiece y datos técnicos administrables
 
-Las vistas cercanas de bisagras, vidrio, perfiles y otros componentes deben ser fotos reales agregadas desde el administrador. Si faltan, dejar la colección vacía y el editor listo para recibirlas; no fabricar ni superponer detalles sobre la foto general.
+Las fotos de detalle siguen siendo imágenes reales agregadas desde el catálogo. El código v6 del showroom también permite una separación visual ilustrativa sobre la foto original, siempre identificada como explicación y nunca como plano o geometría certificada. Los datos técnicos del showroom se guardan por ID de producto en el borrador/versiones del showroom para que se publiquen y restauren junto con la experiencia; las medidas vacías se muestran como pendientes.
 
-**Why:** el usuario aclaró que “despiece” significa mostrar partes reales y detalles cercanos, y entregó una referencia visual para las fotos.
+**Why:** el usuario pidió aplicar el despiece interactivo nuevo del ZIP, mantener las imágenes y los catálogos reales y poder restaurar versiones sin inventar medidas.
 
-**How to apply:** guardar cada foto como adjunto administrable, relacionarla con un grupo de pieza y mostrarla en su propia tarjeta, separada de la imagen del diseño.
+**How to apply:** administrar material, acabado, perfil, unidades y medidas desde el panel del showroom; mantener separadas las fotos reales de detalle y la ilustración animada. No interpretar la separación de piezas soldadas como un plano de fabricación.
 
 ## Fondos originales del ZIP
 

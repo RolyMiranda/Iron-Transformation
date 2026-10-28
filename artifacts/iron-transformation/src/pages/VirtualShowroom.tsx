@@ -15,6 +15,7 @@ import { useSEO } from "@/hooks/useSEO";
 import PublicLayout from "@/components/layout/PublicLayout";
 import { SceneViewer } from "./showroom/SceneViewer";
 import { ProductDialog } from "./showroom/ProductDialog";
+import { ProductPartsExplorer } from "./showroom/ProductPartsExplorer";
 import { QuotePanel } from "./showroom/QuotePanel";
 import { PhotoVisualizerDialog } from "./showroom/PhotoVisualizerDialog";
 import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomScene } from "./showroom/model";
@@ -527,7 +528,7 @@ export default function VirtualShowroom() {
                   <motion.div key={p.id} initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(index * 0.025, 0.15) }} whileHover={reducedMotion ? undefined : { y: -3 }} className="flex min-w-0 flex-col rounded-md border border-border bg-background p-2">
                     <div className="relative">
                       <button type="button" className="aspect-[3/4] w-full overflow-hidden rounded-sm bg-card p-2" onClick={() => setDetail(p)} aria-label={`${spanish ? "Ver" : "View"} ${p.name}`}>
-                        {p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-contain" loading="lazy" />}
+                        <ProductPartsExplorer product={p} technicalDetails={showroom?.productTechnicalDetails?.find((entry) => entry.productId === p.id)} locale={spanish ? "es" : "en"} compact />
                       </button>
                       <Button type="button" size="icon" variant="outline" className="absolute right-2 top-2 h-11 w-11 bg-background/95" aria-label={favorites.includes(p.id) ? (spanish ? `Quitar ${p.name} de favoritos` : `Remove ${p.name} from saved designs`) : (spanish ? `Guardar ${p.name}` : `Save ${p.name}`)} aria-pressed={favorites.includes(p.id)} onClick={() => toggleFavorite(p.id)}>
                         <Heart className={`h-5 w-5 ${favorites.includes(p.id) ? "fill-primary text-primary" : ""}`} aria-hidden="true" />
@@ -549,6 +550,7 @@ export default function VirtualShowroom() {
         locale={spanish ? "es" : "en"}
         pilot={showroom?.interactivePilot}
         animations={showroom?.familyAnimations}
+        technicalDetails={detail ? showroom?.productTechnicalDetails?.find((entry) => entry.productId === detail.id) : undefined}
         onClose={() => setDetail(null)}
         onQuote={quoteItem}
         onVisualize={(product) => { setDetail(null); setPhotoProduct(product); }}

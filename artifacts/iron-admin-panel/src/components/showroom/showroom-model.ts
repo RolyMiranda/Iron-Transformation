@@ -6,7 +6,17 @@ export type Hotspot = { id: string; label: string; labelI18n?: LocalizedText; ca
 export type Scene = { id: string; title: string; titleI18n?: LocalizedText; descriptionI18n?: LocalizedText; anchor?: string; imageUrl: string; hotspots: Hotspot[] };
 export type PilotStep = { id: "frame" | "pickets" | "rings" | "hardware"; title: string; description: string; cameraViewId: "front" | "side" | "hinge" };
 export type PilotConfig = { schemaVersion: 1; revision: number; productId: number; generator: "spear-ring-gate-v1"; widthRatio: number; heightRatio: number; picketCount: number; explodeDistance: number; maxOpenDegrees: number; partLabels?: Record<PilotStep["id"], string>; partOffsets?: Record<PilotStep["id"], number>; steps: PilotStep[] };
-export type Config = { title: string; description: string; scenes: Scene[]; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[] };
+export type ProductTechnicalDetails = {
+  productId: number;
+  material: LocalizedText;
+  finish: LocalizedText;
+  profile: LocalizedText;
+  dimensions: { width: number | null; height: number | null; depth: number | null; unit: "in" | "mm"; status: "pending" | "reference" | "confirmed" };
+  thickness: number | null;
+  thicknessUnit: "in" | "mm";
+  patternReference?: { width: number | null; height: number | null; unit: "in" | "mm" };
+};
+export type Config = { title: string; description: string; scenes: Scene[]; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[]; productTechnicalDetails?: ProductTechnicalDetails[] };
 export type Version = { id: string; publishedAt: string; config: Config };
 export type State = { enabled: boolean; draft: Config; published: Config | null; versions: Version[] };
 export type Product = { id: number; name: string; category: string; slug?: string; sourceType?: string; isActive: boolean };

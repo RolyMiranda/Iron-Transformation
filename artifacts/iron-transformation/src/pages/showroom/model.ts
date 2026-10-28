@@ -47,7 +47,30 @@ export type PilotConfig = {
   partOffsets?: Record<PilotStep["id"], number>;
   steps: PilotStep[];
 };
-export type ShowroomData = { title: string; description: string; scenes: ShowroomScene[]; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[] };
+export type ProductTechnicalDetails = {
+  productId: number;
+  material: { en: string; es: string };
+  finish: { en: string; es: string };
+  profile: { en: string; es: string };
+  dimensions: {
+    width: number | null;
+    height: number | null;
+    depth: number | null;
+    unit: "in" | "mm";
+    status: "pending" | "reference" | "confirmed";
+  };
+  thickness: number | null;
+  thicknessUnit: "in" | "mm";
+  patternReference?: { width: number | null; height: number | null; unit: "in" | "mm" };
+};
+export type ShowroomData = {
+  title: string;
+  description: string;
+  scenes: ShowroomScene[];
+  interactivePilot?: PilotConfig;
+  familyAnimations?: FamilyAnimation[];
+  productTechnicalDetails?: ProductTechnicalDetails[];
+};
 
 export type SelectionItem = {
   productId: number;

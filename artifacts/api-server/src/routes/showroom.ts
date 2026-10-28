@@ -66,12 +66,38 @@ const PilotSchema = z.object({
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["steps"], message: "Steps must be unique" });
   }
 });
+const LocalizedTechnicalTextSchema = z.object({
+  en: z.string().trim().max(200).default(""),
+  es: z.string().trim().max(200).default(""),
+}).default({ en: "", es: "" });
+const OptionalPositiveMeasureSchema = z.number().positive().max(100_000).nullable().default(null);
+const ProductTechnicalDetailsSchema = z.object({
+  productId: z.number().int().refine((id) => id !== 0),
+  material: LocalizedTechnicalTextSchema,
+  finish: LocalizedTechnicalTextSchema,
+  profile: LocalizedTechnicalTextSchema,
+  dimensions: z.object({
+    width: OptionalPositiveMeasureSchema,
+    height: OptionalPositiveMeasureSchema,
+    depth: OptionalPositiveMeasureSchema,
+    unit: z.enum(["in", "mm"]).default("in"),
+    status: z.enum(["pending", "reference", "confirmed"]).default("pending"),
+  }).default({ width: null, height: null, depth: null, unit: "in", status: "pending" }),
+  thickness: OptionalPositiveMeasureSchema,
+  thicknessUnit: z.enum(["in", "mm"]).default("mm"),
+  patternReference: z.object({
+    width: OptionalPositiveMeasureSchema,
+    height: OptionalPositiveMeasureSchema,
+    unit: z.enum(["in", "mm"]).default("in"),
+  }).optional(),
+}).strict();
 const ConfigSchema = z.object({
   title: z.string().min(1).max(160),
   description: z.string().max(1000).default(""),
   scenes: z.array(SceneSchema).min(1).max(30),
   interactivePilot: PilotSchema.optional(),
   familyAnimations: z.array(FamilyAnimationSchema).max(80).optional(),
+  productTechnicalDetails: z.array(ProductTechnicalDetailsSchema).max(400).optional(),
 }).superRefine((config, context) => {
   const animationIds = (config.familyAnimations ?? []).map((animation) => animation.id);
   const bindings = (config.familyAnimations ?? []).flatMap((animation) => animation.productId === null ? [] : [animation.productId]);
@@ -80,6 +106,10 @@ const ConfigSchema = z.object({
   }
   if (new Set(config.scenes.map((scene) => scene.id)).size !== config.scenes.length) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["scenes"], message: "Scene IDs must be unique" });
+  }
+  const technicalProductIds = (config.productTechnicalDetails ?? []).map((details) => details.productId);
+  if (new Set(technicalProductIds).size !== technicalProductIds.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["productTechnicalDetails"], message: "Technical details must be unique per product." });
   }
   for (const [index, scene] of config.scenes.entries()) {
     if (new Set(scene.hotspots.map((point) => point.id)).size !== scene.hotspots.length) {
