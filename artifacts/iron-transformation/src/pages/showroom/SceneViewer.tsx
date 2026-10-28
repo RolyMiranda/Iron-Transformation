@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { DoorOpen, Fence, Lamp, LayoutGrid, Maximize2, Minus, Plus, RotateCcw, TrendingUp } from "lucide-react";
+import { DoorOpen, Fence, Lamp, LayoutGrid, Maximize2, Minus, Plus, RotateCcw, Scan, SlidersHorizontal, TrendingUp } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
-import type { ShowroomScene } from "./model";
+import { DEFAULT_DOOR_SLOT, type ShowroomDoorSlot, type ShowroomProduct, type ShowroomScene, type ShowroomVisualSettings } from "./model";
 
 function pinIcon(label: string) {
   const l = label.toLowerCase();
@@ -20,19 +20,33 @@ type Props = {
   onHotspot: (id: string) => void;
   interactive?: boolean;
   controlsVisible?: boolean;
+  doorProduct?: ShowroomProduct | null;
+  doorSlot?: ShowroomDoorSlot;
+  visualSettings?: ShowroomVisualSettings;
+  motionEnabled?: boolean;
+  studioLabel?: string;
+  onOpenStudio?: () => void;
+  onSwipeScene?: (direction: -1 | 1) => void;
 };
 
 /** Image and hotspots share one full-bleed image plane, matching the ZIP showroom layout. */
-export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, interactive = true, controlsVisible = true }: Props) {
+export function SceneViewer({
+  scene, activeCategory, cameraFocusId, onHotspot, interactive = true, controlsVisible = true,
+  doorProduct, doorSlot = DEFAULT_DOOR_SLOT, visualSettings, motionEnabled = false,
+  studioLabel = "Visual studio", onOpenStudio, onSwipeScene,
+}: Props) {
   const reducedMotion = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [natural, setNatural] = useState({ w: 16, h: 9 });
   const [zoom, setZoom] = useState(1);
+  const [fitImage, setFitImage] = useState(false);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [pointer, setPointer] = useState<{ x: number; y: number; inside: boolean }>({ x: 0, y: 0, inside: false });
+  const [sensorOffset, setSensorOffset] = useState({ x: 0, y: 0 });
   const [failed, setFailed] = useState(false);
   const canFullscreen = typeof document !== "undefined" && !!document.documentElement.requestFullscreen;
-  const drag = useRef<{ x: number; y: number; px: number; py: number; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; px: number; py: number; moved: boolean; pointerType: string } | null>(null);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -46,16 +60,34 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
   useEffect(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
+    setPointer({ x: 0, y: 0, inside: false });
     setNatural({ w: 16, h: 9 });
     setFailed(false);
   }, [scene.id]);
 
+  useEffect(() => {
+    if (!motionEnabled || reducedMotion) {
+      setSensorOffset({ x: 0, y: 0 });
+      return;
+    }
+    const onOrientation = (event: DeviceOrientationEvent) => {
+      setSensorOffset({
+        x: Math.max(-6, Math.min(6, (event.gamma ?? 0) * 0.12)),
+        y: Math.max(-4, Math.min(4, (event.beta ?? 0) * 0.07)),
+      });
+    };
+    window.addEventListener("deviceorientation", onOrientation);
+    return () => window.removeEventListener("deviceorientation", onOrientation);
+  }, [motionEnabled, reducedMotion]);
+
   // Fill the viewport like the supplied ZIP. The image stays at its natural
   // aspect ratio; only viewport edges crop when the screen has a different ratio.
-  const cover = Math.max(size.w / natural.w, size.h / natural.h) || 1;
+  const cover = (fitImage ? Math.min(size.w / natural.w, size.h / natural.h) : Math.max(size.w / natural.w, size.h / natural.h)) || 1;
   const pw = natural.w * cover * zoom;
   const ph = natural.h * cover * zoom;
-  const imageCenterY = size.w < 768
+  const imageCenterY = fitImage
+    ? size.h / 2
+    : size.w < 768
     ? Math.max(ph / 2, size.h * 0.24)
     : size.h / 2;
   const clamp = (p: { x: number; y: number }, z = zoom) => {
@@ -81,13 +113,17 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
   }, [cameraFocusId, scene.hotspots, size.w, size.h, pw, ph, imageCenterY]);
 
   useEffect(() => {
+    if (fitImage) {
+      setPan({ x: 0, y: 0 });
+      return;
+    }
     if (size.w >= 768 || cameraFocusId) return;
     const focusX = (scene.mobileFocus?.x ?? 50) / 100;
     const focusY = (scene.mobileFocus?.y ?? 50) / 100;
     const targetX = pw * (0.5 - focusX);
     const targetY = size.h / 2 - imageCenterY + ph / 2 - ph * focusY;
     setPan(clamp({ x: targetX, y: targetY }));
-  }, [scene.id, scene.mobileFocus?.x, scene.mobileFocus?.y, cameraFocusId, size.w, size.h, pw, ph, imageCenterY]);
+  }, [scene.id, scene.mobileFocus?.x, scene.mobileFocus?.y, cameraFocusId, size.w, size.h, pw, ph, imageCenterY, fitImage]);
 
   const resetView = () => {
     setZoom(1);
@@ -107,10 +143,30 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
     }
   };
 
+  useEffect(() => {
+    if (!interactive) return;
+    const onCommand = (event: Event) => {
+      const command = (event as CustomEvent<string>).detail;
+      if (command === "zoom-in") setZ(zoom + 0.4);
+      if (command === "zoom-out") setZ(zoom - 0.4);
+      if (command === "reset-view") resetView();
+      if (command === "fullscreen") {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+      }
+    };
+    window.addEventListener("showroom:scene-command", onCommand);
+    return () => window.removeEventListener("showroom:scene-command", onCommand);
+  }, [interactive, zoom, pan, size, natural, scene.mobileFocus?.x, scene.mobileFocus?.y]);
+
   const down = (e: PointerEvent) => {
-    drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, moved: false };
+    drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, moved: false, pointerType: e.pointerType };
   };
   const move = (e: PointerEvent) => {
+    if (visualSettings?.magnifier || visualSettings?.parallax || visualSettings?.metalShine) {
+      const rect = box.current?.getBoundingClientRect();
+      if (rect) setPointer({ x: e.clientX - rect.left, y: e.clientY - rect.top, inside: true });
+    }
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x;
@@ -119,7 +175,36 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
     if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
     if (d.moved) setPan(clamp({ x: d.px + dx, y: d.py + dy }));
   };
-  const up = () => { drag.current = null; };
+  const up = (e: PointerEvent) => {
+    const d = drag.current;
+    if (d?.pointerType === "touch" && zoom <= 1.05 && onSwipeScene) {
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 75) onSwipeScene(dx < 0 ? 1 : -1);
+    }
+    drag.current = null;
+  };
+  const stopDrag = () => { drag.current = null; };
+  const parallaxX = !reducedMotion && visualSettings?.parallax
+    ? Math.max(-6, Math.min(6, ((pointer.x - size.w / 2) / Math.max(1, size.w)) * 12)) + sensorOffset.x
+    : sensorOffset.x;
+  const parallaxY = !reducedMotion && visualSettings?.parallax
+    ? Math.max(-4, Math.min(4, ((pointer.y - size.h / 2) / Math.max(1, size.h)) * 8)) + sensorOffset.y
+    : sensorOffset.y;
+  const displayImageLeft = (size.w - pw) / 2 + pan.x + parallaxX;
+  const displayImageTop = imageCenterY - ph / 2 + pan.y + parallaxY;
+  const doorImage = doorProduct?.imageUrls?.find(Boolean);
+  const doorFilter: Record<ShowroomVisualSettings["finish"], string> = {
+    black: "brightness(.72) contrast(1.12) saturate(.55)",
+    graphite: "grayscale(.9) brightness(.78) contrast(1.08)",
+    bronze: "sepia(.68) saturate(1.35) hue-rotate(-14deg) brightness(.82)",
+    white: "grayscale(1) brightness(1.7) contrast(.72)",
+    wood: "sepia(.9) saturate(1.35) hue-rotate(-17deg) brightness(.84)",
+  };
+  const time = visualSettings?.timeOfDay ?? 0;
+  const sunset = Math.max(0, Math.min(1, (time - 22) / 48));
+  const night = Math.max(0, Math.min(1, (time - 52) / 48));
+  const sceneFilter = `sepia(${Math.max(0.28 * sunset, 0.12 * night)}) saturate(${1 + 0.18 * sunset - 0.25 * night}) brightness(${1 - 0.34 * night}) contrast(${1 + 0.08 * night})`;
 
   return (
     <div
@@ -129,11 +214,12 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
-      onPointerLeave={up}
+      onPointerCancel={stopDrag}
+      onPointerLeave={(e) => { setPointer((current) => ({ ...current, inside: false })); if (e.pointerType !== "touch") stopDrag(); }}
     >
       <div
         className="absolute left-1/2"
-        style={{ top: imageCenterY, width: pw, height: ph, transform: `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px))` }}
+        style={{ top: imageCenterY, width: pw, height: ph, transform: `translate(calc(-50% + ${pan.x + parallaxX}px), calc(-50% + ${pan.y + parallaxY}px))` }}
       >
         <img
           key={scene.id}
@@ -141,12 +227,45 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
           alt={`${scene.title} showroom scene`}
           draggable={false}
           className="absolute inset-0 h-full w-full"
+          style={{ filter: sceneFilter }}
           onError={() => setFailed(true)}
           onLoad={(e) => {
             const img = e.currentTarget;
             if (img.naturalWidth) setNatural({ w: img.naturalWidth, h: img.naturalHeight });
           }}
         />
+        {scene.id === "lobby" && doorImage && (
+          <div
+            className="absolute z-[2] overflow-hidden"
+            data-testid="showroom-door-preview"
+            style={{
+              left: `${doorSlot.x * 100}%`,
+              top: `${doorSlot.y * 100}%`,
+              width: `${doorSlot.width * 100}%`,
+              height: `${doorSlot.height * 100}%`,
+            }}
+          >
+            <svg className="absolute inset-0 h-full w-full" viewBox={`${doorSlot.x * 1672} ${doorSlot.y * 941} ${doorSlot.width * 1672} ${doorSlot.height * 941}`} preserveAspectRatio="none" style={{ filter: sceneFilter }} aria-hidden="true">
+              <image href={scene.imageUrl} width="1672" height="941" preserveAspectRatio="none" />
+            </svg>
+            <img
+              src={doorImage}
+              alt={doorProduct?.name ?? "Door catalog preview"}
+              className="absolute inset-0 h-full w-full object-fill"
+              style={{ mixBlendMode: "multiply", filter: `${doorFilter[visualSettings?.finish ?? "black"]} ${sceneFilter}` }}
+            />
+            {visualSettings?.metalShine && pointer.inside && !reducedMotion && (
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background: `radial-gradient(ellipse at ${Math.max(0, Math.min(100, ((pointer.x - displayImageLeft) / pw) * 100))}% ${Math.max(0, Math.min(100, ((pointer.y - displayImageTop) / ph) * 100))}%, rgb(255 255 255 / 38%), transparent 62%)`,
+                  mixBlendMode: "screen",
+                }}
+                aria-hidden="true"
+              />
+            )}
+          </div>
+        )}
         {scene.hotspots.filter((h) => h.visible).map((h, index) => {
           const Icon = pinIcon(h.label);
           const screenX = (size.w - pw) / 2 + pan.x + pw * h.x / 100;
@@ -191,6 +310,19 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
           <p className="max-w-sm text-sm text-muted-foreground">This showroom scene image is unavailable right now. Please try another scene or come back shortly.</p>
         </div>
       )}
+      {visualSettings?.magnifier && pointer.inside && !reducedMotion && size.w > 0 && (
+        <div
+          className="pointer-events-none absolute z-30 h-36 w-36 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full border-4 border-primary bg-background shadow-2xl sm:h-44 sm:w-44"
+          style={{
+            left: Math.max(90, Math.min(size.w - 90, pointer.x)),
+            top: Math.max(90, Math.min(size.h - 90, pointer.y)),
+            backgroundImage: `url("${scene.imageUrl}")`,
+            backgroundSize: `${pw * 2}px ${ph * 2}px`,
+            backgroundPosition: `${-(pointer.x - displayImageLeft) * 2}px ${-(pointer.y - displayImageTop) * 2}px`,
+          }}
+          aria-hidden="true"
+        />
+      )}
       {controlsVisible && !failed && size.w > 0 && (
         <div className="absolute right-20 top-3 z-20 hidden h-16 w-28 overflow-hidden rounded-md border border-border bg-background shadow-md md:block" aria-hidden="true" data-showroom-no-scene-step>
           <img src={scene.imageUrl} alt="" className="h-full w-full object-cover opacity-70" />
@@ -209,6 +341,8 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
         </div>
       )}
       {controlsVisible && <div className="absolute right-3 top-3 z-20 flex flex-row gap-1.5 md:bottom-3 md:top-auto md:flex-col" onPointerDown={(e) => e.stopPropagation()} data-showroom-no-scene-step>
+        {onOpenStudio && <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label={studioLabel} title={studioLabel} onClick={onOpenStudio}><SlidersHorizontal className="h-5 w-5" /></Button>}
+        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label={fitImage ? "Fill screen" : "Show entire image"} title={fitImage ? "Fill screen" : "Show entire image"} aria-pressed={fitImage} onClick={() => { setFitImage((value) => !value); setZoom(1); setPan({ x: 0, y: 0 }); }}><Scan className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={resetView}><RotateCcw className="h-5 w-5" /></Button>

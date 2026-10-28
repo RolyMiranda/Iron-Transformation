@@ -31,6 +31,15 @@ export type ShowroomScene = {
   imageUrl: string;
   hotspots: ShowroomHotspot[];
 };
+export type ShowroomDoorSlot = { x: number; y: number; width: number; height: number };
+export const DEFAULT_DOOR_SLOT: ShowroomDoorSlot = { x: 0.362, y: 0.35, width: 0.09, height: 0.252 };
+export type ShowroomVisualSettings = {
+  timeOfDay: number;
+  finish: "black" | "graphite" | "bronze" | "white" | "wood";
+  magnifier: boolean;
+  metalShine: boolean;
+  parallax: boolean;
+};
 export type PilotStep = {
   id: "frame" | "pickets" | "rings" | "hardware";
   title: string;
@@ -85,6 +94,8 @@ export type ShowroomData = {
   title: string;
   description: string;
   defaultLocale?: "en" | "es";
+  doorSlot?: ShowroomDoorSlot;
+  defaultDoorProductId?: number | null;
   scenes: ShowroomScene[];
   interactivePilot?: PilotConfig;
   familyAnimations?: FamilyAnimation[];

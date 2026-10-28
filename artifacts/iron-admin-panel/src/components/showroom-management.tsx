@@ -11,7 +11,7 @@ import { FamilyAnimationEditor } from "./showroom/family-animation-editor";
 import { ProductTechnicalDetailsEditor } from "./showroom/product-technical-editor";
 import { animationPublicationErrors, FamilyAnimationSchema } from "@workspace/showroom-animations";
 import {
-  SessionExpiredError, adminRequest, emptyHotspot, emptyScene, uploadImage, validateConfig,
+  DEFAULT_DOOR_SLOT, SessionExpiredError, adminRequest, emptyHotspot, emptyScene, uploadImage, validateConfig,
   type Config, type Hotspot, type Product, type Scene, type State,
 } from "./showroom/showroom-model";
 
@@ -162,6 +162,8 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
       const normalized: Config = {
         ...candidate,
         defaultLocale: candidate.defaultLocale ?? "en",
+        doorSlot: candidate.doorSlot ?? DEFAULT_DOOR_SLOT,
+        defaultDoorProductId: candidate.defaultDoorProductId ?? null,
         productPresentations: candidate.productPresentations ?? [],
         scenes: candidate.scenes.map((importedScene) => ({
           ...importedScene,
@@ -229,7 +231,21 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     ...products.filter((product) => product.isActive).map((product) => product.category),
     ...(scene?.primaryCategory ? [scene.primaryCategory] : []),
   ]));
+  const doorProducts = products.filter((product) => product.isActive && product.category.toLowerCase().includes("door"));
   const linkable = hotspot ? products.filter((p) => p.isActive && p.category.toLowerCase() === hotspot.category.toLowerCase()) : [];
+  const doorSlot = state.draft.doorSlot ?? DEFAULT_DOOR_SLOT;
+  const patchDoorSlot = (key: keyof typeof doorSlot, rawValue: number) => {
+    const value = Math.max(0, Math.min(100, Number.isFinite(rawValue) ? rawValue : 0)) / 100;
+    edit((draft) => {
+      const current = draft.doorSlot ?? DEFAULT_DOOR_SLOT;
+      const next = { ...current, [key]: value };
+      if (key === "x") next.x = Math.min(next.x, 1 - next.width);
+      if (key === "y") next.y = Math.min(next.y, 1 - next.height);
+      if (key === "width") next.width = Math.max(0.01, Math.min(1 - next.x, next.width));
+      if (key === "height") next.height = Math.max(0.01, Math.min(1 - next.y, next.height));
+      return { ...draft, doorSlot: next };
+    });
+  };
 
   return (
     <section className="dark space-y-4 text-foreground" data-testid="showroom-management">
@@ -310,9 +326,11 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           {scene ? (
             <SceneCanvas scene={scene} mobile={mobile} zoom={zoom} selectedId={hotspotId} onSelect={setHotspotId} onCommit={pushHistory}
               onMove={(id, x, y) => patchHotspot(id, { x, y }, false)}
-              onFocusChange={(x, y) => patchScene({ mobileFocus: { x, y } }, false)} />
+              onFocusChange={(x, y) => patchScene({ mobileFocus: { x, y } }, false)}
+              doorSlot={doorSlot}
+              onDoorSlotChange={(slot) => edit((draft) => ({ ...draft, doorSlot: slot }), false)} />
           ) : <div className={`${panel} text-sm text-muted-foreground`}>Añade una escena para comenzar.</div>}
-          <p className="text-[11px] text-muted-foreground">Arrastra un punto para cambiar su posición. {scene?.hotspots.length ?? 0} puntos.</p>
+          <p className="text-[11px] text-muted-foreground">Arrastra los puntos o la abertura de puerta en la sala inicial. {scene?.hotspots.length ?? 0} puntos.</p>
         </div>
 
         {/* inspector */}
@@ -421,6 +439,53 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         value={state.draft.productTechnicalDetails ?? []}
         onChange={(productTechnicalDetails) => edit((draft) => ({ ...draft, productTechnicalDetails }))}
       />
+      <section className={`${panel} space-y-4`} aria-labelledby="showroom-door-slot-title">
+        <div>
+          <h2 id="showroom-door-slot-title" className="text-sm font-semibold">Vista previa de puertas en el showroom</h2>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+            Elige un producto real del catálogo y ajusta su abertura sobre la escena inicial. Esta vista es ilustrativa: no altera el producto ni sus opciones para cotizar.
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <label>
+            <span className={label}>Producto inicial</span>
+            <Select
+              value={state.draft.defaultDoorProductId === null ? "none" : String(state.draft.defaultDoorProductId)}
+              onValueChange={(value) => edit((draft) => ({ ...draft, defaultDoorProductId: value === "none" ? null : Number(value) }))}
+            >
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Sin puerta seleccionada</SelectItem>
+                {doorProducts.map((product) => <SelectItem key={product.id} value={String(product.id)}>{product.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {doorProducts.length === 0 && <p className="mt-1 text-xs text-muted-foreground">No hay puertas activas en el catálogo.</p>}
+          </label>
+          <div>
+            <span className={label}>Área sobre la imagen (%)</span>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                ["x", "X"],
+                ["y", "Y"],
+                ["width", "Ancho"],
+                ["height", "Alto"],
+              ] as const).map(([key, title]) => (
+                <label key={key}>
+                  <span className={label}>{title}</span>
+                  <Input
+                    type="number"
+                    min={key === "width" || key === "height" ? "1" : "0"}
+                    max="100"
+                    step="0.1"
+                    value={Math.round(doorSlot[key] * 1000) / 10}
+                    onChange={(event) => patchDoorSlot(key, Number(event.target.value))}
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className={`${panel} space-y-2`}>

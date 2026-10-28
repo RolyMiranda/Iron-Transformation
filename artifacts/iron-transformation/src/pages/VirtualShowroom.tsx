@@ -18,7 +18,8 @@ import { ProductDialog } from "./showroom/ProductDialog";
 import { ProductPartsExplorer } from "./showroom/ProductPartsExplorer";
 import { QuotePanel } from "./showroom/QuotePanel";
 import { PhotoVisualizerDialog } from "./showroom/PhotoVisualizerDialog";
-import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomProduct, type ShowroomScene } from "./showroom/model";
+import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomProduct, type ShowroomScene, type ShowroomVisualSettings } from "./showroom/model";
+import { VisualStudioDialog } from "./showroom/VisualStudioDialog";
 
 const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1";
 const showroomCategories = [
@@ -93,7 +94,14 @@ export default function VirtualShowroom() {
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<ShowroomProduct | null>(null);
   const [photoProduct, setPhotoProduct] = useState<Product | null>(null);
+  const [previewDoorId, setPreviewDoorId] = useState<number | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [motionEnabled, setMotionEnabled] = useState(false);
+  const [motionError, setMotionError] = useState("");
+  const [visualSettings, setVisualSettings] = useState<ShowroomVisualSettings>({
+    timeOfDay: 0, finish: "black", magnifier: false, metalShine: false, parallax: false,
+  });
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [favorites, setFavorites] = useState<number[]>(() => loadFavorites());
   const [styleFilter, setStyleFilter] = useState("");
@@ -221,11 +229,18 @@ export default function VirtualShowroom() {
     setHotspotId("");
     setCameraFocusId("");
     setStyleFilter("");
+    const doorPreviewActive = scene?.id === "lobby"
+      && (previewDoorId !== null || showroom?.defaultDoorProductId !== null && showroom?.defaultDoorProductId !== undefined);
+    if (doorPreviewActive) {
+      setActiveCategoryLabel(spanish ? "Puertas" : "Doors");
+      setQuoteCategory("Doors");
+      return;
+    }
     const primaryCategory = scene?.primaryCategory || scene?.hotspots.find((hotspot) => hotspot.visible)?.category || "Gates";
     const translatedCategory = showroomCategories.find((category) => normalized(category.label) === normalized(primaryCategory));
     setActiveCategoryLabel(translatedCategory ? (spanish ? translatedCategory.labelEs : translatedCategory.label) : primaryCategory);
     setQuoteCategory(primaryCategory);
-  }, [scene?.id, scene?.primaryCategory, spanish]);
+  }, [scene?.id, scene?.primaryCategory, spanish, previewDoorId, showroom?.defaultDoorProductId]);
 
   const allProducts = useMemo(() => {
     const presentations = new Map((showroom?.productPresentations ?? []).map((presentation) => [presentation.productId, presentation]));
@@ -275,6 +290,11 @@ export default function VirtualShowroom() {
     return categoryProducts.filter((p) => (!q || `${p.name} ${p.style ?? ""} ${p.description ?? ""}`.toLowerCase().includes(q))
       && (!styleFilter || p.style?.trim().toLowerCase() === styleFilter.toLowerCase()));
   }, [categoryProducts, search, styleFilter]);
+  const initialDoorId = showroom?.defaultDoorProductId ?? null;
+  const candidateDoor = previewDoorId === null
+    ? (initialDoorId === null ? null : allProducts.get(initialDoorId) ?? null)
+    : allProducts.get(previewDoorId) ?? null;
+  const previewDoor = candidateDoor?.category.toLowerCase().includes("door") ? candidateDoor : null;
   const availableStyles = useMemo(() => {
     const styles = new Set(categoryProducts.map((product) => product.style?.trim().toLowerCase()).filter((style): style is string => Boolean(style)));
     const pinStyle = selectedPoint?.styleFilter;
@@ -344,6 +364,11 @@ export default function VirtualShowroom() {
       setSceneId(id);
     }
   }, [scenes, reducedMotion]);
+  const previewDoorInShowroom = (product: ShowroomProduct) => {
+    setPreviewDoorId(product.id);
+    setDetail(null);
+    navigateToScene(scenes.find((item) => item.id === "lobby")?.id ?? scenes[0]?.id ?? "");
+  };
 
   useEffect(() => {
     if (!scenes.length || journeyHeight <= 0 || initialHashHandled.current) return;
@@ -366,6 +391,77 @@ export default function VirtualShowroom() {
       window.removeEventListener("hashchange", followAddress);
     };
   }, [scenes, navigateToScene]);
+
+  const motionSupported = typeof window !== "undefined" && "DeviceOrientationEvent" in window;
+  const enableDeviceMotion = async () => {
+    setMotionError("");
+    if (!motionSupported) {
+      setMotionError(spanish ? "Este dispositivo no ofrece sensor de movimiento." : "This device does not provide a motion sensor.");
+      return;
+    }
+    try {
+      const orientation = (window as unknown as {
+        DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
+      }).DeviceOrientationEvent;
+      if (orientation?.requestPermission) {
+        const permission = await orientation.requestPermission();
+        if (permission !== "granted") {
+          setMotionError(spanish ? "El permiso de movimiento no fue concedido." : "Motion access was not granted.");
+          return;
+        }
+      }
+      setMotionEnabled(true);
+    } catch {
+      setMotionError(spanish ? "No se pudo activar el sensor. Puedes seguir usando el showroom sin él." : "The sensor could not be enabled. You can keep using the showroom without it.");
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || target.isContentEditable
+        || target.closest("input, textarea, select, [role='combobox'], [contenteditable='true']")
+        || document.querySelector("[role='dialog']")) return;
+      const key = event.key.toLowerCase();
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        const direction = event.key === "ArrowRight" ? 1 : -1;
+        const next = (activeSceneIndex + direction + scenes.length) % scenes.length;
+        if (scenes[next]) navigateToScene(scenes[next].id);
+      } else if (/^[1-8]$/.test(event.key)) {
+        const targetScene = scenes[Number(event.key) - 1];
+        if (targetScene) { event.preventDefault(); navigateToScene(targetScene.id); }
+      } else if (key === "q") {
+        event.preventDefault();
+        setQuoteMobileExpanded(true);
+      } else if (key === "h") {
+        event.preventDefault();
+        setHelpOpen(true);
+      } else if (key === "c") {
+        event.preventDefault();
+        const doors = categoryDestinations.find((item) => normalized(item.label) === "doors");
+        const first = doors ?? categoryDestinations[0];
+        if (first) openCategory(first.id);
+      } else if (key === "l") {
+        event.preventDefault();
+        setVisualSettings((current) => ({ ...current, timeOfDay: current.timeOfDay > 50 ? 0 : 82 }));
+      } else if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("showroom:scene-command", { detail: "zoom-in" }));
+      } else if (event.key === "-") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("showroom:scene-command", { detail: "zoom-out" }));
+      } else if (event.key === "0") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("showroom:scene-command", { detail: "reset-view" }));
+      } else if (key === "f") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("showroom:scene-command", { detail: "fullscreen" }));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeSceneIndex, scenes, navigateToScene, categoryDestinations, openCategory]);
 
   const shell = (children: React.ReactNode) => (
     <PublicLayout immersive><div className="flex flex-1 items-center justify-center p-4">{children}</div></PublicLayout>
@@ -435,6 +531,16 @@ export default function VirtualShowroom() {
                     onHotspot={openHotspot}
                     interactive={isInteractive}
                     controlsVisible={isInteractive}
+                    doorProduct={layerScene.id === "lobby" ? previewDoor : null}
+                    doorSlot={showroom?.doorSlot}
+                    visualSettings={visualSettings}
+                    motionEnabled={isInteractive && motionEnabled}
+                    studioLabel={spanish ? "Abrir estudio visual" : "Open visual studio"}
+                    onOpenStudio={() => setStudioOpen(true)}
+                    onSwipeScene={(direction) => {
+                      const nextIndex = (index + direction + scenes.length) % scenes.length;
+                      if (scenes[nextIndex]) navigateToScene(scenes[nextIndex].id);
+                    }}
                   />
                 </div>
               );
@@ -572,6 +678,11 @@ export default function VirtualShowroom() {
                     </div>
                     <p className="mt-2 truncate text-center text-base font-semibold">{p.name}</p>
                     <Button className="mt-2 min-h-11 text-sm" onClick={() => setDetail(p)}>{spanish ? "Ver detalles" : "View details"}</Button>
+                    {p.category.toLowerCase().includes("door") && p.imageUrls?.some(Boolean) && (
+                      <Button type="button" variant="outline" className="mt-2 min-h-11 whitespace-normal text-sm" onClick={() => previewDoorInShowroom(p)}>
+                        <DoorOpen aria-hidden="true" />{spanish ? "Ver en el salón" : "Preview in showroom"}
+                      </Button>
+                    )}
                   </motion.div>
                 ))}
               </div>
@@ -589,7 +700,19 @@ export default function VirtualShowroom() {
         technicalDetails={detail ? showroom?.productTechnicalDetails?.find((entry) => entry.productId === detail.id) : undefined}
         onClose={() => setDetail(null)}
         onQuote={quoteItem}
+        onPreviewInShowroom={previewDoorInShowroom}
         onVisualize={(product) => { setDetail(null); setPhotoProduct(product); }}
+      />
+      <VisualStudioDialog
+        open={studioOpen}
+        onOpenChange={setStudioOpen}
+        settings={visualSettings}
+        onChange={setVisualSettings}
+        onEnableMotion={() => void enableDeviceMotion()}
+        motionEnabled={motionEnabled}
+        motionSupported={motionSupported}
+        motionError={motionError}
+        spanish={spanish}
       />
       <PhotoVisualizerDialog product={photoProduct} open={!!photoProduct} locale={spanish ? "es" : "en"} onOpenChange={(open) => { if (!open) setPhotoProduct(null); }} />
 

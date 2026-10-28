@@ -106,10 +106,22 @@ const ProductTechnicalDetailsSchema = z.object({
     unit: z.enum(["in", "mm"]).default("in"),
   }).optional(),
 }).strict();
+const DoorSlotSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  width: z.number().gt(0).max(1),
+  height: z.number().gt(0).max(1),
+}).superRefine((slot, context) => {
+  if (slot.x + slot.width > 1) context.addIssue({ code: z.ZodIssueCode.custom, path: ["width"], message: "The door preview must remain inside the room image." });
+  if (slot.y + slot.height > 1) context.addIssue({ code: z.ZodIssueCode.custom, path: ["height"], message: "The door preview must remain inside the room image." });
+});
+const DEFAULT_DOOR_SLOT = { x: 0.362, y: 0.35, width: 0.09, height: 0.252 };
 const ConfigSchema = z.object({
   title: z.string().min(1).max(160),
   description: z.string().max(1000).default(""),
   defaultLocale: z.enum(["en", "es"]).default("en"),
+  doorSlot: DoorSlotSchema.default(DEFAULT_DOOR_SLOT),
+  defaultDoorProductId: z.number().int().refine((id) => id !== 0).nullable().default(null),
   scenes: z.array(SceneSchema).min(1).max(30),
   interactivePilot: PilotSchema.optional(),
   familyAnimations: z.array(FamilyAnimationSchema).max(80).optional(),
@@ -159,6 +171,8 @@ const DEFAULT_CONFIG: State["draft"] = {
     mobileFocus: { x: 50, y: 50 },
     hotspots: scene.hotspots.map((hotspot) => ({ ...hotspot, styleFilter: "all" as const })),
   })),
+  doorSlot: DEFAULT_DOOR_SLOT,
+  defaultDoorProductId: null,
   productPresentations: [],
   interactivePilot: {
     schemaVersion: 1, revision: 1, productId: -12, generator: "spear-ring-gate-v1",
@@ -217,6 +231,10 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
   const categories = new Set(["doors", "iron doors", "gates", "railings", "lighting", "fencing", ...activeProducts.map((product) => product.category.trim().toLowerCase())]);
   const points = config.scenes.flatMap((scene) => scene.hotspots.filter((point) => point.visible));
   const errors: string[] = [];
+  if (config.defaultDoorProductId !== null && !activeProducts.some((product) =>
+    product.id === config.defaultDoorProductId && product.category.trim().toLowerCase().includes("door"))) {
+    errors.push("The default showroom door must be an active product from the Doors catalog.");
+  }
   if (!points.length) errors.push("Add at least one visible point before publishing.");
   if (config.interactivePilot && !activeProducts.some((product) =>
     product.id === config.interactivePilot?.productId && product.sourceType === "gate" && product.slug === "spear-ring-arched-driveway-gate")) {

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, Component, type ReactNode } from "react";
 import { Link } from "wouter";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, DoorOpen, Image as ImageIcon, Send } from "lucide-react";
 import type { Product } from "@workspace/api-client-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
@@ -25,6 +25,7 @@ type Props = {
   existing?: SelectionItem;
   onClose: () => void;
   onQuote: (item: SelectionItem) => void;
+  onPreviewInShowroom?: (product: ShowroomProduct) => void;
   locale?: "en" | "es";
   onVisualize?: (product: Product) => void;
   pilot?: PilotConfig;
@@ -138,7 +139,7 @@ function ProductInspector({ product, width, height }: { product: Product; width:
   );
 }
 
-export function ProductDialog({ product, existing, onClose, onQuote, locale = "en", onVisualize, pilot, animations, technicalDetails }: Props) {
+export function ProductDialog({ product, existing, onClose, onQuote, onPreviewInShowroom, locale = "en", onVisualize, pilot, animations, technicalDetails }: Props) {
   const reduce = useReducedMotion();
   const spanish = locale === "es";
   const [tab, setTab] = useState("overview");
@@ -321,6 +322,11 @@ export function ProductDialog({ product, existing, onClose, onQuote, locale = "e
               </div>
             </div>
             <div className="shrink-0 space-y-2 border-t border-border bg-background p-4 sm:px-6">
+              {onPreviewInShowroom && product.category.toLowerCase().includes("door") && product.imageUrls?.some(Boolean) && (
+                <Button type="button" variant="outline" size="lg" className="min-h-12 w-full whitespace-normal text-sm" onClick={() => onPreviewInShowroom(product)}>
+                  <DoorOpen aria-hidden="true" />{spanish ? "Ver esta puerta en el showroom" : "Preview this door in the showroom"}
+                </Button>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <Button type="button" size="lg" variant="outline" className="min-h-12 whitespace-normal text-sm" disabled={!onVisualize || !product.imageUrls?.some(Boolean)} onClick={() => onVisualize?.(product)}>
                   <ImageIcon aria-hidden="true" /> Try in your space

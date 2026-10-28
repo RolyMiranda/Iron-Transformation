@@ -53,7 +53,15 @@ El ZIP completo define la secuencia de salas, navegación, pines, transiciones y
 
 **Why:** el usuario pidió que el showroom coincidiera con el ZIP, pero también eligió alimentar puertas, portones y barandales desde sus catálogos existentes.
 
-**How to apply:** reutilizar la experiencia y los fondos del ejemplo, enlazar los puntos a categorías reales y no importar inventario de demostración. Mantener las salas editables desde administración y conservar una versión publicada restaurable.
+**How to apply:** reutilizar la experiencia y los fondos del ejemplo, enlazar los puntos a categorías reales y no importar inventario de demostración. Conservar el navbar y el cotizador reales. Incluir los controles v7 de luz, acabado, lupa, brillo, parallax, sensor activado explícitamente, gestos y atajos; respetar movimiento reducido. Mantener las salas editables desde administración y conservar una versión publicada restaurable.
+
+## Vista previa de puertas en escena
+
+La vista de puerta reemplaza visualmente el vano del salón con una imagen del producto real del catálogo. La posición, tamaño y producto inicial son configuraciones versionadas del showroom, no datos comerciales del producto.
+
+**Why:** el usuario pidió elegir diseños reales desde el salón y ajustar desde administración el despiece/preview sin alterar las fotos fuente.
+
+**How to apply:** usar solo productos activos de Doors y no modificar el fondo original. Marcar acabados y luces como simulación visual; el cotizador debe conservar las opciones reales de la ficha del producto.
 
 ## Inspección animada
 

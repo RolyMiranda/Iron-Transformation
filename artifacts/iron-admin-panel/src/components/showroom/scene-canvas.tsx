@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { Crosshair } from "lucide-react";
-import type { Scene } from "./showroom-model";
+import { DEFAULT_DOOR_SLOT, type DoorSlot, type Scene } from "./showroom-model";
 
 type Props = {
   scene: Scene;
@@ -10,14 +10,17 @@ type Props = {
   onSelect: (id: string) => void;
   onMove: (id: string, x: number, y: number) => void;
   onFocusChange: (x: number, y: number) => void;
+  doorSlot?: DoorSlot;
+  onDoorSlotChange?: (slot: DoorSlot) => void;
   onCommit: () => void;
 };
 
 /** Hotspot positions are percentages of the image plane, matching the public viewer. */
-export function SceneCanvas({ scene, mobile, zoom, selectedId, onSelect, onMove, onFocusChange, onCommit }: Props) {
+export function SceneCanvas({ scene, mobile, zoom, selectedId, onSelect, onMove, onFocusChange, doorSlot = DEFAULT_DOOR_SLOT, onDoorSlotChange, onCommit }: Props) {
   const plane = useRef<HTMLDivElement>(null);
   const dragging = useRef<string | null>(null);
   const draggingFocus = useRef(false);
+  const draggingDoor = useRef<{ offsetX: number; offsetY: number } | null>(null);
   const [imageRatio, setImageRatio] = useState(16 / 9);
   const viewportRatio = mobile ? 9 / 16 : imageRatio;
   const planeWidth = Math.max(1, imageRatio / viewportRatio) * 100;
@@ -32,13 +35,20 @@ export function SceneCanvas({ scene, mobile, zoom, selectedId, onSelect, onMove,
     const r = el.getBoundingClientRect();
     const x = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
     const y = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
-    if (draggingFocus.current) {
+    if (draggingDoor.current && onDoorSlotChange) {
+      const { offsetX, offsetY } = draggingDoor.current;
+      onDoorSlotChange({
+        ...doorSlot,
+        x: Math.max(0, Math.min(1 - doorSlot.width, x / 100 - offsetX)),
+        y: Math.max(0, Math.min(1 - doorSlot.height, y / 100 - offsetY)),
+      });
+    } else if (draggingFocus.current) {
       onFocusChange(Math.round(x * 10) / 10, Math.round(y * 10) / 10);
     } else if (id) {
       onMove(id, Math.round(x * 10) / 10, Math.round(y * 10) / 10);
     }
   };
-  const end = () => { dragging.current = null; draggingFocus.current = false; };
+  const end = () => { dragging.current = null; draggingFocus.current = false; draggingDoor.current = null; };
 
   return (
     <div className="overflow-auto border border-border bg-background p-3">
@@ -64,6 +74,31 @@ export function SceneCanvas({ scene, mobile, zoom, selectedId, onSelect, onMove,
             }} />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-secondary text-[11px] text-muted-foreground">Sube una imagen de fondo</div>
+          )}
+          {scene.id === "lobby" && onDoorSlotChange && (
+            <button
+              type="button"
+              aria-label="Arrastrar el área de vista previa de puertas"
+              title="Arrastra para mover el área de vista previa de puertas"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const r = plane.current?.getBoundingClientRect();
+                if (!r) return;
+                onCommit();
+                draggingDoor.current = {
+                  offsetX: ((e.clientX - r.left) / r.width) - doorSlot.x,
+                  offsetY: ((e.clientY - r.top) / r.height) - doorSlot.y,
+                };
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerUp={end}
+              onPointerCancel={end}
+              className="absolute z-[5] cursor-move touch-none border-2 border-dashed border-primary bg-primary/15 text-[9px] font-bold text-primary-foreground shadow-sm"
+              style={{ left: `${doorSlot.x * 100}%`, top: `${doorSlot.y * 100}%`, width: `${doorSlot.width * 100}%`, height: `${doorSlot.height * 100}%` }}
+            >
+              <span className="absolute left-1 top-1 bg-primary px-1 py-0.5 text-primary-foreground">Puerta</span>
+            </button>
           )}
           {scene.hotspots.map((h) => (
             <button

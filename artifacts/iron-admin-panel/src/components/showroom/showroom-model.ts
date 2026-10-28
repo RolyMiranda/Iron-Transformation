@@ -2,6 +2,7 @@ import { adminApiUrl } from "@/lib/admin-api";
 import type { FamilyAnimation } from "@workspace/showroom-animations";
 
 export type LocalizedText = { en: string; es: string };
+export type DoorSlot = { x: number; y: number; width: number; height: number };
 export type Hotspot = { id: string; label: string; labelI18n?: LocalizedText; category: string; styleFilter?: "all" | "modern" | "ornamental" | "ranch"; productIds: number[]; x: number; y: number; visible: boolean };
 export type Scene = { id: string; title: string; nameI18n?: LocalizedText; titleI18n?: LocalizedText; descriptionI18n?: LocalizedText; anchor?: string; primaryCategory?: string; mobileFocus?: { x: number; y: number }; imageUrl: string; hotspots: Hotspot[] };
 export type PilotStep = { id: "frame" | "pickets" | "rings" | "hardware"; title: string; description: string; cameraViewId: "front" | "side" | "hinge" };
@@ -25,11 +26,12 @@ export type ProductPresentation = {
   source?: "supplied" | "reference" | "concept";
   imageUrls?: string[];
 };
-export type Config = { title: string; description: string; defaultLocale: "en" | "es"; scenes: Scene[]; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[]; productTechnicalDetails?: ProductTechnicalDetails[]; productPresentations: ProductPresentation[] };
+export type Config = { title: string; description: string; defaultLocale: "en" | "es"; scenes: Scene[]; doorSlot: DoorSlot; defaultDoorProductId: number | null; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[]; productTechnicalDetails?: ProductTechnicalDetails[]; productPresentations: ProductPresentation[] };
 export type Version = { id: string; publishedAt: string; config: Config };
 export type State = { enabled: boolean; draft: Config; published: Config | null; versions: Version[] };
 export type Product = { id: number; name: string; category: string; slug?: string; sourceType?: string; isActive: boolean; description?: string; descriptionEn?: string; descriptionEs?: string; style?: string; imageUrls?: string[]; detailImageUrls?: string[] };
 
+export const DEFAULT_DOOR_SLOT: DoorSlot = { x: 0.362, y: 0.35, width: 0.09, height: 0.252 };
 export const emptyScene = (): Scene => ({ id: crypto.randomUUID(), title: "Nueva escena", nameI18n: { en: "New room", es: "Nueva sala" }, titleI18n: { en: "New scene", es: "Nueva escena" }, descriptionI18n: { en: "", es: "" }, anchor: "", primaryCategory: "Gates", mobileFocus: { x: 50, y: 50 }, imageUrl: "", hotspots: [] });
 export const emptyHotspot = (): Hotspot => ({ id: crypto.randomUUID(), label: "Explore", labelI18n: { en: "Explore", es: "Explorar" }, category: "Gates", styleFilter: "all", productIds: [], x: 50, y: 50, visible: true });
 
@@ -77,6 +79,12 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
   const badPresentations = config.productPresentations.filter((presentation) => !active.has(presentation.productId));
   const emptyTargets = hotspots.filter((h) => h.productIds.length === 0 && !h.category.trim());
   const outside = hotspots.filter((h) => h.x < 0 || h.x > 100 || h.y < 0 || h.y > 100);
+  const doorSlot = config.doorSlot ?? DEFAULT_DOOR_SLOT;
+  const invalidDoorSlot = ![doorSlot.x, doorSlot.y, doorSlot.width, doorSlot.height].every(Number.isFinite)
+    || doorSlot.x < 0 || doorSlot.y < 0 || doorSlot.width <= 0 || doorSlot.height <= 0
+    || doorSlot.x + doorSlot.width > 1 || doorSlot.y + doorSlot.height > 1;
+  const invalidDefaultDoor = config.defaultDoorProductId !== null
+    && !activeProducts.some((product) => product.id === config.defaultDoorProductId && product.category.toLowerCase().includes("door"));
   const normalizedCategory = (value: string) => value.trim().toLowerCase();
   const availableCategories = new Set(["doors", "iron doors", "entry doors", "gates", "railings", "lighting", "fencing", ...activeProducts.map((product) => normalizedCategory(product.category))]);
   const invalidPrimaryCollections = scenes.filter((item) => item.primaryCategory && !availableCategories.has(normalizedCategory(item.primaryCategory)));
@@ -101,5 +109,7 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
     { ok: invalidPrimaryCollections.length === 0, title: "Colecciones principales", detail: invalidPrimaryCollections.length ? `${invalidPrimaryCollections.length} sala(s) usan una colección sin productos activos.` : "Las salas apuntan a colecciones del catálogo." },
     { ok: invalidStylePins.length === 0, title: "Filtros de estilo", detail: invalidStylePins.length ? `${invalidStylePins.length} pin(es) no tienen productos activos asignados a su estilo.` : "Los filtros de estilo tienen productos disponibles." },
     { ok: outside.length === 0, title: "Posiciones", detail: outside.length ? `${outside.length} punto(s) fuera de la imagen.` : "Todas las posiciones son válidas." },
+    { ok: !invalidDoorSlot, title: "Vista previa de puerta", detail: invalidDoorSlot ? "El área de la puerta debe quedar dentro de la imagen." : "La abertura de vista previa está dentro de la escena." },
+    { ok: !invalidDefaultDoor, title: "Producto inicial de puertas", detail: invalidDefaultDoor ? "El producto inicial debe estar activo y pertenecer al catálogo de puertas." : "La vista inicial usa un producto activo de puertas o no tiene uno seleccionado." },
   ];
 }
