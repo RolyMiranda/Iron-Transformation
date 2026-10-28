@@ -41,13 +41,13 @@ Doors, Gates y Railings deben alimentarse de sus catálogos específicos, no de 
 
 **How to apply:** mantener la relación directa con cada catálogo administrable; no rellenar huecos con productos de otra fuente ni duplicar inventario. Conservar la escena anterior como versión restaurable al sustituirla.
 
-## Salas y catálogo del ejemplo
+## ZIP como referencia completa del showroom
 
-El ejemplo ZIP incluye una segunda galería y modelos estáticos de muestra; la galería puede usar una escena de fondo, pero sus puntos deben abrir el catálogo real. No separar los portones en filtros de una hoja/ornamentales ni mostrar cantidades del ejemplo hasta que el catálogo tenga esa clasificación administrable.
+El ZIP completo define la secuencia de salas, navegación, pines, transiciones y experiencia visual del showroom. Sus productos, servidores y formularios de ejemplo no sustituyen los catálogos, la administración ni el envío de cotizaciones reales de la aplicación.
 
-**Why:** los modelos y el formulario del ZIP son de demostración; el formulario no envía cotizaciones y la base actual no clasifica todos los portones como “single” u “ornamental”.
+**Why:** el usuario pidió que el showroom coincidiera con el ZIP, pero también eligió alimentar puertas, portones y barandales desde sus catálogos existentes.
 
-**How to apply:** conservar el envío real y añadir puntos separados solo después de definir atributos verificables en el catálogo. La configuración y el orden de escenas siguen siendo editables desde administración.
+**How to apply:** reutilizar la experiencia y los fondos del ejemplo, enlazar los puntos a categorías reales y no importar inventario de demostración. Mantener las salas editables desde administración y conservar una versión publicada restaurable.
 
 ## Inspección animada
 

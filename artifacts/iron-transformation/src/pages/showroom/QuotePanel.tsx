@@ -13,6 +13,7 @@ type Props = {
   items: SelectionItem[];
   products: Map<number, Product>;
   categoryInterest: string;
+  locale: "en" | "es";
   mobileExpanded: boolean;
   onMobileExpandedChange: (expanded: boolean) => void;
   onHelp: () => void;
@@ -22,7 +23,8 @@ type Props = {
   onClear: () => void;
 };
 
-export function QuotePanel({ items, products, categoryInterest, mobileExpanded, onMobileExpandedChange, onHelp, onEdit, onQuantity, onRemove, onClear }: Props) {
+export function QuotePanel({ items, products, categoryInterest, locale, mobileExpanded, onMobileExpandedChange, onHelp, onEdit, onQuantity, onRemove, onClear }: Props) {
+  const spanish = locale === "es";
   const reducedMotion = useReducedMotion();
   const createQuote = useCreateQuote({});
   const submitting = useRef(false);
@@ -49,7 +51,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
       if (response) {
         setPhotos((prev) => [...prev, { name: file.name, url: response.objectPath, previewUrl: URL.createObjectURL(file), isPdf: file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf") }]);
       } else {
-        setError(`Could not upload ${file.name}.`);
+        setError(spanish ? `No se pudo subir ${file.name}.` : `Could not upload ${file.name}.`);
       }
     }
     if (fileRef.current) fileRef.current.value = "";
@@ -59,7 +61,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
     e.preventDefault();
     if (submitting.current || isUploading || (items.length === 0 && !interest.trim())) return;
     if (!name.trim() || !phone.trim() || !zip.trim()) {
-      setError("Please enter your name, phone and ZIP code.");
+      setError(spanish ? "Escribe tu nombre, teléfono y código postal." : "Please enter your name, phone and ZIP code.");
       return;
     }
     submitting.current = true;
@@ -89,7 +91,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
       onMobileExpandedChange(true);
       onClear();
     } catch (cause) {
-      setError(cause instanceof Error && cause.message ? cause.message : "We could not send your request. Please try again.");
+      setError(cause instanceof Error && cause.message ? cause.message : (spanish ? "No pudimos enviar tu solicitud. Inténtalo de nuevo." : "We could not send your request. Please try again."));
     } finally {
       submitting.current = false;
     }
@@ -97,29 +99,31 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
 
   if (reference) {
     return (
-      <div className="pointer-events-auto flex max-h-full w-[min(19rem,calc(100vw-1.5rem))] items-center justify-between gap-3 border border-border/70 bg-background/70 px-3 py-3 text-foreground shadow-2xl backdrop-blur-sm">
+      <div className="pointer-events-auto flex max-h-full w-[min(19rem,calc(100vw-1.5rem))] items-center justify-between gap-3 border border-border/70 bg-background/55 px-3 py-3 text-foreground shadow-2xl backdrop-blur-sm">
         <Alert className="min-w-0 border-0 bg-transparent p-0 text-base shadow-none" role="status" aria-live="polite">
-          <AlertTitle className="text-base">Quote request sent</AlertTitle>
-          <AlertDescription className="mt-1 text-sm">Reference: <span className="font-mono font-semibold">{reference}</span>.</AlertDescription>
+          <AlertTitle className="text-base">{spanish ? "Solicitud enviada" : "Quote request sent"}</AlertTitle>
+          <AlertDescription className="mt-1 text-sm">{spanish ? "Referencia:" : "Reference:"} <span className="font-mono font-semibold">{reference}</span>.</AlertDescription>
         </Alert>
-        <Button type="button" variant="outline" className="min-h-11 shrink-0 px-3 text-sm" onClick={() => onMobileExpandedChange(false)}>Continue exploring</Button>
+        <Button type="button" variant="outline" className="min-h-11 shrink-0 px-3 text-sm" onClick={() => onMobileExpandedChange(false)}>{spanish ? "Seguir explorando" : "Continue exploring"}</Button>
       </div>
     );
   }
 
   return (
     <div
-      className="pointer-events-auto flex min-h-0 max-h-[min(55dvh,28rem)] w-[min(19rem,calc(100vw-1.5rem))] flex-col overflow-hidden border border-border/70 bg-background/70 text-foreground shadow-2xl backdrop-blur-sm"
+      className="pointer-events-auto flex min-h-0 max-h-[min(55dvh,28rem)] w-[min(19rem,calc(100vw-1.5rem))] flex-col overflow-hidden border border-border/70 bg-background/55 text-foreground shadow-2xl backdrop-blur-sm"
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/60 px-3 py-2">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/45 px-3 py-2">
         <div>
-          <h2 className="font-sans text-base font-bold leading-tight">Request a quote</h2>
+          <h2 className="font-sans text-base font-bold leading-tight">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
           <p className="mt-0.5 text-sm font-medium leading-4 text-foreground">
-            {items.length > 0 ? `${items.length} design${items.length === 1 ? "" : "s"} selected` : `Interested in ${interest || "a showroom category"}`}
+            {items.length > 0
+              ? (spanish ? `${items.length} diseño${items.length === 1 ? "" : "s"} seleccionado${items.length === 1 ? "" : "s"}` : `${items.length} design${items.length === 1 ? "" : "s"} selected`)
+              : `${spanish ? "Interesado en" : "Interested in"} ${interest || (spanish ? "una categoría" : "a showroom category")}`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-        <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label="Showroom help" onClick={onHelp}>
+            <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={spanish ? "Ayuda del showroom" : "Showroom help"} onClick={onHelp}>
             <CircleHelp className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
@@ -128,7 +132,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
             size="icon"
             className="h-11 w-11"
             aria-expanded={mobileExpanded}
-            aria-label={mobileExpanded ? "Collapse quote form" : "Expand quote form"}
+            aria-label={mobileExpanded ? (spanish ? "Contraer formulario" : "Collapse quote form") : (spanish ? "Expandir formulario" : "Expand quote form")}
             onClick={() => onMobileExpandedChange(!mobileExpanded)}
           >
             {mobileExpanded ? <Minus className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
@@ -137,28 +141,28 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
       </header>
 
       <form onSubmit={submit} className={`${mobileExpanded ? "flex" : "hidden"} min-h-0 flex-1 flex-col overflow-y-auto`}>
-        <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-2 border-b border-border/70 bg-background/35 p-3">
+        <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-2 border-b border-border/70 bg-background/25 p-3">
           <label htmlFor="showroom-quote-name" className="block text-sm font-semibold leading-4">
-            Name <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-11 bg-background/90 text-base" required />
+            {spanish ? "Nombre" : "Name"} <span className="font-bold text-foreground">*</span>
+            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-11 bg-background/85 text-base" required />
           </label>
           <label htmlFor="showroom-quote-phone" className="block text-sm font-semibold leading-4">
-            Phone number <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-11 bg-background/90 text-base" required />
+            {spanish ? "Teléfono" : "Phone number"} <span className="font-bold text-foreground">*</span>
+            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-11 bg-background/85 text-base" required />
           </label>
           <label htmlFor="showroom-quote-zip" className="block text-sm font-semibold leading-4">
-            ZIP <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-11 bg-background/90 text-base" required />
+            {spanish ? "Código postal" : "ZIP"} <span className="font-bold text-foreground">*</span>
+            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-11 bg-background/85 text-base" required />
           </label>
           <Button type="submit" className="mt-5 min-h-11 self-end px-2 text-sm font-bold sm:text-base" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
-            {createQuote.isPending ? "Sending…" : <>Request quote <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" /></>}
+            {createQuote.isPending ? (spanish ? "Enviando…" : "Sending…") : <>{spanish ? "Solicitar" : "Request quote"} <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" /></>}
           </Button>
         </div>
 
         <div className="px-3 pb-2">
           {items.length > 0 && (
             <section aria-label="Selected designs" className="flex flex-wrap items-center gap-2 border-b border-border py-2">
-              <h3 className="mr-1 text-sm font-bold">Selected designs:</h3>
+              <h3 className="mr-1 text-sm font-bold">{spanish ? "Diseños seleccionados:" : "Selected designs:"}</h3>
               {items.map((item) => {
                 const p = products.get(item.productId);
                 if (!p) return null;
@@ -168,12 +172,12 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
                     <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={`Decrease ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.max(1, item.quantity - 1))}>−</Button>
                     <span className="min-w-6 text-center text-base font-semibold" aria-label={`Quantity ${item.quantity}`}>{item.quantity}</span>
                     <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={`Increase ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.min(99, item.quantity + 1))}>+</Button>
-                    <Button type="button" variant="ghost" className="h-11 px-2 text-sm" onClick={() => onEdit(item)}>Edit</Button>
+                    <Button type="button" variant="ghost" className="h-11 px-2 text-sm" onClick={() => onEdit(item)}>{spanish ? "Editar" : "Edit"}</Button>
                     <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={`Remove ${p.name}`} onClick={() => onRemove(item.productId)}><Trash2 className="h-5 w-5" /></Button>
                   </div>
                 );
               })}
-              <Button type="button" variant="outline" className="min-h-11 px-3 text-sm" onClick={onClear}>Clear all</Button>
+              <Button type="button" variant="outline" className="min-h-11 px-3 text-sm" onClick={onClear}>{spanish ? "Quitar todo" : "Clear all"}</Button>
             </section>
           )}
 
@@ -184,7 +188,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
               aria-expanded={detailsOpen}
               onClick={() => setDetailsOpen((open) => !open)}
             >
-              <span>{detailsOpen ? "Hide optional details" : "Photo or details (optional)"}</span>
+              <span>{detailsOpen ? (spanish ? "Ocultar detalles" : "Hide optional details") : (spanish ? "Foto o detalles (opcional)" : "Photo or details (optional)")}</span>
               <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${detailsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
 
@@ -198,18 +202,18 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
                   transition={{ duration: reducedMotion ? 0 : 0.24 }}
                   className="overflow-hidden"
                 >
-                  <div className="grid gap-3 border border-border/70 bg-background/65 p-3 md:grid-cols-2">
+                  <div className="grid gap-3 border border-border/70 bg-background/50 p-3 md:grid-cols-2">
                     <label htmlFor="showroom-quote-email" className="block text-sm font-semibold leading-5">
-                      Email (optional)
-                      <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-11 bg-background/90 text-base" />
+                      {spanish ? "Correo electrónico (opcional)" : "Email (optional)"}
+                      <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-11 bg-background/85 text-base" />
                     </label>
                     <div>
-                      <p className="text-sm font-semibold leading-5">Add a photo or PDF (optional)</p>
+                      <p className="text-sm font-semibold leading-5">{spanish ? "Agrega una foto o PDF (opcional)" : "Add a photo or PDF (optional)"}</p>
                       <button type="button" disabled={isUploading || photos.length >= 6} onClick={() => fileRef.current?.click()} className="mt-1 flex min-h-11 w-full items-center justify-center gap-2 border border-dashed border-border bg-background/90 px-3 text-center text-sm font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
                         {isUploading ? <Upload className="h-5 w-5 animate-pulse text-primary" aria-hidden="true" /> : <ImagePlus className="h-5 w-5" aria-hidden="true" />}
-                        {isUploading ? "Uploading…" : "Choose a file"}
+                        {isUploading ? (spanish ? "Subiendo…" : "Uploading…") : (spanish ? "Elegir archivo" : "Choose a file")}
                       </button>
-                      <p className="mt-1 text-xs text-muted-foreground">Up to 6 files. Images or PDF.</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{spanish ? "Hasta 6 archivos. Imágenes o PDF." : "Up to 6 files. Images or PDF."}</p>
                       <input ref={fileRef} type="file" multiple accept="image/*,.pdf" className="sr-only" onChange={(e) => void onPhotos(e)} />
                       {photos.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{photos.map((ph, i) => (
                         <div key={ph.url} className="relative h-14 w-14 overflow-hidden border border-border bg-secondary">
@@ -219,7 +223,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
                       ))}</div>}
                     </div>
                     <label htmlFor="showroom-quote-notes" className="block text-sm font-semibold leading-5">
-                      Project notes (optional)
+                      {spanish ? "Notas del proyecto (opcional)" : "Project notes (optional)"}
                       <Textarea id="showroom-quote-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 min-h-24 resize-y bg-background/90 text-base" />
                     </label>
                   </div>
@@ -227,7 +231,7 @@ export function QuotePanel({ items, products, categoryInterest, mobileExpanded, 
               )}
             </AnimatePresence>
           </div>
-          {error && <Alert variant="destructive" role="alert" className="mt-2"><AlertTitle className="text-base">We couldn’t send your request</AlertTitle><AlertDescription className="mt-1 text-sm">{error}</AlertDescription></Alert>}
+          {error && <Alert variant="destructive" role="alert" className="mt-2"><AlertTitle className="text-base">{spanish ? "No pudimos enviar la solicitud" : "We couldn’t send your request"}</AlertTitle><AlertDescription className="mt-1 text-sm">{error}</AlertDescription></Alert>}
         </div>
       </form>
     </div>

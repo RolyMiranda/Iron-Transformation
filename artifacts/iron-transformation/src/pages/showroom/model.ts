@@ -11,13 +11,22 @@ export function showroomProductPath(product: Product) {
 export type ShowroomHotspot = {
   id: string;
   label: string;
+  labelI18n?: { en: string; es: string };
   category: string;
   productIds: number[];
   x: number;
   y: number;
   visible: boolean;
 };
-export type ShowroomScene = { id: string; title: string; imageUrl: string; hotspots: ShowroomHotspot[] };
+export type ShowroomScene = {
+  id: string;
+  anchor?: string;
+  title: string;
+  titleI18n?: { en: string; es: string };
+  descriptionI18n?: { en: string; es: string };
+  imageUrl: string;
+  hotspots: ShowroomHotspot[];
+};
 export type PilotStep = {
   id: "frame" | "pickets" | "rings" | "hardware";
   title: string;
@@ -52,6 +61,24 @@ export type SelectionItem = {
 };
 
 const STORAGE_KEY = "it-showroom-selection-v1";
+const FAVORITES_KEY = "it-showroom-favorites-v1";
+
+export function loadFavorites(): number[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((id) => Number.isSafeInteger(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveFavorites(ids: number[]) {
+  try {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...new Set(ids)]));
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 export function normalizeCategory(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "wouter";
+import { useTranslation } from "react-i18next";
 import { useGetShowroom, useListShowroomProducts, type Product } from "@workspace/api-client-react";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformation-design-system/components/ui/alert";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
@@ -8,23 +9,40 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@workspace/iron-transformation-design-system/components/ui/sheet";
-import { ArrowDown, ChevronLeft, CircleHelp, DoorOpen, Fence, Lamp, RefreshCw, Search, TrendingUp } from "lucide-react";
+import { ArrowDown, BookOpen, ChevronLeft, CircleHelp, DoorOpen, Fence, Heart, Lamp, RefreshCw, Search, TrendingUp } from "lucide-react";
 
 import { useSEO } from "@/hooks/useSEO";
 import PublicLayout from "@/components/layout/PublicLayout";
 import { SceneViewer } from "./showroom/SceneViewer";
 import { ProductDialog } from "./showroom/ProductDialog";
 import { QuotePanel } from "./showroom/QuotePanel";
-import { loadSelection, productMatchesHotspot, saveSelection, type SelectionItem, type ShowroomData } from "./showroom/model";
+import { PhotoVisualizerDialog } from "./showroom/PhotoVisualizerDialog";
+import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomScene } from "./showroom/model";
 
 const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1";
 const showroomCategories = [
-  { label: "Railings", icon: TrendingUp },
-  { label: "Doors", icon: DoorOpen },
-  { label: "Gates", icon: Fence },
-  { label: "Lighting", icon: Lamp },
-  { label: "Fencing", icon: Fence },
+  { label: "Railings", labelEs: "Barandas", icon: TrendingUp },
+  { label: "Doors", labelEs: "Puertas", icon: DoorOpen },
+  { label: "Gates", labelEs: "Portones", icon: Fence },
+  { label: "Lighting", labelEs: "Iluminación", icon: Lamp },
+  { label: "Fencing", labelEs: "Cercas", icon: Fence },
 ] as const;
+
+function localizedScene(scene: ShowroomScene, spanish: boolean): ShowroomScene {
+  return {
+    ...scene,
+    title: (spanish ? scene.titleI18n?.es : scene.titleI18n?.en) || scene.title,
+    hotspots: scene.hotspots.map((hotspot) => ({
+      ...hotspot,
+      label: (spanish ? hotspot.labelI18n?.es : hotspot.labelI18n?.en) || hotspot.label,
+    })),
+  };
+}
+
+function localizedSceneTitle(scene: ShowroomScene | undefined, spanish: boolean) {
+  if (!scene) return "";
+  return (spanish ? scene.titleI18n?.es : scene.titleI18n?.en) || scene.title;
+}
 
 function normalized(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
@@ -51,6 +69,8 @@ function usePreviewDraft() {
 }
 
 export default function VirtualShowroom() {
+  const { i18n } = useTranslation();
+  const spanish = i18n.resolvedLanguage?.toLowerCase().startsWith("es") ?? false;
   useSEO({
     title: "Virtual Showroom",
     description: "Explore Iron Transformation's real gates, railings, doors, and custom ironwork in an interactive virtual showroom.",
@@ -66,13 +86,18 @@ export default function VirtualShowroom() {
   const [cameraFocusId, setCameraFocusId] = useState("");
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<Product | null>(null);
+  const [photoProduct, setPhotoProduct] = useState<Product | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
+  const [favorites, setFavorites] = useState<number[]>(() => loadFavorites());
+  const [styleFilter, setStyleFilter] = useState("");
   const [quoteCategory, setQuoteCategory] = useState("Gates");
   const [activeCategoryLabel, setActiveCategoryLabel] = useState("Gates");
   const [quoteMobileExpanded, setQuoteMobileExpanded] = useState(true);
   const [selection, setSelection] = useState<SelectionItem[]>(() => loadSelection());
   const journeyRef = useRef<HTMLDivElement>(null);
   const scrollFrame = useRef<number | null>(null);
+  const initialHashHandled = useRef(false);
   const [journeyHeight, setJourneyHeight] = useState(0);
   const [journeyWidth, setJourneyWidth] = useState(0);
   const [journeyProgress, setJourneyProgress] = useState(0);
@@ -92,14 +117,14 @@ export default function VirtualShowroom() {
           scene: scenes[layerBaseIndex],
           index: layerBaseIndex,
           opacity: reducedMotion ? (layerProgress > 0.42 ? 0 : 1) : 1 - smoothStep(0.20, 0.62, layerProgress),
-          scale: reducedMotion ? 1 : 1 + smoothStep(0, 0.52, layerProgress) * 0.15,
+          scale: 1,
           transformOrigin: "65% 51%",
         },
         {
           scene: scenes[layerBaseIndex + 1],
           index: layerBaseIndex + 1,
           opacity: reducedMotion ? (layerProgress > 0.42 ? 1 : 0) : smoothStep(0.22, 0.57, layerProgress),
-          scale: reducedMotion ? 1 : 1.065 - smoothStep(0.25, 0.63, layerProgress) * 0.065,
+          scale: 1,
           transformOrigin: "50% 50%",
         },
       ]
@@ -113,6 +138,7 @@ export default function VirtualShowroom() {
     });
     return {
       ...category,
+      displayLabel: spanish ? category.labelEs : category.label,
       id: match?.id ?? `showroom-category-${key.replace(/\s+/g, "-")}`,
       category: match?.category ?? category.label,
       productIds: match?.productIds ?? [],
@@ -122,7 +148,9 @@ export default function VirtualShowroom() {
     };
   });
   const activeHotspot = hotspots.find((item) => item.id === hotspotId) ?? categoryDestinations.find((item) => item.id === hotspotId);
-  const activeCategory = categoryDestinations.find((item) => item.id === hotspotId)?.label ?? activeHotspot?.label ?? activeCategoryLabel;
+  const selectedPoint = hotspots.find((item) => item.id === hotspotId);
+  const activeCategory = categoryDestinations.find((item) => item.id === hotspotId)?.displayLabel
+    ?? (selectedPoint ? ((spanish ? selectedPoint.labelI18n?.es : selectedPoint.labelI18n?.en) || selectedPoint.label) : activeCategoryLabel);
   const activeScene = scenes[activeSceneIndex] ?? scene;
 
   useEffect(() => {
@@ -155,7 +183,17 @@ export default function VirtualShowroom() {
           ? Math.min(scenes.length - 1, baseIndex + (localProgress > 0.42 ? 1 : 0))
           : 0;
         const nextId = scenes[nextIndex]?.id;
-        if (nextId) setSceneId((current) => current === nextId ? current : nextId);
+        if (nextId) {
+          setSceneId((current) => current === nextId ? current : nextId);
+          if (initialHashHandled.current) {
+            const anchor = scenes[nextIndex]?.anchor || nextId;
+            if (window.location.hash !== `#${anchor}`) {
+              const url = new URL(window.location.href);
+              url.hash = anchor;
+              window.history.replaceState(null, "", url);
+            }
+          }
+        }
       });
     };
     viewport.addEventListener("scroll", syncProgress, { passive: true });
@@ -172,6 +210,7 @@ export default function VirtualShowroom() {
     setCameraFocusId("");
     setActiveCategoryLabel("Gates");
     setQuoteCategory("Gates");
+    setStyleFilter("");
   }, [scene?.id]);
 
   const allProducts = useMemo(() => {
@@ -190,6 +229,10 @@ export default function VirtualShowroom() {
     });
   }, [productsReady, productsFailed, allProducts]);
   useEffect(() => { saveSelection(selection); }, [selection]);
+  useEffect(() => { saveFavorites(favorites); }, [favorites]);
+  useEffect(() => {
+    if (productsReady && !catalogQuery.isError) setFavorites((current) => current.filter((id) => allProducts.has(id)));
+  }, [productsReady, catalogQuery.isError, allProducts]);
 
   const validSelection = useMemo(() => selection.filter((i) => allProducts.has(i.productId)), [selection, allProducts]);
   const categoryProducts = useMemo(() => {
@@ -198,8 +241,12 @@ export default function VirtualShowroom() {
   }, [activeHotspot, allProducts]);
   const drawerProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return categoryProducts.filter((p) => !q || p.name.toLowerCase().includes(q));
-  }, [categoryProducts, search]);
+    return categoryProducts.filter((p) => (!q || `${p.name} ${p.style ?? ""} ${p.description ?? ""}`.toLowerCase().includes(q))
+      && (!styleFilter || p.style?.trim() === styleFilter));
+  }, [categoryProducts, search, styleFilter]);
+  const availableStyles = useMemo(() => Array.from(new Set(categoryProducts.map((product) => product.style?.trim()).filter((style): style is string => Boolean(style)))), [categoryProducts]);
+  const favoriteProducts = useMemo(() => favorites.map((id) => allProducts.get(id)).filter((product): product is Product => Boolean(product)), [favorites, allProducts]);
+  const toggleFavorite = (id: number) => setFavorites((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
 
   const quoteItem = useCallback((item: SelectionItem) => {
     setSelection([item]);
@@ -215,11 +262,15 @@ export default function VirtualShowroom() {
     setSearch("");
     const category = categoryDestinations.find((item) => item.id === id);
     if (category) {
-      setActiveCategoryLabel(category.label);
-      setQuoteCategory(category.label);
+      setActiveCategoryLabel(category.displayLabel);
+      setQuoteCategory(category.category);
+      setStyleFilter("");
     } else {
       const point = hotspots.find((item) => item.id === id);
-      if (point) setActiveCategoryLabel(point.label);
+      if (point) {
+        setActiveCategoryLabel((spanish ? point.labelI18n?.es : point.labelI18n?.en) || point.label);
+        setQuoteCategory(point.category);
+      }
     }
   };
   const openCategory = (id: string) => {
@@ -228,18 +279,24 @@ export default function VirtualShowroom() {
     setSearch("");
     const category = categoryDestinations.find((item) => item.id === id);
     if (category) {
-      setActiveCategoryLabel(category.label);
-      setQuoteCategory(category.label);
+      setActiveCategoryLabel(category.displayLabel);
+      setQuoteCategory(category.category);
+      setStyleFilter("");
     }
   };
-  const navigateToScene = useCallback((id: string) => {
+  const navigateToScene = useCallback((id: string, historyMode: "push" | "none" = "push") => {
     const index = scenes.findIndex((item) => item.id === id);
     if (index < 0) return;
     setHotspotId("");
     setCameraFocusId("");
     const viewport = journeyRef.current;
     const maxScroll = viewport ? viewport.scrollHeight - viewport.clientHeight : 0;
-    const targetProgress = index === 0 ? 0 : (index / (scenes.length - 1)) * 0.74;
+    const targetProgress = scenes.length > 1 ? index / (scenes.length - 1) : 0;
+    if (historyMode === "push") {
+      const url = new URL(window.location.href);
+      url.hash = scenes[index].anchor || scenes[index].id;
+      window.history.pushState(null, "", url);
+    }
     if (viewport && maxScroll > 0) {
       viewport.scrollTo({
         top: targetProgress * maxScroll,
@@ -250,6 +307,28 @@ export default function VirtualShowroom() {
       setSceneId(id);
     }
   }, [scenes, reducedMotion]);
+
+  useEffect(() => {
+    if (!scenes.length || journeyHeight <= 0 || initialHashHandled.current) return;
+    initialHashHandled.current = true;
+    const anchor = window.location.hash.slice(1);
+    const target = scenes.find((item) => item.anchor === anchor || item.id === anchor);
+    navigateToScene(target?.id ?? scenes[0].id, "none");
+  }, [scenes, journeyHeight, navigateToScene]);
+
+  useEffect(() => {
+    const followAddress = () => {
+      const anchor = window.location.hash.slice(1);
+      const target = scenes.find((item) => item.anchor === anchor || item.id === anchor);
+      if (target) navigateToScene(target.id, "none");
+    };
+    window.addEventListener("popstate", followAddress);
+    window.addEventListener("hashchange", followAddress);
+    return () => {
+      window.removeEventListener("popstate", followAddress);
+      window.removeEventListener("hashchange", followAddress);
+    };
+  }, [scenes, navigateToScene]);
 
   const shell = (children: React.ReactNode) => (
     <PublicLayout immersive><div className="flex flex-1 items-center justify-center p-4">{children}</div></PublicLayout>
@@ -313,7 +392,7 @@ export default function VirtualShowroom() {
                   aria-hidden={!isInteractive}
                 >
                   <SceneViewer
-                    scene={layerScene}
+                    scene={localizedScene(layerScene, spanish)}
                     activeCategory={hotspotId}
                     cameraFocusId={cameraFocusId}
                     onHotspot={openHotspot}
@@ -336,19 +415,25 @@ export default function VirtualShowroom() {
                 >
                   <CircleHelp className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <span className="flex flex-col items-start leading-tight">
-                    <span className="font-semibold">Virtual showroom</span>
-                    <span className="text-xs text-muted-foreground">Tap a point to explore.</span>
+                    <span className="font-semibold">{spanish ? "Showroom virtual" : "Virtual showroom"}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {spanish ? `${activeSceneIndex + 1} de ${scenes.length} · Toca un punto para explorar` : `${activeSceneIndex + 1} of ${scenes.length} · Tap a point to explore`}
+                    </span>
                   </span>
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   className="h-12 gap-2 border-border bg-background/90 px-3 shadow-lg backdrop-blur-md"
-                  aria-label={`Go to ${activeSceneIndex < scenes.length - 1 ? scenes[activeSceneIndex + 1]?.title : scenes[0]?.title}`}
+                  aria-label={`${spanish ? "Ir a" : "Go to"} ${localizedSceneTitle(activeSceneIndex < scenes.length - 1 ? scenes[activeSceneIndex + 1] : scenes[0], spanish)}`}
                   onClick={() => navigateToScene(scenes[activeSceneIndex < scenes.length - 1 ? activeSceneIndex + 1 : 0]?.id ?? scenes[0].id)}
                 >
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                  <span className="max-w-32 truncate text-sm">{activeSceneIndex < scenes.length - 1 ? scenes[activeSceneIndex + 1]?.title : "Back to entrance"}</span>
+                  <span className="max-w-32 truncate text-sm">{activeSceneIndex < scenes.length - 1 ? localizedSceneTitle(scenes[activeSceneIndex + 1], spanish) : (spanish ? "Volver al salón" : "Back to showroom")}</span>
+                </Button>
+                <Button type="button" variant="outline" size="icon" className="relative h-12 w-12 border-border bg-background/90 shadow-lg backdrop-blur-md" aria-label={spanish ? `Diseños guardados: ${favoriteProducts.length}` : `Saved designs: ${favoriteProducts.length}`} onClick={() => setFavoritesOpen(true)}>
+                  <Heart className="h-5 w-5" aria-hidden="true" />
+                  {favoriteProducts.length > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{favoriteProducts.length}</span>}
                 </Button>
               </div>
             )}
@@ -361,18 +446,18 @@ export default function VirtualShowroom() {
               aria-label="Showroom categories"
               data-showroom-no-scene-step
             >
-              {categoryDestinations.map(({ id, label, icon: Icon }) => (
+              {categoryDestinations.map(({ id, displayLabel, icon: Icon }) => (
                 <Button
                   key={id}
                   type="button"
                   size="sm"
-                  variant={activeCategory === label ? "default" : "ghost"}
+                  variant={activeCategory === displayLabel ? "default" : "ghost"}
                   className="h-11 min-w-0 shrink-0 gap-1 px-1.5 text-[10px] sm:px-2 sm:text-xs"
-                  aria-pressed={activeCategory === label}
+                  aria-pressed={activeCategory === displayLabel}
                   onClick={() => openCategory(id)}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
-                  <span>{label}</span>
+                  <span>{displayLabel}</span>
                 </Button>
               ))}
             </motion.nav>
@@ -381,7 +466,7 @@ export default function VirtualShowroom() {
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.25 }}
-              className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[5.25rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
+              className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[8rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
               aria-label="Request a quote"
               data-testid="showroom-quote-widget"
             >
@@ -389,6 +474,7 @@ export default function VirtualShowroom() {
                 items={validSelection}
                 products={allProducts}
                 categoryInterest={quoteCategory || activeCategory}
+                locale={spanish ? "es" : "en"}
                 mobileExpanded={quoteMobileExpanded}
                 onMobileExpandedChange={setQuoteMobileExpanded}
                 onHelp={() => setHelpOpen(true)}
@@ -404,36 +490,51 @@ export default function VirtualShowroom() {
 
       <Sheet open={!!activeHotspot} onOpenChange={(o) => { if (!o) setHotspotId(""); }}>
         <SheetContent side="right" className="flex w-full max-w-full flex-col gap-4 p-5 sm:max-w-sm">
-          <Button variant="ghost" className="min-h-12 self-start px-2 text-base" onClick={() => setHotspotId("")}><ChevronLeft aria-hidden="true" /> Back</Button>
+          <Button variant="ghost" className="min-h-12 self-start px-2 text-base" onClick={() => setHotspotId("")}><ChevronLeft aria-hidden="true" />{spanish ? "Volver" : "Back"}</Button>
           <div>
-            <SheetTitle className="font-sans text-xl font-bold">{activeHotspot?.label}</SheetTitle>
-            <SheetDescription className="text-base">{productsReady ? `${drawerProducts.length} designs` : "Loading designs"}</SheetDescription>
+            <SheetTitle className="font-sans text-xl font-bold">{activeCategory}</SheetTitle>
+            <SheetDescription className="text-base">{productsReady ? `${drawerProducts.length} ${spanish ? "diseños" : "designs"}` : (spanish ? "Cargando diseños" : "Loading designs")}</SheetDescription>
           </div>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${activeHotspot?.label.toLowerCase() ?? ""}...`} aria-label="Search products" className="h-12 pl-10 text-base" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`${spanish ? "Buscar" : "Search"} ${activeCategory.toLowerCase()}...`} aria-label={spanish ? "Buscar productos" : "Search products"} className="h-12 pl-10 text-base" />
           </div>
+          {availableStyles.length > 0 && (
+            <div className="flex flex-wrap gap-2" aria-label={spanish ? "Filtrar por estilo" : "Filter by style"}>
+              <Button type="button" variant={styleFilter ? "outline" : "default"} className="min-h-11" onClick={() => setStyleFilter("")}>{spanish ? "Todos" : "All styles"}</Button>
+              {availableStyles.map((style) => <Button key={style} type="button" variant={styleFilter === style ? "default" : "outline"} className="min-h-11" onClick={() => setStyleFilter(style)}>{style}</Button>)}
+            </div>
+          )}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {productsFailed ? (
               <Alert variant="destructive">
-                <AlertTitle>Products could not be loaded</AlertTitle>
+                <AlertTitle>{spanish ? "No se pudieron cargar los productos" : "Products could not be loaded"}</AlertTitle>
                 <AlertDescription className="mt-2">
-                  <Button variant="outline" onClick={() => { void catalogQuery.refetch(); }}><RefreshCw aria-hidden="true" /> Retry</Button>
+                  <Button variant="outline" onClick={() => { void catalogQuery.refetch(); }}><RefreshCw aria-hidden="true" />{spanish ? "Reintentar" : "Retry"}</Button>
                 </AlertDescription>
               </Alert>
             ) : !productsReady ? (
               <div className="grid grid-cols-2 gap-3"><Skeleton className="aspect-[3/4]" /><Skeleton className="aspect-[3/4]" /><Skeleton className="aspect-[3/4]" /><Skeleton className="aspect-[3/4]" /></div>
             ) : drawerProducts.length === 0 ? (
               <p className="border border-border bg-card p-4 text-sm text-muted-foreground">
-                {categoryProducts.length === 0 ? "No active designs are available in this collection yet." : "No designs match your search."}
+                {categoryProducts.length === 0
+                  ? (spanish ? "Todavía no hay diseños activos en este catálogo." : "No active designs are available in this collection yet.")
+                  : (spanish ? "Ningún diseño coincide con tu búsqueda o filtro." : "No designs match your search or filter.")}
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {drawerProducts.map((p, index) => (
                   <motion.div key={p.id} initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(index * 0.025, 0.15) }} whileHover={reducedMotion ? undefined : { y: -3 }} className="flex min-w-0 flex-col rounded-md border border-border bg-background p-2">
-                    <button type="button" className="aspect-[3/4] overflow-hidden rounded-sm bg-card p-2" onClick={() => setDetail(p)} aria-label={`View ${p.name}`}>{p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-contain" loading="lazy" />}</button>
+                    <div className="relative">
+                      <button type="button" className="aspect-[3/4] w-full overflow-hidden rounded-sm bg-card p-2" onClick={() => setDetail(p)} aria-label={`${spanish ? "Ver" : "View"} ${p.name}`}>
+                        {p.imageUrls?.[0] && <img src={p.imageUrls[0]} alt={p.name} className="h-full w-full object-contain" loading="lazy" />}
+                      </button>
+                      <Button type="button" size="icon" variant="outline" className="absolute right-2 top-2 h-11 w-11 bg-background/95" aria-label={favorites.includes(p.id) ? (spanish ? `Quitar ${p.name} de favoritos` : `Remove ${p.name} from saved designs`) : (spanish ? `Guardar ${p.name}` : `Save ${p.name}`)} aria-pressed={favorites.includes(p.id)} onClick={() => toggleFavorite(p.id)}>
+                        <Heart className={`h-5 w-5 ${favorites.includes(p.id) ? "fill-primary text-primary" : ""}`} aria-hidden="true" />
+                      </Button>
+                    </div>
                     <p className="mt-2 truncate text-center text-base font-semibold">{p.name}</p>
-                    <Button className="mt-2 min-h-11 text-sm" onClick={() => setDetail(p)}>View details</Button>
+                    <Button className="mt-2 min-h-11 text-sm" onClick={() => setDetail(p)}>{spanish ? "Ver detalles" : "View details"}</Button>
                   </motion.div>
                 ))}
               </div>
@@ -442,21 +543,58 @@ export default function VirtualShowroom() {
         </SheetContent>
       </Sheet>
 
-      <ProductDialog product={detail} existing={editing} pilot={showroom?.interactivePilot} animations={showroom?.familyAnimations} onClose={() => setDetail(null)} onQuote={quoteItem} />
+      <ProductDialog
+        product={detail}
+        existing={editing}
+        locale={spanish ? "es" : "en"}
+        pilot={showroom?.interactivePilot}
+        animations={showroom?.familyAnimations}
+        onClose={() => setDetail(null)}
+        onQuote={quoteItem}
+        onVisualize={(product) => { setDetail(null); setPhotoProduct(product); }}
+      />
+      <PhotoVisualizerDialog product={photoProduct} open={!!photoProduct} locale={spanish ? "es" : "en"} onOpenChange={(open) => { if (!open) setPhotoProduct(null); }} />
+
+      <Dialog open={favoritesOpen} onOpenChange={setFavoritesOpen}>
+        <DialogContent className="max-h-[88dvh] max-w-3xl overflow-y-auto">
+          <DialogTitle className="flex items-center gap-2 font-sans text-xl font-semibold"><Heart className="h-5 w-5 text-primary" aria-hidden="true" />{spanish ? "Diseños guardados" : "Saved designs"}</DialogTitle>
+          <DialogDescription>{spanish ? "Tus favoritos se guardan solo en este dispositivo." : "Your saved designs stay in this browser."}</DialogDescription>
+          {favoriteProducts.length === 0 ? (
+            <p className="border border-border bg-card p-4 text-base text-muted-foreground">{spanish ? "Aún no has guardado diseños. Pulsa el corazón de una ficha para guardarla." : "No saved designs yet. Use the heart on a product card to save one."}</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {favoriteProducts.map((product) => (
+                <div key={product.id} className="flex min-w-0 flex-col border border-border bg-background p-2">
+                  <button type="button" className="aspect-[3/4] overflow-hidden bg-card p-2" onClick={() => { setFavoritesOpen(false); setDetail(product); }} aria-label={`${spanish ? "Ver" : "View"} ${product.name}`}>
+                    {product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={product.name} className="h-full w-full object-contain" loading="lazy" />}
+                  </button>
+                  <p className="mt-2 truncate text-center text-sm font-semibold">{product.name}</p>
+                  <div className="mt-2 grid grid-cols-2 gap-1">
+                    <Button type="button" className="min-h-11 px-2 text-xs" onClick={() => { setFavoritesOpen(false); setDetail(product); }}>{spanish ? "Detalles" : "Details"}</Button>
+                    <Button type="button" variant="outline" className="min-h-11 px-2 text-xs" onClick={() => toggleFavorite(product.id)}>{spanish ? "Quitar" : "Remove"}</Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
         <DialogContent className="max-w-md">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <DialogTitle className="font-sans text-lg font-semibold">Explore the showroom</DialogTitle>
-              <DialogDescription className="mt-1">A quick way to find the right design. Scroll to move between showroom rooms.</DialogDescription>
+              <DialogTitle className="flex items-center gap-2 font-sans text-lg font-semibold"><BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />{spanish ? "Guía del showroom" : "Showroom guide"}</DialogTitle>
+              <DialogDescription className="mt-1">{spanish ? "Recorre las salas, abre los catálogos y solicita una cotización." : "Move between rooms, open a catalog, and request a quote."}</DialogDescription>
             </div>
           </div>
           <ol className="mt-2 space-y-4 text-base">
-            {["Choose a category or a point on the room photo.", "Browse the real catalog and open a design for details.", "Request a quote with your product or category selected."].map((step, index) => (
+            {(spanish
+              ? ["Desliza para cambiar de sala; cada transición conserva la foto completa.", "Toca un pin o una categoría para abrir el catálogo real.", "Busca por nombre y filtra por estilo cuando el catálogo lo tenga.", "Abre una ficha para ver imágenes, detalles y animaciones disponibles.", "Cotiza directamente; agrega medidas, notas o fotos si lo deseas."]
+              : ["Scroll to move between rooms; transitions keep the full source photo visible.", "Tap a room pin or category to open its real catalog.", "Search by name and filter by style when the catalog provides it.", "Open a product for photos, specifications, and available animations.", "Request a quote directly; add measurements, notes, or photos if helpful."]).map((step, index) => (
               <li key={step} className="flex gap-3">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-primary font-mono text-sm font-bold text-primary-foreground">{index + 1}</span>
-                <span className="pt-0.5 text-muted-foreground">{step}</span>
+                <span className="pt-0.5 text-base leading-relaxed text-muted-foreground">{step}</span>
               </li>
             ))}
           </ol>

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
 import { showroomCatalog } from "../lib/showroomCatalog";
+import { SHOWROOM_V5_SCENES } from "../lib/showroomV5Scenes";
 import { FamilyAnimationSchema, animationPublicationErrors, reviseFamilyAnimations } from "@workspace/showroom-animations";
 
 const router: IRouter = Router();
@@ -13,6 +14,7 @@ const SETTING_KEY = "virtual_showroom_state";
 const HotspotSchema = z.object({
   id: z.string().min(1).max(80),
   label: z.string().min(1).max(120),
+  labelI18n: z.object({ en: z.string().max(120), es: z.string().max(120) }).optional(),
   category: z.string().min(1).max(80),
   productIds: z.array(z.number().int().refine((id) => id !== 0)).max(100).default([]),
   x: z.number().min(0).max(100),
@@ -22,6 +24,9 @@ const HotspotSchema = z.object({
 const SceneSchema = z.object({
   id: z.string().min(1).max(80),
   title: z.string().min(1).max(120),
+  titleI18n: z.object({ en: z.string().min(1).max(120), es: z.string().max(120) }).optional(),
+  descriptionI18n: z.object({ en: z.string().max(500), es: z.string().max(500) }).optional(),
+  anchor: z.string().max(80).regex(/^[a-z0-9-]*$/).optional(),
   imageUrl: z.string().min(1).max(2048).refine((value) =>
     (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value),
   "Use a public image URL or a site image path"),
@@ -96,28 +101,8 @@ type State = z.infer<typeof StateSchema>;
 
 const DEFAULT_CONFIG: State["draft"] = {
   title: "Virtual Showroom",
-  description: "Explore our custom gates, doors, railings, and fences.",
-  scenes: [
-    {
-      id: "entrance",
-      title: "Entrance",
-      imageUrl: "/images/showroom-lobby-reference.webp",
-      hotspots: [
-        { id: "railings", label: "Explore railings", category: "Railings", productIds: [], x: 12.5, y: 51, visible: true },
-        { id: "doors", label: "Explore doors", category: "Doors", productIds: [], x: 40, y: 51, visible: true },
-        { id: "gates", label: "Explore gates", category: "Gates", productIds: [], x: 66.5, y: 51, visible: true },
-        { id: "lighting", label: "Explore lighting", category: "Lighting", productIds: [], x: 91, y: 54, visible: true },
-      ],
-    },
-    {
-      id: "gate-gallery",
-      title: "Gate Gallery",
-      imageUrl: "/images/showroom-gate-gallery-example.webp",
-      hotspots: [
-        { id: "all-gates", label: "Explore gates", category: "Gates", productIds: [], x: 81, y: 43, visible: true },
-      ],
-    },
-  ],
+  description: "Explore our custom gates, doors, railings, fencing, stairs, and lighting.",
+  scenes: SHOWROOM_V5_SCENES,
   interactivePilot: {
     schemaVersion: 1, revision: 1, productId: -12, generator: "spear-ring-gate-v1",
     widthRatio: 3.2, heightRatio: 2, picketCount: 7, explodeDistance: 0.9, maxOpenDegrees: 85,

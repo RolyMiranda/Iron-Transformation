@@ -24,9 +24,13 @@ type Props = {
   existing?: SelectionItem;
   onClose: () => void;
   onQuote: (item: SelectionItem) => void;
+  locale?: "en" | "es";
+  onVisualize?: (product: Product) => void;
   pilot?: PilotConfig;
   animations?: FamilyAnimation[];
 };
+
+type ShowroomProduct = Product & { detailImageUrls?: string[] };
 
 function ProductInspector({ product, width, height }: { product: Product; width: string; height: string }) {
   const reduce = useReducedMotion();
@@ -134,8 +138,9 @@ function ProductInspector({ product, width, height }: { product: Product; width:
   );
 }
 
-export function ProductDialog({ product, existing, onClose, onQuote, pilot, animations }: Props) {
+export function ProductDialog({ product, existing, onClose, onQuote, locale = "en", onVisualize, pilot, animations }: Props) {
   const reduce = useReducedMotion();
+  const spanish = locale === "es";
   const [tab, setTab] = useState("overview");
   const [finish, setFinish] = useState("");
   const [width, setWidth] = useState("");
@@ -155,6 +160,7 @@ export function ProductDialog({ product, existing, onClose, onQuote, pilot, anim
   if (!product) return null;
   const options = finishOptions(product);
   const animation = resolveFamilyAnimation(animations, product);
+  const detailImageUrls = (product as ShowroomProduct).detailImageUrls?.filter(Boolean) ?? [];
   const material = product.technicalSpecs?.materials?.filter(Boolean).join(", ") || product.material || "";
   const finishSummary = options.join(", ") || product.finish || "";
   const specificationRows = [
@@ -233,6 +239,33 @@ export function ProductDialog({ product, existing, onClose, onQuote, pilot, anim
                       <p className="text-muted-foreground">Additional specifications have not been added to the catalog yet.</p>
                     )}
                   </motion.div>
+                  <section className="mt-6 space-y-3 border-t border-border pt-5" aria-labelledby="product-detail-photos-title">
+                    <div>
+                      <h3 id="product-detail-photos-title" className="text-sm font-semibold">{spanish ? "Fotos de detalles" : "Detail photos"}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{spanish ? "Fotos de cerca de los componentes, administradas en el catálogo del producto." : "Close-up photos of product components, managed in the catalog."}</p>
+                    </div>
+                    {detailImageUrls.length > 0 ? (
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        {detailImageUrls.map((src, i) => (
+                          <motion.figure
+                            key={`${src}-${i}`}
+                            initial={reduce ? false : { opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: reduce ? 0 : 0.18, delay: reduce ? 0 : Math.min(i * 0.035, 0.2) }}
+                            className="group min-w-0 overflow-hidden border border-border bg-card"
+                          >
+                            <img src={src} alt={spanish ? `${product.name}, vista de detalle ${i + 1}` : `${product.name} detail view ${i + 1}`} loading="lazy" className="aspect-[4/3] w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.03]" />
+                            <figcaption className="border-t border-border px-2 py-1.5 text-xs font-medium text-muted-foreground">{spanish ? `Vista de detalle ${i + 1}` : `Detail view ${i + 1}`}</figcaption>
+                          </motion.figure>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="border border-dashed border-border bg-card/50 p-4">
+                        <p className="text-sm font-medium">{spanish ? "Aún no hay fotos de detalles." : "No detail photos yet."}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{spanish ? "Agrega fotos reales de cerca o de las piezas en el catálogo del producto. Aparecerán aquí automáticamente." : "Add real close-up or parts photos in this product’s catalog entry. They will appear here automatically."}</p>
+                      </div>
+                    )}
+                  </section>
                 </TabsContent>
                 <TabsContent value="installation">
                   <motion.p key="i" {...fade} className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
@@ -268,19 +301,24 @@ export function ProductDialog({ product, existing, onClose, onQuote, pilot, anim
               </div>
             </div>
             <div className="shrink-0 space-y-2 border-t border-border bg-background p-4 sm:px-6">
-              <Button
-                type="button"
-                size="lg"
-                className="w-full"
-                data-testid="button-request-quote"
-                onClick={() => onQuote({
-                  productId: product.id, quantity, finish, width: width.trim(), height: height.trim(),
-                  revision: animation?.revision ?? (pilot?.productId === product.id ? pilot.revision : undefined),
-                  animationId: animation?.id, generator: animation?.generator,
-                })}
-              >
-                <Send aria-hidden="true" /> Request a quote
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" size="lg" variant="outline" className="min-h-12 whitespace-normal text-sm" disabled={!onVisualize || !product.imageUrls?.some(Boolean)} onClick={() => onVisualize?.(product)}>
+                  <ImageIcon aria-hidden="true" /> Try in your space
+                </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  className="min-h-12 whitespace-normal text-sm"
+                  data-testid="button-request-quote"
+                  onClick={() => onQuote({
+                    productId: product.id, quantity, finish, width: width.trim(), height: height.trim(),
+                    revision: animation?.revision ?? (pilot?.productId === product.id ? pilot.revision : undefined),
+                    animationId: animation?.id, generator: animation?.generator,
+                  })}
+                >
+                  <Send aria-hidden="true" /> Request a quote
+                </Button>
+              </div>
               <Button asChild variant="link" size="sm" className="w-full">
                 <Link href={showroomProductPath(product)} data-testid="link-catalog-details">Catalog options and full details</Link>
               </Button>

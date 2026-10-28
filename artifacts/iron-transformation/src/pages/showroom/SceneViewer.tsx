@@ -50,10 +50,14 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
     setFailed(false);
   }, [scene.id]);
 
-  const cover = Math.max(size.w / natural.w, size.h / natural.h) || 1;
+  // Fit the untouched source image inside the viewport. Zoom is explicit user
+  // control only; never crop the room's architecture or product locations.
+  const cover = Math.min(size.w / natural.w, size.h / natural.h) || 1;
   const pw = natural.w * cover * zoom;
   const ph = natural.h * cover * zoom;
-  const imageCenterY = size.h / 2;
+  const imageCenterY = size.w < 768
+    ? Math.max(ph / 2, size.h * 0.24)
+    : size.h / 2;
   const clamp = (p: { x: number; y: number }, z = zoom) => {
     const w = natural.w * cover * z;
     const h = natural.h * cover * z;

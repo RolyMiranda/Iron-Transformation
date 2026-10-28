@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Check, Eye, ImagePlus, Minus, Monitor, Plus, RotateCcw, Save, Send, Smartphone, Trash2, Undo2, X, AlertTriangle } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Download, Eye, ImagePlus, Minus, Monitor, Plus, RotateCcw, Save, Send, Smartphone, Trash2, Undo2, Upload, X, AlertTriangle } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
@@ -30,6 +30,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const stateRef = useRef<State | null>(null);
+  const jsonImportRef = useRef<HTMLInputElement>(null);
   stateRef.current = state;
 
   const fail = useCallback((cause: unknown, fallback: string) => {
@@ -120,6 +121,51 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     });
   };
 
+  const moveScene = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= scenes.length) return;
+    edit((draft) => {
+      const next = [...draft.scenes];
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...draft, scenes: next };
+    });
+    setSceneIndex(target);
+  };
+
+  const exportConfig = () => {
+    const blob = new Blob([JSON.stringify(stateRef.current?.draft, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "iron-transformation-showroom.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importConfig = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("El archivo supera el límite de 2 MB.");
+      const imported: unknown = JSON.parse(await file.text());
+      if (!imported || typeof imported !== "object") throw new Error("El archivo no contiene una configuración válida.");
+      const candidate = imported as Config;
+      if (typeof candidate.title !== "string" || typeof candidate.description !== "string" || !Array.isArray(candidate.scenes)
+        || candidate.scenes.length < 1 || candidate.scenes.length > 30
+        || candidate.scenes.some((s) => !s || typeof s.id !== "string" || typeof s.title !== "string" || typeof s.imageUrl !== "string" || !Array.isArray(s.hotspots))) {
+        throw new Error("El JSON debe ser una configuración exportada del showroom con 1–30 escenas.");
+      }
+      edit(() => candidate);
+      setSceneIndex(0);
+      setHotspotId("");
+      setNotice("Configuración cargada como borrador. Revisa los cambios y guarda antes de publicar.");
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo importar la configuración.");
+    }
+  };
+
   const onUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -177,6 +223,9 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <input ref={jsonImportRef} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void importConfig(event)} />
+          <Button variant="outline" disabled={busy} onClick={() => jsonImportRef.current?.click()}><Upload />Importar JSON</Button>
+          <Button variant="outline" disabled={busy} onClick={exportConfig}><Download />Exportar JSON</Button>
           <Button variant="outline" disabled={busy} onClick={() => void onSave()}><Save />Guardar borrador</Button>
           <Button variant="outline" disabled={busy} onClick={() => void onPreview()}><Eye />Vista previa</Button>
           {canPublish && <Button disabled={busy || !allOk} onClick={() => void onPublish()}><Send />Publicar</Button>}
@@ -190,10 +239,16 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         <aside className={`${panel} space-y-3`}>
           <h2 className="text-sm font-semibold">Escenas</h2>
           {scenes.map((s, i) => (
-            <button key={s.id} type="button" onClick={() => { setSceneIndex(i); setHotspotId(""); }} className={`flex w-full items-center gap-2 border p-2 text-left text-xs ${i === sceneIndex ? "border-primary bg-secondary" : "border-border"}`}>
-              <span className="h-8 w-10 shrink-0 bg-background">{s.imageUrl && <img src={s.imageUrl} alt="" className="h-full w-full object-cover" />}</span>
-              <span className="truncate">{s.title}</span>
-            </button>
+            <div key={s.id} className="grid grid-cols-[minmax(0,1fr)_2rem] gap-1">
+              <button type="button" onClick={() => { setSceneIndex(i); setHotspotId(""); }} className={`flex min-w-0 items-center gap-2 border p-2 text-left text-xs ${i === sceneIndex ? "border-primary bg-secondary" : "border-border"}`}>
+                <span className="h-8 w-10 shrink-0 bg-background">{s.imageUrl && <img src={s.imageUrl} alt="" className="h-full w-full object-cover" />}</span>
+                <span className="truncate">{s.titleI18n?.es || s.title}</span>
+              </button>
+              <div className="flex flex-col">
+                <Button size="icon" variant="ghost" className="h-5 w-8" disabled={i === 0} aria-label="Subir escena" onClick={() => moveScene(i, -1)}><ChevronUp /></Button>
+                <Button size="icon" variant="ghost" className="h-5 w-8" disabled={i === scenes.length - 1} aria-label="Bajar escena" onClick={() => moveScene(i, 1)}><ChevronDown /></Button>
+              </div>
+            </div>
           ))}
           <Button size="sm" variant="outline" className="w-full" onClick={() => { edit((d) => ({ ...d, scenes: [...d.scenes, emptyScene()] })); setSceneIndex(scenes.length); }}><Plus />Añadir escena</Button>
           {scene && (
@@ -237,7 +292,8 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
                 <h2 className="text-sm font-semibold">Punto seleccionado</h2>
                 <Button size="icon" variant="ghost" aria-label="Eliminar punto" onClick={() => { if (!window.confirm("¿Eliminar este punto?")) return; patchScene({ hotspots: scene.hotspots.filter((h) => h.id !== hotspot.id) }); setHotspotId(""); }}><Trash2 /></Button>
               </div>
-              <label><span className={label}>Etiqueta</span><Input value={hotspot.label} onChange={(e) => patchHotspot(hotspot.id, { label: e.target.value })} /></label>
+               <label><span className={label}>Etiqueta en inglés</span><Input value={hotspot.labelI18n?.en ?? hotspot.label} onChange={(e) => patchHotspot(hotspot.id, { label: e.target.value, labelI18n: { en: e.target.value, es: hotspot.labelI18n?.es ?? hotspot.label } })} /></label>
+               <label><span className={label}>Etiqueta en español</span><Input value={hotspot.labelI18n?.es ?? hotspot.label} onChange={(e) => patchHotspot(hotspot.id, { labelI18n: { en: hotspot.labelI18n?.en ?? hotspot.label, es: e.target.value } })} /></label>
               <label><span className={label}>Categoría del catálogo</span>
                 <Input list="showroom-categories" value={hotspot.category} onChange={(e) => patchHotspot(hotspot.id, { category: e.target.value, productIds: [] })} />
                 <datalist id="showroom-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
@@ -261,7 +317,11 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           ) : scene ? (
             <>
               <h2 className="text-sm font-semibold">Escena</h2>
-              <label><span className={label}>Nombre</span><Input value={scene.title} onChange={(e) => patchScene({ title: e.target.value })} /></label>
+               <label><span className={label}>Nombre en inglés</span><Input value={scene.titleI18n?.en ?? scene.title} onChange={(e) => patchScene({ title: e.target.value, titleI18n: { en: e.target.value, es: scene.titleI18n?.es ?? scene.title } })} /></label>
+               <label><span className={label}>Nombre en español</span><Input value={scene.titleI18n?.es ?? scene.title} onChange={(e) => patchScene({ titleI18n: { en: scene.titleI18n?.en ?? scene.title, es: e.target.value } })} /></label>
+               <label><span className={label}>Descripción en inglés</span><Textarea rows={2} value={scene.descriptionI18n?.en ?? ""} onChange={(e) => patchScene({ descriptionI18n: { en: e.target.value, es: scene.descriptionI18n?.es ?? "" } })} /></label>
+               <label><span className={label}>Descripción en español</span><Textarea rows={2} value={scene.descriptionI18n?.es ?? ""} onChange={(e) => patchScene({ descriptionI18n: { en: scene.descriptionI18n?.en ?? "", es: e.target.value } })} /></label>
+               <label><span className={label}>Ancla para enlace</span><Input value={scene.anchor ?? ""} onChange={(e) => patchScene({ anchor: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder="ej. railings" /></label>
               <div>
                 <span className={label}>Imagen de fondo</span>
                 {scene.imageUrl && <img src={scene.imageUrl} alt="" className="mb-2 aspect-video w-full object-cover" />}
