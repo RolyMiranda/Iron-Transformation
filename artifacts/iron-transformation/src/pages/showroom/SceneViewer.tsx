@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { DoorOpen, Fence, Lamp, LayoutGrid, Maximize2, Minus, Plus, RotateCcw, Scan, SlidersHorizontal, TrendingUp } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { DEFAULT_DOOR_SLOT, type ShowroomDoorSlot, type ShowroomProduct, type ShowroomScene, type ShowroomVisualSettings } from "./model";
@@ -45,6 +45,12 @@ export function SceneViewer({
   const [pointer, setPointer] = useState<{ x: number; y: number; inside: boolean }>({ x: 0, y: 0, inside: false });
   const [sensorOffset, setSensorOffset] = useState({ x: 0, y: 0 });
   const [failed, setFailed] = useState(false);
+  const parallaxXValue = useMotionValue(0);
+  const parallaxYValue = useMotionValue(0);
+  const parallaxScaleValue = useMotionValue(1);
+  const smoothParallaxX = useSpring(parallaxXValue, { stiffness: 110, damping: 25, mass: 0.65 });
+  const smoothParallaxY = useSpring(parallaxYValue, { stiffness: 110, damping: 25, mass: 0.65 });
+  const smoothParallaxScale = useSpring(parallaxScaleValue, { stiffness: 110, damping: 25, mass: 0.65 });
   const canFullscreen = typeof document !== "undefined" && !!document.documentElement.requestFullscreen;
   const drag = useRef<{ x: number; y: number; px: number; py: number; moved: boolean; pointerType: string } | null>(null);
 
@@ -72,13 +78,40 @@ export function SceneViewer({
     }
     const onOrientation = (event: DeviceOrientationEvent) => {
       setSensorOffset({
-        x: Math.max(-6, Math.min(6, (event.gamma ?? 0) * 0.12)),
-        y: Math.max(-4, Math.min(4, (event.beta ?? 0) * 0.07)),
+        x: Math.max(-16, Math.min(16, (event.gamma ?? 0) / -3)),
+        y: Math.max(-10, Math.min(10, ((event.beta ?? 45) - 45) / -4)),
       });
     };
     window.addEventListener("deviceorientation", onOrientation);
     return () => window.removeEventListener("deviceorientation", onOrientation);
   }, [motionEnabled, reducedMotion]);
+
+  useEffect(() => {
+    if (
+      !interactive
+      || (!visualSettings?.parallax && !visualSettings?.metalShine && !visualSettings?.magnifier)
+      || !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    ) return;
+    const onPointerMove = (event: globalThis.PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const rect = box.current?.getBoundingClientRect();
+      if (!rect) return;
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+      setPointer((current) => {
+        if (current.x === x && current.y === y && current.inside === inside) return current;
+        return { x, y, inside };
+      });
+    };
+    const onWindowBlur = () => setPointer((current) => ({ ...current, inside: false }));
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("blur", onWindowBlur);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("blur", onWindowBlur);
+    };
+  }, [interactive, visualSettings?.parallax, visualSettings?.metalShine, visualSettings?.magnifier]);
 
   // Fill the viewport like the supplied ZIP. The image stays at its natural
   // aspect ratio; only viewport edges crop when the screen has a different ratio.
@@ -163,10 +196,6 @@ export function SceneViewer({
     drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, moved: false, pointerType: e.pointerType };
   };
   const move = (e: PointerEvent) => {
-    if (visualSettings?.magnifier || visualSettings?.parallax || visualSettings?.metalShine) {
-      const rect = box.current?.getBoundingClientRect();
-      if (rect) setPointer({ x: e.clientX - rect.left, y: e.clientY - rect.top, inside: true });
-    }
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x;
@@ -185,12 +214,24 @@ export function SceneViewer({
     drag.current = null;
   };
   const stopDrag = () => { drag.current = null; };
-  const parallaxX = !reducedMotion && visualSettings?.parallax
-    ? Math.max(-6, Math.min(6, ((pointer.x - size.w / 2) / Math.max(1, size.w)) * 12)) + sensorOffset.x
-    : sensorOffset.x;
-  const parallaxY = !reducedMotion && visualSettings?.parallax
-    ? Math.max(-4, Math.min(4, ((pointer.y - size.h / 2) / Math.max(1, size.h)) * 8)) + sensorOffset.y
-    : sensorOffset.y;
+  const normalizedPointerX = pointer.inside ? pointer.x / Math.max(1, size.w) - 0.5 : 0;
+  const normalizedPointerY = pointer.inside ? pointer.y / Math.max(1, size.h) - 0.5 : 0;
+  const pointerParallaxOn = !reducedMotion && !!visualSettings?.parallax;
+  const parallaxX = (pointerParallaxOn ? Math.max(-7, Math.min(7, normalizedPointerX * -14)) : 0) + sensorOffset.x;
+  const parallaxY = (pointerParallaxOn ? Math.max(-4.5, Math.min(4.5, normalizedPointerY * -9)) : 0) + sensorOffset.y;
+  const parallaxScale = !reducedMotion && (pointerParallaxOn && pointer.inside || motionEnabled)
+    ? 1 + Math.min(1, Math.max(
+      Math.abs(normalizedPointerX),
+      Math.abs(normalizedPointerY),
+      Math.abs(sensorOffset.x) / 16,
+      Math.abs(sensorOffset.y) / 10,
+    )) * 0.05
+    : 1;
+  useEffect(() => {
+    parallaxXValue.set(parallaxX);
+    parallaxYValue.set(parallaxY);
+    parallaxScaleValue.set(parallaxScale);
+  }, [parallaxX, parallaxY, parallaxScale, parallaxXValue, parallaxYValue, parallaxScaleValue]);
   const displayImageLeft = (size.w - pw) / 2 + pan.x + parallaxX;
   const displayImageTop = imageCenterY - ph / 2 + pan.y + parallaxY;
   const doorImage = doorProduct?.imageUrls?.find(Boolean);
@@ -219,92 +260,95 @@ export function SceneViewer({
     >
       <div
         className="absolute left-1/2"
-        style={{ top: imageCenterY, width: pw, height: ph, transform: `translate(calc(-50% + ${pan.x + parallaxX}px), calc(-50% + ${pan.y + parallaxY}px))` }}
+        style={{ top: imageCenterY, width: pw, height: ph, transform: `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px))` }}
       >
-        <img
-          key={scene.id}
-          src={scene.imageUrl}
-          alt={`${scene.title} showroom scene`}
-          draggable={false}
-          className="absolute inset-0 h-full w-full"
-          style={{ filter: sceneFilter }}
-          onError={() => setFailed(true)}
-          onLoad={(e) => {
-            const img = e.currentTarget;
-            if (img.naturalWidth) setNatural({ w: img.naturalWidth, h: img.naturalHeight });
-          }}
-        />
-        {scene.id === "lobby" && doorImage && (
-          <div
-            className="absolute z-[2] overflow-hidden"
-            data-testid="showroom-door-preview"
-            style={{
-              left: `${doorSlot.x * 100}%`,
-              top: `${doorSlot.y * 100}%`,
-              width: `${doorSlot.width * 100}%`,
-              height: `${doorSlot.height * 100}%`,
+        <motion.div className="absolute inset-0" style={{ x: smoothParallaxX, y: smoothParallaxY, scale: smoothParallaxScale }}>
+          <img
+            key={scene.id}
+            src={scene.imageUrl}
+            alt={`${scene.title} showroom scene`}
+            draggable={false}
+            className="absolute inset-0 h-full w-full"
+            style={{ filter: sceneFilter }}
+            onError={() => setFailed(true)}
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              if (img.naturalWidth) setNatural({ w: img.naturalWidth, h: img.naturalHeight });
             }}
-          >
-            <svg className="absolute inset-0 h-full w-full" viewBox={`${doorSlot.x * 1672} ${doorSlot.y * 941} ${doorSlot.width * 1672} ${doorSlot.height * 941}`} preserveAspectRatio="none" style={{ filter: sceneFilter }} aria-hidden="true">
-              <image href={scene.imageUrl} width="1672" height="941" preserveAspectRatio="none" />
-            </svg>
-            <img
-              src={doorImage}
-              alt={doorProduct?.name ?? "Door catalog preview"}
-              className="absolute inset-0 h-full w-full object-fill"
-              style={{ mixBlendMode: "multiply", filter: `${doorFilter[visualSettings?.finish ?? "black"]} ${sceneFilter}` }}
-            />
-            {visualSettings?.metalShine && pointer.inside && !reducedMotion && (
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background: `radial-gradient(ellipse at ${Math.max(0, Math.min(100, ((pointer.x - displayImageLeft) / pw) * 100))}% ${Math.max(0, Math.min(100, ((pointer.y - displayImageTop) / ph) * 100))}%, rgb(255 255 255 / 38%), transparent 62%)`,
-                  mixBlendMode: "screen",
-                }}
-                aria-hidden="true"
-              />
-            )}
-          </div>
-        )}
-        {scene.hotspots.filter((h) => h.visible).map((h, index) => {
-          const Icon = pinIcon(h.label);
-          const screenX = (size.w - pw) / 2 + pan.x + pw * h.x / 100;
-          const labelOnLeft = screenX > size.w - 150;
-          return (
+          />
+          {scene.id === "lobby" && doorImage && (
             <div
-              key={h.id}
-              className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+              className="absolute z-[2] overflow-hidden"
+              data-testid="showroom-door-preview"
               style={{
-                left: `${Math.max(0, Math.min(100, h.x))}%`,
-                top: `${Math.max(0, Math.min(100, h.y))}%`,
-                visibility: screenX < 24 || screenX > size.w - 24 ? "hidden" : "visible",
+                left: `${doorSlot.x * 100}%`,
+                top: `${doorSlot.y * 100}%`,
+                width: `${doorSlot.width * 100}%`,
+                height: `${doorSlot.height * 100}%`,
               }}
             >
-              <motion.button
-                type="button"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => onHotspot(h.id)}
-                aria-label={`Explore ${h.label}`}
-                aria-pressed={activeCategory === h.id}
-                tabIndex={interactive ? 0 : -1}
-                initial={reducedMotion ? false : { opacity: 0, scale: 0.78 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
-                whileHover={reducedMotion ? undefined : { scale: 1.04 }}
-                whileFocus={reducedMotion ? undefined : { scale: 1.04 }}
-                className="group flex items-center gap-0 rounded-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              >
-                {labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
-                <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-lg transition-shadow sm:h-12 sm:w-12 ${activeCategory === h.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
-                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-                  {!reducedMotion && <span className="pointer-events-none absolute inset-0 rounded-full border border-primary motion-safe:animate-ping motion-safe:[animation-duration:1.8s] motion-safe:[animation-iteration-count:1]" aria-hidden="true" />}
-                </span>
-                {!labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span></>}
-              </motion.button>
+              <svg className="absolute inset-0 h-full w-full" viewBox={`${doorSlot.x * 1672} ${doorSlot.y * 941} ${doorSlot.width * 1672} ${doorSlot.height * 941}`} preserveAspectRatio="none" style={{ filter: sceneFilter }} aria-hidden="true">
+                <image href={scene.imageUrl} width="1672" height="941" preserveAspectRatio="none" />
+              </svg>
+              <img
+                src={doorImage}
+                alt={doorProduct?.name ?? "Door catalog preview"}
+                className="absolute inset-0 h-full w-full object-fill"
+                style={{ mixBlendMode: "multiply", filter: `${doorFilter[visualSettings?.finish ?? "black"]} ${sceneFilter}` }}
+              />
             </div>
-          );
-        })}
+          )}
+          {scene.hotspots.filter((h) => h.visible).map((h, index) => {
+            const Icon = pinIcon(h.label);
+            const screenX = (size.w - pw) / 2 + pan.x + pw * h.x / 100 + parallaxX;
+            const screenY = imageCenterY - ph / 2 + pan.y + ph * h.y / 100 + parallaxY;
+            const labelOnLeft = screenX > size.w - 150;
+            return (
+              <div
+                key={h.id}
+                className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+                style={{
+                  left: `${Math.max(0, Math.min(100, h.x))}%`,
+                  top: `${Math.max(0, Math.min(100, h.y))}%`,
+                  visibility: screenX < 24 || screenX > size.w - 24 || screenY < 24 || screenY > size.h - 24 ? "hidden" : "visible",
+                }}
+              >
+                <motion.button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => onHotspot(h.id)}
+                  aria-label={`Explore ${h.label}`}
+                  aria-pressed={activeCategory === h.id}
+                  tabIndex={interactive ? 0 : -1}
+                  initial={reducedMotion ? false : { opacity: 0, scale: 0.78 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
+                  whileHover={reducedMotion ? undefined : { scale: 1.04 }}
+                  whileFocus={reducedMotion ? undefined : { scale: 1.04 }}
+                  className="group flex items-center gap-0 rounded-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  {labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
+                  <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-lg transition-shadow sm:h-12 sm:w-12 ${activeCategory === h.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
+                    <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                    {!reducedMotion && <span className="pointer-events-none absolute inset-0 rounded-full border border-primary motion-safe:animate-ping motion-safe:[animation-duration:1.8s] motion-safe:[animation-iteration-count:1]" aria-hidden="true" />}
+                  </span>
+                  {!labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span></>}
+                </motion.button>
+              </div>
+            );
+          })}
+        </motion.div>
       </div>
+      {visualSettings?.metalShine && pointer.inside && !reducedMotion && (
+        <div
+          className="pointer-events-none absolute inset-0 z-[5]"
+          style={{
+            background: `radial-gradient(circle 260px at ${pointer.x}px ${pointer.y}px, rgb(255 255 255 / 32%), transparent 72%)`,
+            mixBlendMode: "soft-light",
+          }}
+          aria-hidden="true"
+        />
+      )}
       {failed && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-background p-6 text-center">
           <p className="max-w-sm text-sm text-muted-foreground">This showroom scene image is unavailable right now. Please try another scene or come back shortly.</p>

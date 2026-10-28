@@ -53,7 +53,7 @@ El ZIP completo define la secuencia de salas, navegación, pines, transiciones y
 
 **Why:** el usuario pidió que el showroom coincidiera con el ZIP, pero también eligió alimentar puertas, portones y barandales desde sus catálogos existentes.
 
-**How to apply:** reutilizar la experiencia y los fondos del ejemplo, enlazar los puntos a categorías reales y no importar inventario de demostración. Conservar el navbar y el cotizador reales. Incluir los controles v7 de luz, acabado, lupa, brillo, parallax, sensor activado explícitamente, gestos y atajos; respetar movimiento reducido. Mantener las salas editables desde administración y conservar una versión publicada restaurable.
+**How to apply:** reutilizar la experiencia y los fondos del ejemplo, enlazar los puntos a categorías reales y no importar inventario de demostración. Conservar el navbar y el cotizador reales. El movimiento panorámico y el brillo que sigue al puntero deben estar activos por defecto en escritorio; incluir controles v7 de luz, acabado, lupa, sensor activado explícitamente, gestos y atajos; respetar movimiento reducido. Mantener las salas editables desde administración y conservar una versión publicada restaurable.
 
 ## Vista previa de puertas en escena
 

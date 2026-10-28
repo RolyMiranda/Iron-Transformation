@@ -100,7 +100,7 @@ export default function VirtualShowroom() {
   const [motionEnabled, setMotionEnabled] = useState(false);
   const [motionError, setMotionError] = useState("");
   const [visualSettings, setVisualSettings] = useState<ShowroomVisualSettings>({
-    timeOfDay: 0, finish: "black", magnifier: false, metalShine: false, parallax: false,
+    timeOfDay: 0, finish: "black", magnifier: false, metalShine: true, parallax: true,
   });
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [favorites, setFavorites] = useState<number[]>(() => loadFavorites());

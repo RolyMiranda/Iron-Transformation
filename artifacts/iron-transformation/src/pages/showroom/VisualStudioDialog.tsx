@@ -90,7 +90,7 @@ export function VisualStudioDialog({
           <div className="grid gap-2 sm:grid-cols-2">
             {toggle("magnifier", spanish ? "Lupa de detalle" : "Detail magnifier")}
             {toggle("metalShine", spanish ? "Brillo metálico" : "Metal shine")}
-            {toggle("parallax", spanish ? "Parallax del puntero" : "Pointer parallax")}
+            {toggle("parallax", spanish ? "Movimiento panorámico del puntero" : "Pointer-driven panorama")}
           </div>
           {motionSupported && (
             <Button type="button" variant={motionEnabled ? "default" : "outline"} className="min-h-12 w-full whitespace-normal" onClick={onEnableMotion}>
