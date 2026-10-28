@@ -716,14 +716,19 @@ export default function AdminSiteContent() {
           seoDescriptionEn: form.seoDescriptionEn.trim() || null,
           seoDescriptionEs: form.seoDescriptionEs.trim() || null,
           content: form.content,
-          isActive: form.isActive,
+          isActive: selectedSlug === "home" ? false : form.isActive,
           projects: form.projects.map((assignment, index) => ({ ...assignment, sortOrder: index })),
         },
       },
       {
         onSuccess: async () => {
           await Promise.all([refetchPageData(), refetchPages()]);
-          toast({ title: "Página guardada", description: "Se actualizó la vista previa del contenido publicado." });
+          toast({
+            title: "Página guardada",
+            description: selectedSlug === "home"
+              ? "El Home anterior quedó guardado como borrador. El showroom sigue siendo la página principal."
+              : "Se actualizó la vista previa del contenido publicado.",
+          });
         },
         onError: (error) => toast({ title: "No se pudo guardar la página", description: error.message, variant: "destructive" }),
       },
@@ -742,14 +747,20 @@ export default function AdminSiteContent() {
         <div>
           <p className="label-eyebrow text-primary">Contenido público</p>
           <h1 className="mt-2 font-display text-4xl font-bold uppercase tracking-tight">Páginas</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Edita Home, servicios y ciudades en dos idiomas. Las rutas y la estructura visual se mantienen estables.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Edita Home, servicios y ciudades en dos idiomas. El Home anterior se conserva como borrador; el showroom ocupa la página principal.</p>
         </div>
         {form && (
-          <a href={`${BASE}${form.canonicalPath}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border border-border px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground hover:border-primary hover:text-primary">
-            Vista previa <ExternalLink className="h-4 w-4" />
+          <a href={selectedSlug === "home" ? `${BASE}/` : `${BASE}${form.canonicalPath}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border border-border px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground hover:border-primary hover:text-primary">
+            {selectedSlug === "home" ? "Ver showroom público" : "Vista previa"} <ExternalLink className="h-4 w-4" />
           </a>
         )}
       </header>
+
+      {selectedSlug === "home" && (
+        <div className="border border-primary/30 bg-primary/5 p-4 text-sm leading-6 text-foreground">
+          El contenido y las imágenes del Home anterior siguen guardados aquí. Se conserva como borrador y no se muestra en la ruta principal; los cambios que guardes en esta ficha también permanecerán como borrador.
+        </div>
+      )}
 
       {pagesError && <div className="border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">No se pudo cargar el catálogo de páginas. Verifica tu sesión administrativa e inténtalo de nuevo.</div>}
       <div className="grid gap-8 xl:grid-cols-[300px_1fr]">
@@ -785,15 +796,21 @@ export default function AdminSiteContent() {
                 <div>
                   <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                     {form.pageType} · {selectedSummary?.configured ? "Configurada" : "Fallback activo"}
-                    {form.isActive ? <Eye className="h-3.5 w-3.5 text-primary" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    {selectedSlug === "home"
+                      ? <EyeOff className="h-3.5 w-3.5" />
+                      : form.isActive ? <Eye className="h-3.5 w-3.5 text-primary" /> : <EyeOff className="h-3.5 w-3.5" />}
                   </div>
                   <h2 className="mt-2 text-2xl font-bold">{form.nameEs}</h2>
                   <p className="mt-1 font-mono text-xs text-muted-foreground">{selectedSlug}</p>
                 </div>
-                <label className="flex items-center gap-2 text-xs font-semibold">
-                  <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} className="h-4 w-4 accent-primary" />
-                  Publicada
-                </label>
+                {selectedSlug === "home" ? (
+                  <span className="border border-primary/40 px-3 py-2 text-xs font-bold uppercase tracking-wider text-primary">Borrador · no publicado</span>
+                ) : (
+                  <label className="flex items-center gap-2 text-xs font-semibold">
+                    <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} className="h-4 w-4 accent-primary" />
+                    Publicada
+                  </label>
+                )}
               </div>
 
               <section className="space-y-5">

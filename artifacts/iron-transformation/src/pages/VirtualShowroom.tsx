@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useGetShowroom, useListShowroomProducts, type Product } from "@workspace/api-client-react";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformation-design-system/components/ui/alert";
@@ -79,10 +79,16 @@ function usePreviewDraft() {
 export default function VirtualShowroom() {
   const { i18n } = useTranslation();
   const spanish = i18n.resolvedLanguage?.toLowerCase().startsWith("es") ?? false;
+  const [location] = useLocation();
+  const isHomepage = location.split("?")[0].replace(/\/+$/, "") === "";
   useSEO({
-    title: "Virtual Showroom",
-    description: "Explore Iron Transformation's real gates, railings, doors, and custom ironwork in an interactive virtual showroom.",
-    canonical: "https://irontransformation.com/virtual-showroom",
+    title: isHomepage
+      ? "Custom Iron Gates, Doors & Railings | Iron Transformation"
+      : "Virtual Showroom | Iron Transformation",
+    description: "Explore real gates, doors, railings, fencing, and ironwork in Iron Transformation's interactive showroom. Browse the current catalog and request a project quote.",
+    canonical: "https://irontransformation.com/",
+    seoSlug: "virtual-showroom",
+    language: spanish ? "es" : "en",
   });
   const reducedMotion = useReducedMotion();
   const showroomQuery = useGetShowroom();

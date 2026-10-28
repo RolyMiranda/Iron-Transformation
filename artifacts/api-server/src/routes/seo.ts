@@ -96,6 +96,17 @@ function normalizeSiteUrl(value: string | null | undefined): string {
 // admin SEO manager without a second manual registration step.
 const STATIC_SEO_PAGES = [
   { slug: "home", path: "/", pageTitle: "Home", category: "Páginas principales", h1: "Forged in Fire. Built for Generations." },
+  {
+    slug: "virtual-showroom",
+    path: "/virtual-showroom",
+    canonicalPath: "/",
+    pageTitle: "Virtual Showroom",
+    category: "Páginas principales",
+    h1: "Explore custom ironwork in our virtual showroom.",
+    defaultMetaTitle: "Custom Iron Gates, Doors & Railings | Iron Transformation",
+    defaultMetaDescription: "Explore real gates, doors, railings, fencing, and ironwork in Iron Transformation's interactive showroom. Browse the current catalog and request a project quote.",
+    defaultOgImage: "/images/showroom-entrance.png",
+  },
   { slug: "shop", path: "/shop", pageTitle: "Shop", category: "Páginas principales", h1: "The Iron Transformation Collection" },
   { slug: "catalog", path: "/catalog", pageTitle: "Product Catalog", category: "Páginas principales", h1: "Iron Railings, Gates & Doors" },
   {
@@ -192,6 +203,7 @@ const REGIONAL_SEO_PAGES = [
 type SeoCatalogEntry = {
   slug: string;
   path: string;
+  canonicalPath?: string;
   pageTitle: string;
   category: string;
   h1?: string | null;
@@ -614,7 +626,7 @@ function defaultSeoPayload(entry: SeoCatalogEntry) {
     ogTitle: entry.defaultMetaTitle ?? entry.pageTitle,
     ogDescription: entry.defaultMetaDescription ?? null,
     ogImage: entry.defaultOgImage ?? null,
-     canonical: `${PUBLIC_SITE_URL}${entry.path.replace(":token", "")}`,
+     canonical: `${PUBLIC_SITE_URL}${(entry.canonicalPath ?? entry.path).replace(":token", "")}`,
   };
 }
 
@@ -862,6 +874,13 @@ function buildPublicSeoMetadata(
 
   const defaults = defaultSeoPayload(entry);
   const row = bySlug.get(rawSlug);
+  const defaultCanonical = defaults.canonical.replace(
+    PUBLIC_SITE_URL,
+    normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl),
+  );
+  const canonical = entry.canonicalPath
+    ? defaultCanonical
+    : row?.canonical || defaultCanonical;
   return {
     slug: entry.slug,
     path: entry.path,
@@ -869,7 +888,8 @@ function buildPublicSeoMetadata(
     ...defaults,
     ...(row ?? {}),
     robotsDirective: row?.robotsDirective || entry.robotsDirective || "index, follow",
-    canonical: row?.canonical || defaults.canonical.replace(PUBLIC_SITE_URL, normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl)),
+    canonical,
+    ...(entry.canonicalPath ? { ogUrl: canonical } : {}),
   };
 }
 

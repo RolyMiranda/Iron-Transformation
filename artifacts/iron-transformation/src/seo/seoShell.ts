@@ -12,6 +12,7 @@ type SeoPage = {
   eyebrow: string;
   lead: string;
   image?: string;
+  canonicalPath?: string;
   sections: Array<{ heading: string; text: string }>;
   faqs?: Array<{ question: string; answer: string }>;
   relatedServices?: string[];
@@ -132,14 +133,15 @@ const PORTFOLIO_SEO_PAGES: Record<string, {
 
 const STATIC_PAGES: Record<string, SeoPage> = {
   "/": {
-    title: "Custom Ironwork in Florida | Iron Transformation",
-    description: "Custom iron gates, railings, doors, fencing, and architectural metalwork for homes and businesses. Tell us about your project for a free estimate.",
-    h1: "Custom ironwork, made for the way you live.",
-    eyebrow: "Iron Transformation · Florida",
-    lead: "A custom iron fabrication studio for gates, doors, railings, fences, staircases, and architectural metalwork.",
+    title: "Custom Iron Gates, Doors & Railings | Iron Transformation",
+    description: "Explore real gates, doors, railings, fencing, and ironwork in Iron Transformation's interactive showroom. Browse the current catalog and request a project quote.",
+    h1: "Explore custom ironwork in our virtual showroom.",
+    eyebrow: "Iron Transformation · Virtual showroom",
+    lead: "Step into the showroom to explore real gates, entry doors, railings, fencing, and architectural ironwork from the current catalog.",
+    image: "/images/showroom-entrance.png",
     sections: [
-      { heading: "Made to measure in Florida", text: "From the first sketch to the final installation, Iron Transformation coordinates design, fabrication, finish, and fit for residential and commercial properties." },
-      { heading: "Craftsmanship with a point of view", text: "Every project is designed around the property, the way people move through it, and the details that make an entrance feel like it belongs." },
+      { heading: "Explore real catalog designs", text: "Browse current gates, doors, railings, and other ironwork, then open products for their details and available options." },
+      { heading: "Request a quote for your project", text: "Share your contact information and project location in the showroom quote form so the team can review the next steps with you." },
     ],
     showServiceIndex: true,
   },
@@ -245,6 +247,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   "/virtual-showroom": {
     title: "Virtual Showroom | Iron Transformation",
     description: "Explore Iron Transformation's custom gates, doors, railings, and ironwork in an interactive showroom.",
+    canonicalPath: "/",
     h1: "Explore the Iron Transformation showroom.",
     eyebrow: "Virtual showroom · Custom ironwork",
     lead: "Explore real pieces from our current catalog and continue to product details, quotes, or checkout.",
@@ -860,7 +863,7 @@ const SEO_SHELL_STYLE = `
 export function renderSeoHtml(html: string, requestPath: string, basePath: string): string {
   const pathname = normalizePath(stripBase(requestPath || "/", basePath));
   const page = getSeoPage(pathname);
-  const canonicalPath = pathname.replace(/^\/railings\/catalog\//, "/stairs/catalog/");
+  const canonicalPath = page.canonicalPath ?? pathname.replace(/^\/railings\/catalog\//, "/stairs/catalog/");
   const canonical = routeUrl(canonicalPath);
   const pageSchema = {
     "@context": "https://schema.org",
@@ -929,7 +932,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
       : isPortfolioProject
         ? [{ name: "Projects", item: `${SITE_URL}/portfolio` }]
         : [];
-  const breadcrumbItems = pathname === "/"
+  const breadcrumbItems = canonicalPath === "/"
     ? [{ "@type": "ListItem", position: 1, name: "Home", item: SITE_URL }]
     : [
         { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
