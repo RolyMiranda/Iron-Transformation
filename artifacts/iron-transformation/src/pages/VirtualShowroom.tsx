@@ -20,6 +20,7 @@ import { QuotePanel } from "./showroom/QuotePanel";
 import { PhotoVisualizerDialog } from "./showroom/PhotoVisualizerDialog";
 import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomProduct, type ShowroomScene, type ShowroomVisualSettings } from "./showroom/model";
 import { VisualStudioDialog } from "./showroom/VisualStudioDialog";
+import { ShowroomEndSection } from "./showroom/ShowroomEndSection";
 
 const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1";
 const showroomCategories = [
@@ -128,7 +129,7 @@ export default function VirtualShowroom() {
     const savedLocale = typeof window !== "undefined" ? window.localStorage.getItem("i18nextLng") : null;
     if (!savedLocale) void i18n.changeLanguage(showroom.defaultLocale);
   }, [showroom?.defaultLocale, i18n]);
-  const scenePosition = journeyProgress * Math.max(0, scenes.length - 1);
+  const scenePosition = Math.min(Math.max(0, scenes.length - 1), journeyProgress * scenes.length);
   const layerBaseIndex = scenes.length > 1 ? Math.min(scenes.length - 2, Math.floor(scenePosition)) : 0;
   const layerProgress = scenes.length > 1 ? Math.max(0, Math.min(1, scenePosition - layerBaseIndex)) : 0;
   const activeSceneIndex = scenes.length > 1
@@ -175,6 +176,9 @@ export default function VirtualShowroom() {
   const activeCategory = categoryDestinations.find((item) => item.id === hotspotId)?.displayLabel
     ?? (selectedPoint ? ((spanish ? selectedPoint.labelI18n?.es : selectedPoint.labelI18n?.en) || selectedPoint.label) : activeCategoryLabel);
   const activeScene = scenes[activeSceneIndex] ?? scene;
+  const finalSectionStart = scenes.length > 0 ? (scenes.length - 1) / scenes.length : 1;
+  const finalSectionOpacity = smoothStep(finalSectionStart, 1, journeyProgress);
+  const finalSectionActive = finalSectionOpacity >= 0.55;
 
   useEffect(() => {
     const viewport = journeyRef.current;
@@ -198,7 +202,7 @@ export default function VirtualShowroom() {
         const range = Math.max(1, viewport.scrollHeight - viewport.clientHeight);
         const progress = Math.max(0, Math.min(1, viewport.scrollTop / range));
         setJourneyProgress(progress);
-        const position = progress * Math.max(0, scenes.length - 1);
+        const position = Math.min(Math.max(0, scenes.length - 1), progress * scenes.length);
         const baseIndex = scenes.length > 1 ? Math.min(scenes.length - 2, Math.floor(position)) : 0;
         const localProgress = scenes.length > 1 ? Math.max(0, Math.min(1, position - baseIndex)) : 0;
         const nextIndex = scenes.length > 1
@@ -208,7 +212,10 @@ export default function VirtualShowroom() {
         if (nextId) {
           setSceneId((current) => current === nextId ? current : nextId);
           if (initialHashHandled.current) {
-            const anchor = scenes[nextIndex]?.anchor || nextId;
+            const reveal = smoothStep((scenes.length - 1) / scenes.length, 1, progress);
+            const anchor = reveal >= 0.55
+              ? "showroom-links"
+              : (scenes[nextIndex]?.anchor || nextId);
             if (window.location.hash !== `#${anchor}`) {
               const url = new URL(window.location.href);
               url.hash = anchor;
@@ -373,7 +380,7 @@ export default function VirtualShowroom() {
     setBrowseCategoryId("");
     const viewport = journeyRef.current;
     const maxScroll = viewport ? viewport.scrollHeight - viewport.clientHeight : 0;
-    const targetProgress = scenes.length > 1 ? index / (scenes.length - 1) : 0;
+    const targetProgress = scenes.length > 0 ? index / scenes.length : 0;
     if (historyMode === "push") {
       const url = new URL(window.location.href);
       url.hash = scenes[index].anchor || scenes[index].id;
@@ -389,6 +396,21 @@ export default function VirtualShowroom() {
       setSceneId(id);
     }
   }, [scenes, reducedMotion]);
+  const navigateToEndSection = useCallback((historyMode: "push" | "none" = "push") => {
+    const viewport = journeyRef.current;
+    const url = new URL(window.location.href);
+    url.hash = "showroom-links";
+    if (historyMode === "push") window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
+    if (!viewport) {
+      setJourneyProgress(1);
+      return;
+    }
+    viewport.scrollTo({
+      top: viewport.scrollHeight - viewport.clientHeight,
+      behavior: historyMode === "none" || reducedMotion ? "auto" : "smooth",
+    });
+  }, [reducedMotion]);
   const previewDoorInShowroom = (product: ShowroomProduct) => {
     setPreviewDoorId(product.id);
     setDetail(null);
@@ -399,13 +421,21 @@ export default function VirtualShowroom() {
     if (!scenes.length || journeyHeight <= 0 || initialHashHandled.current) return;
     initialHashHandled.current = true;
     const anchor = window.location.hash.slice(1);
+    if (anchor === "showroom-links") {
+      navigateToEndSection("none");
+      return;
+    }
     const target = scenes.find((item) => item.anchor === anchor || item.id === anchor);
     navigateToScene(target?.id ?? scenes[0].id, "none");
-  }, [scenes, journeyHeight, navigateToScene]);
+  }, [scenes, journeyHeight, navigateToScene, navigateToEndSection]);
 
   useEffect(() => {
     const followAddress = () => {
       const anchor = window.location.hash.slice(1);
+      if (anchor === "showroom-links") {
+        navigateToEndSection("none");
+        return;
+      }
       const target = scenes.find((item) => item.anchor === anchor || item.id === anchor);
       if (target) navigateToScene(target.id, "none");
     };
@@ -415,7 +445,7 @@ export default function VirtualShowroom() {
       window.removeEventListener("popstate", followAddress);
       window.removeEventListener("hashchange", followAddress);
     };
-  }, [scenes, navigateToScene]);
+  }, [scenes, navigateToScene, navigateToEndSection]);
 
   const motionSupported = typeof window !== "undefined" && "DeviceOrientationEvent" in window;
   const enableDeviceMotion = async () => {
@@ -451,8 +481,12 @@ export default function VirtualShowroom() {
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
         event.preventDefault();
         const direction = event.key === "ArrowRight" ? 1 : -1;
-        const next = (activeSceneIndex + direction + scenes.length) % scenes.length;
-        if (scenes[next]) navigateToScene(scenes[next].id);
+        if (direction > 0 && activeSceneIndex === scenes.length - 1) {
+          navigateToEndSection();
+        } else {
+          const next = (activeSceneIndex + direction + scenes.length) % scenes.length;
+          if (scenes[next]) navigateToScene(scenes[next].id);
+        }
       } else if (/^[1-8]$/.test(event.key)) {
         const targetScene = scenes[Number(event.key) - 1];
         if (targetScene) { event.preventDefault(); navigateToScene(targetScene.id); }
@@ -486,7 +520,7 @@ export default function VirtualShowroom() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSceneIndex, scenes, navigateToScene, categoryDestinations, openCategory]);
+  }, [activeSceneIndex, scenes, navigateToScene, navigateToEndSection, categoryDestinations, openCategory]);
 
   const shell = (children: React.ReactNode) => (
     <PublicLayout immersive><div className="flex flex-1 items-center justify-center p-4">{children}</div></PublicLayout>
@@ -521,13 +555,13 @@ export default function VirtualShowroom() {
   return (
     <PublicLayout immersive>
     <div className="fixed inset-0 z-0 flex flex-col overflow-hidden bg-background">
-      <div ref={journeyRef} tabIndex={0} aria-label="Showroom scenes. Scroll, swipe, or use the arrow keys to explore." className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
+      <div ref={journeyRef} tabIndex={0} aria-label="Showroom scenes and final links. Scroll, swipe, or use the arrow keys to explore." className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
         <div
           className="relative w-full"
           style={{
             height: journeyHeight > 0
-              ? journeyHeight * Math.max(1, scenes.length)
-              : `${Math.max(1, scenes.length) * 100}dvh`,
+              ? journeyHeight * Math.max(1, scenes.length + 1)
+              : `${Math.max(1, scenes.length + 1) * 100}dvh`,
           }}
         >
           <div
@@ -563,8 +597,12 @@ export default function VirtualShowroom() {
                     studioLabel={spanish ? "Abrir estudio visual" : "Open visual studio"}
                     onOpenStudio={() => setStudioOpen(true)}
                     onSwipeScene={(direction) => {
-                      const nextIndex = (index + direction + scenes.length) % scenes.length;
-                      if (scenes[nextIndex]) navigateToScene(scenes[nextIndex].id);
+                      if (direction > 0 && index === scenes.length - 1) {
+                        navigateToEndSection();
+                      } else {
+                        const nextIndex = (index + direction + scenes.length) % scenes.length;
+                        if (scenes[nextIndex]) navigateToScene(scenes[nextIndex].id);
+                      }
                     }}
                   />
                 </div>
@@ -590,11 +628,16 @@ export default function VirtualShowroom() {
                   type="button"
                   variant="outline"
                   className="h-12 gap-2 border-border bg-background/90 px-3 shadow-lg backdrop-blur-md"
-                  aria-label={`${spanish ? "Ir a" : "Go to"} ${localizedSceneName(activeSceneIndex < scenes.length - 1 ? scenes[activeSceneIndex + 1] : scenes[0], spanish)}`}
-                  onClick={() => navigateToScene(scenes[activeSceneIndex < scenes.length - 1 ? activeSceneIndex + 1 : 0]?.id ?? scenes[0].id)}
+                  aria-label={activeSceneIndex < scenes.length - 1
+                    ? `${spanish ? "Ir a" : "Go to"} ${localizedSceneName(scenes[activeSceneIndex + 1], spanish)}`
+                    : (spanish ? "Abrir enlaces y contacto" : "Open links and contact")}
+                  onClick={() => {
+                    if (activeSceneIndex < scenes.length - 1) navigateToScene(scenes[activeSceneIndex + 1].id);
+                    else navigateToEndSection();
+                  }}
                 >
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                  <span className="max-w-32 truncate text-sm">{activeSceneIndex < scenes.length - 1 ? localizedSceneName(scenes[activeSceneIndex + 1], spanish) : (spanish ? "Volver al salón" : "Back to showroom")}</span>
+                  <span className="max-w-36 truncate text-sm">{activeSceneIndex < scenes.length - 1 ? localizedSceneName(scenes[activeSceneIndex + 1], spanish) : (spanish ? "Enlaces y contacto" : "Links & contact")}</span>
                 </Button>
                 <Button type="button" variant="outline" size="icon" className="relative h-12 w-12 border-border bg-background/90 shadow-lg backdrop-blur-md" aria-label={spanish ? `Diseños guardados: ${favoriteProducts.length}` : `Saved designs: ${favoriteProducts.length}`} onClick={() => setFavoritesOpen(true)}>
                   <Heart className="h-5 w-5" aria-hidden="true" />
@@ -724,6 +767,15 @@ export default function VirtualShowroom() {
                 onClear={() => setSelection([])}
               />
             </motion.aside>
+
+            <ShowroomEndSection
+              opacity={finalSectionOpacity}
+              active={finalSectionActive}
+              onBack={() => {
+                const lastScene = scenes[scenes.length - 1];
+                if (lastScene) navigateToScene(lastScene.id);
+              }}
+            />
           </div>
         </div>
       </div>

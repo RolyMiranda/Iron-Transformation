@@ -2,7 +2,7 @@ import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/ser
 
 import { Link, useLocation } from "wouter";
 import { Menu, X, ArrowRight, Search, ShoppingCart, Facebook, Instagram, Youtube, ChevronDown, Phone, Clock, MapPin, Mail, ExternalLink } from "lucide-react";
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { createContext, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
 import { configureGoogleAdsTracking, sendVisitorPresence, trackCatalogDownload, trackEvent } from "@/lib/analytics";
@@ -21,7 +21,7 @@ const DAY_ABBR: Record<string, string> = {
   Monday: "Mo", Tuesday: "Tu", Wednesday: "We", Thursday: "Th",
   Friday: "Fr", Saturday: "Sa", Sunday: "Su",
 };
-interface BusinessProfile {
+export interface BusinessProfile {
   siteName: string;
   siteUrl: string;
   siteDescription: string;
@@ -33,13 +33,13 @@ interface BusinessProfile {
   openingHoursSpecification: Array<Record<string, unknown>>;
 }
 
-interface SocialLinks {
+export interface SocialLinks {
   facebookUrl: string | null;
   instagramUrl: string | null;
   youtubeUrl: string | null;
 }
 
-interface PublicSeoSettings {
+export interface PublicSeoSettings {
   googleSearchConsoleCode?: string | null;
   bingWebmasterCode?: string | null;
   googleAnalyticsId?: string | null;
@@ -51,6 +51,19 @@ interface PublicSeoSettings {
   googleReviewsRating?: string | null;
   googleReviewsCount?: string | null;
 }
+
+export interface PublicFooterContextValue {
+  profile: BusinessProfile;
+  socialLinks: SocialLinks;
+  publicSeoSettings: PublicSeoSettings;
+  serviceAreaText: string;
+  shopEnabled: boolean;
+  siteName: string;
+  logoPath: string;
+  navbarHeight: number;
+}
+
+export const PublicFooterContext = createContext<PublicFooterContextValue | null>(null);
 
 const FALLBACK_PROFILE: BusinessProfile = {
   siteName: "Iron Transformation",
@@ -570,9 +583,20 @@ export default function PublicLayout({ children, immersive = false }: { children
         </div>
       </header>
 
-      <main className={`flex-grow flex flex-col ${immersive ? "min-h-0" : ""}`} style={immersive ? { paddingTop: navbarHeight } : undefined}>
-        {immersive ? children : <PageTransition>{children}</PageTransition>}
-      </main>
+      <PublicFooterContext.Provider value={{
+        profile,
+        socialLinks,
+        publicSeoSettings,
+        serviceAreaText,
+        shopEnabled,
+        siteName: brand.siteName,
+        logoPath,
+        navbarHeight,
+      }}>
+        <main className={`flex-grow flex flex-col ${immersive ? "min-h-0" : ""}`} style={immersive ? { paddingTop: navbarHeight } : undefined}>
+          {immersive ? children : <PageTransition>{children}</PageTransition>}
+        </main>
+      </PublicFooterContext.Provider>
 
       {!immersive && <>
       {/* Footer */}
