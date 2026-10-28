@@ -80,6 +80,33 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
     setPan((current) => clamp({ x: targetX, y: current.y === 0 ? targetY : current.y }));
   }, [cameraFocusId, scene.hotspots, size.w, size.h, pw, ph, imageCenterY]);
 
+  useEffect(() => {
+    if (size.w >= 768 || cameraFocusId) return;
+    const focusX = (scene.mobileFocus?.x ?? 50) / 100;
+    const focusY = (scene.mobileFocus?.y ?? 50) / 100;
+    const targetX = pw * (0.5 - focusX);
+    const targetY = size.h / 2 - imageCenterY + ph / 2 - ph * focusY;
+    setPan(clamp({ x: targetX, y: targetY }));
+  }, [scene.id, scene.mobileFocus?.x, scene.mobileFocus?.y, cameraFocusId, size.w, size.h, pw, ph, imageCenterY]);
+
+  const resetView = () => {
+    setZoom(1);
+    if (size.w < 768) {
+      const baseCover = Math.max(size.w / natural.w, size.h / natural.h) || 1;
+      const baseWidth = natural.w * baseCover;
+      const baseHeight = natural.h * baseCover;
+      const focusX = (scene.mobileFocus?.x ?? 50) / 100;
+      const focusY = (scene.mobileFocus?.y ?? 50) / 100;
+      const centerY = Math.max(baseHeight / 2, size.h * 0.24);
+      setPan(clamp({
+        x: baseWidth * (0.5 - focusX),
+        y: size.h / 2 - centerY + baseHeight / 2 - baseHeight * focusY,
+      }, 1));
+    } else {
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
   const down = (e: PointerEvent) => {
     drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, moved: false };
   };
@@ -184,7 +211,7 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
       {controlsVisible && <div className="absolute right-3 top-3 z-20 flex flex-row gap-1.5 md:bottom-3 md:top-auto md:flex-col" onPointerDown={(e) => e.stopPropagation()} data-showroom-no-scene-step>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus className="h-5 w-5" /></Button>
-        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><RotateCcw className="h-5 w-5" /></Button>
+        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={resetView}><RotateCcw className="h-5 w-5" /></Button>
         {canFullscreen && (
           <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Toggle full screen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }}><Maximize2 className="h-5 w-5" /></Button>
         )}

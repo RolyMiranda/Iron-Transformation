@@ -18,7 +18,7 @@ import { ProductDialog } from "./showroom/ProductDialog";
 import { ProductPartsExplorer } from "./showroom/ProductPartsExplorer";
 import { QuotePanel } from "./showroom/QuotePanel";
 import { PhotoVisualizerDialog } from "./showroom/PhotoVisualizerDialog";
-import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomScene } from "./showroom/model";
+import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomProduct, type ShowroomScene } from "./showroom/model";
 
 const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1";
 const showroomCategories = [
@@ -43,6 +43,11 @@ function localizedScene(scene: ShowroomScene, spanish: boolean): ShowroomScene {
 function localizedSceneTitle(scene: ShowroomScene | undefined, spanish: boolean) {
   if (!scene) return "";
   return (spanish ? scene.titleI18n?.es : scene.titleI18n?.en) || scene.title;
+}
+
+function localizedSceneName(scene: ShowroomScene | undefined, spanish: boolean) {
+  if (!scene) return "";
+  return (spanish ? scene.nameI18n?.es : scene.nameI18n?.en) || localizedSceneTitle(scene, spanish);
 }
 
 function normalized(value: string) {
@@ -86,7 +91,7 @@ export default function VirtualShowroom() {
   const [hotspotId, setHotspotId] = useState("");
   const [cameraFocusId, setCameraFocusId] = useState("");
   const [search, setSearch] = useState("");
-  const [detail, setDetail] = useState<Product | null>(null);
+  const [detail, setDetail] = useState<ShowroomProduct | null>(null);
   const [photoProduct, setPhotoProduct] = useState<Product | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
@@ -99,12 +104,20 @@ export default function VirtualShowroom() {
   const journeyRef = useRef<HTMLDivElement>(null);
   const scrollFrame = useRef<number | null>(null);
   const initialHashHandled = useRef(false);
+  const defaultLocaleApplied = useRef(false);
   const [journeyHeight, setJourneyHeight] = useState(0);
   const [journeyProgress, setJourneyProgress] = useState(0);
 
   const showroom = (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
   const scenes = showroom?.scenes ?? [];
   const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
+
+  useEffect(() => {
+    if (!showroom?.defaultLocale || defaultLocaleApplied.current) return;
+    defaultLocaleApplied.current = true;
+    const savedLocale = typeof window !== "undefined" ? window.localStorage.getItem("i18nextLng") : null;
+    if (!savedLocale) void i18n.changeLanguage(showroom.defaultLocale);
+  }, [showroom?.defaultLocale, i18n]);
   const scenePosition = journeyProgress * Math.max(0, scenes.length - 1);
   const layerBaseIndex = scenes.length > 1 ? Math.min(scenes.length - 2, Math.floor(scenePosition)) : 0;
   const layerProgress = scenes.length > 1 ? Math.max(0, Math.min(1, scenePosition - layerBaseIndex)) : 0;
@@ -207,15 +220,34 @@ export default function VirtualShowroom() {
   useEffect(() => {
     setHotspotId("");
     setCameraFocusId("");
-    setActiveCategoryLabel("Gates");
-    setQuoteCategory("Gates");
     setStyleFilter("");
-  }, [scene?.id]);
+    const primaryCategory = scene?.primaryCategory || scene?.hotspots.find((hotspot) => hotspot.visible)?.category || "Gates";
+    const translatedCategory = showroomCategories.find((category) => normalized(category.label) === normalized(primaryCategory));
+    setActiveCategoryLabel(translatedCategory ? (spanish ? translatedCategory.labelEs : translatedCategory.label) : primaryCategory);
+    setQuoteCategory(primaryCategory);
+  }, [scene?.id, scene?.primaryCategory, spanish]);
 
   const allProducts = useMemo(() => {
+    const presentations = new Map((showroom?.productPresentations ?? []).map((presentation) => [presentation.productId, presentation]));
     const list = (catalogQuery.data ?? []).filter((p) => p.isActive !== false);
-    return new Map(list.map((p) => [p.id, p]));
-  }, [catalogQuery.data]);
+    return new Map<number, ShowroomProduct>(list.map((product) => {
+      const presentation = presentations.get(product.id);
+      const localizedName = spanish ? presentation?.nameI18n?.es : presentation?.nameI18n?.en;
+      const localizedDescription = spanish ? presentation?.descriptionI18n?.es : presentation?.descriptionI18n?.en;
+      const source = product as Product & { descriptionEn?: string; descriptionEs?: string; detailImageUrls?: string[] };
+      const imageUrls = presentation?.imageUrls?.length ? presentation.imageUrls : product.imageUrls;
+      return [product.id, {
+        ...product,
+        name: localizedName?.trim() || product.name,
+        description: localizedDescription?.trim() || (spanish ? source.descriptionEs : source.descriptionEn) || product.description,
+        style: presentation?.style ?? product.style,
+        imageUrls,
+        detailImageUrls: imageUrls?.slice(1) ?? source.detailImageUrls,
+        showroomFormat: presentation?.format,
+        showroomSource: presentation?.source,
+      }] as const;
+    }));
+  }, [catalogQuery.data, showroom?.productPresentations, spanish]);
   const productsReady = !catalogQuery.isLoading;
   const productsFailed = catalogQuery.isError;
 
@@ -241,9 +273,14 @@ export default function VirtualShowroom() {
   const drawerProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return categoryProducts.filter((p) => (!q || `${p.name} ${p.style ?? ""} ${p.description ?? ""}`.toLowerCase().includes(q))
-      && (!styleFilter || p.style?.trim() === styleFilter));
+      && (!styleFilter || p.style?.trim().toLowerCase() === styleFilter.toLowerCase()));
   }, [categoryProducts, search, styleFilter]);
-  const availableStyles = useMemo(() => Array.from(new Set(categoryProducts.map((product) => product.style?.trim()).filter((style): style is string => Boolean(style)))), [categoryProducts]);
+  const availableStyles = useMemo(() => {
+    const styles = new Set(categoryProducts.map((product) => product.style?.trim().toLowerCase()).filter((style): style is string => Boolean(style)));
+    const pinStyle = selectedPoint?.styleFilter;
+    if (pinStyle && pinStyle !== "all") styles.add(pinStyle);
+    return Array.from(styles);
+  }, [categoryProducts, selectedPoint]);
   const favoriteProducts = useMemo(() => favorites.map((id) => allProducts.get(id)).filter((product): product is Product => Boolean(product)), [favorites, allProducts]);
   const toggleFavorite = (id: number) => setFavorites((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
 
@@ -269,6 +306,7 @@ export default function VirtualShowroom() {
       if (point) {
         setActiveCategoryLabel((spanish ? point.labelI18n?.es : point.labelI18n?.en) || point.label);
         setQuoteCategory(point.category);
+        setStyleFilter(point.styleFilter && point.styleFilter !== "all" ? point.styleFilter : "");
       }
     }
   };
@@ -414,7 +452,7 @@ export default function VirtualShowroom() {
                 >
                   <CircleHelp className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <span className="flex flex-col items-start leading-tight">
-                    <span className="font-semibold">{spanish ? "Showroom virtual" : "Virtual showroom"}</span>
+                    <span className="font-semibold">{localizedSceneName(activeScene, spanish) || (spanish ? "Showroom virtual" : "Virtual showroom")}</span>
                     <span className="text-xs text-muted-foreground">
                       {spanish ? `${activeSceneIndex + 1} de ${scenes.length} · Toca un punto para explorar` : `${activeSceneIndex + 1} of ${scenes.length} · Tap a point to explore`}
                     </span>
@@ -424,11 +462,11 @@ export default function VirtualShowroom() {
                   type="button"
                   variant="outline"
                   className="h-12 gap-2 border-border bg-background/90 px-3 shadow-lg backdrop-blur-md"
-                  aria-label={`${spanish ? "Ir a" : "Go to"} ${localizedSceneTitle(activeSceneIndex < scenes.length - 1 ? scenes[activeSceneIndex + 1] : scenes[0], spanish)}`}
+                  aria-label={`${spanish ? "Ir a" : "Go to"} ${localizedSceneName(activeSceneIndex < scenes.length - 1 ? scenes[activeSceneIndex + 1] : scenes[0], spanish)}`}
                   onClick={() => navigateToScene(scenes[activeSceneIndex < scenes.length - 1 ? activeSceneIndex + 1 : 0]?.id ?? scenes[0].id)}
                 >
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                  <span className="max-w-32 truncate text-sm">{activeSceneIndex < scenes.length - 1 ? localizedSceneTitle(scenes[activeSceneIndex + 1], spanish) : (spanish ? "Volver al salón" : "Back to showroom")}</span>
+                  <span className="max-w-32 truncate text-sm">{activeSceneIndex < scenes.length - 1 ? localizedSceneName(scenes[activeSceneIndex + 1], spanish) : (spanish ? "Volver al salón" : "Back to showroom")}</span>
                 </Button>
                 <Button type="button" variant="outline" size="icon" className="relative h-12 w-12 border-border bg-background/90 shadow-lg backdrop-blur-md" aria-label={spanish ? `Diseños guardados: ${favoriteProducts.length}` : `Saved designs: ${favoriteProducts.length}`} onClick={() => setFavoritesOpen(true)}>
                   <Heart className="h-5 w-5" aria-hidden="true" />

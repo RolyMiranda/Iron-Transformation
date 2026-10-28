@@ -9,6 +9,12 @@ El showroom debe reutilizar productos del catálogo actual y continuar por las f
 
 **How to apply:** vincular hotspots a categorías o productos reales; no duplicar precios ni inventar inventario, checkout o cotizaciones dentro del showroom.
 
+La administración del showroom guarda solo ajustes de presentación asociados a IDs de productos existentes. No crear, duplicar ni eliminar productos reales desde esa sección, y no modificar el catálogo compartido al cambiar texto, estilo, formato o fotos de showroom.
+
+**Why:** el usuario indicó que las opciones nuevas deben limitarse al showroom y alimentarse de productos que ya están creados.
+
+**How to apply:** mantener los ajustes promocionales, filtros e imágenes del showroom dentro de su borrador/versiones; restaurar el contenido del catálogo como alternativa y usar la sección general de productos para editar los datos comerciales originales.
+
 ## Pantalla completa y referencia
 
 El salón usa la experiencia completa del ZIP en un escenario a pantalla completa, sin márgenes laterales, con una sala por pantalla y la foto bajo el navbar público existente. No crear un navbar independiente.

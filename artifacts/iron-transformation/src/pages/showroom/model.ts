@@ -13,6 +13,7 @@ export type ShowroomHotspot = {
   label: string;
   labelI18n?: { en: string; es: string };
   category: string;
+  styleFilter?: "all" | "modern" | "ornamental" | "ranch";
   productIds: number[];
   x: number;
   y: number;
@@ -22,8 +23,11 @@ export type ShowroomScene = {
   id: string;
   anchor?: string;
   title: string;
+  nameI18n?: { en: string; es: string };
   titleI18n?: { en: string; es: string };
   descriptionI18n?: { en: string; es: string };
+  primaryCategory?: string;
+  mobileFocus?: { x: number; y: number };
   imageUrl: string;
   hotspots: ShowroomHotspot[];
 };
@@ -63,13 +67,29 @@ export type ProductTechnicalDetails = {
   thicknessUnit: "in" | "mm";
   patternReference?: { width: number | null; height: number | null; unit: "in" | "mm" };
 };
+export type ProductPresentation = {
+  productId: number;
+  nameI18n?: { en: string; es: string };
+  descriptionI18n?: { en: string; es: string };
+  style?: "modern" | "ornamental" | "ranch";
+  format?: "simple" | "double-leaf" | "panel" | "luminaire" | "staircase";
+  source?: "supplied" | "reference" | "concept";
+  imageUrls?: string[];
+};
+export type ShowroomProduct = Product & {
+  detailImageUrls?: string[];
+  showroomFormat?: ProductPresentation["format"];
+  showroomSource?: ProductPresentation["source"];
+};
 export type ShowroomData = {
   title: string;
   description: string;
+  defaultLocale?: "en" | "es";
   scenes: ShowroomScene[];
   interactivePilot?: PilotConfig;
   familyAnimations?: FamilyAnimation[];
   productTechnicalDetails?: ProductTechnicalDetails[];
+  productPresentations?: ProductPresentation[];
 };
 
 export type SelectionItem = {

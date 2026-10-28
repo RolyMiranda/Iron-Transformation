@@ -7,7 +7,7 @@ import { Button } from "@workspace/iron-transformation-design-system/components/
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/iron-transformation-design-system/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
-import { finishOptions, showroomProductPath, type PilotConfig, type ProductTechnicalDetails, type SelectionItem } from "./model";
+import { finishOptions, showroomProductPath, type PilotConfig, type ProductTechnicalDetails, type SelectionItem, type ShowroomProduct } from "./model";
 import { resolveFamilyAnimation, type FamilyAnimation } from "@workspace/showroom-animations";
 import { ProductPartsExplorer } from "./ProductPartsExplorer";
 
@@ -21,7 +21,7 @@ class ViewerBoundary extends Component<{ children: ReactNode; fallback: ReactNod
 }
 
 type Props = {
-  product: Product | null;
+  product: ShowroomProduct | null;
   existing?: SelectionItem;
   onClose: () => void;
   onQuote: (item: SelectionItem) => void;
@@ -31,8 +31,6 @@ type Props = {
   animations?: FamilyAnimation[];
   technicalDetails?: ProductTechnicalDetails;
 };
-
-type ShowroomProduct = Product & { detailImageUrls?: string[] };
 
 function ProductInspector({ product, width, height }: { product: Product; width: string; height: string }) {
   const reduce = useReducedMotion();
@@ -163,6 +161,18 @@ export function ProductDialog({ product, existing, onClose, onQuote, locale = "e
   const options = finishOptions(product);
   const animation = resolveFamilyAnimation(animations, product);
   const detailImageUrls = (product as ShowroomProduct).detailImageUrls?.filter(Boolean) ?? [];
+  const formatLabels: Record<NonNullable<ShowroomProduct["showroomFormat"]>, string> = {
+    simple: spanish ? "Una hoja" : "Single panel",
+    "double-leaf": spanish ? "Doble hoja" : "Double leaf",
+    panel: spanish ? "Panel" : "Panel",
+    luminaire: spanish ? "Luminaria" : "Light fixture",
+    staircase: spanish ? "Escalera" : "Staircase",
+  };
+  const sourceLabels: Record<NonNullable<ShowroomProduct["showroomSource"]>, string> = {
+    supplied: spanish ? "Producto del catálogo" : "Catalog product",
+    reference: spanish ? "Referencia" : "Reference",
+    concept: spanish ? "Concepto visual" : "Visual concept",
+  };
   const material = product.technicalSpecs?.materials?.filter(Boolean).join(", ") || product.material || "";
   const finishSummary = options.join(", ") || product.finish || "";
   const specificationRows = [
@@ -195,7 +205,12 @@ export function ProductDialog({ product, existing, onClose, onQuote, locale = "e
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
               <div className="pr-8">
                 <DialogTitle className="font-sans text-xl font-semibold leading-tight sm:text-2xl" data-testid="text-product-name">{product.name}</DialogTitle>
-                <DialogDescription className="mt-2 text-sm text-primary">{product.category}{product.style ? ` · ${product.style}` : ""}</DialogDescription>
+                <DialogDescription className="mt-2 text-sm text-primary">
+                  {product.category}
+                  {product.style ? ` · ${product.style}` : ""}
+                  {product.showroomFormat ? ` · ${formatLabels[product.showroomFormat]}` : ""}
+                  {product.showroomSource ? ` · ${sourceLabels[product.showroomSource]}` : ""}
+                </DialogDescription>
               </div>
               <Tabs value={tab} onValueChange={setTab}>
                 <TabsList className="w-full">

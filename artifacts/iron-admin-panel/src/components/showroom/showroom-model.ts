@@ -2,8 +2,8 @@ import { adminApiUrl } from "@/lib/admin-api";
 import type { FamilyAnimation } from "@workspace/showroom-animations";
 
 export type LocalizedText = { en: string; es: string };
-export type Hotspot = { id: string; label: string; labelI18n?: LocalizedText; category: string; productIds: number[]; x: number; y: number; visible: boolean };
-export type Scene = { id: string; title: string; titleI18n?: LocalizedText; descriptionI18n?: LocalizedText; anchor?: string; imageUrl: string; hotspots: Hotspot[] };
+export type Hotspot = { id: string; label: string; labelI18n?: LocalizedText; category: string; styleFilter?: "all" | "modern" | "ornamental" | "ranch"; productIds: number[]; x: number; y: number; visible: boolean };
+export type Scene = { id: string; title: string; nameI18n?: LocalizedText; titleI18n?: LocalizedText; descriptionI18n?: LocalizedText; anchor?: string; primaryCategory?: string; mobileFocus?: { x: number; y: number }; imageUrl: string; hotspots: Hotspot[] };
 export type PilotStep = { id: "frame" | "pickets" | "rings" | "hardware"; title: string; description: string; cameraViewId: "front" | "side" | "hinge" };
 export type PilotConfig = { schemaVersion: 1; revision: number; productId: number; generator: "spear-ring-gate-v1"; widthRatio: number; heightRatio: number; picketCount: number; explodeDistance: number; maxOpenDegrees: number; partLabels?: Record<PilotStep["id"], string>; partOffsets?: Record<PilotStep["id"], number>; steps: PilotStep[] };
 export type ProductTechnicalDetails = {
@@ -16,13 +16,22 @@ export type ProductTechnicalDetails = {
   thicknessUnit: "in" | "mm";
   patternReference?: { width: number | null; height: number | null; unit: "in" | "mm" };
 };
-export type Config = { title: string; description: string; scenes: Scene[]; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[]; productTechnicalDetails?: ProductTechnicalDetails[] };
+export type ProductPresentation = {
+  productId: number;
+  nameI18n?: LocalizedText;
+  descriptionI18n?: LocalizedText;
+  style?: "modern" | "ornamental" | "ranch";
+  format?: "simple" | "double-leaf" | "panel" | "luminaire" | "staircase";
+  source?: "supplied" | "reference" | "concept";
+  imageUrls?: string[];
+};
+export type Config = { title: string; description: string; defaultLocale: "en" | "es"; scenes: Scene[]; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[]; productTechnicalDetails?: ProductTechnicalDetails[]; productPresentations: ProductPresentation[] };
 export type Version = { id: string; publishedAt: string; config: Config };
 export type State = { enabled: boolean; draft: Config; published: Config | null; versions: Version[] };
-export type Product = { id: number; name: string; category: string; slug?: string; sourceType?: string; isActive: boolean };
+export type Product = { id: number; name: string; category: string; slug?: string; sourceType?: string; isActive: boolean; description?: string; descriptionEn?: string; descriptionEs?: string; style?: string; imageUrls?: string[]; detailImageUrls?: string[] };
 
-export const emptyScene = (): Scene => ({ id: crypto.randomUUID(), title: "Nueva escena", titleI18n: { en: "New scene", es: "Nueva escena" }, descriptionI18n: { en: "", es: "" }, anchor: "", imageUrl: "", hotspots: [] });
-export const emptyHotspot = (): Hotspot => ({ id: crypto.randomUUID(), label: "Explore", labelI18n: { en: "Explore", es: "Explorar" }, category: "Gates", productIds: [], x: 50, y: 50, visible: true });
+export const emptyScene = (): Scene => ({ id: crypto.randomUUID(), title: "Nueva escena", nameI18n: { en: "New room", es: "Nueva sala" }, titleI18n: { en: "New scene", es: "Nueva escena" }, descriptionI18n: { en: "", es: "" }, anchor: "", primaryCategory: "Gates", mobileFocus: { x: 50, y: 50 }, imageUrl: "", hotspots: [] });
+export const emptyHotspot = (): Hotspot => ({ id: crypto.randomUUID(), label: "Explore", labelI18n: { en: "Explore", es: "Explorar" }, category: "Gates", styleFilter: "all", productIds: [], x: 50, y: 50, visible: true });
 
 export class SessionExpiredError extends Error {}
 
@@ -41,8 +50,8 @@ export async function adminRequest<T>(path: string, init?: RequestInit): Promise
 
 /** Same upload flow as store-management.tsx (request-url -> PUT -> confirm). */
 export async function uploadImage(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error(`"${file.name}" no es una imagen válida.`);
-  if (file.size > 12 * 1024 * 1024) throw new Error(`"${file.name}" supera el límite de 12 MB.`);
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error(`"${file.name}" debe ser JPG, PNG o WebP.`);
+  if (file.size > 8 * 1024 * 1024) throw new Error(`"${file.name}" supera el límite de 8 MB.`);
   const uploadResponse = await adminRequest<{ uploadURL: string; objectPath: string; uploadToken: string }>(
     "/admin/storage/uploads/request-url",
     { method: "POST", body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }) },
@@ -59,18 +68,38 @@ export async function uploadImage(file: File): Promise<string> {
 export type Check = { ok: boolean; title: string; detail: string };
 
 export function validateConfig(config: Config, products: Product[]): Check[] {
-  const active = new Set(products.filter((p) => p.isActive).map((p) => p.id));
+  const activeProducts = products.filter((p) => p.isActive);
+  const active = new Set(activeProducts.map((p) => p.id));
   const scenes = config.scenes;
   const hotspots = scenes.flatMap((s) => s.hotspots);
   const missingImages = scenes.filter((s) => !s.imageUrl.trim());
   const badProducts = hotspots.filter((h) => h.productIds.some((id) => !active.has(id)));
+  const badPresentations = config.productPresentations.filter((presentation) => !active.has(presentation.productId));
   const emptyTargets = hotspots.filter((h) => h.productIds.length === 0 && !h.category.trim());
   const outside = hotspots.filter((h) => h.x < 0 || h.x > 100 || h.y < 0 || h.y > 100);
+  const normalizedCategory = (value: string) => value.trim().toLowerCase();
+  const availableCategories = new Set(["doors", "iron doors", "entry doors", "gates", "railings", "lighting", "fencing", ...activeProducts.map((product) => normalizedCategory(product.category))]);
+  const invalidPrimaryCollections = scenes.filter((item) => item.primaryCategory && !availableCategories.has(normalizedCategory(item.primaryCategory)));
+  const presentations = new Map(config.productPresentations.map((presentation) => [presentation.productId, presentation]));
+  const invalidStylePins = hotspots.filter((hotspot) => {
+    if (!hotspot.visible || !hotspot.styleFilter || hotspot.styleFilter === "all") return false;
+    const candidates = hotspot.productIds.length
+      ? activeProducts.filter((product) => hotspot.productIds.includes(product.id))
+      : activeProducts.filter((product) => {
+          const category = normalizedCategory(product.category);
+          const target = normalizedCategory(hotspot.category);
+          return category === target || (target === "doors" && ["iron doors", "entry doors"].includes(category));
+        });
+    return !candidates.some((product) => (presentations.get(product.id)?.style || product.style || "").trim().toLowerCase() === hotspot.styleFilter);
+  });
   return [
     { ok: scenes.length > 0, title: "Escena inicial", detail: scenes.length > 0 ? `Hay ${scenes.length} escena(s).` : "Agrega al menos una escena." },
     { ok: missingImages.length === 0, title: "Imágenes", detail: missingImages.length ? `Sin imagen: ${missingImages.map((s) => s.title).join(", ")}` : "Todas las escenas tienen imagen." },
     { ok: emptyTargets.length === 0, title: "Destinos de puntos", detail: emptyTargets.length ? `${emptyTargets.length} punto(s) sin categoría ni productos.` : "Todos los puntos tienen destino." },
     { ok: badProducts.length === 0, title: "Productos vinculados", detail: badProducts.length ? `${badProducts.length} punto(s) apuntan a productos inactivos o inexistentes.` : "Los productos vinculados están activos." },
+    { ok: badPresentations.length === 0, title: "Presentaciones de catálogo", detail: badPresentations.length ? `${badPresentations.length} presentación(es) apuntan a productos inactivos o inexistentes.` : "Solo hay presentaciones de productos activos del catálogo." },
+    { ok: invalidPrimaryCollections.length === 0, title: "Colecciones principales", detail: invalidPrimaryCollections.length ? `${invalidPrimaryCollections.length} sala(s) usan una colección sin productos activos.` : "Las salas apuntan a colecciones del catálogo." },
+    { ok: invalidStylePins.length === 0, title: "Filtros de estilo", detail: invalidStylePins.length ? `${invalidStylePins.length} pin(es) no tienen productos activos asignados a su estilo.` : "Los filtros de estilo tienen productos disponibles." },
     { ok: outside.length === 0, title: "Posiciones", detail: outside.length ? `${outside.length} punto(s) fuera de la imagen.` : "Todas las posiciones son válidas." },
   ];
 }

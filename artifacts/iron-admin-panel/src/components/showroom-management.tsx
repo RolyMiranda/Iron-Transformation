@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "reac
 import { Check, ChevronDown, ChevronUp, Download, Eye, ImagePlus, Minus, Monitor, Plus, RotateCcw, Save, Send, Smartphone, Trash2, Undo2, Upload, X, AlertTriangle } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { SceneCanvas } from "./showroom/scene-canvas";
+import { ProductPresentationEditor } from "./showroom/product-presentation-editor";
 import { PilotEditor } from "./showroom/pilot-editor";
 import { FamilyAnimationEditor } from "./showroom/family-animation-editor";
 import { ProductTechnicalDetailsEditor } from "./showroom/product-technical-editor";
@@ -157,7 +159,19 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         || candidate.scenes.some((s) => !s || typeof s.id !== "string" || typeof s.title !== "string" || typeof s.imageUrl !== "string" || !Array.isArray(s.hotspots))) {
         throw new Error("El JSON debe ser una configuración exportada del showroom con 1–30 escenas.");
       }
-      edit(() => candidate);
+      const normalized: Config = {
+        ...candidate,
+        defaultLocale: candidate.defaultLocale ?? "en",
+        productPresentations: candidate.productPresentations ?? [],
+        scenes: candidate.scenes.map((importedScene) => ({
+          ...importedScene,
+          nameI18n: importedScene.nameI18n ?? importedScene.titleI18n ?? { en: importedScene.title, es: importedScene.title },
+          primaryCategory: importedScene.primaryCategory ?? "Gates",
+          mobileFocus: importedScene.mobileFocus ?? { x: 50, y: 50 },
+          hotspots: importedScene.hotspots.map((importedHotspot) => ({ ...importedHotspot, styleFilter: importedHotspot.styleFilter ?? "all" })),
+        })),
+      };
+      edit(() => normalized);
       setSceneIndex(0);
       setHotspotId("");
       setNotice("Configuración cargada como borrador. Revisa los cambios y guarda antes de publicar.");
@@ -210,7 +224,11 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     });
   }
   const allOk = checks.every((c) => c.ok);
-  const categories = Array.from(new Set(["Doors", "Gates", "Railings", "Lighting", "Fencing", ...products.map((p) => p.category)]));
+  const categories = Array.from(new Set(["Doors", "Gates", "Railings", "Lighting", "Fencing", "Stairs", ...products.map((p) => p.category)]));
+  const primaryCategories = Array.from(new Set([
+    ...products.filter((product) => product.isActive).map((product) => product.category),
+    ...(scene?.primaryCategory ? [scene.primaryCategory] : []),
+  ]));
   const linkable = hotspot ? products.filter((p) => p.isActive && p.category.toLowerCase() === hotspot.category.toLowerCase()) : [];
 
   return (
@@ -235,15 +253,26 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
       {error && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive break-words">{error}</p>}
       {notice && <p role="status" className="border border-primary/40 bg-primary/10 p-3 text-sm">{notice}</p>}
 
+      <div className={`${panel} grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-center`}>
+        <div>
+          <h2 className="text-sm font-semibold">Idioma inicial del showroom</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Solo afecta el idioma inicial de esta experiencia; el visitante puede cambiarlo desde el navbar.</p>
+        </div>
+        <Select value={state.draft.defaultLocale} onValueChange={(defaultLocale) => edit((draft) => ({ ...draft, defaultLocale: defaultLocale as "en" | "es" }))}>
+          <SelectTrigger aria-label="Idioma inicial del showroom"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="en">English</SelectItem><SelectItem value="es">Español</SelectItem></SelectContent>
+        </Select>
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)_280px]">
         {/* scenes */}
         <aside className={`${panel} space-y-3`}>
-          <h2 className="text-sm font-semibold">Escenas</h2>
+          <h2 className="text-sm font-semibold">Escenas <span className="font-mono text-muted-foreground">({scenes.length})</span></h2>
           {scenes.map((s, i) => (
             <div key={s.id} className="grid grid-cols-[minmax(0,1fr)_2rem] gap-1">
               <button type="button" onClick={() => { setSceneIndex(i); setHotspotId(""); }} className={`flex min-w-0 items-center gap-2 border p-2 text-left text-xs ${i === sceneIndex ? "border-primary bg-secondary" : "border-border"}`}>
                 <span className="h-8 w-10 shrink-0 bg-background">{s.imageUrl && <img src={s.imageUrl} alt="" className="h-full w-full object-cover" />}</span>
-                <span className="truncate">{s.titleI18n?.es || s.title}</span>
+                <span className="truncate">{s.nameI18n?.es || s.titleI18n?.es || s.title}</span>
               </button>
               <div className="flex flex-col">
                 <Button size="icon" variant="ghost" className="h-5 w-8" disabled={i === 0} aria-label="Subir escena" onClick={() => moveScene(i, -1)}><ChevronUp /></Button>
@@ -280,7 +309,8 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           </div>
           {scene ? (
             <SceneCanvas scene={scene} mobile={mobile} zoom={zoom} selectedId={hotspotId} onSelect={setHotspotId} onCommit={pushHistory}
-              onMove={(id, x, y) => patchHotspot(id, { x, y }, false)} />
+              onMove={(id, x, y) => patchHotspot(id, { x, y }, false)}
+              onFocusChange={(x, y) => patchScene({ mobileFocus: { x, y } }, false)} />
           ) : <div className={`${panel} text-sm text-muted-foreground`}>Añade una escena para comenzar.</div>}
           <p className="text-[11px] text-muted-foreground">Arrastra un punto para cambiar su posición. {scene?.hotspots.length ?? 0} puntos.</p>
         </div>
@@ -295,9 +325,22 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
               </div>
                <label><span className={label}>Etiqueta en inglés</span><Input value={hotspot.labelI18n?.en ?? hotspot.label} onChange={(e) => patchHotspot(hotspot.id, { label: e.target.value, labelI18n: { en: e.target.value, es: hotspot.labelI18n?.es ?? hotspot.label } })} /></label>
                <label><span className={label}>Etiqueta en español</span><Input value={hotspot.labelI18n?.es ?? hotspot.label} onChange={(e) => patchHotspot(hotspot.id, { labelI18n: { en: hotspot.labelI18n?.en ?? hotspot.label, es: e.target.value } })} /></label>
+               <label><span className={label}>Filtro de estilo</span>
+                 <Select value={hotspot.styleFilter ?? "all"} onValueChange={(styleFilter) => patchHotspot(hotspot.id, { styleFilter: styleFilter as Hotspot["styleFilter"] })}>
+                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                   <SelectContent>
+                     <SelectItem value="all">Todos los estilos</SelectItem>
+                     <SelectItem value="modern">Modernos</SelectItem>
+                     <SelectItem value="ornamental">Ornamentales</SelectItem>
+                     <SelectItem value="ranch">Rancheros</SelectItem>
+                   </SelectContent>
+                 </Select>
+               </label>
               <label><span className={label}>Categoría del catálogo</span>
-                <Input list="showroom-categories" value={hotspot.category} onChange={(e) => patchHotspot(hotspot.id, { category: e.target.value, productIds: [] })} />
-                <datalist id="showroom-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+                <Select value={hotspot.category} onValueChange={(category) => patchHotspot(hotspot.id, { category, productIds: [] })}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>{categories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}</SelectContent>
+                </Select>
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <label><span className={label}>X (%)</span><Input type="number" min="0" max="100" step="0.1" value={hotspot.x} onChange={(e) => patchHotspot(hotspot.id, { x: Math.max(0, Math.min(100, Number(e.target.value))) })} /></label>
@@ -318,17 +361,33 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           ) : scene ? (
             <>
               <h2 className="text-sm font-semibold">Escena</h2>
-               <label><span className={label}>Nombre en inglés</span><Input value={scene.titleI18n?.en ?? scene.title} onChange={(e) => patchScene({ title: e.target.value, titleI18n: { en: e.target.value, es: scene.titleI18n?.es ?? scene.title } })} /></label>
-               <label><span className={label}>Nombre en español</span><Input value={scene.titleI18n?.es ?? scene.title} onChange={(e) => patchScene({ titleI18n: { en: scene.titleI18n?.en ?? scene.title, es: e.target.value } })} /></label>
+               <label><span className={label}>Nombre de sala en inglés</span><Input value={scene.nameI18n?.en ?? scene.titleI18n?.en ?? scene.title} onChange={(e) => patchScene({ nameI18n: { en: e.target.value, es: scene.nameI18n?.es ?? scene.titleI18n?.es ?? scene.title } })} /></label>
+               <label><span className={label}>Nombre de sala en español</span><Input value={scene.nameI18n?.es ?? scene.titleI18n?.es ?? scene.title} onChange={(e) => patchScene({ nameI18n: { en: scene.nameI18n?.en ?? scene.titleI18n?.en ?? scene.title, es: e.target.value } })} /></label>
+               <label><span className={label}>Encabezado en inglés</span><Input value={scene.titleI18n?.en ?? scene.title} onChange={(e) => patchScene({ title: e.target.value, titleI18n: { en: e.target.value, es: scene.titleI18n?.es ?? scene.title } })} /></label>
+               <label><span className={label}>Encabezado en español</span><Input value={scene.titleI18n?.es ?? scene.title} onChange={(e) => patchScene({ titleI18n: { en: scene.titleI18n?.en ?? scene.title, es: e.target.value } })} /></label>
                <label><span className={label}>Descripción en inglés</span><Textarea rows={2} value={scene.descriptionI18n?.en ?? ""} onChange={(e) => patchScene({ descriptionI18n: { en: e.target.value, es: scene.descriptionI18n?.es ?? "" } })} /></label>
                <label><span className={label}>Descripción en español</span><Textarea rows={2} value={scene.descriptionI18n?.es ?? ""} onChange={(e) => patchScene({ descriptionI18n: { en: scene.descriptionI18n?.en ?? "", es: e.target.value } })} /></label>
+               <label><span className={label}>Colección principal de esta sala</span>
+                 <Select value={scene.primaryCategory ?? scene.hotspots.find((point) => point.visible)?.category ?? primaryCategories[0] ?? "Gates"} onValueChange={(primaryCategory) => patchScene({ primaryCategory })}>
+                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                   <SelectContent>{primaryCategories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}</SelectContent>
+                 </Select>
+               </label>
                <label><span className={label}>Ancla para enlace</span><Input value={scene.anchor ?? ""} onChange={(e) => patchScene({ anchor: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder="ej. railings" /></label>
+               <div>
+                 <span className={label}>Enfoque para móvil (%)</span>
+                 <p className="mb-2 text-[11px] text-muted-foreground">Selecciona qué parte de la foto queda centrada en pantallas verticales.</p>
+                 <div className="grid grid-cols-2 gap-2">
+                   <label><span className={label}>X</span><Input type="number" min="0" max="100" step="0.1" value={scene.mobileFocus?.x ?? 50} onChange={(e) => patchScene({ mobileFocus: { ...(scene.mobileFocus ?? { x: 50, y: 50 }), x: Math.max(0, Math.min(100, Number(e.target.value))) } })} /></label>
+                   <label><span className={label}>Y</span><Input type="number" min="0" max="100" step="0.1" value={scene.mobileFocus?.y ?? 50} onChange={(e) => patchScene({ mobileFocus: { ...(scene.mobileFocus ?? { x: 50, y: 50 }), y: Math.max(0, Math.min(100, Number(e.target.value))) } })} /></label>
+                 </div>
+               </div>
               <div>
                 <span className={label}>Imagen de fondo</span>
                 {scene.imageUrl && <img src={scene.imageUrl} alt="" className="mb-2 aspect-video w-full object-cover" />}
-                <input id="showroom-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={onUpload} disabled={uploading} />
+                 <input id="showroom-image" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={onUpload} disabled={uploading} />
                 <label htmlFor="showroom-image" className={`flex cursor-pointer items-center justify-center gap-2 border border-dashed border-primary px-3 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-primary ${uploading ? "cursor-wait opacity-50" : ""}`}>
-                  <ImagePlus className="h-4 w-4" />{uploading ? "Subiendo..." : scene.imageUrl ? "Cambiar imagen" : "Subir imagen"}
+                   <ImagePlus className="h-4 w-4" />{uploading ? "Subiendo..." : scene.imageUrl ? "Cambiar imagen" : "Subir imagen"} · máx. 8 MB
                 </label>
                 <label className="mt-2 block"><span className={label}>O URL manual</span><input className={field} value={scene.imageUrl} onChange={(e) => patchScene({ imageUrl: e.target.value })} /></label>
               </div>
@@ -342,6 +401,11 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           {hotspot && <Button size="sm" variant="ghost" className="w-full" onClick={() => setHotspotId("")}><X />Cerrar punto</Button>}
         </aside>
       </div>
+      <ProductPresentationEditor
+        products={products}
+        value={state.draft.productPresentations ?? []}
+        onChange={(productPresentations) => edit((draft) => ({ ...draft, productPresentations }))}
+      />
       <PilotEditor
         value={state.draft.interactivePilot}
         gateProducts={products.filter((product) => product.isActive && product.slug === "spear-ring-arched-driveway-gate")}

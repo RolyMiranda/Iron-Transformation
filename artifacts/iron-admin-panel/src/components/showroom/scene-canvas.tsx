@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent } from "react";
+import { Crosshair } from "lucide-react";
 import type { Scene } from "./showroom-model";
 
 type Props = {
@@ -8,27 +9,36 @@ type Props = {
   selectedId: string;
   onSelect: (id: string) => void;
   onMove: (id: string, x: number, y: number) => void;
+  onFocusChange: (x: number, y: number) => void;
   onCommit: () => void;
 };
 
 /** Hotspot positions are percentages of the image plane, matching the public viewer. */
-export function SceneCanvas({ scene, mobile, zoom, selectedId, onSelect, onMove, onCommit }: Props) {
+export function SceneCanvas({ scene, mobile, zoom, selectedId, onSelect, onMove, onFocusChange, onCommit }: Props) {
   const plane = useRef<HTMLDivElement>(null);
   const dragging = useRef<string | null>(null);
+  const draggingFocus = useRef(false);
   const [imageRatio, setImageRatio] = useState(16 / 9);
   const viewportRatio = mobile ? 9 / 16 : imageRatio;
   const planeWidth = Math.max(1, imageRatio / viewportRatio) * 100;
+  const planeHeight = planeWidth * viewportRatio / imageRatio;
+  const focusX = mobile ? (scene.mobileFocus?.x ?? 50) : 50;
+  const focusY = mobile ? (scene.mobileFocus?.y ?? 50) : 50;
 
   const move = (e: PointerEvent) => {
     const id = dragging.current;
     const el = plane.current;
-    if (!id || !el) return;
+    if (!el) return;
     const r = el.getBoundingClientRect();
     const x = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
     const y = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
-    onMove(id, Math.round(x * 10) / 10, Math.round(y * 10) / 10);
+    if (draggingFocus.current) {
+      onFocusChange(Math.round(x * 10) / 10, Math.round(y * 10) / 10);
+    } else if (id) {
+      onMove(id, Math.round(x * 10) / 10, Math.round(y * 10) / 10);
+    }
   };
-  const end = () => { if (dragging.current) { dragging.current = null; } };
+  const end = () => { dragging.current = null; draggingFocus.current = false; };
 
   return (
     <div className="overflow-auto border border-border bg-background p-3">
@@ -37,7 +47,13 @@ export function SceneCanvas({ scene, mobile, zoom, selectedId, onSelect, onMove,
           <div
           ref={plane}
           className="absolute left-1/2 top-1/2 touch-none select-none"
-          style={{ width: `${planeWidth}%`, aspectRatio: imageRatio, transform: "translate(-50%, -50%)" }}
+          style={{
+            width: `${planeWidth}%`,
+            aspectRatio: imageRatio,
+            left: `${50 + ((50 - focusX) * planeWidth) / 100}%`,
+            top: `${50 + ((50 - focusY) * planeHeight) / 100}%`,
+            transform: "translate(-50%, -50%)",
+          }}
           onPointerMove={move}
           onPointerUp={end}
           onPointerLeave={end}
@@ -62,6 +78,27 @@ export function SceneCanvas({ scene, mobile, zoom, selectedId, onSelect, onMove,
               <span className="absolute left-full ml-1 whitespace-nowrap bg-background/90 px-1.5 py-0.5 text-[10px] text-foreground">{h.label}</span>
             </button>
           ))}
+          {mobile && (
+            <button
+              type="button"
+              aria-label="Arrastrar punto de enfoque para móvil"
+              title="Arrastra para elegir el enfoque móvil"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onCommit();
+                draggingFocus.current = true;
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => { if (draggingFocus.current) move(e); }}
+              onPointerUp={end}
+              onPointerCancel={end}
+              className="absolute z-20 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-lg"
+              style={{ left: `${focusX}%`, top: `${focusY}%` }}
+            >
+              <Crosshair className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           </div>
         </div>
       </div>

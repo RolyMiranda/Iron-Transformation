@@ -16,6 +16,7 @@ const HotspotSchema = z.object({
   label: z.string().min(1).max(120),
   labelI18n: z.object({ en: z.string().max(120), es: z.string().max(120) }).optional(),
   category: z.string().min(1).max(80),
+  styleFilter: z.enum(["all", "modern", "ornamental", "ranch"]).default("all"),
   productIds: z.array(z.number().int().refine((id) => id !== 0)).max(100).default([]),
   x: z.number().min(0).max(100),
   y: z.number().min(0).max(100),
@@ -24,14 +25,28 @@ const HotspotSchema = z.object({
 const SceneSchema = z.object({
   id: z.string().min(1).max(80),
   title: z.string().min(1).max(120),
+  nameI18n: z.object({ en: z.string().max(120), es: z.string().max(120) }).optional(),
   titleI18n: z.object({ en: z.string().min(1).max(120), es: z.string().max(120) }).optional(),
   descriptionI18n: z.object({ en: z.string().max(500), es: z.string().max(500) }).optional(),
   anchor: z.string().max(80).regex(/^[a-z0-9-]*$/).optional(),
+  primaryCategory: z.string().min(1).max(80).optional(),
+  mobileFocus: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).default({ x: 50, y: 50 }),
   imageUrl: z.string().min(1).max(2048).refine((value) =>
     (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value),
   "Use a public image URL or a site image path"),
   hotspots: z.array(HotspotSchema).max(100).default([]),
 });
+const ProductPresentationSchema = z.object({
+  productId: z.number().int().refine((id) => id !== 0),
+  nameI18n: z.object({ en: z.string().max(160), es: z.string().max(160) }).optional(),
+  descriptionI18n: z.object({ en: z.string().max(1000), es: z.string().max(1000) }).optional(),
+  style: z.enum(["modern", "ornamental", "ranch"]).optional(),
+  format: z.enum(["simple", "double-leaf", "panel", "luminaire", "staircase"]).optional(),
+  source: z.enum(["supplied", "reference", "concept"]).optional(),
+  imageUrls: z.array(z.string().max(2048).refine((value) =>
+    (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value),
+  "Use a public image URL or a site image path")).max(20).optional(),
+}).strict();
 const PilotStepSchema = z.object({
   id: z.enum(["frame", "pickets", "rings", "hardware"]),
   title: z.string().trim().min(1).max(80),
@@ -94,10 +109,12 @@ const ProductTechnicalDetailsSchema = z.object({
 const ConfigSchema = z.object({
   title: z.string().min(1).max(160),
   description: z.string().max(1000).default(""),
+  defaultLocale: z.enum(["en", "es"]).default("en"),
   scenes: z.array(SceneSchema).min(1).max(30),
   interactivePilot: PilotSchema.optional(),
   familyAnimations: z.array(FamilyAnimationSchema).max(80).optional(),
   productTechnicalDetails: z.array(ProductTechnicalDetailsSchema).max(400).optional(),
+  productPresentations: z.array(ProductPresentationSchema).max(1000).default([]),
 }).superRefine((config, context) => {
   const animationIds = (config.familyAnimations ?? []).map((animation) => animation.id);
   const bindings = (config.familyAnimations ?? []).flatMap((animation) => animation.productId === null ? [] : [animation.productId]);
@@ -106,6 +123,10 @@ const ConfigSchema = z.object({
   }
   if (new Set(config.scenes.map((scene) => scene.id)).size !== config.scenes.length) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["scenes"], message: "Scene IDs must be unique" });
+  }
+  const presentationProductIds = config.productPresentations.map((presentation) => presentation.productId);
+  if (new Set(presentationProductIds).size !== presentationProductIds.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["productPresentations"], message: "A catalog product can only have one showroom presentation." });
   }
   const technicalProductIds = (config.productTechnicalDetails ?? []).map((details) => details.productId);
   if (new Set(technicalProductIds).size !== technicalProductIds.length) {
@@ -132,7 +153,13 @@ type State = z.infer<typeof StateSchema>;
 const DEFAULT_CONFIG: State["draft"] = {
   title: "Virtual Showroom",
   description: "Explore our custom gates, doors, railings, fencing, stairs, and lighting.",
-  scenes: SHOWROOM_V5_SCENES,
+  defaultLocale: "en",
+  scenes: SHOWROOM_V5_SCENES.map((scene) => ({
+    ...scene,
+    mobileFocus: { x: 50, y: 50 },
+    hotspots: scene.hotspots.map((hotspot) => ({ ...hotspot, styleFilter: "all" as const })),
+  })),
+  productPresentations: [],
   interactivePilot: {
     schemaVersion: 1, revision: 1, productId: -12, generator: "spear-ring-gate-v1",
     widthRatio: 3.2, heightRatio: 2, picketCount: 7, explodeDistance: 0.9, maxOpenDegrees: 85,
@@ -196,11 +223,33 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
     errors.push("The spear-and-ring pilot must reference the compatible active spear-and-ring gate.");
   }
   errors.push(...animationPublicationErrors(config.familyAnimations ?? [], activeProducts));
+  for (const presentation of config.productPresentations ?? []) {
+    if (!ids.has(presentation.productId)) errors.push(`Showroom presentation ${presentation.productId}: the catalog product is not active.`);
+  }
   for (const point of points) {
     if (point.productIds.length) {
       if (point.productIds.some((id) => !ids.has(id))) errors.push(`${point.label}: one or more linked products are not active.`);
     } else if (!categories.has(point.category.trim().toLowerCase())) {
       errors.push(`${point.label}: the linked category has no active products.`);
+    }
+    if (point.styleFilter && point.styleFilter !== "all") {
+      const linkedProducts = point.productIds.length
+        ? activeProducts.filter((product) => point.productIds.includes(product.id))
+        : activeProducts.filter((product) => {
+            const category = product.category.trim().toLowerCase();
+            const target = point.category.trim().toLowerCase();
+            return category === target || (target === "doors" && ["iron doors", "entry doors"].includes(category));
+          });
+      const presentationByProduct = new Map((config.productPresentations ?? []).map((item) => [item.productId, item]));
+      const hasMatchingStyle = linkedProducts.some((product) =>
+        (presentationByProduct.get(product.id)?.style || product.style || "").trim().toLowerCase() === point.styleFilter,
+      );
+      if (!hasMatchingStyle) errors.push(`${point.label}: no active linked product is assigned the ${point.styleFilter} style.`);
+    }
+  }
+  for (const scene of config.scenes) {
+    if (scene.primaryCategory && !categories.has(scene.primaryCategory.trim().toLowerCase())) {
+      errors.push(`${scene.title}: the primary collection has no active catalog products.`);
     }
   }
   return errors;
