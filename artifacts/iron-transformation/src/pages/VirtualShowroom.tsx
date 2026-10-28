@@ -116,7 +116,7 @@ export default function VirtualShowroom() {
   const [styleFilter, setStyleFilter] = useState("");
   const [quoteCategory, setQuoteCategory] = useState("Gates");
   const [activeCategoryLabel, setActiveCategoryLabel] = useState("Gates");
-  const [quoteMobileExpanded, setQuoteMobileExpanded] = useState(true);
+  const [quoteMobileExpanded, setQuoteMobileExpanded] = useState(false);
   const [selection, setSelection] = useState<SelectionItem[]>(() => loadSelection());
   const journeyRef = useRef<HTMLDivElement>(null);
   const scrollFrame = useRef<number | null>(null);

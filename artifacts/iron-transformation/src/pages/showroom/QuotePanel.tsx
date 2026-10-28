@@ -114,33 +114,43 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
       className="pointer-events-auto flex min-h-0 max-h-[min(52dvh,30rem)] w-[min(17rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border-2 border-border bg-background/90 text-foreground shadow-2xl backdrop-blur-xl sm:w-[min(19rem,calc(100vw-1.5rem))]"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-3 py-2.5">
-        <div>
-          <h2 className="font-sans text-base font-bold leading-tight">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
-          <p className="mt-1 text-sm font-medium leading-5 text-muted-foreground">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-sans text-sm font-bold leading-tight md:text-base">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
+          <p className={`${mobileExpanded ? "block" : "hidden md:block"} mt-1 text-sm font-medium leading-5 text-muted-foreground`}>
             {items.length > 0
               ? (spanish ? `${items.length} diseño${items.length === 1 ? "" : "s"} seleccionado${items.length === 1 ? "" : "s"}` : `${items.length} design${items.length === 1 ? "" : "s"} selected`)
               : `${spanish ? "Interesado en" : "Interested in"} ${interest || (spanish ? "una categoría" : "a showroom category")}`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={spanish ? "Ayuda del showroom" : "Showroom help"} onClick={onHelp}>
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            className={`h-11 w-11 ${mobileExpanded ? "" : "hidden md:inline-flex"}`}
+            aria-label={spanish ? "Ayuda del showroom" : "Showroom help"}
+            onClick={onHelp}
+          >
             <CircleHelp className="h-5 w-5" aria-hidden="true" />
           </Button>
           <Button
             type="button"
             variant={mobileExpanded ? "outline" : "default"}
-            size="icon"
-            className="h-11 w-11"
+            size="sm"
+            className={`h-11 ${mobileExpanded ? "w-11 px-0" : "gap-2 px-3 text-sm font-bold"} md:hidden`}
             aria-expanded={mobileExpanded}
             aria-label={mobileExpanded ? (spanish ? "Contraer formulario" : "Collapse quote form") : (spanish ? "Expandir formulario" : "Expand quote form")}
+            aria-controls="showroom-quote-form"
             onClick={() => onMobileExpandedChange(!mobileExpanded)}
           >
-            {mobileExpanded ? <Minus className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+            {mobileExpanded
+              ? <Minus className="h-4 w-4" aria-hidden="true" />
+              : <>{spanish ? "Abrir" : "Open"} <Plus className="h-4 w-4" aria-hidden="true" /></>}
           </Button>
         </div>
       </header>
 
-      <form onSubmit={submit} className={`${mobileExpanded ? "flex" : "hidden"} min-h-0 flex-1 flex-col overflow-y-auto`}>
+      <form id="showroom-quote-form" onSubmit={submit} className={`${mobileExpanded ? "flex" : "hidden md:flex"} min-h-0 flex-1 flex-col overflow-y-auto`}>
         <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-2 border-b border-border bg-background/40 p-3">
           <label htmlFor="showroom-quote-name" className="block min-w-0 text-sm font-semibold leading-5">
             {spanish ? "Nombre" : "Name"} <span className="font-bold text-foreground">*</span>

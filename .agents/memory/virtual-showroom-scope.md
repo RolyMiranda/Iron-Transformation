@@ -29,7 +29,7 @@ El formulario de cotización permanece visible, pequeño y translúcido en la es
 
 **Why:** la instrucción más reciente del usuario cambió la ubicación a la esquina derecha y pide mantener el tamaño compacto.
 
-**How to apply:** proteger pines y zonas de producto; mantener texto y controles legibles, fondo translúcido y opción para contraer. En móvil separar la tarjeta, el dock y los controles de escena.
+**How to apply:** proteger pines y zonas de producto; mantener texto y controles legibles, fondo translúcido y opción para contraer. En móvil iniciar contraído con un botón textual grande para abrirlo, permitir cerrarlo de nuevo y separar la tarjeta, el dock y los controles de escena; en escritorio dejar el formulario visible.
 
 ## Zonas visibles protegidas
 
