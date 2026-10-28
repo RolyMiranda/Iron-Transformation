@@ -100,7 +100,6 @@ export default function VirtualShowroom() {
   const scrollFrame = useRef<number | null>(null);
   const initialHashHandled = useRef(false);
   const [journeyHeight, setJourneyHeight] = useState(0);
-  const [journeyWidth, setJourneyWidth] = useState(0);
   const [journeyProgress, setJourneyProgress] = useState(0);
 
   const showroom = (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
@@ -159,7 +158,6 @@ export default function VirtualShowroom() {
     if (!viewport) return;
     const measure = () => {
       setJourneyHeight(viewport.clientHeight);
-      setJourneyWidth(viewport.clientWidth);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -363,14 +361,14 @@ export default function VirtualShowroom() {
 
   return (
     <PublicLayout immersive>
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+    <div className="fixed inset-0 z-0 flex flex-col overflow-hidden bg-background">
       <div ref={journeyRef} tabIndex={0} aria-label="Showroom scenes. Scroll, swipe, or use the arrow keys to explore." className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
         <div
           className="relative w-full"
           style={{
             height: journeyHeight > 0
-              ? journeyHeight * (scenes.length < 2 ? 1 : journeyWidth < 768 ? 2.6 : 3.2)
-              : "320dvh",
+              ? journeyHeight * Math.max(1, scenes.length)
+              : `${Math.max(1, scenes.length) * 100}dvh`,
           }}
         >
           <div

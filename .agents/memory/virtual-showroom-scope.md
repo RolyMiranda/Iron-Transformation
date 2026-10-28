@@ -11,11 +11,11 @@ El showroom debe reutilizar productos del catálogo actual y continuar por las f
 
 ## Pantalla completa y referencia
 
-El showroom debe ocupar la pantalla disponible bajo el navbar normal de la página y seguir la referencia del usuario: escena, colección lateral, ficha compacta y cotización directa. No convertirlo en una página editorial con introducciones largas ni crearle un navbar independiente.
+El salón usa la experiencia completa del ZIP en un escenario a pantalla completa, sin márgenes laterales, con una sala por pantalla y la foto bajo el navbar público existente. No crear un navbar independiente.
 
 **Why:** el usuario corrigió explícitamente la primera implementación porque no se parecía a sus referencias y sus visitantes llegan apurados, sin tiempo para recorridos complicados.
 
-**How to apply:** reutilizar el navbar público real y reservar su altura; omitir footer y overlays generales para mantener el salón visible. Usar los colores de Iron Transformation. El botón de la ficha abre la cotización directamente con ese diseño y sus opciones, sin el paso “Añadir a mi selección”, conservando el proceso existente de cotizaciones.
+**How to apply:** mantener la imagen a 100vw × 100dvh detrás del navbar público translúcido; conservar el encuadre/aspecto de la fuente y evitar bordes o márgenes beige. Omitir footer y overlays generales. Usar los colores de Iron Transformation. El botón de la ficha abre la cotización directamente con ese diseño y sus opciones, sin el paso “Añadir a mi selección”, conservando el proceso existente de cotizaciones.
 
 ## Cotizador compacto en esquina
 

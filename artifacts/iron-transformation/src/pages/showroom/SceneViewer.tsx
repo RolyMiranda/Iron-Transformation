@@ -22,7 +22,7 @@ type Props = {
   controlsVisible?: boolean;
 };
 
-/** Image and hotspots share a contained image plane, so the full photo remains visible and aligned. */
+/** Image and hotspots share one full-bleed image plane, matching the ZIP showroom layout. */
 export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, interactive = true, controlsVisible = true }: Props) {
   const reducedMotion = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -50,9 +50,9 @@ export function SceneViewer({ scene, activeCategory, cameraFocusId, onHotspot, i
     setFailed(false);
   }, [scene.id]);
 
-  // Fit the untouched source image inside the viewport. Zoom is explicit user
-  // control only; never crop the room's architecture or product locations.
-  const cover = Math.min(size.w / natural.w, size.h / natural.h) || 1;
+  // Fill the viewport like the supplied ZIP. The image stays at its natural
+  // aspect ratio; only viewport edges crop when the screen has a different ratio.
+  const cover = Math.max(size.w / natural.w, size.h / natural.h) || 1;
   const pw = natural.w * cover * zoom;
   const ph = natural.h * cover * zoom;
   const imageCenterY = size.w < 768

@@ -343,7 +343,7 @@ export default function PublicLayout({ children, immersive = false }: { children
       {/* Navbar */}
       <header
         ref={navbarRef}
-        className="fixed top-0 z-50 w-full border-b border-border/80 bg-background/95 py-4 backdrop-blur-md transition-all duration-300"
+        className={`fixed top-0 z-50 w-full border-b border-border/80 ${immersive ? "bg-background/78" : "bg-background/95"} py-4 backdrop-blur-md transition-all duration-300`}
       >
         <div className="container mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
           <Link href="/">

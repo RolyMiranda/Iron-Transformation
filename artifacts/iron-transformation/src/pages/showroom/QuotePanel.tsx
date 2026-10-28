@@ -111,12 +111,12 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
 
   return (
     <div
-      className="pointer-events-auto flex min-h-0 max-h-[min(55dvh,28rem)] w-[min(19rem,calc(100vw-1.5rem))] flex-col overflow-hidden border border-border/70 bg-background/55 text-foreground shadow-2xl backdrop-blur-sm"
+      className="pointer-events-auto flex min-h-0 max-h-[min(36dvh,20rem)] w-[min(16rem,calc(100vw-1.5rem))] flex-col overflow-hidden border border-border/70 bg-background/55 text-foreground shadow-2xl backdrop-blur-sm"
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/45 px-3 py-2">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/45 px-2 py-1.5">
         <div>
-          <h2 className="font-sans text-base font-bold leading-tight">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
-          <p className="mt-0.5 text-sm font-medium leading-4 text-foreground">
+          <h2 className="font-sans text-sm font-bold leading-tight">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
+          <p className="mt-0.5 text-xs font-medium leading-4 text-foreground">
             {items.length > 0
               ? (spanish ? `${items.length} diseño${items.length === 1 ? "" : "s"} seleccionado${items.length === 1 ? "" : "s"}` : `${items.length} design${items.length === 1 ? "" : "s"} selected`)
               : `${spanish ? "Interesado en" : "Interested in"} ${interest || (spanish ? "una categoría" : "a showroom category")}`}
@@ -141,7 +141,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
       </header>
 
       <form onSubmit={submit} className={`${mobileExpanded ? "flex" : "hidden"} min-h-0 flex-1 flex-col overflow-y-auto`}>
-        <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-2 border-b border-border/70 bg-background/25 p-3">
+        <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-1.5 border-b border-border/70 bg-background/25 p-2">
           <label htmlFor="showroom-quote-name" className="block text-sm font-semibold leading-4">
             {spanish ? "Nombre" : "Name"} <span className="font-bold text-foreground">*</span>
             <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-11 bg-background/85 text-base" required />
@@ -159,7 +159,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
           </Button>
         </div>
 
-        <div className="px-3 pb-2">
+        <div className="px-2 pb-1">
           {items.length > 0 && (
             <section aria-label="Selected designs" className="flex flex-wrap items-center gap-2 border-b border-border py-2">
               <h3 className="mr-1 text-sm font-bold">{spanish ? "Diseños seleccionados:" : "Selected designs:"}</h3>
