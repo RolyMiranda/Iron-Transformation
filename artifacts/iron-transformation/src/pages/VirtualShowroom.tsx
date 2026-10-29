@@ -170,6 +170,7 @@ export default function VirtualShowroom() {
   const categoryDestinations = showroomCategories.map((category) => {
     const key = normalized(category.label);
     const match = hotspots.find((item) => {
+      if (item.subcategory?.trim()) return false;
       const values = [normalized(item.label), normalized(item.category)];
       return values.some((value) => value === key || value.includes(key) || key.includes(value));
     });
@@ -189,6 +190,7 @@ export default function VirtualShowroom() {
   const activeCategory = categoryDestinations.find((item) => item.id === hotspotId)?.displayLabel
     ?? (selectedPoint ? ((spanish ? selectedPoint.labelI18n?.es : selectedPoint.labelI18n?.en) || selectedPoint.label) : activeCategoryLabel);
   const activeScene = scenes[activeSceneIndex] ?? scene;
+  const activeSubcategory = selectedPoint?.subcategory?.trim();
   const finalSectionStart = scenes.length > 0 ? (scenes.length - 1) / scenes.length : 1;
   const finalSectionOpacity = smoothStep(finalSectionStart, 1, journeyProgress);
   const finalSectionActive = finalSectionOpacity >= 0.55;
@@ -824,7 +826,9 @@ export default function VirtualShowroom() {
             ) : drawerProducts.length === 0 ? (
               <p className="border border-border bg-card p-4 text-sm text-muted-foreground">
                 {categoryProducts.length === 0
-                  ? (spanish ? "Todavía no hay diseños activos en este catálogo." : "No active designs are available in this collection yet.")
+                  ? activeSubcategory
+                    ? (spanish ? `Todavía no hay diseños asignados a ${activeSubcategory}.` : `No designs are assigned to ${activeSubcategory} yet.`)
+                    : (spanish ? "Todavía no hay diseños activos en este catálogo." : "No active designs are available in this collection yet.")
                   : (spanish ? "Ningún diseño coincide con tu búsqueda o filtro." : "No designs match your search or filter.")}
               </p>
             ) : (
