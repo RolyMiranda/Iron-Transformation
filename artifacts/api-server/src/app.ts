@@ -127,6 +127,8 @@ app.use((error: unknown, _req: express.Request, res: express.Response, next: exp
 // Ornament image analysis accepts an inline image. Parse only this endpoint
 // with a larger limit; keep the normal API body limit everywhere else.
 app.use("/api/ornament-technical-sheets/analyze-image", express.json({ limit: "12mb" }));
+// Showroom product-image classification accepts one compressed inline image.
+app.use("/api/admin/showroom/analyze-product-image", express.json({ limit: "12mb" }));
 // Gate design analysis accepts a small batch of compressed inline images from the admin panel.
 app.use("/api/admin/gate-catalog", express.json({ limit: "24mb" }));
 // Fence/door catalog analysis uses the same bounded batch of compressed inline images.

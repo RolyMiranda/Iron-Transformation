@@ -494,6 +494,64 @@ paths:
         "200":
           description: Draft saved
 
+  /admin/showroom/analyze-product-image:
+    post:
+      operationId: analyzeShowroomProductImage
+      tags: [showroom]
+      summary: Suggest a showroom pin from a catalog product image
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowroomProductImageAnalysisInput"
+      responses:
+        "200":
+          description: Suggested pin and confidence for the catalog image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowroomProductImageAnalysisSuggestion"
+        "400":
+          description: Invalid product or image
+        "401":
+          description: Authentication required
+        "404":
+          description: Product is not active in the catalog
+        "502":
+          description: Image analysis failed
+        "503":
+          description: No image analysis provider is configured
+
+  /admin/showroom/auto-publish-image-assignments:
+    post:
+      operationId: autoPublishShowroomImageAssignments
+      tags: [showroom]
+      summary: Publish high-confidence image assignments to the showroom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowroomImageAutoPublishInput"
+      responses:
+        "200":
+          description: Image assignments published to the live showroom
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowroomImageAutoPublishResponse"
+        "400":
+          description: Invalid product assignments
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator access required
+        "409":
+          description: The showroom has no configuration to publish
+        "422":
+          description: The updated showroom configuration is invalid
+
   /admin/showroom/publish:
     post:
       operationId: publishShowroom
@@ -4392,6 +4450,65 @@ components:
       properties:
         imageData: { type: string, description: "Base64 image data without data URL prefix" }
         mimeType: { type: string, description: "MIME type of the image" }
+
+    ShowroomProductImageAnalysisInput:
+      type: object
+      required: [productId, imageData, mimeType]
+      properties:
+        productId: { type: number }
+        imageData: { type: string, minLength: 16, maxLength: 8000000, description: "Compressed base64 image data without a data URL prefix" }
+        mimeType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+
+    ShowroomProductImageAnalysisSuggestion:
+      type: object
+      required: [productId, targetId, targetLabel, category, subcategory, visualType, confidence, reason]
+      properties:
+        productId: { type: number }
+        targetId: { type: ["string", "null"] }
+        targetLabel: { type: ["string", "null"] }
+        category: { type: string }
+        subcategory: { type: ["string", "null"] }
+        visualType: { type: string }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        reason: { type: string }
+
+    ShowroomImageAutoPublishInput:
+      type: object
+      required: [assignments]
+      properties:
+        assignments:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ShowroomImageAutoPublishAssignment"
+
+    ShowroomImageAutoPublishAssignment:
+      type: object
+      required: [productId, targetId, confidence]
+      properties:
+        productId: { type: number }
+        targetId: { type: string, minLength: 1 }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+
+    ShowroomImageAutoPublishResponse:
+      type: object
+      required: [state, publishedProductIds, skippedProducts]
+      properties:
+        state:
+          type: object
+          additionalProperties: true
+        publishedProductIds:
+          type: array
+          items: { type: number }
+        skippedProducts:
+          type: array
+          items:
+            type: object
+            required: [productId, reason]
+            properties:
+              productId: { type: number }
+              reason: { type: string }
 
     OrnamentTechnicalSheetInput:
       type: object

@@ -21,6 +21,7 @@ export class VisionProviderUnavailableError extends Error {
 }
 
 const COMMON_VISION_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+let geminiVisionCooldownUntil = 0;
 
 function extractInteractionText(value: unknown): string {
   if (typeof value === "string") return value;
@@ -141,13 +142,21 @@ export async function generateVisionTextWithFallback(
   if (!geminiKey && !groqKey && !anthropicKey) throw new VisionProviderUnavailableError();
 
   const failures: string[] = [];
-  if (geminiKey) {
+  if (geminiKey && Date.now() >= geminiVisionCooldownUntil) {
     try {
       return await generateGeminiVisionText(geminiKey, prompt, image, schema);
     } catch (error) {
-      failures.push(`Gemini: ${errorSummary(error)}`);
-      console.warn("Gemini ornament image analysis failed; trying a vision fallback.", errorSummary(error));
+      const summary = errorSummary(error);
+      if (/\b429\b|RESOURCE_EXHAUSTED/i.test(summary)) {
+        geminiVisionCooldownUntil = Date.now() + (/\bper day\b|daily quota|requests per day/i.test(summary)
+          ? 24 * 60 * 60 * 1000
+          : 10 * 60 * 1000);
+      }
+      failures.push(`Gemini: ${summary}`);
+      console.warn("Gemini image analysis failed; trying a vision fallback.", errorSummary(error));
     }
+  } else if (geminiKey) {
+    failures.push("Gemini está temporalmente en espera tras alcanzar un límite; se probará otro proveedor.");
   }
 
   if (COMMON_VISION_MIME_TYPES.has(image.mimeType) && groqKey) {

@@ -806,6 +806,76 @@ export interface OrnamentImageAnalysisInput {
   mimeType: string;
 }
 
+export type ShowroomProductImageAnalysisInputMimeType = typeof ShowroomProductImageAnalysisInputMimeType[keyof typeof ShowroomProductImageAnalysisInputMimeType];
+
+
+export const ShowroomProductImageAnalysisInputMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface ShowroomProductImageAnalysisInput {
+  productId: number;
+  /**
+     * Compressed base64 image data without a data URL prefix
+     * @minLength 16
+     * @maxLength 8000000
+     */
+  imageData: string;
+  mimeType: ShowroomProductImageAnalysisInputMimeType;
+}
+
+export interface ShowroomProductImageAnalysisSuggestion {
+  productId: number;
+  /** @nullable */
+  targetId: string | null;
+  /** @nullable */
+  targetLabel: string | null;
+  category: string;
+  /** @nullable */
+  subcategory: string | null;
+  visualType: string;
+  /**
+     * @minimum 0
+     * @maximum 1
+     */
+  confidence: number;
+  reason: string;
+}
+
+export interface ShowroomImageAutoPublishAssignment {
+  productId: number;
+  /** @minLength 1 */
+  targetId: string;
+  /**
+     * @minimum 0
+     * @maximum 1
+     */
+  confidence: number;
+}
+
+export interface ShowroomImageAutoPublishInput {
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  assignments: ShowroomImageAutoPublishAssignment[];
+}
+
+export type ShowroomImageAutoPublishResponseState = { [key: string]: unknown };
+
+export type ShowroomImageAutoPublishResponseSkippedProductsItem = {
+  productId: number;
+  reason: string;
+};
+
+export interface ShowroomImageAutoPublishResponse {
+  state: ShowroomImageAutoPublishResponseState;
+  publishedProductIds: number[];
+  skippedProducts: ShowroomImageAutoPublishResponseSkippedProductsItem[];
+}
+
 export type OrnamentTechnicalSheetUpdateUnits = typeof OrnamentTechnicalSheetUpdateUnits[keyof typeof OrnamentTechnicalSheetUpdateUnits];
 
 

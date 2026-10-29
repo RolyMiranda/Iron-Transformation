@@ -799,6 +799,66 @@ export const SaveShowroomDraftResponse = zod.unknown()
 
 
 /**
+ * @summary Suggest a showroom pin from a catalog product image
+ */
+export const analyzeShowroomProductImageBodyImageDataMin = 16;
+export const analyzeShowroomProductImageBodyImageDataMax = 8000000;
+
+
+
+export const AnalyzeShowroomProductImageBody = zod.object({
+  "productId": zod.number(),
+  "imageData": zod.string().min(analyzeShowroomProductImageBodyImageDataMin).max(analyzeShowroomProductImageBodyImageDataMax).describe('Compressed base64 image data without a data URL prefix'),
+  "mimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+})
+
+export const analyzeShowroomProductImageResponseConfidenceMin = 0;
+export const analyzeShowroomProductImageResponseConfidenceMax = 1;
+
+
+
+export const AnalyzeShowroomProductImageResponse = zod.object({
+  "productId": zod.number(),
+  "targetId": zod.string().nullable(),
+  "targetLabel": zod.string().nullable(),
+  "category": zod.string(),
+  "subcategory": zod.string().nullable(),
+  "visualType": zod.string(),
+  "confidence": zod.number().min(analyzeShowroomProductImageResponseConfidenceMin).max(analyzeShowroomProductImageResponseConfidenceMax),
+  "reason": zod.string()
+})
+
+
+/**
+ * @summary Publish high-confidence image assignments to the showroom
+ */
+
+export const autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMin = 0;
+export const autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMax = 1;
+
+export const autoPublishShowroomImageAssignmentsBodyAssignmentsMax = 100;
+
+
+
+export const AutoPublishShowroomImageAssignmentsBody = zod.object({
+  "assignments": zod.array(zod.object({
+  "productId": zod.number(),
+  "targetId": zod.string().min(1),
+  "confidence": zod.number().min(autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMin).max(autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMax)
+})).min(1).max(autoPublishShowroomImageAssignmentsBodyAssignmentsMax)
+})
+
+export const AutoPublishShowroomImageAssignmentsResponse = zod.object({
+  "state": zod.record(zod.string(), zod.unknown()),
+  "publishedProductIds": zod.array(zod.number()),
+  "skippedProducts": zod.array(zod.object({
+  "productId": zod.number(),
+  "reason": zod.string()
+}))
+})
+
+
+/**
  * @summary Publish the current showroom draft
  */
 export const PublishShowroomResponse = zod.unknown()

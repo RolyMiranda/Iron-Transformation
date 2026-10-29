@@ -38,9 +38,15 @@ export type ShowroomPinAssignmentTarget = {
   eligibleProductIds: number[];
   visible: boolean;
 };
+export type ShowroomImageAssignment = { productId: number; targetId: string; confidence: number };
 export type Config = { title: string; description: string; defaultLocale: "en" | "es"; scenes: Scene[]; doorSlot: DoorSlot; defaultDoorProductId: number | null; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[]; productTechnicalDetails?: ProductTechnicalDetails[]; productPresentations: ProductPresentation[] };
 export type Version = { id: string; publishedAt: string; config: Config };
 export type State = { enabled: boolean; draft: Config; published: Config | null; versions: Version[] };
+export type ShowroomImageAutoPublishResponse = {
+  state: State;
+  publishedProductIds: number[];
+  skippedProducts: Array<{ productId: number; reason: string }>;
+};
 export type Product = { id: number; name: string; category: string; slug?: string; sourceType?: string; isActive: boolean; description?: string; descriptionEn?: string; descriptionEs?: string; style?: string; imageUrls?: string[]; detailImageUrls?: string[] };
 
 export const DEFAULT_DOOR_SLOT: DoorSlot = { x: 0.362, y: 0.35, width: 0.09, height: 0.252 };

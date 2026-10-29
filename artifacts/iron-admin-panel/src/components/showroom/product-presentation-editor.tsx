@@ -1,11 +1,12 @@
 import { useMemo, useState, type ChangeEvent } from "react";
-import { ImagePlus, RotateCcw, Search } from "lucide-react";
+import { ImagePlus, LoaderCircle, RotateCcw, Search, Sparkles } from "lucide-react";
+import type { ShowroomProductImageAnalysisSuggestion } from "@workspace/api-client-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
-import { uploadImage, type LocalizedText, type Product, type ProductPresentation, type ShowroomPinAssignmentTarget } from "./showroom-model";
+import { adminRequest, SessionExpiredError, uploadImage, type LocalizedText, type Product, type ProductPresentation, type ShowroomImageAssignment, type ShowroomImageAutoPublishResponse, type ShowroomPinAssignmentTarget } from "./showroom-model";
 
 const label = "mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground";
 const presentationStyles = ["modern", "ornamental", "ranch"] as const;
@@ -18,13 +19,63 @@ type Props = {
   onChange: (value: ProductPresentation[]) => void;
   pinTargets: ShowroomPinAssignmentTarget[];
   onAssignSelectedToPin: (target: ShowroomPinAssignmentTarget, productIds: number[]) => boolean;
+  onAutoPublishImageAssignments: (assignments: ShowroomImageAssignment[]) => Promise<ShowroomImageAutoPublishResponse | null>;
+  canAutoPublish: boolean;
+  onSessionExpired: () => void;
+};
+
+type ProductImageAnalysisRow = ShowroomProductImageAnalysisSuggestion & {
+  productName: string;
+  imageUrl: string;
+  autoPublished?: boolean;
+  publishError?: string;
+  analysisError?: string;
 };
 
 function localized(entry: LocalizedText | undefined, language: "en" | "es") {
   return entry?.[language] ?? "";
 }
 
-export function ProductPresentationEditor({ products, value, onChange, pinTargets, onAssignSelectedToPin }: Props) {
+async function compressCatalogImage(imageUrl: string): Promise<{ imageData: string; mimeType: string }> {
+  const url = new URL(imageUrl, window.location.origin);
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new Error("La imagen debe usar una URL pública HTTP o HTTPS.");
+  }
+  const response = await fetch(url, {
+    credentials: url.origin === window.location.origin ? "include" : "omit",
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`No se pudo cargar la imagen (${response.status}).`);
+  const source = await response.blob();
+  const bitmap = await createImageBitmap(source);
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    throw new Error("El navegador no pudo preparar la imagen.");
+  }
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const compressed = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("No se pudo comprimir la imagen.")), "image/jpeg", 0.82);
+  });
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("No se pudo leer la imagen."));
+    reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+    reader.readAsDataURL(compressed);
+  });
+  const separator = dataUrl.indexOf(",");
+  if (separator < 0) throw new Error("La imagen comprimida no es válida.");
+  return { imageData: dataUrl.slice(separator + 1), mimeType: compressed.type };
+}
+
+export function ProductPresentationEditor({
+  products, value, onChange, pinTargets, onAssignSelectedToPin, onAutoPublishImageAssignments, canAutoPublish, onSessionExpired,
+}: Props) {
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -33,6 +84,10 @@ export function ProductPresentationEditor({ products, value, onChange, pinTarget
   const [assignmentMessage, setAssignmentMessage] = useState("");
   const [uploadingId, setUploadingId] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [analysisResults, setAnalysisResults] = useState<ProductImageAnalysisRow[]>([]);
+  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const [publishingResults, setPublishingResults] = useState(false);
+  const [analysisProgress, setAnalysisProgress] = useState<{ completed: number; total: number } | null>(null);
   const activeProducts = useMemo(() => products.filter((product) => product.isActive), [products]);
   const categories = useMemo(() => Array.from(new Set(activeProducts.map((product) => product.category.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [activeProducts]);
   const filteredProducts = useMemo(() => {
@@ -87,9 +142,109 @@ export function ProductPresentationEditor({ products, value, onChange, pinTarget
     if (!selectedPinTarget || !selectedProductIds.length) return;
     const assigned = onAssignSelectedToPin(selectedPinTarget, selectedProductIds);
     if (!assigned) return;
-    setAssignmentMessage(`${selectedProductIds.length} productos asignados a “${selectedPinTarget.subcategory}”. Guarda el borrador para conservar los cambios.`);
+    setAssignmentMessage(`${selectedProductIds.length} productos asignados a “${selectedPinTarget.subcategory}” en el borrador. Guarda y publica para mostrarlos en el showroom.`);
     setSelectedProductIds([]);
     setSelectedPinTargetId("");
+  };
+  const analyzeSelectedProducts = async () => {
+    const ids = [...new Set(selectedProductIds)].filter((id) => activeProducts.some((product) => product.id === id));
+    if (!ids.length || analysisBusy) return;
+    setAnalysisBusy(true);
+    setError("");
+    setAssignmentMessage("");
+    setAnalysisResults([]);
+    setAnalysisProgress({ completed: 0, total: ids.length });
+    const productById = new Map(activeProducts.map((product) => [product.id, product]));
+    const results = new Map<number, ProductImageAnalysisRow>();
+    let nextIndex = 0;
+    let completed = 0;
+    let sessionExpired = false;
+    const worker = async () => {
+      while (!sessionExpired) {
+        const index = nextIndex++;
+        if (index >= ids.length) return;
+        const productId = ids[index];
+        const product = productById.get(productId);
+        if (!product) continue;
+        const presentationImages = findPresentation(productId)?.imageUrls;
+        const imageUrl = (presentationImages?.length ? presentationImages : product.imageUrls ?? [])[0] ?? "";
+        try {
+          if (!imageUrl) throw new Error("Este producto no tiene una imagen para analizar.");
+          const image = await compressCatalogImage(imageUrl);
+          const suggestion = await adminRequest<ShowroomProductImageAnalysisSuggestion>(
+            "/admin/showroom/analyze-product-image",
+            { method: "POST", body: JSON.stringify({ productId, ...image }) },
+          );
+          results.set(productId, {
+            ...suggestion,
+            productName: product.name,
+            imageUrl,
+          });
+        } catch (cause) {
+          if (cause instanceof SessionExpiredError) {
+            sessionExpired = true;
+            onSessionExpired();
+            return;
+          }
+          results.set(productId, {
+            productId,
+            targetId: null,
+            targetLabel: null,
+            category: product.category,
+            subcategory: null,
+            visualType: "",
+            confidence: 0,
+            reason: cause instanceof Error ? cause.message : "No se pudo analizar la imagen.",
+            productName: product.name,
+            imageUrl,
+            analysisError: cause instanceof Error ? cause.message : "No se pudo analizar la imagen.",
+          });
+        } finally {
+          completed += 1;
+          setAnalysisProgress({ completed, total: ids.length });
+        }
+      }
+    };
+    try {
+      await Promise.all(Array.from({ length: Math.min(3, ids.length) }, () => worker()));
+      if (!sessionExpired) {
+        const rows = ids.map((id) => results.get(id)).filter((row): row is ProductImageAnalysisRow => Boolean(row));
+        const publishable = rows.filter((row) => row.targetId && row.confidence >= 0.78 && !row.analysisError);
+        setAnalysisResults(rows);
+        if (publishable.length) {
+          setPublishingResults(true);
+          const outcome = await onAutoPublishImageAssignments(publishable.map((row) => ({
+            productId: row.productId,
+            targetId: row.targetId!,
+            confidence: row.confidence,
+          })));
+          if (outcome) {
+            const publishedIds = new Set(outcome.publishedProductIds);
+            const skipped = new Map(outcome.skippedProducts.map((item) => [item.productId, item.reason]));
+            setAnalysisResults(rows.map((row) => ({
+              ...row,
+              autoPublished: publishedIds.has(row.productId),
+              publishError: skipped.get(row.productId),
+            })));
+            setSelectedProductIds([]);
+            setSelectedPinTargetId("");
+          } else {
+            setAnalysisResults(rows.map((row) => ({
+              ...row,
+              publishError: row.targetId && row.confidence >= 0.78 && !row.analysisError
+                ? "No se pudo confirmar la publicación automática."
+                : undefined,
+            })));
+          }
+        } else {
+          setAssignmentMessage("Ninguna imagen alcanzó 78% de confianza; no se publicó ninguna asignación.");
+        }
+      }
+    } finally {
+      setPublishingResults(false);
+      setAnalysisBusy(false);
+      setAnalysisProgress(null);
+    }
   };
 
   const uploadProductImage = async (product: Product, event: ChangeEvent<HTMLInputElement>) => {
@@ -150,11 +305,24 @@ export function ProductPresentationEditor({ products, value, onChange, pinTarget
               Limpiar selección
             </Button>
           )}
+          <Button type="button" size="sm" variant="outline" disabled={!selectedProductIds.length || analysisBusy || !canAutoPublish} onClick={() => void analyzeSelectedProducts()}>
+            {analysisBusy ? <LoaderCircle className="animate-spin" /> : <Sparkles />}
+            {publishingResults
+              ? "Publicando resultados…"
+              : analysisBusy && analysisProgress
+              ? `Analizando ${analysisProgress.completed}/${analysisProgress.total}`
+              : "Analizar imágenes"}
+          </Button>
           <Button type="button" size="sm" variant="outline" disabled={!filteredProducts.length} onClick={toggleVisibleSelection}>
             {allVisibleSelected ? "Quitar selección visible" : `Seleccionar ${filteredProducts.length} visibles`}
           </Button>
         </div>
       </div>
+      {!canAutoPublish && (
+        <p className="text-xs text-muted-foreground">
+          El análisis automático publica en vivo y está disponible para administradores con permiso de publicación.
+        </p>
+      )}
       {selectedProductIds.length > 0 && (
         <div className="space-y-3 border border-primary/40 bg-primary/5 p-3">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
@@ -190,6 +358,58 @@ export function ProductPresentationEditor({ products, value, onChange, pinTarget
       )}
       {assignmentMessage && <p className="border border-primary/30 bg-primary/5 p-3 text-xs font-semibold text-primary" role="status">{assignmentMessage}</p>}
       {error && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+      {analysisBusy && analysisProgress && (
+        <div className="space-y-2 border border-border bg-card p-3" role="status" aria-live="polite">
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <span>Analizando imágenes de productos</span>
+            <span className="font-mono">{analysisProgress.completed}/{analysisProgress.total}</span>
+          </div>
+          <div className="h-1.5 overflow-hidden bg-muted">
+            <div className="h-full bg-primary transition-[width]" style={{ width: `${Math.round((analysisProgress.completed / analysisProgress.total) * 100)}%` }} />
+          </div>
+        </div>
+      )}
+      {analysisResults.length > 0 && (
+        <section className="space-y-3 border border-primary/40 bg-card p-3 sm:p-4" data-testid="showroom-image-analysis-results">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">Resultado del análisis automático</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Las asignaciones con 78% o más se publican automáticamente. Las imágenes ambiguas no se asignan.
+              </p>
+            </div>
+          </header>
+          <div className="space-y-2">
+            {analysisResults.map((row) => {
+              return (
+                <article key={row.productId} className="grid gap-3 border border-border p-3 sm:grid-cols-[3.5rem_minmax(10rem,1fr)_minmax(13rem,0.9fr)] sm:items-center">
+                  <span className="h-14 w-14 overflow-hidden border border-border bg-background">
+                    {row.imageUrl && <img src={row.imageUrl} alt="" className="h-full w-full object-contain" />}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{row.productName}</p>
+                    <p className="text-xs text-muted-foreground">{row.category}{row.visualType ? ` · ${row.visualType}` : ""}</p>
+                    <p className={`mt-1 text-xs ${row.analysisError ? "text-destructive" : "text-muted-foreground"}`}>{row.reason}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold">{row.targetLabel ?? "Sin subcategoría confiable"}</p>
+                    <p className={`text-[11px] font-semibold ${row.confidence >= 0.78 ? "text-primary" : "text-muted-foreground"}`}>
+                      Confianza: {Math.round(row.confidence * 100)}%
+                    </p>
+                    <p className={`text-[11px] font-semibold ${row.autoPublished ? "text-primary" : row.analysisError || row.publishError ? "text-destructive" : "text-muted-foreground"}`}>
+                      {row.autoPublished
+                        ? "Publicado automáticamente"
+                        : row.publishError || row.analysisError || (row.targetId && row.confidence < 0.78
+                          ? "No publicado: confianza inferior a 78%."
+                          : "Sin cambios publicados.")}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
       {filteredProducts.length === 0 && <p className="border border-border p-4 text-sm text-muted-foreground">No hay productos activos que coincidan con la búsqueda.</p>}
 
       <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">

@@ -12,12 +12,59 @@ import { ProductTechnicalDetailsEditor } from "./showroom/product-technical-edit
 import { animationPublicationErrors, FamilyAnimationSchema } from "@workspace/showroom-animations";
 import {
   DEFAULT_DOOR_SLOT, SessionExpiredError, adminRequest, emptyHotspot, emptyScene, inferShowroomPinSubcategory, uploadImage, validateConfig,
-  type Config, type Hotspot, type Product, type Scene, type ShowroomPinAssignmentTarget, type State,
+  type Config, type Hotspot, type Product, type Scene, type ShowroomImageAssignment, type ShowroomImageAutoPublishResponse, type ShowroomPinAssignmentTarget, type State,
 } from "./showroom/showroom-model";
 
 const field = "w-full border border-border bg-background px-3 py-2 text-[12px] text-foreground";
 const label = "mb-1 block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground";
 const panel = "border border-border bg-card p-4";
+
+function mergeImageAssignments(
+  config: Config,
+  assignments: ShowroomImageAssignment[],
+  targets: ShowroomPinAssignmentTarget[],
+): Config | null {
+  const targetsById = new Map(targets.map((target) => [target.id, target]));
+  const targetByProduct = new Map<number, ShowroomPinAssignmentTarget>();
+  for (const assignment of assignments) {
+    const target = targetsById.get(assignment.targetId);
+    if (!target || !target.visible || !target.eligibleProductIds.includes(assignment.productId)) return null;
+    targetByProduct.set(assignment.productId, target);
+  }
+
+  const assignmentsByTarget = new Map<string, number[]>();
+  const presentations = new Map(config.productPresentations.map((entry) => [entry.productId, entry]));
+  for (const [productId, target] of targetByProduct) {
+    assignmentsByTarget.set(target.id, [...(assignmentsByTarget.get(target.id) ?? []), productId]);
+    const current = presentations.get(productId) ?? { productId };
+    presentations.set(productId, { ...current, subcategory: target.subcategory });
+  }
+  return {
+    ...config,
+    productPresentations: [...presentations.values()],
+    scenes: config.scenes.map((scene) => ({
+      ...scene,
+      hotspots: scene.hotspots.map((hotspot) => {
+        const targetId = `${scene.id}:${hotspot.id}`;
+        const assignedHere = assignmentsByTarget.get(targetId) ?? [];
+        const nextProductIds = hotspot.productIds.filter((productId) => {
+          const destination = targetByProduct.get(productId);
+          return !destination || destination.id === targetId;
+        });
+        if (!assignedHere.length) {
+          return nextProductIds.length === hotspot.productIds.length ? hotspot : { ...hotspot, productIds: nextProductIds };
+        }
+        const target = targetsById.get(targetId);
+        if (!target) return hotspot;
+        return {
+          ...hotspot,
+          subcategory: target.subcategory,
+          productIds: [...new Set([...nextProductIds, ...assignedHere])],
+        };
+      }),
+    })),
+  };
+}
 
 export default function ShowroomManagement({ onSessionExpired, canPublish = false, onOpenProducts, onOpenQuotes }: { onSessionExpired: () => void; canPublish?: boolean; onOpenProducts?: () => void; onOpenQuotes?: () => void }) {
   const [state, setState] = useState<State | null>(null);
@@ -36,8 +83,10 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const stateRef = useRef<State | null>(null);
+  const dirtyRef = useRef(false);
   const jsonImportRef = useRef<HTMLInputElement>(null);
   stateRef.current = state;
+  dirtyRef.current = dirty;
 
   const fail = useCallback((cause: unknown, fallback: string) => {
     if (cause instanceof SessionExpiredError) { onSessionExpired(); return; }
@@ -310,6 +359,38 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     setError("");
     setNotice(`${selectedIds.length} ${selectedIds.length === 1 ? "producto asignado" : "productos asignados"} a “${subcategory}”. Guarda el borrador para conservar el cambio.`);
     return true;
+  };
+  const autoPublishImageAssignments = async (assignments: ShowroomImageAssignment[]) => {
+    if (!canPublish || busy || !assignments.length) return null;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await adminRequest<ShowroomImageAutoPublishResponse>(
+        "/admin/showroom/auto-publish-image-assignments",
+        { method: "POST", body: JSON.stringify({ assignments }) },
+      );
+      const current = stateRef.current;
+      const hadLocalDraftChanges = dirtyRef.current;
+      const mergedLocalDraft = hadLocalDraftChanges && current
+        ? mergeImageAssignments(current.draft, assignments, pinAssignmentTargets) ?? current.draft
+        : result.state.draft;
+      setState({ ...result.state, draft: mergedLocalDraft });
+      setDirty(hadLocalDraftChanges);
+      setHistory([]);
+      const publishedCount = result.publishedProductIds.length;
+      const skippedCount = result.skippedProducts.length;
+      setNotice(
+        `${publishedCount} ${publishedCount === 1 ? "producto publicado" : "productos publicados"} automáticamente en el showroom.`
+        + (skippedCount ? ` ${skippedCount} no se publicaron porque ya no cumplían las reglas del pin.` : ""),
+      );
+      return result;
+    } catch (cause) {
+      fail(cause, "No se pudieron publicar las asignaciones por imagen.");
+      return null;
+    } finally {
+      setBusy(false);
+    }
   };
   const categoryProducts = hotspot ? products.filter((p) => p.isActive && matchesPinCategory(p, hotspot.category)) : [];
   const subcategories = hotspot
@@ -626,6 +707,9 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         onChange={(productPresentations) => edit((draft) => ({ ...draft, productPresentations }))}
         pinTargets={pinAssignmentTargets}
         onAssignSelectedToPin={assignCatalogProductsToPin}
+        onAutoPublishImageAssignments={autoPublishImageAssignments}
+        canAutoPublish={canPublish}
+        onSessionExpired={onSessionExpired}
       />
       <PilotEditor
         value={state.draft.interactivePilot}

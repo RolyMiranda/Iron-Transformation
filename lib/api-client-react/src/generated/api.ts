@@ -177,6 +177,10 @@ import type {
   ShippingLabelResponse,
   ShippingRateInput,
   ShippingRatesResponse,
+  ShowroomImageAutoPublishInput,
+  ShowroomImageAutoPublishResponse,
+  ShowroomProductImageAnalysisInput,
+  ShowroomProductImageAnalysisSuggestion,
   SiteContentPageSummary,
   SiteContentResponse,
   SitePageInput,
@@ -1960,6 +1964,182 @@ export const useSaveShowroomDraft = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSaveShowroomDraftMutationOptions(options));
+    }
+
+export const getAnalyzeShowroomProductImageUrl = () => {
+
+
+
+
+  return `/api/admin/showroom/analyze-product-image`
+}
+
+/**
+ * @summary Suggest a showroom pin from a catalog product image
+ */
+export const analyzeShowroomProductImage = async (showroomProductImageAnalysisInput: ShowroomProductImageAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<ShowroomProductImageAnalysisSuggestion> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ShowroomProductImageAnalysisSuggestion>(getAnalyzeShowroomProductImageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(showroomProductImageAnalysisInput)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeShowroomProductImageMutationKey = () => ['analyzeShowroomProductImage'] as const;
+
+export const getAnalyzeShowroomProductImageMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeShowroomProductImage>>, TError,AnalyzeShowroomProductImageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeShowroomProductImage>>, TError,AnalyzeShowroomProductImageMutationVariables, TContext> => {
+
+const mutationKey = getAnalyzeShowroomProductImageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeShowroomProductImage>>, AnalyzeShowroomProductImageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeShowroomProductImage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeShowroomProductImageMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeShowroomProductImage>>>
+    export type AnalyzeShowroomProductImageMutationBody = BodyType<ShowroomProductImageAnalysisInput>
+    export type AnalyzeShowroomProductImageMutationError = ErrorType<void>
+    export type AnalyzeShowroomProductImageMutationVariables = {data: BodyType<ShowroomProductImageAnalysisInput>}
+
+    /**
+ * @summary Suggest a showroom pin from a catalog product image
+ */
+export const useAnalyzeShowroomProductImage = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeShowroomProductImage>>, TError,AnalyzeShowroomProductImageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeShowroomProductImage>>,
+        TError,
+        AnalyzeShowroomProductImageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnalyzeShowroomProductImageMutationOptions(options));
+    }
+
+export const getAutoPublishShowroomImageAssignmentsUrl = () => {
+
+
+
+
+  return `/api/admin/showroom/auto-publish-image-assignments`
+}
+
+/**
+ * @summary Publish high-confidence image assignments to the showroom
+ */
+export const autoPublishShowroomImageAssignments = async (showroomImageAutoPublishInput: ShowroomImageAutoPublishInput, options?: Parameters<typeof customFetch>[1]): Promise<ShowroomImageAutoPublishResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ShowroomImageAutoPublishResponse>(getAutoPublishShowroomImageAssignmentsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(showroomImageAutoPublishInput)
+  }
+);}
+
+
+
+
+
+export const getAutoPublishShowroomImageAssignmentsMutationKey = () => ['autoPublishShowroomImageAssignments'] as const;
+
+export const getAutoPublishShowroomImageAssignmentsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof autoPublishShowroomImageAssignments>>, TError,AutoPublishShowroomImageAssignmentsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof autoPublishShowroomImageAssignments>>, TError,AutoPublishShowroomImageAssignmentsMutationVariables, TContext> => {
+
+const mutationKey = getAutoPublishShowroomImageAssignmentsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof autoPublishShowroomImageAssignments>>, AutoPublishShowroomImageAssignmentsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  autoPublishShowroomImageAssignments(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AutoPublishShowroomImageAssignmentsMutationResult = NonNullable<Awaited<ReturnType<typeof autoPublishShowroomImageAssignments>>>
+    export type AutoPublishShowroomImageAssignmentsMutationBody = BodyType<ShowroomImageAutoPublishInput>
+    export type AutoPublishShowroomImageAssignmentsMutationError = ErrorType<void>
+    export type AutoPublishShowroomImageAssignmentsMutationVariables = {data: BodyType<ShowroomImageAutoPublishInput>}
+
+    /**
+ * @summary Publish high-confidence image assignments to the showroom
+ */
+export const useAutoPublishShowroomImageAssignments = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof autoPublishShowroomImageAssignments>>, TError,AutoPublishShowroomImageAssignmentsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof autoPublishShowroomImageAssignments>>,
+        TError,
+        AutoPublishShowroomImageAssignmentsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAutoPublishShowroomImageAssignmentsMutationOptions(options));
     }
 
 export const getPublishShowroomUrl = () => {
