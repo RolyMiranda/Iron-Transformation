@@ -11,30 +11,13 @@ import { FamilyAnimationEditor } from "./showroom/family-animation-editor";
 import { ProductTechnicalDetailsEditor } from "./showroom/product-technical-editor";
 import { animationPublicationErrors, FamilyAnimationSchema } from "@workspace/showroom-animations";
 import {
-  DEFAULT_DOOR_SLOT, SessionExpiredError, adminRequest, emptyHotspot, emptyScene, uploadImage, validateConfig,
+  DEFAULT_DOOR_SLOT, SessionExpiredError, adminRequest, emptyHotspot, emptyScene, inferShowroomPinSubcategory, uploadImage, validateConfig,
   type Config, type Hotspot, type Product, type Scene, type ShowroomPinAssignmentTarget, type State,
 } from "./showroom/showroom-model";
 
 const field = "w-full border border-border bg-background px-3 py-2 text-[12px] text-foreground";
 const label = "mb-1 block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground";
 const panel = "border border-border bg-card p-4";
-
-function pinSubcategoryFromLabel(scene: Scene | undefined, hotspot: Hotspot | undefined) {
-  if (!scene || !hotspot) return "";
-  if (scene.id === "lobby" || scene.anchor === "main-showroom") return "";
-
-  const labelText = hotspot.labelI18n?.en || hotspot.label;
-  const inferred = labelText
-    .replace(/^explore\s+/i, "")
-    .replace(/^\d+\s*[·.–—-]\s*/u, "")
-    .trim();
-  if (!inferred || /^explore$/i.test(inferred) || /^(doors?|gates?|railings?|fencing|lighting)$/i.test(inferred)) return "";
-  return inferred;
-}
-
-function existingPinSubcategory(scene: Scene | undefined, hotspot: Hotspot | undefined) {
-  return hotspot?.subcategory?.trim() || pinSubcategoryFromLabel(scene, hotspot);
-}
 
 export default function ShowroomManagement({ onSessionExpired, canPublish = false, onOpenProducts, onOpenQuotes }: { onSessionExpired: () => void; canPublish?: boolean; onOpenProducts?: () => void; onOpenQuotes?: () => void }) {
   const [state, setState] = useState<State | null>(null);
@@ -226,7 +209,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   const scenes = state.draft.scenes;
   const scene = scenes[Math.min(sceneIndex, scenes.length - 1)];
   const hotspot = scene?.hotspots.find((h) => h.id === hotspotId);
-  const inferredPinSubcategory = pinSubcategoryFromLabel(scene, hotspot);
+  const inferredPinSubcategory = hotspot?.subcategory?.trim() ? "" : inferShowroomPinSubcategory(scene, hotspot);
   const pinSubcategoryFromExistingLabel = !hotspot?.subcategory?.trim() && !!inferredPinSubcategory;
   const checks = validateConfig(state.draft, products);
   if (state.draft.interactivePilot) {
@@ -262,7 +245,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   };
   const pinAssignmentTargets: ShowroomPinAssignmentTarget[] = scenes.flatMap((targetScene) =>
     targetScene.hotspots.flatMap((targetHotspot) => {
-      const subcategory = existingPinSubcategory(targetScene, targetHotspot);
+      const subcategory = inferShowroomPinSubcategory(targetScene, targetHotspot);
       if (!subcategory) return [];
       const eligibleProductIds = products
         .filter((product) => product.isActive && matchesPinCategory(product, targetHotspot.category))
@@ -286,7 +269,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     if (!currentDraft) return false;
     const targetScene = currentDraft.scenes.find((item) => item.id === target.sceneId);
     const targetHotspot = targetScene?.hotspots.find((item) => item.id === target.hotspotId);
-    const subcategory = existingPinSubcategory(targetScene, targetHotspot);
+    const subcategory = inferShowroomPinSubcategory(targetScene, targetHotspot);
     if (!targetScene || !targetHotspot || !subcategory) {
       setError("El pin seleccionado ya no está disponible. Vuelve a cargar el showroom.");
       return false;
@@ -336,7 +319,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     && pinFilteredProducts.every((product) => selectedPinProductIds.includes(product.id));
   const selectHotspot = (id: string) => {
     const next = scene?.hotspots.find((candidate) => candidate.id === id);
-    const nextSubcategory = existingPinSubcategory(scene, next);
+    const nextSubcategory = inferShowroomPinSubcategory(scene, next);
     setHotspotId(id);
     setPinSubcategory(nextSubcategory);
     setPinProductQuery("");
@@ -465,7 +448,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
               {scene.hotspots.map((h) => (
                  <button key={h.id} type="button" onClick={() => selectHotspot(h.id)} className={`flex w-full items-center justify-between border px-2 py-1.5 text-left text-xs ${h.id === hotspotId ? "border-primary" : "border-border"} ${h.visible ? "" : "opacity-50"}`}>
                    <span className="min-w-0 truncate">{h.label}</span>
-                   {existingPinSubcategory(scene, h) && <span className="ml-2 max-w-24 truncate text-[10px] text-primary">{existingPinSubcategory(scene, h)}</span>}
+                   {inferShowroomPinSubcategory(scene, h) && <span className="ml-2 max-w-24 truncate text-[10px] text-primary">{inferShowroomPinSubcategory(scene, h)}</span>}
                 </button>
               ))}
             </>

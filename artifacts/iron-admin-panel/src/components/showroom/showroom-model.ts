@@ -47,6 +47,23 @@ export const DEFAULT_DOOR_SLOT: DoorSlot = { x: 0.362, y: 0.35, width: 0.09, hei
 export const emptyScene = (): Scene => ({ id: crypto.randomUUID(), title: "Nueva escena", nameI18n: { en: "New room", es: "Nueva sala" }, titleI18n: { en: "New scene", es: "Nueva escena" }, descriptionI18n: { en: "", es: "" }, anchor: "", primaryCategory: "Gates", mobileFocus: { x: 50, y: 50 }, imageUrl: "", hotspots: [] });
 export const emptyHotspot = (): Hotspot => ({ id: crypto.randomUUID(), label: "Explore", labelI18n: { en: "Explore", es: "Explorar" }, category: "Gates", styleFilter: "all", productIds: [], x: 50, y: 50, visible: true });
 
+export function inferShowroomPinSubcategory(scene: Scene | undefined, hotspot: Hotspot | undefined) {
+  if (!scene || !hotspot) return "";
+  const explicit = hotspot.subcategory?.trim();
+  if (explicit) return explicit;
+  if (scene.id === "lobby" || scene.anchor === "main-showroom") return "";
+
+  const label = hotspot.labelI18n?.en || hotspot.label;
+  const inferred = label
+    .replace(/^explore\s+/i, "")
+    .replace(/^\d+\s*[·.–—-]\s*/u, "")
+    .trim();
+  if (!inferred || /^explore$/i.test(inferred) || /^(doors?|gates?|railings?|fencing|lighting)$/i.test(inferred)) {
+    return "";
+  }
+  return inferred;
+}
+
 export class SessionExpiredError extends Error {}
 
 export async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
@@ -108,26 +125,27 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
   };
   const matchesSubcategory = (product: Product, target?: string) =>
     !target || normalizedCategory(presentations.get(product.id)?.subcategory ?? "") === normalizedCategory(target);
-  const invalidSubcategoryPins = hotspots.filter((hotspot) => {
-    if (!hotspot.visible || !hotspot.subcategory?.trim()) return false;
+  const invalidSubcategoryPins = scenes.flatMap((scene) => scene.hotspots.filter((hotspot) => {
+    if (!hotspot.visible) return false;
+    const subcategory = inferShowroomPinSubcategory(scene, hotspot);
+    if (!subcategory) return false;
     return !activeProducts.some((product) =>
       (!hotspot.productIds.length || hotspot.productIds.includes(product.id))
       && matchesCategory(product, hotspot.category)
-      && matchesSubcategory(product, hotspot.subcategory),
+      && matchesSubcategory(product, subcategory),
     );
-  });
-  const invalidStylePins = hotspots.filter((hotspot) => {
+  }));
+  const invalidStylePins = scenes.flatMap((scene) => scene.hotspots.filter((hotspot) => {
     if (!hotspot.visible || !hotspot.styleFilter || hotspot.styleFilter === "all") return false;
+    const subcategory = inferShowroomPinSubcategory(scene, hotspot);
     const candidates = hotspot.productIds.length
       ? activeProducts.filter((product) =>
           hotspot.productIds.includes(product.id)
-          && (!hotspot.subcategory || (matchesCategory(product, hotspot.category) && matchesSubcategory(product, hotspot.subcategory))),
+          && (!subcategory || (matchesCategory(product, hotspot.category) && matchesSubcategory(product, subcategory))),
         )
-      : activeProducts.filter((product) => {
-          return matchesCategory(product, hotspot.category) && matchesSubcategory(product, hotspot.subcategory);
-        });
+      : activeProducts.filter((product) => matchesCategory(product, hotspot.category) && matchesSubcategory(product, subcategory));
     return !candidates.some((product) => (presentations.get(product.id)?.style || product.style || "").trim().toLowerCase() === hotspot.styleFilter);
-  });
+  }));
   return [
     { ok: scenes.length > 0, title: "Escena inicial", detail: scenes.length > 0 ? `Hay ${scenes.length} escena(s).` : "Agrega al menos una escena." },
     { ok: missingImages.length === 0, title: "Imágenes", detail: missingImages.length ? `Sin imagen: ${missingImages.map((s) => s.title).join(", ")}` : "Todas las escenas tienen imagen." },

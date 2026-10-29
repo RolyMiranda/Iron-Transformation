@@ -5,6 +5,7 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
 import { showroomCatalog } from "../lib/showroomCatalog";
+import { inferShowroomPinSubcategory } from "../lib/showroomPinSubcategory";
 import { SHOWROOM_V5_SCENES } from "../lib/showroomV5Scenes";
 import { FamilyAnimationSchema, animationPublicationErrors, reviseFamilyAnimations } from "@workspace/showroom-animations";
 
@@ -241,7 +242,9 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
   const matchesSubcategory = (product: typeof activeProducts[number], subcategory?: string) =>
     !subcategory || normalized(presentations.get(product.id)?.subcategory ?? "") === normalized(subcategory);
   const categories = new Set(["doors", "iron doors", "gates", "railings", "lighting", "fencing", ...activeProducts.map((product) => product.category.trim().toLowerCase())]);
-  const points = config.scenes.flatMap((scene) => scene.hotspots.filter((point) => point.visible));
+  const points = config.scenes.flatMap((scene) => scene.hotspots
+    .filter((point) => point.visible)
+    .map((point) => ({ scene, point })));
   const errors: string[] = [];
   if (config.defaultDoorProductId !== null && !activeProducts.some((product) =>
     product.id === config.defaultDoorProductId && product.category.trim().toLowerCase().includes("door"))) {
@@ -256,30 +259,31 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
   for (const presentation of config.productPresentations ?? []) {
     if (!ids.has(presentation.productId)) errors.push(`Showroom presentation ${presentation.productId}: the catalog product is not active.`);
   }
-  for (const point of points) {
+  for (const { scene, point } of points) {
+    const subcategory = inferShowroomPinSubcategory(scene, point);
     if (point.productIds.length) {
       if (point.productIds.some((id) => !ids.has(id))) errors.push(`${point.label}: one or more linked products are not active.`);
     } else if (!categories.has(point.category.trim().toLowerCase())) {
       errors.push(`${point.label}: the linked category has no active products.`);
     }
-    if (point.subcategory) {
+    if (subcategory) {
       const matchingProducts = activeProducts.filter((product) =>
         (!point.productIds.length || point.productIds.includes(product.id))
         && matchesCategory(product, point.category)
-        && matchesSubcategory(product, point.subcategory),
+        && matchesSubcategory(product, subcategory),
       );
       if (!matchingProducts.length) {
-        errors.push(`${point.label}: the selected subcategory has no active products in ${point.category}.`);
+        errors.push(`${point.label}: no active products are assigned to the ${subcategory} subcategory in ${point.category}.`);
       }
     }
     if (point.styleFilter && point.styleFilter !== "all") {
       const linkedProducts = point.productIds.length
         ? activeProducts.filter((product) =>
             point.productIds.includes(product.id)
-            && (!point.subcategory || (matchesCategory(product, point.category) && matchesSubcategory(product, point.subcategory))),
+            && (!subcategory || (matchesCategory(product, point.category) && matchesSubcategory(product, subcategory))),
           )
         : activeProducts.filter((product) => {
-            return matchesCategory(product, point.category) && matchesSubcategory(product, point.subcategory);
+            return matchesCategory(product, point.category) && matchesSubcategory(product, subcategory);
           });
       const hasMatchingStyle = linkedProducts.some((product) =>
         (presentations.get(product.id)?.style || product.style || "").trim().toLowerCase() === point.styleFilter,
@@ -307,7 +311,16 @@ router.get("/showroom", async (_req, res): Promise<void> => {
     res.status(404).json({ error: "Showroom is not available" });
     return;
   }
-  res.json(state.published);
+  res.json({
+    ...state.published,
+    scenes: state.published.scenes.map((scene) => ({
+      ...scene,
+      hotspots: scene.hotspots.map((point) => ({
+        ...point,
+        subcategory: inferShowroomPinSubcategory(scene, point) || undefined,
+      })),
+    })),
+  });
 });
 
 router.get("/admin/showroom", adminAuth, async (_req, res) => {
