@@ -13,6 +13,7 @@ export type ShowroomHotspot = {
   label: string;
   labelI18n?: { en: string; es: string };
   category: string;
+  subcategory?: string;
   styleFilter?: "all" | "modern" | "ornamental" | "ranch";
   productIds: number[];
   x: number;
@@ -78,6 +79,7 @@ export type ProductTechnicalDetails = {
 };
 export type ProductPresentation = {
   productId: number;
+  subcategory?: string;
   nameI18n?: { en: string; es: string };
   descriptionI18n?: { en: string; es: string };
   style?: "modern" | "ornamental" | "ranch";
@@ -87,6 +89,7 @@ export type ProductPresentation = {
 };
 export type ShowroomProduct = Product & {
   detailImageUrls?: string[];
+  showroomSubcategory?: string;
   showroomFormat?: ProductPresentation["format"];
   showroomSource?: ProductPresentation["source"];
 };
@@ -138,12 +141,17 @@ export function normalizeCategory(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
 }
 
-export function productMatchesHotspot(product: Product, hotspot: ShowroomHotspot) {
-  if (hotspot.productIds.length > 0) return hotspot.productIds.includes(product.id);
+export function productMatchesHotspot(product: Product & { showroomSubcategory?: string }, hotspot: ShowroomHotspot) {
+  const matchesProductIds = hotspot.productIds.length === 0 || hotspot.productIds.includes(product.id);
+  if (!matchesProductIds) return false;
   const a = normalizeCategory(hotspot.category);
   const b = normalizeCategory(product.category);
   const category = (value: string) => value === "iron doors" || value === "entry doors" ? "doors" : value;
-  return !!a && !!b && category(a) === category(b);
+  if ((hotspot.productIds.length === 0 || hotspot.subcategory?.trim()) && (!a || !b || category(a) !== category(b))) return false;
+  if (hotspot.subcategory?.trim()) {
+    return normalizeCategory(product.showroomSubcategory ?? "") === normalizeCategory(hotspot.subcategory);
+  }
+  return hotspot.productIds.length > 0 || (!!a && !!b && category(a) === category(b));
 }
 
 export function finishOptions(product: Product): string[] {

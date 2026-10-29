@@ -208,6 +208,7 @@ export function ProductDialog({ product, existing, onClose, onQuote, onPreviewIn
                 <DialogTitle className="font-sans text-xl font-semibold leading-tight sm:text-2xl" data-testid="text-product-name">{product.name}</DialogTitle>
                 <DialogDescription className="mt-2 text-sm text-primary">
                   {product.category}
+                  {product.showroomSubcategory ? ` · ${product.showroomSubcategory}` : ""}
                   {product.style ? ` · ${product.style}` : ""}
                   {product.showroomFormat ? ` · ${formatLabels[product.showroomFormat]}` : ""}
                   {product.showroomSource ? ` · ${sourceLabels[product.showroomSource]}` : ""}

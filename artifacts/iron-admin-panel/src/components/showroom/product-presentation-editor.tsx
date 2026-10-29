@@ -27,6 +27,19 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
   const [uploadingId, setUploadingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const activeProducts = useMemo(() => products.filter((product) => product.isActive), [products]);
+  const subcategoriesByCategory = useMemo(() => {
+    const result = new Map<string, Set<string>>();
+    for (const entry of value) {
+      const product = activeProducts.find((item) => item.id === entry.productId);
+      const subcategory = entry.subcategory?.trim();
+      if (!product || !subcategory) continue;
+      const category = product.category.trim().toLocaleLowerCase();
+      const values = result.get(category) ?? new Set<string>();
+      values.add(subcategory);
+      result.set(category, values);
+    }
+    return result;
+  }, [activeProducts, value]);
   const filteredProducts = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
     return activeProducts.filter((product) => !term || `${product.name} ${product.category} ${product.sourceType ?? ""}`.toLocaleLowerCase().includes(term));
@@ -101,6 +114,7 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{entry?.nameI18n?.en || entry?.nameI18n?.es || product.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{product.category} · {product.sourceType ?? "Catálogo"}</span>
+                  {entry?.subcategory?.trim() && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">{entry.subcategory}</span>}
                   {entry?.format && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">{formatLabels[entry.format]}</span>}
                 </span>
                 <span className="text-xs text-muted-foreground">{isOpen ? "Cerrar" : "Editar"}</span>
@@ -114,6 +128,22 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
                     <label><span className={label}>Descripción · Español</span><Textarea rows={3} value={localized(entry?.descriptionI18n, "es")} onChange={(event) => patchLocalized(product.id, "descriptionI18n", "es", event.target.value)} placeholder={product.descriptionEs ?? "Usar descripción del catálogo"} /></label>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
+                    <label>
+                      <span className={label}>Subcategoría del showroom</span>
+                      <Input
+                        list={`showroom-subcategories-${product.id}`}
+                        value={entry?.subcategory ?? ""}
+                        onChange={(event) => patch(product.id, { subcategory: event.target.value.trim() ? event.target.value : undefined })}
+                        placeholder={`Ej.: ${product.category === "Gates" ? "Double Gates" : "Subcategoría"}`}
+                        maxLength={80}
+                      />
+                      <datalist id={`showroom-subcategories-${product.id}`}>
+                        {Array.from(subcategoriesByCategory.get(product.category.trim().toLocaleLowerCase()) ?? []).map((subcategory) => (
+                          <option key={subcategory} value={subcategory} />
+                        ))}
+                      </datalist>
+                      <span className="mt-1 block text-[10px] text-muted-foreground">Solo organiza esta pieza en el showroom; no cambia el catálogo comercial.</span>
+                    </label>
                     <label>
                       <span className={label}>Estilo</span>
                       <Select value={entry?.style ?? "catalog"} onValueChange={(next) => patch(product.id, { style: next === "catalog" ? undefined : next as ProductPresentation["style"] })}>

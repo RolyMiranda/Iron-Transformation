@@ -281,6 +281,7 @@ export default function VirtualShowroom() {
         detailImageUrls: imageUrls?.slice(1) ?? source.detailImageUrls,
         showroomFormat: presentation?.format,
         showroomSource: presentation?.source,
+        showroomSubcategory: presentation?.subcategory,
       }] as const;
     }));
   }, [catalogQuery.data, showroom?.productPresentations, spanish]);
@@ -308,7 +309,7 @@ export default function VirtualShowroom() {
   }, [activeHotspot, allProducts]);
   const drawerProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return categoryProducts.filter((p) => (!q || `${p.name} ${p.style ?? ""} ${p.description ?? ""}`.toLowerCase().includes(q))
+    return categoryProducts.filter((p) => (!q || `${p.name} ${p.showroomSubcategory ?? ""} ${p.style ?? ""} ${p.description ?? ""}`.toLowerCase().includes(q))
       && (!styleFilter || p.style?.trim().toLowerCase() === styleFilter.toLowerCase()));
   }, [categoryProducts, search, styleFilter]);
   const browseDestination = categoryDestinations.find((item) => item.id === browseCategoryId)

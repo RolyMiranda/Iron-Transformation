@@ -3,7 +3,7 @@ import type { FamilyAnimation } from "@workspace/showroom-animations";
 
 export type LocalizedText = { en: string; es: string };
 export type DoorSlot = { x: number; y: number; width: number; height: number };
-export type Hotspot = { id: string; label: string; labelI18n?: LocalizedText; category: string; styleFilter?: "all" | "modern" | "ornamental" | "ranch"; productIds: number[]; x: number; y: number; visible: boolean };
+export type Hotspot = { id: string; label: string; labelI18n?: LocalizedText; category: string; subcategory?: string; styleFilter?: "all" | "modern" | "ornamental" | "ranch"; productIds: number[]; x: number; y: number; visible: boolean };
 export type Scene = { id: string; title: string; nameI18n?: LocalizedText; titleI18n?: LocalizedText; descriptionI18n?: LocalizedText; anchor?: string; primaryCategory?: string; mobileFocus?: { x: number; y: number }; imageUrl: string; hotspots: Hotspot[] };
 export type PilotStep = { id: "frame" | "pickets" | "rings" | "hardware"; title: string; description: string; cameraViewId: "front" | "side" | "hinge" };
 export type PilotConfig = { schemaVersion: 1; revision: number; productId: number; generator: "spear-ring-gate-v1"; widthRatio: number; heightRatio: number; picketCount: number; explodeDistance: number; maxOpenDegrees: number; partLabels?: Record<PilotStep["id"], string>; partOffsets?: Record<PilotStep["id"], number>; steps: PilotStep[] };
@@ -19,6 +19,7 @@ export type ProductTechnicalDetails = {
 };
 export type ProductPresentation = {
   productId: number;
+  subcategory?: string;
   nameI18n?: LocalizedText;
   descriptionI18n?: LocalizedText;
   style?: "modern" | "ornamental" | "ranch";
@@ -89,14 +90,30 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
   const availableCategories = new Set(["doors", "iron doors", "entry doors", "gates", "railings", "lighting", "fencing", ...activeProducts.map((product) => normalizedCategory(product.category))]);
   const invalidPrimaryCollections = scenes.filter((item) => item.primaryCategory && !availableCategories.has(normalizedCategory(item.primaryCategory)));
   const presentations = new Map(config.productPresentations.map((presentation) => [presentation.productId, presentation]));
+  const matchesCategory = (product: Product, target: string) => {
+    const category = normalizedCategory(product.category);
+    const expected = normalizedCategory(target);
+    return category === expected || (expected === "doors" && ["iron doors", "entry doors"].includes(category));
+  };
+  const matchesSubcategory = (product: Product, target?: string) =>
+    !target || normalizedCategory(presentations.get(product.id)?.subcategory ?? "") === normalizedCategory(target);
+  const invalidSubcategoryPins = hotspots.filter((hotspot) => {
+    if (!hotspot.visible || !hotspot.subcategory?.trim()) return false;
+    return !activeProducts.some((product) =>
+      (!hotspot.productIds.length || hotspot.productIds.includes(product.id))
+      && matchesCategory(product, hotspot.category)
+      && matchesSubcategory(product, hotspot.subcategory),
+    );
+  });
   const invalidStylePins = hotspots.filter((hotspot) => {
     if (!hotspot.visible || !hotspot.styleFilter || hotspot.styleFilter === "all") return false;
     const candidates = hotspot.productIds.length
-      ? activeProducts.filter((product) => hotspot.productIds.includes(product.id))
+      ? activeProducts.filter((product) =>
+          hotspot.productIds.includes(product.id)
+          && (!hotspot.subcategory || (matchesCategory(product, hotspot.category) && matchesSubcategory(product, hotspot.subcategory))),
+        )
       : activeProducts.filter((product) => {
-          const category = normalizedCategory(product.category);
-          const target = normalizedCategory(hotspot.category);
-          return category === target || (target === "doors" && ["iron doors", "entry doors"].includes(category));
+          return matchesCategory(product, hotspot.category) && matchesSubcategory(product, hotspot.subcategory);
         });
     return !candidates.some((product) => (presentations.get(product.id)?.style || product.style || "").trim().toLowerCase() === hotspot.styleFilter);
   });
@@ -105,6 +122,7 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
     { ok: missingImages.length === 0, title: "Imágenes", detail: missingImages.length ? `Sin imagen: ${missingImages.map((s) => s.title).join(", ")}` : "Todas las escenas tienen imagen." },
     { ok: emptyTargets.length === 0, title: "Destinos de puntos", detail: emptyTargets.length ? `${emptyTargets.length} punto(s) sin categoría ni productos.` : "Todos los puntos tienen destino." },
     { ok: badProducts.length === 0, title: "Productos vinculados", detail: badProducts.length ? `${badProducts.length} punto(s) apuntan a productos inactivos o inexistentes.` : "Los productos vinculados están activos." },
+    { ok: invalidSubcategoryPins.length === 0, title: "Subcategorías de pines", detail: invalidSubcategoryPins.length ? `${invalidSubcategoryPins.length} pin(es) no tienen productos activos en la subcategoría asignada.` : "Los pines con subcategoría tienen productos activos asignados." },
     { ok: badPresentations.length === 0, title: "Presentaciones de catálogo", detail: badPresentations.length ? `${badPresentations.length} presentación(es) apuntan a productos inactivos o inexistentes.` : "Solo hay presentaciones de productos activos del catálogo." },
     { ok: invalidPrimaryCollections.length === 0, title: "Colecciones principales", detail: invalidPrimaryCollections.length ? `${invalidPrimaryCollections.length} sala(s) usan una colección sin productos activos.` : "Las salas apuntan a colecciones del catálogo." },
     { ok: invalidStylePins.length === 0, title: "Filtros de estilo", detail: invalidStylePins.length ? `${invalidStylePins.length} pin(es) no tienen productos activos asignados a su estilo.` : "Los filtros de estilo tienen productos disponibles." },

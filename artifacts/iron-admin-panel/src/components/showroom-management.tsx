@@ -232,7 +232,20 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     ...(scene?.primaryCategory ? [scene.primaryCategory] : []),
   ]));
   const doorProducts = products.filter((product) => product.isActive && product.category.toLowerCase().includes("door"));
-  const linkable = hotspot ? products.filter((p) => p.isActive && p.category.toLowerCase() === hotspot.category.toLowerCase()) : [];
+  const categoryProducts = hotspot ? products.filter((p) => p.isActive && p.category.toLowerCase() === hotspot.category.toLowerCase()) : [];
+  const subcategories = hotspot
+    ? Array.from(new Set((state.draft.productPresentations ?? [])
+      .filter((entry) => entry.subcategory?.trim() && categoryProducts.some((product) => product.id === entry.productId))
+      .map((entry) => entry.subcategory!.trim())))
+      .sort((a, b) => a.localeCompare(b))
+    : [];
+  if (hotspot?.subcategory && !subcategories.some((value) => value.toLowerCase() === hotspot.subcategory?.toLowerCase())) {
+    subcategories.push(hotspot.subcategory);
+  }
+  const linkable = categoryProducts.filter((product) =>
+    !hotspot?.subcategory || (state.draft.productPresentations ?? []).some((entry) =>
+      entry.productId === product.id && entry.subcategory?.trim().toLowerCase() === hotspot.subcategory?.trim().toLowerCase()),
+  );
   const doorSlot = state.draft.doorSlot ?? DEFAULT_DOOR_SLOT;
   const patchDoorSlot = (key: keyof typeof doorSlot, rawValue: number) => {
     const value = Math.max(0, Math.min(100, Number.isFinite(rawValue) ? rawValue : 0)) / 100;
@@ -355,11 +368,21 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
                  </Select>
                </label>
               <label><span className={label}>Categoría del catálogo</span>
-                <Select value={hotspot.category} onValueChange={(category) => patchHotspot(hotspot.id, { category, productIds: [] })}>
+                 <Select value={hotspot.category} onValueChange={(category) => patchHotspot(hotspot.id, { category, subcategory: undefined, productIds: [] })}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>{categories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
+               <label><span className={label}>Subcategoría del pin</span>
+                 <Select value={hotspot.subcategory ?? "all"} onValueChange={(value) => patchHotspot(hotspot.id, { subcategory: value === "all" ? undefined : value, productIds: [] })}>
+                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                   <SelectContent>
+                     <SelectItem value="all">Toda la categoría</SelectItem>
+                     {subcategories.map((subcategory) => <SelectItem key={subcategory} value={subcategory}>{subcategory}</SelectItem>)}
+                   </SelectContent>
+                 </Select>
+                 <span className="mt-1 block text-[10px] text-muted-foreground">Asigna subcategorías a productos en “Presentación del catálogo”.</span>
+               </label>
               <div className="grid grid-cols-2 gap-2">
                 <label><span className={label}>X (%)</span><Input type="number" min="0" max="100" step="0.1" value={hotspot.x} onChange={(e) => patchHotspot(hotspot.id, { x: Math.max(0, Math.min(100, Number(e.target.value))) })} /></label>
                 <label><span className={label}>Y (%)</span><Input type="number" min="0" max="100" step="0.1" value={hotspot.y} onChange={(e) => patchHotspot(hotspot.id, { y: Math.max(0, Math.min(100, Number(e.target.value))) })} /></label>
@@ -367,7 +390,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={hotspot.visible} onChange={(e) => patchHotspot(hotspot.id, { visible: e.target.checked })} className="accent-primary" />Visible</label>
               <fieldset className="max-h-40 space-y-1.5 overflow-auto border-t border-border pt-2">
                 <legend className="px-1 text-xs font-semibold">Productos (opcional)</legend>
-                {linkable.length === 0 && <p className="text-[11px] text-muted-foreground">Sin productos activos en esta categoría. Se mostrará toda la categoría.</p>}
+                {linkable.length === 0 && <p className="text-[11px] text-muted-foreground">{hotspot.subcategory ? "No hay productos activos asignados a esta subcategoría." : "Sin productos activos en esta categoría. Se mostrará toda la categoría."}</p>}
                 {linkable.map((p) => (
                   <label key={p.id} className="flex items-center gap-2 text-xs">
                     <input type="checkbox" className="accent-primary" checked={hotspot.productIds.includes(p.id)} onChange={(e) => patchHotspot(hotspot.id, { productIds: e.target.checked ? [...hotspot.productIds, p.id] : hotspot.productIds.filter((id) => id !== p.id) })} />

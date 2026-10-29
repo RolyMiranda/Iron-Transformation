@@ -9,11 +9,11 @@ El showroom debe reutilizar productos del catálogo actual y continuar por las f
 
 **How to apply:** vincular hotspots a categorías o productos reales; no duplicar precios ni inventar inventario, checkout o cotizaciones dentro del showroom.
 
-La administración del showroom guarda solo ajustes de presentación asociados a IDs de productos existentes. No crear, duplicar ni eliminar productos reales desde esa sección, y no modificar el catálogo compartido al cambiar texto, estilo, formato o fotos de showroom.
+La administración del showroom guarda solo ajustes de presentación asociados a IDs de productos existentes, incluida su subcategoría dentro del showroom. No crear, duplicar ni eliminar productos reales desde esa sección, y no modificar el catálogo compartido al cambiar texto, estilo, formato, subcategoría o fotos.
 
 **Why:** el usuario indicó que las opciones nuevas deben limitarse al showroom y alimentarse de productos que ya están creados.
 
-**How to apply:** mantener los ajustes promocionales, filtros e imágenes del showroom dentro de su borrador/versiones; restaurar el contenido del catálogo como alternativa y usar la sección general de productos para editar los datos comerciales originales.
+**How to apply:** mantener los ajustes promocionales, subcategorías, filtros e imágenes del showroom dentro de su borrador/versiones; los pines filtran por categoría y subcategoría y solo muestran productos activos que coinciden. Restaurar el contenido del catálogo como alternativa y usar la sección general de productos para editar los datos comerciales originales.
 
 ## Pantalla completa y referencia
 

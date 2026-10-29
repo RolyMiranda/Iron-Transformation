@@ -16,6 +16,7 @@ const HotspotSchema = z.object({
   label: z.string().min(1).max(120),
   labelI18n: z.object({ en: z.string().max(120), es: z.string().max(120) }).optional(),
   category: z.string().min(1).max(80),
+  subcategory: z.string().trim().min(1).max(80).optional(),
   styleFilter: z.enum(["all", "modern", "ornamental", "ranch"]).default("all"),
   productIds: z.array(z.number().int().refine((id) => id !== 0)).max(100).default([]),
   x: z.number().min(0).max(100),
@@ -38,6 +39,7 @@ const SceneSchema = z.object({
 });
 const ProductPresentationSchema = z.object({
   productId: z.number().int().refine((id) => id !== 0),
+  subcategory: z.string().trim().min(1).max(80).optional(),
   nameI18n: z.object({ en: z.string().max(160), es: z.string().max(160) }).optional(),
   descriptionI18n: z.object({ en: z.string().max(1000), es: z.string().max(1000) }).optional(),
   style: z.enum(["modern", "ornamental", "ranch"]).optional(),
@@ -228,6 +230,16 @@ async function mutateState(change: (state: State) => void | Promise<void>): Prom
 async function publicationErrors(config: State["draft"]): Promise<string[]> {
   const activeProducts = await showroomCatalog();
   const ids = new Set(activeProducts.map((product) => product.id));
+  const presentations = new Map((config.productPresentations ?? []).map((item) => [item.productId, item]));
+  const normalized = (value: string) => value.trim().toLowerCase();
+  const matchesCategory = (product: typeof activeProducts[number], category: string) => {
+    const productCategory = normalized(product.category);
+    const targetCategory = normalized(category);
+    return productCategory === targetCategory
+      || (targetCategory === "doors" && ["iron doors", "entry doors"].includes(productCategory));
+  };
+  const matchesSubcategory = (product: typeof activeProducts[number], subcategory?: string) =>
+    !subcategory || normalized(presentations.get(product.id)?.subcategory ?? "") === normalized(subcategory);
   const categories = new Set(["doors", "iron doors", "gates", "railings", "lighting", "fencing", ...activeProducts.map((product) => product.category.trim().toLowerCase())]);
   const points = config.scenes.flatMap((scene) => scene.hotspots.filter((point) => point.visible));
   const errors: string[] = [];
@@ -250,17 +262,27 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
     } else if (!categories.has(point.category.trim().toLowerCase())) {
       errors.push(`${point.label}: the linked category has no active products.`);
     }
+    if (point.subcategory) {
+      const matchingProducts = activeProducts.filter((product) =>
+        (!point.productIds.length || point.productIds.includes(product.id))
+        && matchesCategory(product, point.category)
+        && matchesSubcategory(product, point.subcategory),
+      );
+      if (!matchingProducts.length) {
+        errors.push(`${point.label}: the selected subcategory has no active products in ${point.category}.`);
+      }
+    }
     if (point.styleFilter && point.styleFilter !== "all") {
       const linkedProducts = point.productIds.length
-        ? activeProducts.filter((product) => point.productIds.includes(product.id))
+        ? activeProducts.filter((product) =>
+            point.productIds.includes(product.id)
+            && (!point.subcategory || (matchesCategory(product, point.category) && matchesSubcategory(product, point.subcategory))),
+          )
         : activeProducts.filter((product) => {
-            const category = product.category.trim().toLowerCase();
-            const target = point.category.trim().toLowerCase();
-            return category === target || (target === "doors" && ["iron doors", "entry doors"].includes(category));
+            return matchesCategory(product, point.category) && matchesSubcategory(product, point.subcategory);
           });
-      const presentationByProduct = new Map((config.productPresentations ?? []).map((item) => [item.productId, item]));
       const hasMatchingStyle = linkedProducts.some((product) =>
-        (presentationByProduct.get(product.id)?.style || product.style || "").trim().toLowerCase() === point.styleFilter,
+        (presentations.get(product.id)?.style || product.style || "").trim().toLowerCase() === point.styleFilter,
       );
       if (!hasMatchingStyle) errors.push(`${point.label}: no active linked product is assigned the ${point.styleFilter} style.`);
     }
