@@ -146,8 +146,8 @@ export function ProductPresentationEditor({
     setSelectedProductIds([]);
     setSelectedPinTargetId("");
   };
-  const analyzeSelectedProducts = async () => {
-    const ids = [...new Set(selectedProductIds)].filter((id) => activeProducts.some((product) => product.id === id));
+  const analyzeProducts = async (productIds: number[] = selectedProductIds) => {
+    const ids = [...new Set(productIds)].filter((id) => activeProducts.some((product) => product.id === id));
     if (!ids.length || analysisBusy) return;
     setAnalysisBusy(true);
     setError("");
@@ -293,6 +293,27 @@ export function ProductPresentationEditor({
           </Select>
         </label>
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-primary/30 bg-primary/5 p-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground">Asignar automáticamente el catálogo existente</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Analiza todo el catálogo activo y publica coincidencias de 78% o más en el pin compatible; las imágenes dudosas quedan sin asignar.
+          </p>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          disabled={!activeProducts.length || analysisBusy || !canAutoPublish}
+          onClick={() => void analyzeProducts(activeProducts.map((product) => product.id))}
+        >
+          {analysisBusy ? <LoaderCircle className="animate-spin" /> : <Sparkles />}
+          {publishingResults
+            ? "Publicando asignaciones…"
+            : analysisBusy && analysisProgress
+            ? `Analizando ${analysisProgress.completed}/${analysisProgress.total}`
+            : `Analizar catálogo completo (${activeProducts.length})`}
+        </Button>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
           {selectedProductIds.length
@@ -305,7 +326,7 @@ export function ProductPresentationEditor({
               Limpiar selección
             </Button>
           )}
-          <Button type="button" size="sm" variant="outline" disabled={!selectedProductIds.length || analysisBusy || !canAutoPublish} onClick={() => void analyzeSelectedProducts()}>
+          <Button type="button" size="sm" variant="outline" disabled={!selectedProductIds.length || analysisBusy || !canAutoPublish} onClick={() => void analyzeProducts()}>
             {analysisBusy ? <LoaderCircle className="animate-spin" /> : <Sparkles />}
             {publishingResults
               ? "Publicando resultados…"
