@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformat
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
-import { ArrowRight, ChevronDown, CircleHelp, ImagePlus, Minus, Phone, Plus, Trash2, Upload, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, CircleHelp, ImagePlus, Minus, Phone, Plus, Trash2, Upload, X } from "lucide-react";
 import { buildQuoteNotes, type SelectionItem } from "./model";
 import { trackEvent } from "@/lib/analytics";
 
@@ -123,14 +123,31 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
     <section className="pointer-events-auto max-h-[min(60dvh,36rem)] w-full max-w-[96rem] overflow-y-auto rounded-xl border-2 border-border bg-background/78 text-foreground shadow-2xl backdrop-blur-md">
       <div className="grid gap-3 p-3 sm:p-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
         <header className="flex min-w-0 items-center justify-between gap-3 lg:block lg:border-r lg:border-border lg:pr-4">
-          <div className="min-w-0">
-            <h2 className="font-sans text-lg font-bold leading-tight sm:text-xl">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
-            <p className="mt-1 text-sm font-medium leading-5 text-muted-foreground">
-              {items.length > 0
-                ? `${items.length} ${spanish ? (items.length === 1 ? "diseño seleccionado" : "diseños seleccionados") : (items.length === 1 ? "design selected" : "designs selected")} · ${interest || (spanish ? "Showroom" : "Showroom")}`
-                : `${spanish ? "Interesado en" : "Interested in"} ${interest || (spanish ? "una categoría" : "a showroom category")}`}
-            </p>
-            {businessPhone && <p className="mt-1 hidden text-sm font-semibold text-foreground lg:block">{businessPhone}</p>}
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="font-sans text-lg font-bold leading-tight sm:text-xl">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
+              <p className="mt-1 text-sm font-medium leading-5 text-muted-foreground">
+                {items.length > 0
+                  ? `${items.length} ${spanish ? (items.length === 1 ? "diseño seleccionado" : "diseños seleccionados") : (items.length === 1 ? "design selected" : "designs selected")} · ${interest || (spanish ? "Showroom" : "Showroom")}`
+                  : `${spanish ? "Interesado en" : "Interested in"} ${interest || (spanish ? "una categoría" : "a showroom category")}`}
+              </p>
+              {businessPhone && <p className="mt-1 hidden text-sm font-semibold text-foreground lg:block">{businessPhone}</p>}
+            </div>
+            {detailsOpen && (
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className="hidden h-11 w-11 shrink-0 md:inline-flex"
+                aria-label={spanish ? "Contraer formulario" : "Collapse quote form"}
+                aria-expanded={detailsOpen}
+                aria-controls="showroom-quote-details"
+                title={spanish ? "Contraer formulario" : "Collapse form"}
+                onClick={() => setDetailsOpen(false)}
+              >
+                <ChevronUp aria-hidden="true" />
+              </Button>
+            )}
             <Button
               type="button"
               size="icon"
@@ -169,7 +186,11 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
               aria-expanded={mobileExpanded}
               aria-label={mobileExpanded ? (spanish ? "Contraer formulario" : "Collapse quote form") : (spanish ? "Abrir formulario" : "Open quote form")}
               aria-controls="showroom-quote-form"
-              onClick={() => onMobileExpandedChange(!mobileExpanded)}
+              onClick={() => {
+                const nextExpanded = !mobileExpanded;
+                if (!nextExpanded) setDetailsOpen(false);
+                onMobileExpandedChange(nextExpanded);
+              }}
             >
               {mobileExpanded ? <Minus aria-hidden="true" /> : <>{spanish ? "Cotizar" : "Quote"} <Plus aria-hidden="true" /></>}
             </Button>
@@ -230,6 +251,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
               type="button"
               className="flex min-h-11 items-center gap-2 bg-transparent px-1 text-left text-sm font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               aria-expanded={detailsOpen}
+              aria-controls="showroom-quote-details"
               onClick={() => setDetailsOpen((open) => !open)}
             >
               <span>{detailsOpen ? (spanish ? "Ocultar detalles" : "Hide details") : (spanish ? "Más detalles / correo (opcional)" : "More details / email (optional)")}</span>
@@ -240,6 +262,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
               {detailsOpen && (
                 <motion.div
                   key="quote-details"
+                  id="showroom-quote-details"
                   initial={reducedMotion ? false : { height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={reducedMotion ? undefined : { height: 0, opacity: 0 }}

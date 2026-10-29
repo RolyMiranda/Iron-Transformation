@@ -121,7 +121,9 @@ export default function PublicLayout({ children, immersive = false }: { children
   const servicesMenuRef = useRef<HTMLDivElement>(null);
   const mobileServicesMenuRef = useRef<HTMLDivElement>(null);
   const [location, setLocation] = useLocation();
-  const isQuotePage = location.split("?")[0] === "/quote";
+  const routePath = location.split("?")[0].replace(/\/+$/, "") || "/";
+  const isQuotePage = routePath === "/quote";
+  const isShowroomPage = routePath === "/" || routePath === "/virtual-showroom";
   const [headerSearch, setHeaderSearch] = useState("");
   const { itemCount } = useCart();
   const { t, i18n } = useTranslation();
@@ -351,7 +353,7 @@ export default function PublicLayout({ children, immersive = false }: { children
   };
 
   return (
-    <div className={`flex flex-col bg-background text-foreground selection:bg-primary selection:text-white ${immersive ? "h-[100dvh] overflow-hidden" : `min-h-screen ${isQuotePage ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0"}`}`}>
+    <div className={`flex flex-col bg-background text-foreground selection:bg-primary selection:text-white ${immersive ? "h-[100dvh] overflow-visible" : `min-h-screen ${isQuotePage ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0"}`}`}>
       <SessionReplayRecorder consented={analyticsConsent} path={location} />
       {/* Navbar */}
       <header
@@ -813,7 +815,7 @@ export default function PublicLayout({ children, immersive = false }: { children
       </footer>
 
        {/* Desktop call button — left side so it doesn't overlap the AI secretary */}
-       <a
+       {!isShowroomPage && <a
          href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
          onClick={() => trackEvent("phone_click", { page_source: location, placement: "floating_desktop" })}
           className="group fixed bottom-6 left-6 z-50 hidden min-h-14 min-w-14 items-center justify-center gap-2 bg-primary px-4 text-primary-foreground shadow-2xl transition-all hover:scale-105 xl:flex xl:min-w-[180px] xl:justify-start"
@@ -823,10 +825,10 @@ export default function PublicLayout({ children, immersive = false }: { children
        >
          <Phone className="h-7 w-7" />
           <span className="hidden text-xs font-bold tracking-wide xl:inline">{profile.businessPhone}</span>
-       </a>
+       </a>}
 
         {/* Mobile conversion bar — shared across public pages. */}
-        {!isQuotePage && (
+         {!isQuotePage && !isShowroomPage && (
         <div
           className="fixed bottom-0 left-0 right-0 z-50 grid min-h-16 grid-cols-2 border-t border-[#3a3b36] bg-[#292a26] pb-[env(safe-area-inset-bottom)] text-[#f2eee6] shadow-2xl xl:hidden"
           data-testid="mobile-conversion-bar"
@@ -865,10 +867,9 @@ export default function PublicLayout({ children, immersive = false }: { children
         <span className="absolute inset-0 rounded-none animate-ping bg-[#25D366] opacity-30"></span>
       </a>
 
-      {/* Mía public assistant floating chat widget */}
-      <AISecretary />
        <QuoteRecoveryPrompt />
       </>}
+      {(!immersive || isShowroomPage) && <AISecretary />}
     </div>
   );
 }
