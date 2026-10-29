@@ -7,6 +7,12 @@ Use Vapi.ai for Laura's incoming and outgoing AI voice conversations. Do not bui
 
 For each call, the admin should show call direction, start/end and duration, summary/outcome, full text transcript, and linked quote/appointment. Do not retain audio recordings unless the user explicitly asks for them. Vapi's default artifact plan enables both recording and transcript generation, so configure them explicitly: recording off, transcript generation on; disable call logging and SIP capture unless needed.
 
+Do not keep new calls that contain only Mía's introduction, a greeting/acknowledgment, no answer, or a failed start. Keep calls when the caller contributes useful speech or structured project/contact details, even if they later hang up. Do not remove historical call records as part of this rule.
+
+**Why:** Calls without customer-provided information cannot be acted on; a useful request remains actionable even when the caller ends the call early.
+
+**How to apply:** Filter new Vapi reports by caller messages and meaningful structured lead fields, not by assistant transcript or caller phone alone. Delete only the new empty/in-flight row and avoid creating admin alerts for it.
+
 Dynamic inbound selection requires the phone number's server webhook and no directly assigned `assistantId`; handle `assistant-request` at that phone-number webhook, while assistant server events cover tool calls and call status/report events.
 
 **Why:** Vapi's artifact retrieval surfaces include audio and packet-capture resources that are not needed for transcript-only call history.

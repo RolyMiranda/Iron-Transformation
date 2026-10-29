@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db, gateCatalogTable, productsTable, systemSettingsTable } from "@workspace/db";
 import { ReplitConnectors } from "@replit/connectors-sdk";
+import { buildQuoteNotificationRows, parseShowroomQuoteEmailDetails } from "./showroomQuoteEmail";
 
 const BUSINESS_EMAIL = "sales@irontransformation.com";
 const MICROSOFT_365_SMTP_HOST = "smtp.office365.com";
@@ -349,8 +350,13 @@ type QuoteEmailContext = {
 };
 
 function siteAssetUrl(siteUrl: string, value: string): string {
-  if (/^https?:\/\//i.test(value)) return value;
-  return `${siteUrl.replace(/\/+$/, "")}/${value.replace(/^\/+/, "")}`;
+  const cleaned = value.trim();
+  if (/^https?:\/\//i.test(cleaned)) return cleaned;
+  const relativePath = cleaned.replace(/^\/+/, "");
+  const path = relativePath.startsWith("objects/")
+    ? `/api/storage/${relativePath}`
+    : `/${relativePath}`;
+  return `${siteUrl.replace(/\/+$/, "")}${path}`;
 }
 
 function quoteEmailImages(siteUrl: string, values: unknown[], alt: string): QuoteEmailImage[] {
@@ -525,6 +531,31 @@ function renderSelectedGateBlock(selectedGate: SelectedGateEmailData): string {
   </div>`;
 }
 
+function renderSelectedModelNotificationBlock(name: string, images: QuoteEmailImage[]): string {
+  const image = images[0];
+  return `<div style="margin:22px 0;padding:18px;background:#f7f3ec;border:1px solid #ded7ca">
+    <p style="margin:0 0 8px;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Selected model</p>
+    <h2 style="margin:0 0 14px;font-size:19px;color:#292a26">${escapeHtml(name)}</h2>
+    ${image ? `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" width="280" style="display:block;width:100%;max-width:280px;height:auto;max-height:240px;object-fit:contain;border:1px solid #ded7ca;background:#fff">` : ""}
+  </div>`;
+}
+
+function renderShowroomModels(models: ReturnType<typeof parseShowroomQuoteEmailDetails>["models"], siteUrl: string): string {
+  if (!models.length) return "";
+  const cards = models.map((model, index) => {
+    const image = model.imageUrl
+      ? quoteEmailImages(siteUrl, [model.imageUrl], model.name)[0]
+      : null;
+    return `<div style="margin:16px 0;padding:16px;background:#f7f3ec;border:1px solid #ded7ca">
+      <p style="margin:0 0 7px;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Model ${index + 1}</p>
+      <h2 style="margin:0 0 8px;font-size:19px;color:#292a26">${escapeHtml(model.name)}</h2>
+      ${model.quantity > 1 ? `<p style="margin:0 0 12px;color:#756f67;font-size:13px">Quantity: ${model.quantity}</p>` : ""}
+      ${image ? `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" width="280" style="display:block;width:100%;max-width:280px;height:auto;max-height:240px;object-fit:contain;border:1px solid #ded7ca;background:#fff">` : ""}
+    </div>`;
+  }).join("");
+  return `<div style="margin-top:22px"><p style="margin:0 0 10px;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Selected showroom models</p>${cards}</div>`;
+}
+
 function renderSuggestionBlock(suggestions: QuoteEmailSuggestion[]): string {
   if (!suggestions.length) return "";
   const cells = suggestions.map((suggestion) => `<td style="width:33.33%;padding:0 6px 0 0;vertical-align:top">
@@ -588,55 +619,92 @@ export async function sendQuoteNotificationEmail(input: {
 }) {
   const config = await getEmailConfig();
   const emailContext = await loadQuoteEmailContext(input, config);
-  const location = [input.siteAddress, input.city, input.siteState, input.zipCode].filter(Boolean).join(", ") || "Not provided";
-  const dimensions = input.width && input.height
-    ? `${input.width} ft × ${input.height} ft (${input.sections ?? 1} sections)`
-    : "To confirm on site";
+  const isShowroom = input.pageSource === "virtual-showroom";
+  const showroomDetails = isShowroom ? parseShowroomQuoteEmailDetails(input.notes) : null;
+  const location = [input.siteAddress, input.city, input.siteState, input.zipCode]
+    .map((value) => value?.trim())
+    .filter((value): value is string => Boolean(value))
+    .join(", ");
   const createdAt = input.createdAt
     ? new Date(input.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
     : new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
   const imageUrls = input.imageUrls?.filter(Boolean) ?? [];
-  const rows: Array<[string, string | number]> = [
-    ["Quote", input.quoteId ? `#${input.quoteId}` : "New request"],
-    ["Order", input.orderNumber || "Not assigned"],
-    ["Name", input.customerName],
-    ["Email", input.customerEmail || "Not provided"],
-    ["Phone", input.customerPhone || "Not provided"],
-    ["Location", location],
-    ["Fulfillment", input.fulfillmentOption === "fabrication_pickup" ? "Fabrication and workshop pickup" : input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
-    ["Service zone", input.serviceZone || "To confirm"],
-    ["Road distance", input.travelMiles != null ? `${input.travelMiles} mi` : "To confirm"],
-    ["Road time", input.travelMinutes != null ? `${input.travelMinutes} min` : "To confirm"],
-    ["Planned visits", input.plannedVisits ?? "To confirm"],
-    ["Travel", input.serviceZone === "extended" ? "Included in final price" : input.serviceZone === "local" ? "No travel charge" : "To confirm"],
-    ["Project type", input.projectType],
-    ["Style", input.style || "Not provided"],
-    ["Material", input.material || "Not provided"],
-    ["Finish", formatQuoteFinish(input.finish, input.finishColorHex, "Not provided")],
-    ["Dimensions", dimensions],
-    ["Contact preference", input.contactPreference],
-    ["Source", input.pageSource || "Quote form"],
-    ["Submitted", createdAt],
-  ];
-  const html = renderEmailShell(config, "New quote request", `
-    <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">New quote request</p>
-    <h1 style="margin:8px 0 6px;font-family:Georgia,serif;font-size:30px;font-weight:normal">A new project brief is ready.</h1>
+  const finish = input.finish?.trim()
+    ? formatQuoteFinish(input.finish, input.finishColorHex, "")
+    : input.finishColorHex?.trim() ? `Color ${input.finishColorHex.trim()}` : "";
+  const dimensions = input.width && input.height
+    ? `${input.width} ft × ${input.height} ft${input.sections && input.sections > 1 ? ` (${input.sections} sections)` : ""}`
+    : "";
+  const rows = buildQuoteNotificationRows({
+    quoteId: input.quoteId,
+    orderNumber: input.orderNumber,
+    customerName: input.customerName,
+    customerEmail: input.customerEmail,
+    customerPhone: input.customerPhone,
+    location,
+    isShowroom,
+    showroomCategory: showroomDetails?.category,
+    showroomModelCount: showroomDetails?.models.length ?? 0,
+    projectType: input.projectType,
+    style: input.style,
+    material: input.material,
+    finish,
+    dimensions,
+    submittedAt: createdAt,
+  });
+
+  const siteUrl = config.siteUrl || "https://irontransformation.com";
+  const showroomModelsBlock = showroomDetails
+    ? renderShowroomModels(showroomDetails.models, siteUrl)
+    : "";
+  const legacySelectedModelBlock = !isShowroom && emailContext.selectedGate
+    ? renderSelectedModelNotificationBlock(
+        emailContext.selectedGate.name,
+        emailContext.selectedGate.images.slice(0, 1),
+      )
+    : "";
+  const customerNotes = isShowroom
+    ? showroomDetails?.customerNotes
+    : input.notes?.trim() || null;
+  const notesBlock = customerNotes
+    ? `<div style="margin-top:22px"><p style="margin:0 0 10px;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Customer notes</p><p style="white-space:pre-wrap;margin:0;padding:14px;background:#fbfaf7;border:1px solid #ebe6dd;font-size:13px;line-height:1.6">${escapeHtml(customerNotes)}</p></div>`
+    : "";
+  const subjectModelNames = showroomDetails?.models.map((model) => model.name).slice(0, 2) ?? [];
+  const subjectDetail = subjectModelNames.join(", ") ||
+    showroomDetails?.category ||
+    emailContext.selectedGate?.name ||
+    (!isShowroom ? input.projectType.trim() : "");
+  const subject = [
+    isShowroom ? "New showroom quote request" : "New quote request",
+    subjectDetail,
+    input.customerName.trim(),
+  ].filter(Boolean).join(" · ").slice(0, 220);
+  const heading = isShowroom ? "New showroom quote request" : "New quote request";
+  const html = renderEmailShell(config, heading, `
+    <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">${escapeHtml(heading)}</p>
+    <h1 style="margin:8px 0 6px;font-family:Georgia,serif;font-size:30px;font-weight:normal">A new quote request is ready.</h1>
     <p style="margin:0 0 24px;color:#756f67;font-size:13px">Submitted ${escapeHtml(createdAt)} through Iron Transformation.</p>
     <table style="border-collapse:collapse;width:100%">${renderQuoteEmailRows(rows)}</table>
-    ${emailContext.selectedGate ? renderSelectedGateBlock(emailContext.selectedGate) : ""}
-    <div style="margin-top:24px"><p style="margin:0 0 10px;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Notes</p><p style="white-space:pre-wrap;margin:0;padding:14px;background:#fbfaf7;border:1px solid #ebe6dd;font-size:13px;line-height:1.6">${escapeHtml(input.notes || "No additional notes.")}</p></div>
-    ${renderImageLinks(imageUrls, config.siteUrl || "https://irontransformation.com", "Customer photos")}
-    ${renderSuggestionBlock(emailContext.suggestions)}
+    ${showroomModelsBlock}
+    ${legacySelectedModelBlock}
+    ${notesBlock}
+    ${renderImageLinks(imageUrls, siteUrl, "Customer photos")}
   `);
+  const modelText = showroomDetails?.models.map((model) => [
+    `Model: ${model.name}${model.quantity > 1 ? ` (quantity ${model.quantity})` : ""}`,
+    model.imageUrl ? `Model photo: ${siteAssetUrl(siteUrl, model.imageUrl)}` : "",
+  ].filter(Boolean).join("\n")) ?? [];
   const text = [
-    "New quote request",
+    heading,
     ...rows.map(([label, value]) => `${label}: ${value}`),
-    `Notes: ${input.notes || "No additional notes."}`,
+    ...modelText,
+    !showroomDetails?.models.length && showroomDetails?.category ? `Product or category: ${showroomDetails.category}` : "",
+    customerNotes ? `Customer notes: ${customerNotes}` : "",
     imageUrls.length ? `Customer photos:\n${imageUrls.join("\n")}` : "",
-    emailContext.selectedGate ? `Selected gate: ${emailContext.selectedGate.name}\nCatalog code: ${emailContext.selectedGate.code}\nImages:\n${emailContext.selectedGate.images.map((image) => image.url).join("\n")}` : "",
-    emailContext.suggestions.length ? `Suggested designs and products:\n${emailContext.suggestions.map((suggestion) => `${suggestion.name}: ${suggestion.href}`).join("\n")}` : "",
+    !isShowroom && emailContext.selectedGate
+      ? `Model: ${emailContext.selectedGate.name}\nModel photo: ${emailContext.selectedGate.images[0]?.url ?? ""}`
+      : "",
   ].filter(Boolean).join("\n");
-  const subject = `New quote request · ${input.projectType} · ${input.customerName}`;
   const result = await sendMarketingEmail({
     to: BUSINESS_EMAIL,
     subject,

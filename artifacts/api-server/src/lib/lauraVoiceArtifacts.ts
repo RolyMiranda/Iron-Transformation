@@ -119,7 +119,22 @@ export function hasUsefulVapiCallData(
     leadDraft.zipCode,
   ].some(meaningfulValue)) return true;
 
-  const greetingOrAcknowledgementOnly = /^(?:hi|hello|hey|hola|buenos dias|buenas tardes|buenas noches|yes|yeah|yep|no|nope|ok|okay|sure|right|thanks|thank you|gracias|bye|goodbye|adios|un momento|one moment|hold on|espera|uh|um|mm hmm)(?:\s+(?:there|mia|m[aí]a|laura))?$/i;
+  const nonInformativeWords = new Set([
+    "hi", "hello", "hey", "hola", "good", "morning", "afternoon", "evening",
+    "buenos", "buenas", "dias", "tardes", "noches", "yes", "yeah", "yep",
+    "no", "nope", "ok", "okay", "sure", "right", "thanks", "thank", "you",
+    "gracias", "bye", "goodbye", "adios", "un", "one", "moment", "memento",
+    "hold", "on", "espera", "uh", "um", "mm", "hmm", "i", "im", "am",
+    "my", "name", "is", "this", "here", "there", "mia", "laura", "please",
+    "me", "the", "a", "an", "and", "or", "to", "can", "could", "would",
+    "do", "did", "are", "you", "calling",
+  ]);
+  const usefulSingleWords = new Set([
+    "gate", "gates", "door", "doors", "railing", "railings", "fence", "fencing",
+    "quote", "estimate", "price", "pricing", "project", "install", "installation",
+    "repair", "help", "question", "call", "email", "address", "zip", "phone",
+    "schedule", "appointment", "visit", "stop",
+  ]);
   return messages.some((message) => {
     if (message.role !== "user") return false;
     const content = message.content
@@ -129,7 +144,11 @@ export function hasUsefulVapiCallData(
       .replace(/[.!?,;:]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
-    return content.length >= 3 && !greetingOrAcknowledgementOnly.test(content);
+    const informativeWords = content.split(" ").filter((word) => word && !nonInformativeWords.has(word));
+    const introducesName = /^(?:my name is|this is|i am|i'm|me llamo|soy)\s+[\p{L}][\p{L}'-]*/iu.test(message.content.trim());
+    return introducesName ||
+      informativeWords.length >= 2 ||
+      informativeWords.some((word) => usefulSingleWords.has(word));
   });
 }
 

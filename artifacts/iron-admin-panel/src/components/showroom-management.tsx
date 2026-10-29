@@ -12,7 +12,7 @@ import { ProductTechnicalDetailsEditor } from "./showroom/product-technical-edit
 import { animationPublicationErrors, FamilyAnimationSchema } from "@workspace/showroom-animations";
 import {
   DEFAULT_DOOR_SLOT, SessionExpiredError, adminRequest, emptyHotspot, emptyScene, uploadImage, validateConfig,
-  type Config, type Hotspot, type Product, type Scene, type State,
+  type Config, type Hotspot, type Product, type Scene, type ShowroomPinAssignmentTarget, type State,
 } from "./showroom/showroom-model";
 
 const field = "w-full border border-border bg-background px-3 py-2 text-[12px] text-foreground";
@@ -259,6 +259,64 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     const targetCategory = category.trim().toLocaleLowerCase();
     return productCategory === targetCategory
       || (targetCategory === "doors" && ["iron doors", "entry doors"].includes(productCategory));
+  };
+  const pinAssignmentTargets: ShowroomPinAssignmentTarget[] = scenes.flatMap((targetScene) =>
+    targetScene.hotspots.flatMap((targetHotspot) => {
+      const subcategory = existingPinSubcategory(targetScene, targetHotspot);
+      if (!subcategory) return [];
+      const eligibleProductIds = products
+        .filter((product) => product.isActive && matchesPinCategory(product, targetHotspot.category))
+        .map((product) => product.id);
+      if (!eligibleProductIds.length) return [];
+      return [{
+        id: `${targetScene.id}:${targetHotspot.id}`,
+        sceneId: targetScene.id,
+        hotspotId: targetHotspot.id,
+        roomName: targetScene.nameI18n?.es || targetScene.titleI18n?.es || targetScene.title,
+        pinLabel: targetHotspot.labelI18n?.es || targetHotspot.label,
+        category: targetHotspot.category,
+        subcategory,
+        eligibleProductIds,
+        visible: targetHotspot.visible,
+      }];
+    }),
+  );
+  const assignCatalogProductsToPin = (target: ShowroomPinAssignmentTarget, productIds: number[]) => {
+    const currentDraft = stateRef.current?.draft;
+    if (!currentDraft) return false;
+    const targetScene = currentDraft.scenes.find((item) => item.id === target.sceneId);
+    const targetHotspot = targetScene?.hotspots.find((item) => item.id === target.hotspotId);
+    const subcategory = existingPinSubcategory(targetScene, targetHotspot);
+    if (!targetScene || !targetHotspot || !subcategory) {
+      setError("El pin seleccionado ya no está disponible. Vuelve a cargar el showroom.");
+      return false;
+    }
+    const selectedIds = [...new Set(productIds)];
+    const eligibleIds = new Set(products
+      .filter((product) => product.isActive && matchesPinCategory(product, targetHotspot.category))
+      .map((product) => product.id));
+    if (!selectedIds.length || selectedIds.some((id) => !eligibleIds.has(id))) {
+      setError("Selecciona productos activos de la misma categoría que el pin.");
+      return false;
+    }
+    const presentations = new Map((currentDraft.productPresentations ?? []).map((entry) => [entry.productId, entry]));
+    for (const productId of selectedIds) {
+      const current = presentations.get(productId) ?? { productId };
+      presentations.set(productId, { ...current, subcategory });
+    }
+    edit((draft) => ({
+      ...draft,
+      productPresentations: [...presentations.values()],
+      scenes: draft.scenes.map((item) => item.id !== targetScene.id ? item : ({
+        ...item,
+        hotspots: item.hotspots.map((point) => point.id !== targetHotspot.id
+          ? point
+          : { ...point, subcategory, productIds: [...new Set([...(point.productIds ?? []), ...selectedIds])] }),
+      })),
+    }));
+    setError("");
+    setNotice(`${selectedIds.length} ${selectedIds.length === 1 ? "producto asignado" : "productos asignados"} a “${subcategory}”. Guarda el borrador para conservar el cambio.`);
+    return true;
   };
   const categoryProducts = hotspot ? products.filter((p) => p.isActive && matchesPinCategory(p, hotspot.category)) : [];
   const subcategories = hotspot
@@ -573,6 +631,8 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         products={products}
         value={state.draft.productPresentations ?? []}
         onChange={(productPresentations) => edit((draft) => ({ ...draft, productPresentations }))}
+        pinTargets={pinAssignmentTargets}
+        onAssignSelectedToPin={assignCatalogProductsToPin}
       />
       <PilotEditor
         value={state.draft.interactivePilot}

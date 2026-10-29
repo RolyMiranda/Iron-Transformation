@@ -1,6 +1,46 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseShowroomQuoteEmailDetails } from "./showroomQuoteEmail.ts";
+import {
+  buildQuoteNotificationRows,
+  parseShowroomQuoteEmailDetails,
+} from "./showroomQuoteEmail.ts";
+
+test("quote notification rows omit blank fields and generic showroom placeholders", () => {
+  assert.deepEqual(buildQuoteNotificationRows({
+    quoteId: 82,
+    customerName: "Ana",
+    customerEmail: "",
+    customerPhone: "8135550100",
+    location: "",
+    isShowroom: true,
+    showroomCategory: "Gates",
+    showroomModelCount: 1,
+    projectType: "Virtual showroom selection",
+    style: "",
+    material: "",
+    finish: "",
+    dimensions: "",
+    submittedAt: "Oct 29, 2026, 10:00 AM",
+  }), [
+    ["Quote", "#82"],
+    ["Name", "Ana"],
+    ["Phone", "8135550100"],
+    ["Submitted", "Oct 29, 2026, 10:00 AM"],
+  ]);
+});
+
+test("quote notification includes a category when no model is selected", () => {
+  const rows = buildQuoteNotificationRows({
+    customerName: "Ana",
+    isShowroom: true,
+    showroomCategory: "Stair railings",
+    showroomModelCount: 0,
+    projectType: "Virtual showroom category inquiry",
+    submittedAt: "Oct 29, 2026, 10:00 AM",
+  });
+  assert.ok(rows.some(([label, value]) => label === "Product or category" && value === "Stair railings"));
+  assert.ok(!rows.some(([label]) => label === "Project type"));
+});
 
 test("extracts only showroom model names, quantities, images, category, and customer notes", () => {
   assert.deepEqual(parseShowroomQuoteEmailDetails([

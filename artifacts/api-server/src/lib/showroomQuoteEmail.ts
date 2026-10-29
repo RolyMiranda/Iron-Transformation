@@ -10,7 +10,55 @@ export interface ShowroomQuoteEmailDetails {
   customerNotes: string | null;
 }
 
+export interface QuoteNotificationRowInput {
+  quoteId?: number | null;
+  orderNumber?: string | null;
+  customerName: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  location?: string | null;
+  isShowroom: boolean;
+  showroomCategory?: string | null;
+  showroomModelCount: number;
+  projectType: string;
+  style?: string | null;
+  material?: string | null;
+  finish?: string | null;
+  dimensions?: string | null;
+  submittedAt: string;
+}
+
 const isAssetUrl = (value: string) => /^(?:https?:\/\/|\/(?!\/))/i.test(value.trim());
+
+export function buildQuoteNotificationRows(input: QuoteNotificationRowInput): Array<[string, string | number]> {
+  const rows: Array<[string, string | number]> = [];
+  const addRow = (label: string, value: unknown) => {
+    if (typeof value === "string" && value.trim() && !/^(?:not provided|not assigned|to confirm|unspecified|not specified)$/i.test(value.trim())) {
+      rows.push([label, value.trim()]);
+    } else if (typeof value === "number" && Number.isFinite(value)) {
+      rows.push([label, value]);
+    }
+  };
+
+  addRow("Quote", input.quoteId ? `#${input.quoteId}` : "");
+  addRow("Order", input.orderNumber);
+  addRow("Name", input.customerName);
+  addRow("Email", input.customerEmail);
+  addRow("Phone", input.customerPhone);
+  addRow("Location", input.location);
+
+  if (input.isShowroom) {
+    if (!input.showroomModelCount) addRow("Product or category", input.showroomCategory);
+  } else if (!/^(?:virtual showroom selection|virtual showroom category inquiry)$/i.test(input.projectType.trim())) {
+    addRow("Project type", input.projectType);
+  }
+  addRow("Style", input.style);
+  addRow("Material", input.material);
+  addRow("Finish", input.finish);
+  addRow("Dimensions", input.dimensions);
+  addRow("Submitted", input.submittedAt);
+  return rows;
+}
 
 export function parseShowroomQuoteEmailDetails(notes?: string | null): ShowroomQuoteEmailDetails {
   const lines = (notes ?? "").split(/\r?\n/);
@@ -95,8 +143,9 @@ export function parseShowroomQuoteEmailDetails(notes?: string | null): ShowroomQ
   }
 
   let legacyImageIndex = 0;
+  const hasPerModelImages = models.some((model) => model.imageUrl);
   const normalizedModels = models.map((model) => {
-    if (model.imageUrl) return model;
+    if (model.imageUrl || hasPerModelImages) return model;
     const imageUrl = legacyImages[legacyImageIndex++] ?? null;
     return { ...model, imageUrl };
   });

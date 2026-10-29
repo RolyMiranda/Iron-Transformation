@@ -1,10 +1,11 @@
 import { useMemo, useState, type ChangeEvent } from "react";
 import { ImagePlus, RotateCcw, Search } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
-import { uploadImage, type LocalizedText, type Product, type ProductPresentation } from "./showroom-model";
+import { uploadImage, type LocalizedText, type Product, type ProductPresentation, type ShowroomPinAssignmentTarget } from "./showroom-model";
 
 const label = "mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground";
 const presentationStyles = ["modern", "ornamental", "ranch"] as const;
@@ -15,16 +16,21 @@ type Props = {
   products: Product[];
   value: ProductPresentation[];
   onChange: (value: ProductPresentation[]) => void;
+  pinTargets: ShowroomPinAssignmentTarget[];
+  onAssignSelectedToPin: (target: ShowroomPinAssignmentTarget, productIds: number[]) => boolean;
 };
 
 function localized(entry: LocalizedText | undefined, language: "en" | "es") {
   return entry?.[language] ?? "";
 }
 
-export function ProductPresentationEditor({ products, value, onChange }: Props) {
+export function ProductPresentationEditor({ products, value, onChange, pinTargets, onAssignSelectedToPin }: Props) {
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
+  const [selectedPinTargetId, setSelectedPinTargetId] = useState("");
+  const [assignmentMessage, setAssignmentMessage] = useState("");
   const [uploadingId, setUploadingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const activeProducts = useMemo(() => products.filter((product) => product.isActive), [products]);
@@ -36,6 +42,16 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
       && (!term || `${product.name} ${product.category} ${product.slug ?? ""} ${product.sourceType ?? ""} ${product.style ?? ""}`.toLocaleLowerCase().includes(term)),
     );
   }, [activeProducts, categoryFilter, query]);
+  const allVisibleSelected = filteredProducts.length > 0
+    && filteredProducts.every((product) => selectedProductIds.includes(product.id));
+  const compatiblePinTargets = selectedProductIds.length
+    ? pinTargets.filter((target) => selectedProductIds.every((id) => target.eligibleProductIds.includes(id)))
+    : [];
+  const selectedPinTarget = compatiblePinTargets.find((target) => target.id === selectedPinTargetId);
+  const selectedCategoryCount = new Set(
+    activeProducts.filter((product) => selectedProductIds.includes(product.id))
+      .map((product) => product.category.trim().toLocaleLowerCase()),
+  ).size;
 
   const findPresentation = (productId: number) => value.find((entry) => entry.productId === productId);
   const patch = (productId: number, changes: Partial<ProductPresentation>) => {
@@ -50,6 +66,31 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
     patch(productId, { [field]: { ...current, [language]: text } });
   };
   const removePresentation = (productId: number) => onChange(value.filter((entry) => entry.productId !== productId));
+  const toggleProductSelection = (productId: number, checked: boolean) => {
+    setAssignmentMessage("");
+    setSelectedProductIds((current) => checked
+      ? [...new Set([...current, productId])]
+      : current.filter((id) => id !== productId));
+  };
+  const toggleVisibleSelection = () => {
+    setAssignmentMessage("");
+    setSelectedProductIds((current) => {
+      const next = new Set(current);
+      for (const product of filteredProducts) {
+        if (allVisibleSelected) next.delete(product.id);
+        else next.add(product.id);
+      }
+      return [...next];
+    });
+  };
+  const assignSelectedProducts = () => {
+    if (!selectedPinTarget || !selectedProductIds.length) return;
+    const assigned = onAssignSelectedToPin(selectedPinTarget, selectedProductIds);
+    if (!assigned) return;
+    setAssignmentMessage(`${selectedProductIds.length} productos asignados a “${selectedPinTarget.subcategory}”. Guarda el borrador para conservar los cambios.`);
+    setSelectedProductIds([]);
+    setSelectedPinTargetId("");
+  };
 
   const uploadProductImage = async (product: Product, event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -97,6 +138,57 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
           </Select>
         </label>
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          {selectedProductIds.length
+            ? `${selectedProductIds.length} ${selectedProductIds.length === 1 ? "producto seleccionado" : "productos seleccionados"}`
+            : "Marca productos para asignarlos en lote a un pin del showroom."}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedProductIds.length > 0 && (
+            <Button type="button" size="sm" variant="ghost" onClick={() => { setSelectedProductIds([]); setSelectedPinTargetId(""); setAssignmentMessage(""); }}>
+              Limpiar selección
+            </Button>
+          )}
+          <Button type="button" size="sm" variant="outline" disabled={!filteredProducts.length} onClick={toggleVisibleSelection}>
+            {allVisibleSelected ? "Quitar selección visible" : `Seleccionar ${filteredProducts.length} visibles`}
+          </Button>
+        </div>
+      </div>
+      {selectedProductIds.length > 0 && (
+        <div className="space-y-3 border border-primary/40 bg-primary/5 p-3">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+            <label className="min-w-0 space-y-1">
+              <span className={label}>Asignar selección a un pin existente</span>
+              <Select value={selectedPinTarget?.id ?? ""} onValueChange={setSelectedPinTargetId} disabled={!compatiblePinTargets.length}>
+                <SelectTrigger className="w-full" aria-label="Seleccionar pin o subcategoría del showroom">
+                  <SelectValue placeholder={compatiblePinTargets.length ? "Elige sala y subcategoría" : "No hay un pin compatible"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {compatiblePinTargets.map((target) => (
+                    <SelectItem key={target.id} value={target.id}>
+                      {target.roomName} · {target.pinLabel} — {target.subcategory} ({target.category}){target.visible ? "" : " · Oculto"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <Button type="button" disabled={!selectedPinTarget} onClick={assignSelectedProducts}>
+              Asignar {selectedProductIds.length} {selectedProductIds.length === 1 ? "producto" : "productos"}
+            </Button>
+          </div>
+          {!compatiblePinTargets.length && (
+            <p className="text-xs text-muted-foreground" role="status">
+              {selectedCategoryCount > 1
+                ? "La selección mezcla categorías. Selecciona productos de una sola categoría para asignarlos a un pin."
+                : pinTargets.length
+                  ? "No hay un pin con subcategoría compatible con estos productos. Revisa la categoría del pin o la selección."
+                  : "Primero define una subcategoría en un pin existente del showroom."}
+            </p>
+          )}
+        </div>
+      )}
+      {assignmentMessage && <p className="border border-primary/30 bg-primary/5 p-3 text-xs font-semibold text-primary" role="status">{assignmentMessage}</p>}
       {error && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {filteredProducts.length === 0 && <p className="border border-border p-4 text-sm text-muted-foreground">No hay productos activos que coincidan con la búsqueda.</p>}
 
@@ -104,14 +196,22 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
         {filteredProducts.map((product) => {
           const entry = findPresentation(product.id);
           const isOpen = activeId === product.id;
+          const isSelected = selectedProductIds.includes(product.id);
           const originalImages = product.imageUrls ?? [];
           const imageUrls = entry?.imageUrls?.length ? entry.imageUrls : originalImages;
           const formatLabels: Record<(typeof presentationFormats)[number], string> = {
             simple: "Simple", "double-leaf": "Doble hoja", panel: "Panel", luminaire: "Luminaria", staircase: "Escalera",
           };
           return (
-            <article key={product.id} className={`min-w-0 border bg-background ${isOpen ? "border-primary" : "border-border"}`}>
-              <div className="flex items-center gap-1">
+            <article key={product.id} className={`min-w-0 border bg-background ${isOpen || isSelected ? "border-primary" : "border-border"}`}>
+              <div className="flex items-center">
+                <div className="grid min-h-12 min-w-12 place-items-center">
+                  <Checkbox
+                    checked={isSelected}
+                    onCheckedChange={(checked) => toggleProductSelection(product.id, checked === true)}
+                    aria-label={`Seleccionar ${product.name} para asignación al showroom`}
+                  />
+                </div>
                 <button type="button" className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left" aria-expanded={isOpen} onClick={() => setActiveId(isOpen ? null : product.id)}>
                   <span className="h-14 w-14 shrink-0 overflow-hidden border border-border bg-card">
                     {imageUrls[0] && <img src={imageUrls[0]} alt="" className="h-full w-full object-contain" />}

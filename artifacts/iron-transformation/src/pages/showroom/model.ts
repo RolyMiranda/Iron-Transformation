@@ -197,6 +197,7 @@ export function buildQuoteNotes(items: SelectionItem[], products: Map<number, Pr
       `${index + 1}. ${p?.name ?? "Product"} (${source?.sourceType || "product"} ID ${source?.sourceId ?? item.productId})`,
       ...(p ? [`Catalog: ${showroomProductPath(p)}`] : []),
       `Qty: ${item.quantity}`,
+      ...(p?.imageUrls?.[0] ? [`Model image: ${p.imageUrls[0]}`] : []),
       ...(item.revision ? [`Visual concept revision: ${item.revision} (not fabrication approved)`] : []),
       ...(item.animationId && item.generator ? [`Animation: ${item.animationId} / ${item.generator}`] : []),
       `Finish: ${item.finish || "not specified"}`,
@@ -205,11 +206,8 @@ export function buildQuoteNotes(items: SelectionItem[], products: Map<number, Pr
     ];
     return parts.join(" | ");
   });
-  const urls = items.flatMap((i) => products.get(i.productId)?.imageUrls?.slice(0, 1) ?? []);
   return [
-    "Virtual showroom selection:",
-    ...lines,
-    urls.length ? `Image URLs:\n${urls.join("\n")}` : "",
+    ...(lines.length ? ["Virtual showroom selection:", ...lines] : []),
     extra.trim() ? `Customer notes: ${extra.trim()}` : "",
   ].filter(Boolean).join("\n");
 }

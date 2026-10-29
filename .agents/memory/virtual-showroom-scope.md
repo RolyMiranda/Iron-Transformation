@@ -13,7 +13,7 @@ La administración del showroom guarda solo ajustes de presentación asociados a
 
 **Why:** el usuario indicó que las opciones nuevas deben limitarse al showroom y alimentarse de productos que ya están creados.
 
-**How to apply:** mantener los ajustes promocionales, subcategorías, filtros e imágenes del showroom dentro de su borrador/versiones; crear/seleccionar la subcategoría y asignar los productos desde el inspector del pin. Los pines filtran por categoría y subcategoría y solo muestran productos activos que coinciden. La lista general de presentación edita contenido visual, no la pertenencia a subcategorías.
+**How to apply:** mantener los ajustes promocionales, subcategorías, filtros e imágenes del showroom dentro de su borrador/versiones. La subcategoría sigue perteneciendo a un pin existente; permitir asignar productos en lote tanto desde el inspector del pin como desde la lista de productos, donde cada selección debe apuntar a un pin compatible. No crear una taxonomía independiente en el catálogo compartido.
 
 En las vistas secundarias del showroom, los pines ya existentes representan subcategorías de la colección de su sala; los pines de la sala principal siguen siendo categorías generales. Usar el texto existente del pin como sugerencia de subcategoría, sin duplicar puntos ni cambiar su posición.
 

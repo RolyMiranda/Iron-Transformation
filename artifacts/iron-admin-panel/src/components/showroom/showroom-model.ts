@@ -27,6 +27,17 @@ export type ProductPresentation = {
   source?: "supplied" | "reference" | "concept";
   imageUrls?: string[];
 };
+export type ShowroomPinAssignmentTarget = {
+  id: string;
+  sceneId: string;
+  hotspotId: string;
+  roomName: string;
+  pinLabel: string;
+  category: string;
+  subcategory: string;
+  eligibleProductIds: number[];
+  visible: boolean;
+};
 export type Config = { title: string; description: string; defaultLocale: "en" | "es"; scenes: Scene[]; doorSlot: DoorSlot; defaultDoorProductId: number | null; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[]; productTechnicalDetails?: ProductTechnicalDetails[]; productPresentations: ProductPresentation[] };
 export type Version = { id: string; publishedAt: string; config: Config };
 export type State = { enabled: boolean; draft: Config; published: Config | null; versions: Version[] };

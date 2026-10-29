@@ -8,3 +8,9 @@ El flujo principal de cotización debe ser una sola página: proyecto, contacto 
 **Why:** El usuario priorizó reducir fricción de cotización y confirmó que su equipo llamará manualmente a todo prospecto que proporcione un teléfono, sin una casilla adicional. También pidió quitar la selección de instalación/entrega/recogida porque lo entorpecía, reunir toda la cotización en una sola página y dejar solo la información más importante. Los borradores antiguos pueden conservar datos de una versión anterior y deben mostrarse sin implicar elecciones nuevas.
 
 **How to apply:** Mantener el endpoint real de cotizaciones, la subida de fotos, el seguimiento analítico, la localización EN/ES y la pantalla de éxito al cambiar la presentación visual. No reemplazar el envío por un mockup local. Cuando no se pregunte la modalidad del servicio, dejar claro al equipo que debe confirmarla manualmente antes de cotizar.
+
+For internal sales notifications, send only after a quote is submitted. Keep the essential contact details, selected model name and its photo, and optional customer-provided details only when present; omit empty/default fields and recommendations.
+
+**Why:** The sales team needs an actionable request, not template placeholders or catalog fields the customer did not choose.
+
+**How to apply:** Keep the showroom product image tied to its selected model, preserve customer-uploaded photos and notes when supplied, and do not email merely because a visitor opened or abandoned the form.

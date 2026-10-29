@@ -230,9 +230,7 @@ async function upsertProviderCall(message: JsonRecord) {
     .filter((entry) => entry.role === "user")
     .map((entry) => entry.content)
     .join("\n");
-  const inferredLeadDraft = asRecord(inferLauraVoiceLeadDraftFromText(
-    [summary, customerText].filter(Boolean).join("\n"),
-  ));
+  const inferredLeadDraft = asRecord(inferLauraVoiceLeadDraftFromText(customerText));
 
   const customer = asRecord(call.customer);
   const providerPhone = stringValue(customer.number, 40);
@@ -258,7 +256,7 @@ async function upsertProviderCall(message: JsonRecord) {
 
   const priorMessages = extractVapiConversationMessages({ transcript: existing?.transcript });
   const hasUsefulData =
-    hasUsefulVapiCallData(conversationMessages, leadDraftFromAnalysis) ||
+    hasUsefulVapiCallData(conversationMessages, asRecord(leadDraftFromAnalysis)) ||
     hasUsefulVapiCallData(priorMessages, asRecord(existing?.leadDraft)) ||
     hasUsefulVapiCallData([], inferredLeadDraft);
 
