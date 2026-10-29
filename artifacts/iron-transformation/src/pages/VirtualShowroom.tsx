@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,8 @@ import { PhotoVisualizerDialog } from "./showroom/PhotoVisualizerDialog";
 import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomProduct, type ShowroomScene, type ShowroomVisualSettings } from "./showroom/model";
 import { VisualStudioDialog } from "./showroom/VisualStudioDialog";
 import { ShowroomEndSection } from "./showroom/ShowroomEndSection";
+import { PublicFooterContext } from "@/components/layout/PublicLayout";
+import type { QuotePanelProps } from "./showroom/QuotePanel";
 
 const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1";
 const showroomCategories = [
@@ -45,6 +47,11 @@ function localizedScene(scene: ShowroomScene, spanish: boolean): ShowroomScene {
 function localizedSceneTitle(scene: ShowroomScene | undefined, spanish: boolean) {
   if (!scene) return "";
   return (spanish ? scene.titleI18n?.es : scene.titleI18n?.en) || scene.title;
+}
+
+function QuotePanelWithBusinessPhone(props: Omit<QuotePanelProps, "businessPhone">) {
+  const footer = useContext(PublicFooterContext);
+  return <QuotePanel {...props} businessPhone={footer?.profile.businessPhone ?? ""} />;
 }
 
 function localizedSceneName(scene: ShowroomScene | undefined, spanish: boolean) {
@@ -681,7 +688,7 @@ export default function VirtualShowroom() {
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.1 }}
-              className="absolute bottom-3 left-1/2 z-20 hidden w-[min(24rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1 rounded-full border border-border/80 bg-background/95 p-1.5 shadow-xl backdrop-blur-xl sm:bottom-4 md:flex"
+              className="absolute bottom-[12rem] left-1/2 z-20 hidden w-[min(24rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1 rounded-full border border-border/80 bg-background/95 p-1.5 shadow-xl backdrop-blur-xl md:flex"
               aria-label={spanish ? "Explorar categorías" : "Explore categories"}
               data-showroom-no-scene-step
             >
@@ -731,7 +738,7 @@ export default function VirtualShowroom() {
             <motion.aside
               initial={reducedMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="absolute bottom-4 left-4 z-20 hidden w-72 items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/90 px-4 py-3 shadow-lg backdrop-blur-lg lg:flex"
+              className="absolute bottom-[12rem] left-4 z-20 hidden w-72 items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/90 px-4 py-3 shadow-lg backdrop-blur-lg lg:flex"
               aria-label={spanish ? "Bienvenida al salón" : "Welcome to the showroom"}
               data-showroom-no-scene-step
             >
@@ -756,11 +763,11 @@ export default function VirtualShowroom() {
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.25 }}
-              className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end px-3 pb-[4.75rem] pt-3 sm:px-4 lg:pb-4 lg:pr-16"
+              className="pointer-events-none absolute inset-x-3 bottom-3 z-30 flex justify-center sm:inset-x-4 lg:bottom-4"
               aria-label="Request a quote"
               data-testid="showroom-quote-widget"
             >
-              <QuotePanel
+              <QuotePanelWithBusinessPhone
                 items={validSelection}
                 products={allProducts}
                 categoryInterest={quoteCategory || activeCategory}

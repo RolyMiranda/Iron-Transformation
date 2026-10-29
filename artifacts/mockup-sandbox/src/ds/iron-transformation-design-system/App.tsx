@@ -14,6 +14,8 @@ import { Current as CurrentMobileAdmin } from './mockups/mobile-admin/Current';
 import { MobileDashboard } from './mockups/mobile-admin/MobileDashboard';
 import { CurrentHomeQuote } from './mockups/home-quote/Current';
 import { RefinedHomeQuote } from './mockups/home-quote/Refined';
+import { Current as CurrentShowroomQuote } from './mockups/showroom-quote/Current';
+import { Horizontal as HorizontalShowroomQuote } from './mockups/showroom-quote/Horizontal';
 
 const previews = {
   'appointments/Current': Current,
@@ -31,6 +33,8 @@ const previews = {
   'mobile-admin/MobileDashboard': MobileDashboard,
   'home-quote/Current': CurrentHomeQuote,
   'home-quote/Refined': RefinedHomeQuote,
+  'showroom-quote/Current': CurrentShowroomQuote,
+  'showroom-quote/Horizontal': HorizontalShowroomQuote,
 };
 
 function getPreviewPath() {

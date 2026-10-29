@@ -19,6 +19,23 @@ const field = "w-full border border-border bg-background px-3 py-2 text-[12px] t
 const label = "mb-1 block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground";
 const panel = "border border-border bg-card p-4";
 
+function pinSubcategoryFromLabel(scene: Scene | undefined, hotspot: Hotspot | undefined) {
+  if (!scene || !hotspot) return "";
+  if (scene.id === "lobby" || scene.anchor === "main-showroom") return "";
+
+  const labelText = hotspot.labelI18n?.en || hotspot.label;
+  const inferred = labelText
+    .replace(/^explore\s+/i, "")
+    .replace(/^\d+\s*[·.–—-]\s*/u, "")
+    .trim();
+  if (!inferred || /^explore$/i.test(inferred) || /^(doors?|gates?|railings?|fencing|lighting)$/i.test(inferred)) return "";
+  return inferred;
+}
+
+function existingPinSubcategory(scene: Scene | undefined, hotspot: Hotspot | undefined) {
+  return hotspot?.subcategory?.trim() || pinSubcategoryFromLabel(scene, hotspot);
+}
+
 export default function ShowroomManagement({ onSessionExpired, canPublish = false, onOpenProducts, onOpenQuotes }: { onSessionExpired: () => void; canPublish?: boolean; onOpenProducts?: () => void; onOpenQuotes?: () => void }) {
   const [state, setState] = useState<State | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -209,6 +226,8 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   const scenes = state.draft.scenes;
   const scene = scenes[Math.min(sceneIndex, scenes.length - 1)];
   const hotspot = scene?.hotspots.find((h) => h.id === hotspotId);
+  const inferredPinSubcategory = pinSubcategoryFromLabel(scene, hotspot);
+  const pinSubcategoryFromExistingLabel = !hotspot?.subcategory?.trim() && !!inferredPinSubcategory;
   const checks = validateConfig(state.draft, products);
   if (state.draft.interactivePilot) {
     checks.push({
@@ -259,16 +278,17 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     && pinFilteredProducts.every((product) => selectedPinProductIds.includes(product.id));
   const selectHotspot = (id: string) => {
     const next = scene?.hotspots.find((candidate) => candidate.id === id);
+    const nextSubcategory = existingPinSubcategory(scene, next);
     setHotspotId(id);
-    setPinSubcategory(next?.subcategory ?? "");
+    setPinSubcategory(nextSubcategory);
     setPinProductQuery("");
     const nextCategoryProducts = next
       ? products.filter((product) => product.isActive && matchesPinCategory(product, next.category))
       : [];
-    const assignedIds = next?.subcategory
+    const assignedIds = nextSubcategory
       ? (state.draft.productPresentations ?? [])
         .filter((entry) => nextCategoryProducts.some((product) => product.id === entry.productId)
-          && entry.subcategory?.trim().toLocaleLowerCase() === next.subcategory?.trim().toLocaleLowerCase())
+          && entry.subcategory?.trim().toLocaleLowerCase() === nextSubcategory.toLocaleLowerCase())
         .map((entry) => entry.productId)
       : [];
     setSelectedPinProductIds(next?.productIds.length ? [...next.productIds] : assignedIds);
@@ -387,7 +407,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
               {scene.hotspots.map((h) => (
                  <button key={h.id} type="button" onClick={() => selectHotspot(h.id)} className={`flex w-full items-center justify-between border px-2 py-1.5 text-left text-xs ${h.id === hotspotId ? "border-primary" : "border-border"} ${h.visible ? "" : "opacity-50"}`}>
                    <span className="min-w-0 truncate">{h.label}</span>
-                   {h.subcategory && <span className="ml-2 max-w-24 truncate text-[10px] text-primary">{h.subcategory}</span>}
+                   {existingPinSubcategory(scene, h) && <span className="ml-2 max-w-24 truncate text-[10px] text-primary">{existingPinSubcategory(scene, h)}</span>}
                 </button>
               ))}
             </>
@@ -456,11 +476,16 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
                     onChange={(event) => setPinSubcategory(event.target.value)}
                     placeholder="Ej.: Single Gates"
                     maxLength={80}
+                    readOnly={pinSubcategoryFromExistingLabel}
                   />
                   <datalist id={`showroom-pin-subcategories-${hotspot.id}`}>
                     {subcategories.map((subcategory) => <option key={subcategory} value={subcategory} />)}
                   </datalist>
-                  <span className="mt-1 block text-[11px] text-muted-foreground">La subcategoría se define aquí en el pin. Selecciona abajo los productos de esta categoría para asignarlos.</span>
+                  <span className="mt-1 block text-[11px] text-muted-foreground">
+                    {pinSubcategoryFromExistingLabel
+                      ? "Este pin existente ya define la subcategoría por su nombre. Asigna aquí los productos; no crees otro pin."
+                      : "La subcategoría se define aquí en el pin. Selecciona abajo los productos de esta categoría para asignarlos."}
+                  </span>
                </label>
               <div className="grid grid-cols-2 gap-2">
                 <label><span className={label}>X (%)</span><Input type="number" min="0" max="100" step="0.1" value={hotspot.x} onChange={(e) => patchHotspot(hotspot.id, { x: Math.max(0, Math.min(100, Number(e.target.value))) })} /></label>
@@ -497,7 +522,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
                  <Button type="button" className="w-full" disabled={!pinSubcategory.trim() || !selectedPinProductIds.length} onClick={assignProductsToPin}>
                    Asignar {selectedPinProductIds.length} {selectedPinProductIds.length === 1 ? "producto" : "productos"} al pin
                  </Button>
-                 {hotspot.subcategory && <Button type="button" variant="outline" className="w-full" onClick={clearPinSubcategory}>Quitar subcategoría y mostrar toda la categoría</Button>}
+                 {hotspot.subcategory && !inferredPinSubcategory && <Button type="button" variant="outline" className="w-full" onClick={clearPinSubcategory}>Quitar subcategoría y mostrar toda la categoría</Button>}
                  <p className="text-[10px] text-muted-foreground">Al asignar, este pin queda limitado a la categoría, subcategoría y productos elegidos. Solo cambia la presentación del showroom.</p>
                </div>
             </>

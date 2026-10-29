@@ -6,14 +6,16 @@ import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformat
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
-import { ArrowRight, ChevronDown, CircleHelp, ImagePlus, Minus, Plus, Trash2, Upload, X } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleHelp, ImagePlus, Minus, Phone, Plus, Trash2, Upload, X } from "lucide-react";
 import { buildQuoteNotes, type SelectionItem } from "./model";
+import { trackEvent } from "@/lib/analytics";
 
-type Props = {
+export type QuotePanelProps = {
   items: SelectionItem[];
   products: Map<number, Product>;
   categoryInterest: string;
   locale: "en" | "es";
+  businessPhone: string;
   mobileExpanded: boolean;
   onMobileExpandedChange: (expanded: boolean) => void;
   onHelp: () => void;
@@ -23,7 +25,7 @@ type Props = {
   onClear: () => void;
 };
 
-export function QuotePanel({ items, products, categoryInterest, locale, mobileExpanded, onMobileExpandedChange, onHelp, onEdit, onQuantity, onRemove, onClear }: Props) {
+export function QuotePanel({ items, products, categoryInterest, locale, businessPhone, mobileExpanded, onMobileExpandedChange, onHelp, onEdit, onQuantity, onRemove, onClear }: QuotePanelProps) {
   const spanish = locale === "es";
   const reducedMotion = useReducedMotion();
   const createQuote = useCreateQuote({});
@@ -41,6 +43,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
   const fileRef = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<{ name: string; url: string; previewUrl: string; isPdf: boolean }[]>([]);
   const [reference, setReference] = useState<string | null>(null);
+  const phoneHref = businessPhone.replace(/[^\d+]/g, "");
 
   useEffect(() => setInterest(categoryInterest), [categoryInterest]);
 
@@ -99,91 +102,122 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
 
   if (reference) {
     return (
-      <div className="pointer-events-auto flex max-h-full w-[min(19rem,calc(100vw-1.5rem))] items-center justify-between gap-3 rounded-xl border-2 border-border bg-background/95 px-4 py-4 text-foreground shadow-2xl backdrop-blur-xl sm:w-[min(21rem,calc(100vw-2rem))]">
+      <div className="pointer-events-auto grid w-full max-w-[96rem] grid-cols-1 items-center gap-3 rounded-xl border-2 border-border bg-background/78 px-4 py-3 text-foreground shadow-2xl backdrop-blur-md md:grid-cols-[minmax(0,1fr)_auto_auto]">
         <Alert className="min-w-0 border-0 bg-transparent p-0 text-base shadow-none" role="status" aria-live="polite">
           <AlertTitle className="text-base">{spanish ? "Solicitud enviada" : "Quote request sent"}</AlertTitle>
           <AlertDescription className="mt-1 text-sm">{spanish ? "Referencia:" : "Reference:"} <span className="font-mono font-semibold">{reference}</span>.</AlertDescription>
         </Alert>
+        {phoneHref && (
+          <Button asChild type="button" variant="outline" className="min-h-12 w-full gap-2 text-base md:w-auto">
+            <a href={`tel:${phoneHref}`} onClick={() => trackEvent("phone_click", { page_source: "virtual-showroom", placement: "showroom_quote_panel_success" })}>
+              <Phone aria-hidden="true" />{spanish ? "Llamar" : "Call us"}
+            </a>
+          </Button>
+        )}
         <Button type="button" variant="outline" className="min-h-11 shrink-0 px-3 text-sm" onClick={() => onMobileExpandedChange(false)}>{spanish ? "Seguir explorando" : "Continue exploring"}</Button>
       </div>
     );
   }
 
   return (
-    <div
-      className="pointer-events-auto flex min-h-0 max-h-[min(52dvh,30rem)] w-[min(17rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border-2 border-border bg-background/90 text-foreground shadow-2xl backdrop-blur-xl sm:w-[min(19rem,calc(100vw-1.5rem))]"
-    >
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-3 py-2.5">
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-sans text-sm font-bold leading-tight md:text-base">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
-          <p className={`${mobileExpanded ? "block" : "hidden md:block"} mt-1 text-sm font-medium leading-5 text-muted-foreground`}>
-            {items.length > 0
-              ? (spanish ? `${items.length} diseño${items.length === 1 ? "" : "s"} seleccionado${items.length === 1 ? "" : "s"}` : `${items.length} design${items.length === 1 ? "" : "s"} selected`)
-              : `${spanish ? "Interesado en" : "Interested in"} ${interest || (spanish ? "una categoría" : "a showroom category")}`}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            className={`h-11 w-11 ${mobileExpanded ? "" : "hidden md:inline-flex"}`}
-            aria-label={spanish ? "Ayuda del showroom" : "Showroom help"}
-            onClick={onHelp}
-          >
-            <CircleHelp className="h-5 w-5" aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant={mobileExpanded ? "outline" : "default"}
-            size="sm"
-            className={`h-11 ${mobileExpanded ? "w-11 px-0" : "gap-2 px-3 text-sm font-bold"} md:hidden`}
-            aria-expanded={mobileExpanded}
-            aria-label={mobileExpanded ? (spanish ? "Contraer formulario" : "Collapse quote form") : (spanish ? "Expandir formulario" : "Expand quote form")}
-            aria-controls="showroom-quote-form"
-            onClick={() => onMobileExpandedChange(!mobileExpanded)}
-          >
-            {mobileExpanded
-              ? <Minus className="h-4 w-4" aria-hidden="true" />
-              : <>{spanish ? "Abrir" : "Open"} <Plus className="h-4 w-4" aria-hidden="true" /></>}
-          </Button>
-        </div>
-      </header>
+    <section className="pointer-events-auto max-h-[min(60dvh,36rem)] w-full max-w-[96rem] overflow-y-auto rounded-xl border-2 border-border bg-background/78 text-foreground shadow-2xl backdrop-blur-md">
+      <div className="grid gap-3 p-3 sm:p-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
+        <header className="flex min-w-0 items-center justify-between gap-3 lg:block lg:border-r lg:border-border lg:pr-4">
+          <div className="min-w-0">
+            <h2 className="font-sans text-lg font-bold leading-tight sm:text-xl">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
+            <p className="mt-1 text-sm font-medium leading-5 text-muted-foreground">
+              {items.length > 0
+                ? `${items.length} ${spanish ? (items.length === 1 ? "diseño seleccionado" : "diseños seleccionados") : (items.length === 1 ? "design selected" : "designs selected")} · ${interest || (spanish ? "Showroom" : "Showroom")}`
+                : `${spanish ? "Interesado en" : "Interested in"} ${interest || (spanish ? "una categoría" : "a showroom category")}`}
+            </p>
+            {businessPhone && <p className="mt-1 hidden text-sm font-semibold text-foreground lg:block">{businessPhone}</p>}
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              className="mt-2 hidden h-11 w-11 lg:inline-flex"
+              aria-label={spanish ? "Ayuda del showroom" : "Showroom help"}
+              onClick={onHelp}
+            >
+              <CircleHelp aria-hidden="true" />
+            </Button>
+          </div>
+          <div className="flex shrink-0 items-center gap-2 md:hidden">
+            {phoneHref && (
+              <Button asChild type="button" variant="outline" className="min-h-12 gap-2 px-3 text-base">
+                <a href={`tel:${phoneHref}`} aria-label={`${spanish ? "Llamar a" : "Call"} ${businessPhone}`} onClick={() => trackEvent("phone_click", { page_source: "virtual-showroom", placement: "showroom_quote_panel_mobile" })}>
+                  <Phone aria-hidden="true" />{spanish ? "Llamar" : "Call"}
+                </a>
+              </Button>
+            )}
+            {mobileExpanded && (
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className="h-12 w-12"
+                aria-label={spanish ? "Ayuda del showroom" : "Showroom help"}
+                onClick={onHelp}
+              >
+                <CircleHelp aria-hidden="true" />
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant={mobileExpanded ? "outline" : "default"}
+              className="min-h-12 gap-2 px-3 text-base font-bold"
+              aria-expanded={mobileExpanded}
+              aria-label={mobileExpanded ? (spanish ? "Contraer formulario" : "Collapse quote form") : (spanish ? "Abrir formulario" : "Open quote form")}
+              aria-controls="showroom-quote-form"
+              onClick={() => onMobileExpandedChange(!mobileExpanded)}
+            >
+              {mobileExpanded ? <Minus aria-hidden="true" /> : <>{spanish ? "Cotizar" : "Quote"} <Plus aria-hidden="true" /></>}
+            </Button>
+          </div>
+        </header>
 
-      <form id="showroom-quote-form" onSubmit={submit} className={`${mobileExpanded ? "flex" : "hidden md:flex"} min-h-0 flex-1 flex-col overflow-y-auto`}>
-        <div className="grid shrink-0 grid-cols-2 gap-x-2 gap-y-2 border-b border-border bg-background/40 p-3">
+        <form
+          id="showroom-quote-form"
+          onSubmit={submit}
+          className={`${mobileExpanded ? "grid" : "hidden"} min-w-0 gap-3 md:grid md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(7rem,0.52fr)_auto_auto] lg:items-end`}
+        >
           <label htmlFor="showroom-quote-name" className="block min-w-0 text-sm font-semibold leading-5">
             {spanish ? "Nombre" : "Name"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-11 bg-background text-base" required />
+            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-12 bg-background text-base" required />
           </label>
           <label htmlFor="showroom-quote-phone" className="block min-w-0 text-sm font-semibold leading-5">
-            {spanish ? "Teléfono" : "Phone number"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-11 bg-background text-base" required />
+            {spanish ? "Teléfono" : "Phone"} <span className="font-bold text-foreground">*</span>
+            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-12 bg-background text-base" required />
           </label>
           <label htmlFor="showroom-quote-zip" className="block min-w-0 text-sm font-semibold leading-5">
-            {spanish ? "Código postal" : "ZIP"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-11 bg-background text-base" required />
+            {spanish ? "Código postal" : "ZIP code"} <span className="font-bold text-foreground">*</span>
+            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-12 bg-background text-base" required />
           </label>
-          <Button type="submit" className="min-h-11 w-full whitespace-normal px-1 text-sm font-bold" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
-            {createQuote.isPending ? (spanish ? "Enviando…" : "Sending…") : <>{spanish ? "Cotizar" : "Get a quote"} <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" /></>}
+          {phoneHref && (
+            <Button asChild type="button" variant="outline" className="min-h-12 gap-2 px-4 text-base">
+              <a href={`tel:${phoneHref}`} aria-label={`${spanish ? "Llamar a" : "Call"} ${businessPhone}`} onClick={() => trackEvent("phone_click", { page_source: "virtual-showroom", placement: "showroom_quote_panel" })}>
+                <Phone aria-hidden="true" />{spanish ? "Llamar" : "Call"}
+              </a>
+            </Button>
+          )}
+          <Button type="submit" className="min-h-12 gap-2 px-4 text-base font-bold" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
+            {createQuote.isPending ? (spanish ? "Enviando…" : "Sending…") : <>{spanish ? "Cotizar" : "Request quote"} <ArrowRight aria-hidden="true" /></>}
           </Button>
-        </div>
 
-        <div className="px-2 pb-1">
           {items.length > 0 && (
-            <section aria-label="Selected designs" className="flex flex-wrap items-center gap-2 border-b border-border py-2">
-              <h3 className="mr-1 text-sm font-bold">{spanish ? "Diseños seleccionados:" : "Selected designs:"}</h3>
+            <section aria-label={spanish ? "Diseños seleccionados" : "Selected designs"} className="flex max-h-24 flex-wrap items-center gap-2 overflow-y-auto border-t border-border/70 pt-2 md:col-span-2 lg:col-span-5">
+              <h3 className="mr-1 text-sm font-bold">{spanish ? "Diseños:" : "Selected:"}</h3>
               {items.map((item) => {
                 const p = products.get(item.productId);
                 if (!p) return null;
                 return (
-                  <div key={item.productId} className="flex items-center gap-1.5 border border-border/70 bg-card/40 px-2 py-1">
+                  <div key={item.productId} className="flex items-center gap-1.5 border border-border/70 bg-background/70 px-2 py-1">
                     <span className="max-w-36 truncate text-sm font-semibold">{p.name}</span>
                     <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={`Decrease ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.max(1, item.quantity - 1))}>−</Button>
                     <span className="min-w-6 text-center text-base font-semibold" aria-label={`Quantity ${item.quantity}`}>{item.quantity}</span>
                     <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={`Increase ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.min(99, item.quantity + 1))}>+</Button>
                     <Button type="button" variant="ghost" className="h-11 px-2 text-sm" onClick={() => onEdit(item)}>{spanish ? "Editar" : "Edit"}</Button>
-                    <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={`Remove ${p.name}`} onClick={() => onRemove(item.productId)}><Trash2 className="h-5 w-5" /></Button>
+                    <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={`Remove ${p.name}`} onClick={() => onRemove(item.productId)}><Trash2 aria-hidden="true" /></Button>
                   </div>
                 );
               })}
@@ -191,14 +225,14 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
             </section>
           )}
 
-          <div>
+          <div className="md:col-span-2 lg:col-span-5">
             <button
               type="button"
-              className="mt-1 flex min-h-11 w-full items-center justify-between gap-2 bg-transparent px-1 text-left text-sm font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="flex min-h-11 items-center gap-2 bg-transparent px-1 text-left text-sm font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               aria-expanded={detailsOpen}
               onClick={() => setDetailsOpen((open) => !open)}
             >
-              <span>{detailsOpen ? (spanish ? "Ocultar detalles" : "Hide optional details") : (spanish ? "Foto o detalles (opcional)" : "Photo or details (optional)")}</span>
+              <span>{detailsOpen ? (spanish ? "Ocultar detalles" : "Hide details") : (spanish ? "Más detalles / correo (opcional)" : "More details / email (optional)")}</span>
               <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${detailsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
 
@@ -212,14 +246,14 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
                   transition={{ duration: reducedMotion ? 0 : 0.24 }}
                   className="overflow-hidden"
                 >
-                  <div className="grid gap-3 border border-border/70 bg-background/50 p-3 md:grid-cols-2">
+                  <div className="grid gap-3 border-t border-border/70 bg-background/30 pt-3 md:grid-cols-2">
                     <label htmlFor="showroom-quote-email" className="block text-sm font-semibold leading-5">
                       {spanish ? "Correo electrónico (opcional)" : "Email (optional)"}
-                      <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-11 bg-background/85 text-base" />
+                      <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-12 bg-background text-base" />
                     </label>
                     <div>
                       <p className="text-sm font-semibold leading-5">{spanish ? "Agrega una foto o PDF (opcional)" : "Add a photo or PDF (optional)"}</p>
-                      <button type="button" disabled={isUploading || photos.length >= 6} onClick={() => fileRef.current?.click()} className="mt-1 flex min-h-11 w-full items-center justify-center gap-2 border border-dashed border-border bg-background/90 px-3 text-center text-sm font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
+                      <button type="button" disabled={isUploading || photos.length >= 6} onClick={() => fileRef.current?.click()} className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 border border-dashed border-border bg-background px-3 text-center text-base font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
                         {isUploading ? <Upload className="h-5 w-5 animate-pulse text-primary" aria-hidden="true" /> : <ImagePlus className="h-5 w-5" aria-hidden="true" />}
                         {isUploading ? (spanish ? "Subiendo…" : "Uploading…") : (spanish ? "Elegir archivo" : "Choose a file")}
                       </button>
@@ -228,22 +262,22 @@ export function QuotePanel({ items, products, categoryInterest, locale, mobileEx
                       {photos.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{photos.map((ph, i) => (
                         <div key={ph.url} className="relative h-14 w-14 overflow-hidden border border-border bg-secondary">
                           {ph.isPdf ? <span className="flex h-full items-center justify-center text-sm font-semibold">PDF</span> : <img src={ph.previewUrl} alt={ph.name} className="h-full w-full object-cover" />}
-                          <Button type="button" size="icon" variant="outline" className="absolute right-0 top-0 h-11 w-11" aria-label={`Remove ${ph.name}`} onClick={() => { URL.revokeObjectURL(ph.previewUrl); setPhotos((prev) => prev.filter((_, idx) => idx !== i)); }}><X className="h-5 w-5" /></Button>
+                          <Button type="button" size="icon" variant="outline" className="absolute right-0 top-0 h-11 w-11" aria-label={`Remove ${ph.name}`} onClick={() => { URL.revokeObjectURL(ph.previewUrl); setPhotos((prev) => prev.filter((_, idx) => idx !== i)); }}><X aria-hidden="true" /></Button>
                         </div>
                       ))}</div>}
                     </div>
-                    <label htmlFor="showroom-quote-notes" className="block text-sm font-semibold leading-5">
+                    <label htmlFor="showroom-quote-notes" className="block text-sm font-semibold leading-5 md:col-span-2">
                       {spanish ? "Notas del proyecto (opcional)" : "Project notes (optional)"}
-                      <Textarea id="showroom-quote-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 min-h-24 resize-y bg-background/90 text-base" />
+                      <Textarea id="showroom-quote-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 min-h-24 resize-y bg-background text-base" />
                     </label>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
-          {error && <Alert variant="destructive" role="alert" className="mt-2"><AlertTitle className="text-base">{spanish ? "No pudimos enviar la solicitud" : "We couldn’t send your request"}</AlertTitle><AlertDescription className="mt-1 text-sm">{error}</AlertDescription></Alert>}
-        </div>
-      </form>
-    </div>
+          {error && <Alert variant="destructive" role="alert" className="md:col-span-2 lg:col-span-5"><AlertTitle className="text-base">{spanish ? "No pudimos enviar la solicitud" : "We couldn’t send your request"}</AlertTitle><AlertDescription className="mt-1 text-sm">{error}</AlertDescription></Alert>}
+        </form>
+      </div>
+    </section>
   );
 }

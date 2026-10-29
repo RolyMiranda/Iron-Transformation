@@ -15,6 +15,12 @@ La administración del showroom guarda solo ajustes de presentación asociados a
 
 **How to apply:** mantener los ajustes promocionales, subcategorías, filtros e imágenes del showroom dentro de su borrador/versiones; crear/seleccionar la subcategoría y asignar los productos desde el inspector del pin. Los pines filtran por categoría y subcategoría y solo muestran productos activos que coinciden. La lista general de presentación edita contenido visual, no la pertenencia a subcategorías.
 
+En las vistas secundarias del showroom, los pines ya existentes representan subcategorías de la colección de su sala; los pines de la sala principal siguen siendo categorías generales. Usar el texto existente del pin como sugerencia de subcategoría, sin duplicar puntos ni cambiar su posición.
+
+**Why:** el usuario aclaró que las distintas vistas ya contienen los pines que deben ser subcategorías.
+
+**How to apply:** reconocer por defecto los pines existentes de las salas secundarias (por ejemplo, Single Gates, Double Gates, Vertical Pickets y Glass Panels) en la configuración del showroom y asignarles productos desde esos mismos pines.
+
 La administración del showroom pertenece al panel principal del sitio bajo `/admin`; su pantalla específica es `/admin/showroom`. No usar `/iron-admin-panel/` como destino independiente para esta función.
 
 **Why:** el usuario pidió que toda la administración del showroom permanezca dentro de `/admin`.
@@ -29,13 +35,13 @@ El salón usa la experiencia completa del ZIP en un escenario a pantalla complet
 
 **How to apply:** mantener la imagen a 100vw × 100dvh detrás del navbar público translúcido; conservar el encuadre/aspecto de la fuente y evitar bordes o márgenes beige. Omitir footer y overlays generales. Usar los colores de Iron Transformation. El botón de la ficha abre la cotización directamente con ese diseño y sus opciones, sin el paso “Añadir a mi selección”, conservando el proceso existente de cotizaciones.
 
-## Cotizador compacto en esquina
+## Cotizador horizontal flotante
 
-El formulario de cotización permanece visible, pequeño y translúcido en la esquina inferior derecha; la barra de categorías queda abajo al centro y se conserva el navbar público existente.
+El formulario de cotización es una barra horizontal flotante en la parte inferior de cada sala: resumen del interés a la izquierda, nombre, teléfono, ZIP, botón de llamada y botón para solicitar cotización. Los detalles adicionales permanecen desplegables.
 
-**Why:** la instrucción más reciente del usuario cambió la ubicación a la esquina derecha y pide mantener el tamaño compacto.
+**Why:** el usuario pidió el formato horizontal de su referencia, con llamada directa, sin perder la vista completa de la sala.
 
-**How to apply:** proteger pines y zonas de producto; mantener texto y controles legibles, fondo translúcido y opción para contraer. En móvil iniciar contraído con un botón textual grande para abrirlo, permitir cerrarlo de nuevo y separar la tarjeta, el dock y los controles de escena; en escritorio dejar el formulario visible.
+**How to apply:** usar los colores del sistema Iron Transformation y una superficie translúcida que permita distinguir la imagen debajo; mantener campos legibles y botones amplios. En móvil iniciar contraído, dejando visibles Llamar y Abrir formulario. Obtener el teléfono del perfil público administrable, registrar los clics como intención y conservar el flujo real de cotización sin consentimiento adicional para llamadas manuales. Mantener el formulario por encima del fondo, pero los controles importantes de escena fuera de su área.
 
 ## Zonas visibles protegidas
 
@@ -43,7 +49,7 @@ Los productos exhibidos y sus pines no deben quedar tapados por formularios, con
 
 **Why:** el usuario señaló explícitamente que hay zonas del salón —incluidas las barandas— que no se pueden tapar.
 
-**How to apply:** comprobar cada overlay frente a los productos y hotspots de la escena, tanto en escritorio como en móvil. En la escena móvil, conservar solo los pines y el formulario de cotización; ocultar selectores de sala, carrusel de categorías, mini-mapa, controles de zoom/estudio y otros controles flotantes. Mantener transiciones por scroll/gesto, el navbar compartido y su menú hamburguesa completamente táctil por encima de la escena. Usar fondos con transparencia visible y poco desenfoque, manteniendo contraste suficiente en campos y etiquetas. No asumir que una esquina está libre sin revisar el encuadre.
+**How to apply:** comprobar cada overlay frente a los productos y hotspots de la escena, tanto en escritorio como en móvil. En escritorio, colocar el dock de categorías, bienvenida y controles de zoom por encima de la barra de cotización, sin que se tapen. En móvil, conservar solo los pines y el formulario; ocultar selectores de sala, carrusel de categorías, mini-mapa, controles de zoom/estudio y otros controles flotantes. Mantener transiciones por scroll/gesto, el navbar compartido y su menú hamburguesa completamente táctil por encima de la escena. Usar fondos con transparencia visible y poco desenfoque, manteniendo contraste suficiente en campos y etiquetas. No asumir que una esquina está libre sin revisar el encuadre.
 
 ## Selector de categorías
 
