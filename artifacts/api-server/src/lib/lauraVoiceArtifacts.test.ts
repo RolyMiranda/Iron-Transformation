@@ -4,6 +4,7 @@ import {
   calculateVoiceCallDurationSeconds,
   extractVapiConversationMessages,
   extractVapiTranscript,
+  hasUsefulVapiCallData,
 } from "./lauraVoiceArtifacts.ts";
 
 test("extracts Vapi's end-of-call artifact transcript without exposing other artifacts", () => {
@@ -65,6 +66,27 @@ test("reads conversation messages directly from the Vapi end-of-call payload", (
       { role: "user", content: "Yes." },
     ],
   );
+});
+
+test("does not treat Mía's introduction, a greeting, or a brief acknowledgment as caller data", () => {
+  assert.equal(hasUsefulVapiCallData([
+    { role: "assistant", content: "Hola, soy Mía de Iron Transformation." },
+    { role: "user", content: "Hola." },
+    { role: "assistant", content: "¿En qué puedo ayudarte?" },
+    { role: "user", content: "Sí." },
+  ]), false);
+});
+
+test("keeps a call when the customer provides a project request", () => {
+  assert.equal(hasUsefulVapiCallData([
+    { role: "assistant", content: "Hola, soy Mía." },
+    { role: "user", content: "Necesito cotizar un portón doble." },
+  ]), true);
+});
+
+test("keeps structured lead details but ignores the caller phone by itself", () => {
+  assert.equal(hasUsefulVapiCallData([], { customerName: "Ana" }), true);
+  assert.equal(hasUsefulVapiCallData([], { phone: "+15551234567" }), false);
 });
 
 test("ignores missing, blank, and malformed transcripts", () => {

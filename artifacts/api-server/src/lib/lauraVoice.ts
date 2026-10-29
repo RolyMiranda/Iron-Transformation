@@ -14,7 +14,12 @@ import { isLauraOfficeHours } from "./lauraOfficeHours";
 import { logger } from "./logger";
 import { createOrderNumber } from "./orderNumber";
 import { hasValidVoiceCallConsent, normalizeVapiPhone } from "./lauraVoiceRules";
-import { calculateVoiceCallDurationSeconds, extractVapiTranscript } from "./lauraVoiceArtifacts";
+import {
+  calculateVoiceCallDurationSeconds,
+  extractVapiConversationMessages,
+  extractVapiTranscript,
+  hasUsefulVapiCallData,
+} from "./lauraVoiceArtifacts";
 import {
   canDispatchQuoteFollowUp,
   ADMIN_MANUAL_QUOTE_CALL_KEY_PREFIX,
@@ -171,7 +176,11 @@ export async function startManualQuoteVoiceCall(quoteId: number) {
             followUpContext: quote.notes ?? "",
           },
         },
-        metadata: { lauraVoiceCallId: record.id, source: "admin-manual-quote-call" },
+        metadata: {
+          lauraVoiceCallId: record.id,
+          quoteId,
+          source: "admin-manual-quote-call",
+        },
       }),
       signal: AbortSignal.timeout(15_000),
     });
@@ -188,12 +197,7 @@ export async function startManualQuoteVoiceCall(quoteId: number) {
     }).where(eq(lauraVoiceCallsTable.id, record.id));
     return { callId: record.id, status, phone };
   } catch (error) {
-    await db.update(lauraVoiceCallsTable).set({
-      status: "failed",
-      outcome: error instanceof LauraManualQuoteCallError ? "vapi_request_failed" : "dispatch_error",
-      endedAt: new Date(),
-      updatedAt: new Date(),
-    }).where(eq(lauraVoiceCallsTable.id, record.id));
+    await db.delete(lauraVoiceCallsTable).where(eq(lauraVoiceCallsTable.id, record.id));
     if (error instanceof LauraManualQuoteCallError) throw error;
     throw new LauraManualQuoteCallError(502, "No se pudo iniciar la llamada con Mía.");
   }
@@ -210,55 +214,8 @@ async function upsertProviderCall(message: JsonRecord) {
   const callId = stringValue(call.id, 255);
   if (!callId) return null;
 
-  const customer = asRecord(call.customer);
-  const providerPhone = stringValue(customer.number, 40);
-  const normalizedPhone = providerPhone ? normalizeVapiPhone(providerPhone) : null;
-  const direction = call.type === "outboundPhoneCall" ? "outbound" : "inbound";
-  const metadata = asRecord(call.metadata);
-  const appCallId = Number(metadata.lauraVoiceCallId);
-  let existing = Number.isSafeInteger(appCallId) && appCallId > 0
-    ? await getCallRecord(appCallId)
-    : null;
-  let isFirstProviderObservation = Boolean(existing && existing.providerCallId !== callId);
-
-  if (!existing) {
-    const [byProviderId] = await db.select().from(lauraVoiceCallsTable)
-      .where(eq(lauraVoiceCallsTable.providerCallId, callId)).limit(1);
-    existing = byProviderId ?? null;
-    isFirstProviderObservation = Boolean(existing && existing.providerCallId !== callId);
-  }
-
-  if (!existing) {
-    const [inserted] = await db.insert(lauraVoiceCallsTable).values({
-      idempotencyKey: `vapi:${callId}`,
-      providerCallId: callId,
-      direction,
-      phone: normalizedPhone ?? providerPhone ?? "unknown",
-      status: "created",
-      language: "en",
-    }).onConflictDoNothing().returning();
-    if (inserted) {
-      existing = inserted;
-      isFirstProviderObservation = true;
-    } else {
-      const [byProviderId] = await db.select().from(lauraVoiceCallsTable)
-        .where(eq(lauraVoiceCallsTable.providerCallId, callId)).limit(1);
-      const [byIdempotencyKey] = byProviderId ? [null] : await db.select().from(lauraVoiceCallsTable)
-        .where(eq(lauraVoiceCallsTable.idempotencyKey, `vapi:${callId}`)).limit(1);
-      existing = byProviderId ?? byIdempotencyKey ?? null;
-      isFirstProviderObservation = Boolean(existing && existing.providerCallId !== callId);
-    }
-  }
-  if (!existing) return null;
-  if (existing.deletedAt) return null;
-
   const eventType = stringValue(message.type, 80);
-  const reportedStatus = stringValue(message.status, 80) ?? stringValue(call.status, 80);
   const ended = eventType === "end-of-call-report";
-  const eventTime = stringValue(message.timestamp, 80);
-  const timestamp = eventTime ? new Date(eventTime) : new Date();
-  const startedAtFromProvider = stringValue(call.startedAt, 80);
-  const endedAtFromProvider = stringValue(message.endedAt, 80) ?? stringValue(call.endedAt, 80);
   const callAnalysis = asRecord(call.analysis);
   const messageAnalysis = asRecord(message.analysis);
   const summary = stringValue(
@@ -266,8 +223,88 @@ async function upsertProviderCall(message: JsonRecord) {
     MAX_SUMMARY_LENGTH,
   );
   const structuredData = asRecord(messageAnalysis.structuredData ?? callAnalysis.structuredData);
-  const proposedAppointment = extractLauraVoiceAppointmentProposal(structuredData);
   const leadDraftFromAnalysis = extractLauraVoiceLeadDraft(structuredData);
+  const transcript = extractVapiTranscript(message);
+  const conversationMessages = extractVapiConversationMessages(message);
+  const customerText = conversationMessages
+    .filter((entry) => entry.role === "user")
+    .map((entry) => entry.content)
+    .join("\n");
+  const inferredLeadDraft = asRecord(inferLauraVoiceLeadDraftFromText(
+    [summary, customerText].filter(Boolean).join("\n"),
+  ));
+
+  const customer = asRecord(call.customer);
+  const providerPhone = stringValue(customer.number, 40);
+  const normalizedPhone = providerPhone ? normalizeVapiPhone(providerPhone) : null;
+  const direction = call.type === "outboundPhoneCall" ? "outbound" : "inbound";
+  const metadata = asRecord(call.metadata);
+  const metadataQuoteId = Number(metadata.quoteId);
+  const linkedQuoteId = Number.isSafeInteger(metadataQuoteId) && metadataQuoteId > 0
+    ? metadataQuoteId
+    : null;
+  const appCallId = Number(metadata.lauraVoiceCallId);
+  let existing = Number.isSafeInteger(appCallId) && appCallId > 0
+    ? await getCallRecord(appCallId)
+    : null;
+
+  if (!existing) {
+    const [byProviderId] = await db.select().from(lauraVoiceCallsTable)
+      .where(eq(lauraVoiceCallsTable.providerCallId, callId)).limit(1);
+    existing = byProviderId ?? null;
+  }
+
+  if (existing?.deletedAt) return null;
+
+  const priorMessages = extractVapiConversationMessages({ transcript: existing?.transcript });
+  const hasUsefulData =
+    hasUsefulVapiCallData(conversationMessages, leadDraftFromAnalysis) ||
+    hasUsefulVapiCallData(priorMessages, asRecord(existing?.leadDraft)) ||
+    hasUsefulVapiCallData([], inferredLeadDraft);
+
+  if (ended && !hasUsefulData) {
+    // Remove only an in-flight row created for this call. Completed historical
+    // calls are left intact when a later sync cannot recover useful content.
+    if (existing && !existing.endedAt) {
+      await db.delete(lauraVoiceCallsTable).where(and(
+        eq(lauraVoiceCallsTable.id, existing.id),
+        isNull(lauraVoiceCallsTable.deletedAt),
+      ));
+    }
+    return null;
+  }
+
+  // Inbound status updates arrive before any useful conversation content.
+  // Avoid creating a call row until a tool interaction or final report arrives.
+  if (!existing && !ended && eventType !== "tool-calls") return null;
+
+  if (!existing) {
+    const [inserted] = await db.insert(lauraVoiceCallsTable).values({
+      idempotencyKey: `vapi:${callId}`,
+      providerCallId: callId,
+      quoteId: linkedQuoteId,
+      direction,
+      phone: normalizedPhone ?? providerPhone ?? "unknown",
+      status: "created",
+      language: "en",
+    }).onConflictDoNothing().returning();
+    if (inserted) existing = inserted;
+    else {
+      const [byProviderId] = await db.select().from(lauraVoiceCallsTable)
+        .where(eq(lauraVoiceCallsTable.providerCallId, callId)).limit(1);
+      const [byIdempotencyKey] = byProviderId ? [null] : await db.select().from(lauraVoiceCallsTable)
+        .where(eq(lauraVoiceCallsTable.idempotencyKey, `vapi:${callId}`)).limit(1);
+      existing = byProviderId ?? byIdempotencyKey ?? null;
+    }
+  }
+  if (!existing) return null;
+
+  const reportedStatus = stringValue(message.status, 80) ?? stringValue(call.status, 80);
+  const eventTime = stringValue(message.timestamp, 80);
+  const timestamp = eventTime ? new Date(eventTime) : new Date();
+  const startedAtFromProvider = stringValue(call.startedAt, 80);
+  const endedAtFromProvider = stringValue(message.endedAt, 80) ?? stringValue(call.endedAt, 80);
+  const proposedAppointment = extractLauraVoiceAppointmentProposal(structuredData);
   const proposalDateChanged = Boolean(
     proposedAppointment && proposedAppointment.date !== existing.proposedAppointmentDate,
   );
@@ -294,7 +331,6 @@ async function upsertProviderCall(message: JsonRecord) {
       ? new Date(endedAtFromProvider)
       : timestamp
     : existing.endedAt;
-  const transcript = extractVapiTranscript(message);
   const durationSeconds = ended
     ? calculateVoiceCallDurationSeconds(startedAt, endedAt) ?? existing.durationSeconds
     : existing.durationSeconds;
@@ -331,7 +367,7 @@ async function upsertProviderCall(message: JsonRecord) {
       logger.warn({ err: error }, "Could not translate a Laura call summary into Spanish");
     });
   }
-  if (isFirstProviderObservation) {
+  if (ended && hasUsefulData) {
     try {
       await notifyAdmin({
         type: "voice_call_new",

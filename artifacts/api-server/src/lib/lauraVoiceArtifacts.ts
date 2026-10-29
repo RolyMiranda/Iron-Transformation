@@ -100,6 +100,39 @@ export function extractVapiConversationMessages(messageValue: unknown): VapiConv
   return [];
 }
 
+export function hasUsefulVapiCallData(
+  messages: readonly VapiConversationMessage[],
+  leadDraft?: Record<string, unknown> | null,
+): boolean {
+  const meaningfulValue = (value: unknown) =>
+    typeof value === "string" &&
+    value.trim().length > 0 &&
+    !/^(?:unknown|not provided|not specified|unspecified|n\/?a|none)$/i.test(value.trim());
+
+  if (leadDraft && [
+    leadDraft.customerName,
+    leadDraft.projectType,
+    leadDraft.notes,
+    leadDraft.siteAddress,
+    leadDraft.city,
+    leadDraft.siteState,
+    leadDraft.zipCode,
+  ].some(meaningfulValue)) return true;
+
+  const greetingOrAcknowledgementOnly = /^(?:hi|hello|hey|hola|buenos dias|buenas tardes|buenas noches|yes|yeah|yep|no|nope|ok|okay|sure|right|thanks|thank you|gracias|bye|goodbye|adios|un momento|one moment|hold on|espera|uh|um|mm hmm)(?:\s+(?:there|mia|m[aí]a|laura))?$/i;
+  return messages.some((message) => {
+    if (message.role !== "user") return false;
+    const content = message.content
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase()
+      .replace(/[.!?,;:]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return content.length >= 3 && !greetingOrAcknowledgementOnly.test(content);
+  });
+}
+
 export function extractVapiTranscript(messageValue: unknown): string | null {
   const message = asRecord(messageValue);
   const call = asRecord(message.call);
