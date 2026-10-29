@@ -9,11 +9,11 @@ El showroom debe reutilizar productos del catálogo actual y continuar por las f
 
 **How to apply:** vincular hotspots a categorías o productos reales; no duplicar precios ni inventar inventario, checkout o cotizaciones dentro del showroom.
 
-La administración del showroom guarda solo ajustes de presentación asociados a IDs de productos existentes, incluida su subcategoría dentro del showroom. No crear, duplicar ni eliminar productos reales desde esa sección, y no modificar el catálogo compartido al cambiar texto, estilo, formato, subcategoría o fotos.
+La administración del showroom guarda solo ajustes de presentación asociados a IDs de productos existentes, incluida su subcategoría dentro del showroom. La subcategoría se configura desde el pin del showroom; desde ese mismo pin se buscan y asignan en lote los productos del catálogo. No crear, duplicar ni eliminar productos reales desde esa sección, y no modificar el catálogo compartido al cambiar texto, estilo, formato, subcategoría o fotos.
 
 **Why:** el usuario indicó que las opciones nuevas deben limitarse al showroom y alimentarse de productos que ya están creados.
 
-**How to apply:** mantener los ajustes promocionales, subcategorías, filtros e imágenes del showroom dentro de su borrador/versiones; los pines filtran por categoría y subcategoría y solo muestran productos activos que coinciden. Restaurar el contenido del catálogo como alternativa y usar la sección general de productos para editar los datos comerciales originales.
+**How to apply:** mantener los ajustes promocionales, subcategorías, filtros e imágenes del showroom dentro de su borrador/versiones; crear/seleccionar la subcategoría y asignar los productos desde el inspector del pin. Los pines filtran por categoría y subcategoría y solo muestran productos activos que coinciden. La lista general de presentación edita contenido visual, no la pertenencia a subcategorías.
 
 La administración del showroom pertenece al panel principal del sitio bajo `/admin`; su pantalla específica es `/admin/showroom`. No usar `/iron-admin-panel/` como destino independiente para esta función.
 

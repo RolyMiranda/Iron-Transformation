@@ -24,6 +24,9 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   const [products, setProducts] = useState<Product[]>([]);
   const [sceneIndex, setSceneIndex] = useState(0);
   const [hotspotId, setHotspotId] = useState("");
+  const [pinSubcategory, setPinSubcategory] = useState("");
+  const [pinProductQuery, setPinProductQuery] = useState("");
+  const [selectedPinProductIds, setSelectedPinProductIds] = useState<number[]>([]);
   const [mobile, setMobile] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [dirty, setDirty] = useState(false);
@@ -232,7 +235,13 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     ...(scene?.primaryCategory ? [scene.primaryCategory] : []),
   ]));
   const doorProducts = products.filter((product) => product.isActive && product.category.toLowerCase().includes("door"));
-  const categoryProducts = hotspot ? products.filter((p) => p.isActive && p.category.toLowerCase() === hotspot.category.toLowerCase()) : [];
+  const matchesPinCategory = (product: Product, category: string) => {
+    const productCategory = product.category.trim().toLocaleLowerCase();
+    const targetCategory = category.trim().toLocaleLowerCase();
+    return productCategory === targetCategory
+      || (targetCategory === "doors" && ["iron doors", "entry doors"].includes(productCategory));
+  };
+  const categoryProducts = hotspot ? products.filter((p) => p.isActive && matchesPinCategory(p, hotspot.category)) : [];
   const subcategories = hotspot
     ? Array.from(new Set((state.draft.productPresentations ?? [])
       .filter((entry) => entry.subcategory?.trim() && categoryProducts.some((product) => product.id === entry.productId))
@@ -242,10 +251,71 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   if (hotspot?.subcategory && !subcategories.some((value) => value.toLowerCase() === hotspot.subcategory?.toLowerCase())) {
     subcategories.push(hotspot.subcategory);
   }
-  const linkable = categoryProducts.filter((product) =>
-    !hotspot?.subcategory || (state.draft.productPresentations ?? []).some((entry) =>
-      entry.productId === product.id && entry.subcategory?.trim().toLowerCase() === hotspot.subcategory?.trim().toLowerCase()),
+  const pinFilteredProducts = categoryProducts.filter((product) =>
+    !pinProductQuery.trim()
+      || `${product.name} ${product.category} ${product.slug ?? ""}`.toLocaleLowerCase().includes(pinProductQuery.trim().toLocaleLowerCase()),
   );
+  const allPinResultsSelected = pinFilteredProducts.length > 0
+    && pinFilteredProducts.every((product) => selectedPinProductIds.includes(product.id));
+  const selectHotspot = (id: string) => {
+    const next = scene?.hotspots.find((candidate) => candidate.id === id);
+    setHotspotId(id);
+    setPinSubcategory(next?.subcategory ?? "");
+    setPinProductQuery("");
+    const nextCategoryProducts = next
+      ? products.filter((product) => product.isActive && matchesPinCategory(product, next.category))
+      : [];
+    const assignedIds = next?.subcategory
+      ? (state.draft.productPresentations ?? [])
+        .filter((entry) => nextCategoryProducts.some((product) => product.id === entry.productId)
+          && entry.subcategory?.trim().toLocaleLowerCase() === next.subcategory?.trim().toLocaleLowerCase())
+        .map((entry) => entry.productId)
+      : [];
+    setSelectedPinProductIds(next?.productIds.length ? [...next.productIds] : assignedIds);
+  };
+  const toggleVisiblePinProducts = () => {
+    setSelectedPinProductIds((current) => {
+      const next = new Set(current);
+      for (const product of pinFilteredProducts) {
+        if (allPinResultsSelected) next.delete(product.id);
+        else next.add(product.id);
+      }
+      return [...next];
+    });
+  };
+  const assignProductsToPin = () => {
+    if (!hotspot || !pinSubcategory.trim() || !selectedPinProductIds.length) return;
+    const subcategory = pinSubcategory.trim();
+    const selectedIds = categoryProducts.filter((product) => selectedPinProductIds.includes(product.id)).map((product) => product.id);
+    if (!selectedIds.length) return;
+    const entries = new Map((state.draft.productPresentations ?? []).map((entry) => [entry.productId, entry]));
+    for (const product of categoryProducts.filter((item) => selectedIds.includes(item.id))) {
+      const current = entries.get(product.id) ?? { productId: product.id };
+      entries.set(product.id, { ...current, subcategory });
+    }
+    edit((draft) => ({
+      ...draft,
+      productPresentations: [...entries.values()],
+      scenes: draft.scenes.map((item, index) => index !== sceneIndex ? item : ({
+        ...item,
+        hotspots: item.hotspots.map((point) => point.id === hotspot.id
+          ? { ...point, subcategory, productIds: selectedIds }
+          : point),
+      })),
+    }));
+  };
+  const resetPinSelection = () => {
+    setHotspotId("");
+    setPinSubcategory("");
+    setPinProductQuery("");
+    setSelectedPinProductIds([]);
+  };
+  const clearPinSubcategory = () => {
+    if (!hotspot) return;
+    patchHotspot(hotspot.id, { subcategory: undefined, productIds: [] });
+    setPinSubcategory("");
+    setSelectedPinProductIds([]);
+  };
   const doorSlot = state.draft.doorSlot ?? DEFAULT_DOOR_SLOT;
   const patchDoorSlot = (key: keyof typeof doorSlot, rawValue: number) => {
     const value = Math.max(0, Math.min(100, Number.isFinite(rawValue) ? rawValue : 0)) / 100;
@@ -299,7 +369,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           <h2 className="text-sm font-semibold">Escenas <span className="font-mono text-muted-foreground">({scenes.length})</span></h2>
           {scenes.map((s, i) => (
             <div key={s.id} className="grid grid-cols-[minmax(0,1fr)_2rem] gap-1">
-              <button type="button" onClick={() => { setSceneIndex(i); setHotspotId(""); }} className={`flex min-w-0 items-center gap-2 border p-2 text-left text-xs ${i === sceneIndex ? "border-primary bg-secondary" : "border-border"}`}>
+              <button type="button" onClick={() => { setSceneIndex(i); resetPinSelection(); }} className={`flex min-w-0 items-center gap-2 border p-2 text-left text-xs ${i === sceneIndex ? "border-primary bg-secondary" : "border-border"}`}>
                 <span className="h-8 w-10 shrink-0 bg-background">{s.imageUrl && <img src={s.imageUrl} alt="" className="h-full w-full object-cover" />}</span>
                 <span className="truncate">{s.nameI18n?.es || s.titleI18n?.es || s.title}</span>
               </button>
@@ -315,8 +385,9 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
               <h3 className="border-t border-border pt-3 text-xs font-semibold">Puntos de esta escena</h3>
               {scene.hotspots.length === 0 && <p className="text-[11px] text-muted-foreground">Sin puntos todavía.</p>}
               {scene.hotspots.map((h) => (
-                <button key={h.id} type="button" onClick={() => setHotspotId(h.id)} className={`flex w-full items-center justify-between border px-2 py-1.5 text-left text-xs ${h.id === hotspotId ? "border-primary" : "border-border"} ${h.visible ? "" : "opacity-50"}`}>
-                  <span className="truncate">{h.label}</span>
+                 <button key={h.id} type="button" onClick={() => selectHotspot(h.id)} className={`flex w-full items-center justify-between border px-2 py-1.5 text-left text-xs ${h.id === hotspotId ? "border-primary" : "border-border"} ${h.visible ? "" : "opacity-50"}`}>
+                   <span className="min-w-0 truncate">{h.label}</span>
+                   {h.subcategory && <span className="ml-2 max-w-24 truncate text-[10px] text-primary">{h.subcategory}</span>}
                 </button>
               ))}
             </>
@@ -326,7 +397,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         {/* canvas */}
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={!scene} onClick={() => { const h = emptyHotspot(); patchScene({ hotspots: [...(scene?.hotspots ?? []), h] }); setHotspotId(h.id); }}><Plus />Añadir punto</Button>
+            <Button size="sm" disabled={!scene} onClick={() => { const h = emptyHotspot(); patchScene({ hotspots: [...(scene?.hotspots ?? []), h] }); setHotspotId(h.id); setPinSubcategory(""); setPinProductQuery(""); setSelectedPinProductIds([]); }}><Plus />Añadir punto</Button>
             <Button size="sm" variant="outline" disabled={history.length === 0} onClick={undo}><Undo2 />Deshacer</Button>
             <div className="ml-auto flex items-center gap-1">
               <Button size="icon" variant="outline" aria-label="Alejar" onClick={() => setZoom((z) => Math.max(1, z - 0.25))}><Minus /></Button>
@@ -337,7 +408,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
             </div>
           </div>
           {scene ? (
-            <SceneCanvas scene={scene} mobile={mobile} zoom={zoom} selectedId={hotspotId} onSelect={setHotspotId} onCommit={pushHistory}
+            <SceneCanvas scene={scene} mobile={mobile} zoom={zoom} selectedId={hotspotId} onSelect={selectHotspot} onCommit={pushHistory}
               onMove={(id, x, y) => patchHotspot(id, { x, y }, false)}
               onFocusChange={(x, y) => patchScene({ mobileFocus: { x, y } }, false)}
               doorSlot={doorSlot}
@@ -367,37 +438,68 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
                    </SelectContent>
                  </Select>
                </label>
-              <label><span className={label}>Categoría del catálogo</span>
-                 <Select value={hotspot.category} onValueChange={(category) => patchHotspot(hotspot.id, { category, subcategory: undefined, productIds: [] })}>
+               <label><span className={label}>Categoría del catálogo</span>
+                  <Select value={hotspot.category} onValueChange={(category) => {
+                    setPinSubcategory("");
+                    setPinProductQuery("");
+                    setSelectedPinProductIds([]);
+                    patchHotspot(hotspot.id, { category, subcategory: undefined, productIds: [] });
+                  }}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>{categories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
-               <label><span className={label}>Subcategoría del pin</span>
-                 <Select value={hotspot.subcategory ?? "all"} onValueChange={(value) => patchHotspot(hotspot.id, { subcategory: value === "all" ? undefined : value, productIds: [] })}>
-                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                   <SelectContent>
-                     <SelectItem value="all">Toda la categoría</SelectItem>
-                     {subcategories.map((subcategory) => <SelectItem key={subcategory} value={subcategory}>{subcategory}</SelectItem>)}
-                   </SelectContent>
-                 </Select>
-                 <span className="mt-1 block text-[10px] text-muted-foreground">Asigna subcategorías a productos en “Presentación del catálogo”.</span>
+                <label><span className={label}>Subcategoría de este pin</span>
+                  <Input
+                    list={`showroom-pin-subcategories-${hotspot.id}`}
+                    value={pinSubcategory}
+                    onChange={(event) => setPinSubcategory(event.target.value)}
+                    placeholder="Ej.: Single Gates"
+                    maxLength={80}
+                  />
+                  <datalist id={`showroom-pin-subcategories-${hotspot.id}`}>
+                    {subcategories.map((subcategory) => <option key={subcategory} value={subcategory} />)}
+                  </datalist>
+                  <span className="mt-1 block text-[11px] text-muted-foreground">La subcategoría se define aquí en el pin. Selecciona abajo los productos de esta categoría para asignarlos.</span>
                </label>
               <div className="grid grid-cols-2 gap-2">
                 <label><span className={label}>X (%)</span><Input type="number" min="0" max="100" step="0.1" value={hotspot.x} onChange={(e) => patchHotspot(hotspot.id, { x: Math.max(0, Math.min(100, Number(e.target.value))) })} /></label>
                 <label><span className={label}>Y (%)</span><Input type="number" min="0" max="100" step="0.1" value={hotspot.y} onChange={(e) => patchHotspot(hotspot.id, { y: Math.max(0, Math.min(100, Number(e.target.value))) })} /></label>
               </div>
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={hotspot.visible} onChange={(e) => patchHotspot(hotspot.id, { visible: e.target.checked })} className="accent-primary" />Visible</label>
-              <fieldset className="max-h-40 space-y-1.5 overflow-auto border-t border-border pt-2">
-                <legend className="px-1 text-xs font-semibold">Productos (opcional)</legend>
-                {linkable.length === 0 && <p className="text-[11px] text-muted-foreground">{hotspot.subcategory ? "No hay productos activos asignados a esta subcategoría." : "Sin productos activos en esta categoría. Se mostrará toda la categoría."}</p>}
-                {linkable.map((p) => (
-                  <label key={p.id} className="flex items-center gap-2 text-xs">
-                    <input type="checkbox" className="accent-primary" checked={hotspot.productIds.includes(p.id)} onChange={(e) => patchHotspot(hotspot.id, { productIds: e.target.checked ? [...hotspot.productIds, p.id] : hotspot.productIds.filter((id) => id !== p.id) })} />
-                    <span className="truncate">{p.name}</span>
-                  </label>
-                ))}
-              </fieldset>
+               <div className="space-y-2 border-t border-border pt-3">
+                 <div>
+                   <h3 className="text-xs font-semibold">Productos de este pin</h3>
+                   <p className="mt-1 text-[11px] text-muted-foreground">Filtra y selecciona los productos que pertenecen a “{pinSubcategory.trim() || "esta subcategoría"}”.</p>
+                 </div>
+                 <Input value={pinProductQuery} onChange={(event) => setPinProductQuery(event.target.value)} placeholder="Buscar en la categoría…" aria-label="Buscar productos para asignar a este pin" />
+                 <Button type="button" size="sm" variant="outline" className="w-full" disabled={!pinFilteredProducts.length} onClick={toggleVisiblePinProducts}>
+                   {allPinResultsSelected ? "Deseleccionar resultados visibles" : `Seleccionar ${pinFilteredProducts.length} productos visibles`}
+                 </Button>
+                 <div className="max-h-48 space-y-1 overflow-auto border border-border p-2">
+                   {pinFilteredProducts.length === 0
+                     ? <p className="text-[11px] text-muted-foreground">No hay productos activos en esta categoría que coincidan.</p>
+                     : pinFilteredProducts.map((product) => (
+                       <label key={product.id} className="flex min-h-9 items-center gap-2 text-xs">
+                         <input
+                           type="checkbox"
+                           className="h-4 w-4 accent-primary"
+                           checked={selectedPinProductIds.includes(product.id)}
+                           onChange={(event) => setSelectedPinProductIds((current) => event.target.checked
+                             ? [...new Set([...current, product.id])]
+                             : current.filter((id) => id !== product.id))}
+                         />
+                         <span className="min-w-0 flex-1 truncate">{product.name}</span>
+                         <span className="shrink-0 text-[10px] text-muted-foreground">{product.category}</span>
+                       </label>
+                     ))}
+                 </div>
+                 <Button type="button" className="w-full" disabled={!pinSubcategory.trim() || !selectedPinProductIds.length} onClick={assignProductsToPin}>
+                   Asignar {selectedPinProductIds.length} {selectedPinProductIds.length === 1 ? "producto" : "productos"} al pin
+                 </Button>
+                 {hotspot.subcategory && <Button type="button" variant="outline" className="w-full" onClick={clearPinSubcategory}>Quitar subcategoría y mostrar toda la categoría</Button>}
+                 <p className="text-[10px] text-muted-foreground">Al asignar, este pin queda limitado a la categoría, subcategoría y productos elegidos. Solo cambia la presentación del showroom.</p>
+               </div>
             </>
           ) : scene ? (
             <>
