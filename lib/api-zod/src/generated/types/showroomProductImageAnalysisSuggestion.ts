@@ -5,6 +5,9 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { ShowroomProductImageAnalysisSuggestionFormat } from './showroomProductImageAnalysisSuggestionFormat';
+import type { ShowroomProductImageAnalysisSuggestionImageViewsItem } from './showroomProductImageAnalysisSuggestionImageViewsItem';
+import type { ShowroomProductImageAnalysisSuggestionStyle } from './showroomProductImageAnalysisSuggestionStyle';
 
 export interface ShowroomProductImageAnalysisSuggestion {
   productId: number;
@@ -15,6 +18,12 @@ export interface ShowroomProductImageAnalysisSuggestion {
   category: string;
   /** @nullable */
   subcategory: string | null;
+  /** @nullable */
+  style: ShowroomProductImageAnalysisSuggestionStyle;
+  /** @nullable */
+  format: ShowroomProductImageAnalysisSuggestionFormat;
+  /** @maxItems 40 */
+  imageViews: ShowroomProductImageAnalysisSuggestionImageViewsItem[];
   visualType: string;
   /**
      * @minimum 0

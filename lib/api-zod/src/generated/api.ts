@@ -799,18 +799,25 @@ export const SaveShowroomDraftResponse = zod.unknown()
 
 
 /**
- * @summary Suggest a showroom pin from a catalog product image
+ * @summary Classify all views of an existing catalog product for showroom pins
  */
 export const analyzeShowroomProductImageBodyImageDataMin = 16;
 export const analyzeShowroomProductImageBodyImageDataMax = 8000000;
+
+export const analyzeShowroomProductImageBodyImageLabelsItemMax = 160;
+
+export const analyzeShowroomProductImageBodyImageLabelsMax = 40;
 
 
 
 export const AnalyzeShowroomProductImageBody = zod.object({
   "productId": zod.number(),
   "imageData": zod.string().min(analyzeShowroomProductImageBodyImageDataMin).max(analyzeShowroomProductImageBodyImageDataMax).describe('Compressed base64 image data without a data URL prefix'),
-  "mimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+  "mimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
+  "imageLabels": zod.array(zod.string().max(analyzeShowroomProductImageBodyImageLabelsItemMax)).max(analyzeShowroomProductImageBodyImageLabelsMax).optional()
 })
+
+export const analyzeShowroomProductImageResponseImageViewsMax = 40;
 
 export const analyzeShowroomProductImageResponseConfidenceMin = 0;
 export const analyzeShowroomProductImageResponseConfidenceMax = 1;
@@ -823,6 +830,9 @@ export const AnalyzeShowroomProductImageResponse = zod.object({
   "targetLabel": zod.string().nullable(),
   "category": zod.string(),
   "subcategory": zod.string().nullable(),
+  "style": zod.union([zod.literal('modern'),zod.literal('ornamental'),zod.literal('ranch'),zod.literal(null)]).nullable(),
+  "format": zod.union([zod.literal('simple'),zod.literal('double-leaf'),zod.literal('panel'),zod.literal('luminaire'),zod.literal('staircase'),zod.literal(null)]).nullable(),
+  "imageViews": zod.array(zod.enum(['product', 'installed', 'details', 'assembly', 'pattern', 'unknown'])).max(analyzeShowroomProductImageResponseImageViewsMax),
   "visualType": zod.string(),
   "confidence": zod.number().min(analyzeShowroomProductImageResponseConfidenceMin).max(analyzeShowroomProductImageResponseConfidenceMax),
   "reason": zod.string()
@@ -836,6 +846,10 @@ export const AnalyzeShowroomProductImageResponse = zod.object({
 export const autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMin = 0;
 export const autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMax = 1;
 
+export const autoPublishShowroomImageAssignmentsBodyAssignmentsItemImageViewsItemImageUrlMax = 2048;
+
+export const autoPublishShowroomImageAssignmentsBodyAssignmentsItemImageViewsMax = 40;
+
 export const autoPublishShowroomImageAssignmentsBodyAssignmentsMax = 100;
 
 
@@ -844,7 +858,13 @@ export const AutoPublishShowroomImageAssignmentsBody = zod.object({
   "assignments": zod.array(zod.object({
   "productId": zod.number(),
   "targetId": zod.string().min(1),
-  "confidence": zod.number().min(autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMin).max(autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMax)
+  "confidence": zod.number().min(autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMin).max(autoPublishShowroomImageAssignmentsBodyAssignmentsItemConfidenceMax),
+  "style": zod.union([zod.literal('modern'),zod.literal('ornamental'),zod.literal('ranch'),zod.literal(null)]).nullish(),
+  "format": zod.union([zod.literal('simple'),zod.literal('double-leaf'),zod.literal('panel'),zod.literal('luminaire'),zod.literal('staircase'),zod.literal(null)]).nullish(),
+  "imageViews": zod.array(zod.object({
+  "imageUrl": zod.string().max(autoPublishShowroomImageAssignmentsBodyAssignmentsItemImageViewsItemImageUrlMax),
+  "type": zod.enum(['product', 'installed', 'details', 'assembly', 'pattern', 'unknown'])
+})).max(autoPublishShowroomImageAssignmentsBodyAssignmentsItemImageViewsMax).optional()
 })).min(1).max(autoPublishShowroomImageAssignmentsBodyAssignmentsMax)
 })
 

@@ -498,7 +498,7 @@ paths:
     post:
       operationId: analyzeShowroomProductImage
       tags: [showroom]
-      summary: Suggest a showroom pin from a catalog product image
+      summary: Classify all views of an existing catalog product for showroom pins
       requestBody:
         required: true
         content:
@@ -507,7 +507,7 @@ paths:
               $ref: "#/components/schemas/ShowroomProductImageAnalysisInput"
       responses:
         "200":
-          description: Suggested pin and confidence for the catalog image
+          description: Category, style, image views, compatible pin, and confidence
           content:
             application/json:
               schema:
@@ -4458,19 +4458,44 @@ components:
         productId: { type: number }
         imageData: { type: string, minLength: 16, maxLength: 8000000, description: "Compressed base64 image data without a data URL prefix" }
         mimeType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        imageLabels:
+          type: array
+          maxItems: 40
+          items: { type: string, maxLength: 160 }
 
     ShowroomProductImageAnalysisSuggestion:
       type: object
-      required: [productId, targetId, targetLabel, category, subcategory, visualType, confidence, reason]
+      required: [productId, targetId, targetLabel, category, subcategory, style, format, imageViews, visualType, confidence, reason]
       properties:
         productId: { type: number }
         targetId: { type: ["string", "null"] }
         targetLabel: { type: ["string", "null"] }
         category: { type: string }
         subcategory: { type: ["string", "null"] }
+        style:
+          type: [string, "null"]
+          enum: [modern, ornamental, ranch, null]
+        format:
+          type: [string, "null"]
+          enum: [simple, double-leaf, panel, luminaire, staircase, null]
+        imageViews:
+          type: array
+          maxItems: 40
+          items:
+            type: string
+            enum: [product, installed, details, assembly, pattern, unknown]
         visualType: { type: string }
         confidence: { type: number, minimum: 0, maximum: 1 }
         reason: { type: string }
+
+    ShowroomProductImageView:
+      type: object
+      required: [imageUrl, type]
+      properties:
+        imageUrl: { type: string, maxLength: 2048 }
+        type:
+          type: string
+          enum: [product, installed, details, assembly, pattern, unknown]
 
     ShowroomImageAutoPublishInput:
       type: object
@@ -4490,6 +4515,17 @@ components:
         productId: { type: number }
         targetId: { type: string, minLength: 1 }
         confidence: { type: number, minimum: 0, maximum: 1 }
+        style:
+          type: [string, "null"]
+          enum: [modern, ornamental, ranch, null]
+        format:
+          type: [string, "null"]
+          enum: [simple, double-leaf, panel, luminaire, staircase, null]
+        imageViews:
+          type: array
+          maxItems: 40
+          items:
+            $ref: "#/components/schemas/ShowroomProductImageView"
 
     ShowroomImageAutoPublishResponse:
       type: object

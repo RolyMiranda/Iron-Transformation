@@ -5,6 +5,9 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { ShowroomImageAutoPublishAssignmentFormat } from './showroomImageAutoPublishAssignmentFormat';
+import type { ShowroomImageAutoPublishAssignmentStyle } from './showroomImageAutoPublishAssignmentStyle';
+import type { ShowroomProductImageView } from './showroomProductImageView';
 
 export interface ShowroomImageAutoPublishAssignment {
   productId: number;
@@ -15,4 +18,10 @@ export interface ShowroomImageAutoPublishAssignment {
      * @maximum 1
      */
   confidence: number;
+  /** @nullable */
+  style?: ShowroomImageAutoPublishAssignmentStyle;
+  /** @nullable */
+  format?: ShowroomImageAutoPublishAssignmentFormat;
+  /** @maxItems 40 */
+  imageViews?: ShowroomProductImageView[];
 }

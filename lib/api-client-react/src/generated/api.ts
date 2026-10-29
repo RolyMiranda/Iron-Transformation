@@ -1975,7 +1975,7 @@ export const getAnalyzeShowroomProductImageUrl = () => {
 }
 
 /**
- * @summary Suggest a showroom pin from a catalog product image
+ * @summary Classify all views of an existing catalog product for showroom pins
  */
 export const analyzeShowroomProductImage = async (showroomProductImageAnalysisInput: ShowroomProductImageAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<ShowroomProductImageAnalysisSuggestion> => {
 
@@ -2041,7 +2041,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AnalyzeShowroomProductImageMutationVariables = {data: BodyType<ShowroomProductImageAnalysisInput>}
 
     /**
- * @summary Suggest a showroom pin from a catalog product image
+ * @summary Classify all views of an existing catalog product for showroom pins
  */
 export const useAnalyzeShowroomProductImage = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeShowroomProductImage>>, TError,AnalyzeShowroomProductImageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

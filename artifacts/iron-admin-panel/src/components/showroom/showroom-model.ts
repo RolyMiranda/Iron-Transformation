@@ -17,6 +17,8 @@ export type ProductTechnicalDetails = {
   thicknessUnit: "in" | "mm";
   patternReference?: { width: number | null; height: number | null; unit: "in" | "mm" };
 };
+export type ProductImageViewType = "product" | "installed" | "details" | "assembly" | "pattern" | "unknown";
+export type ProductImageView = { imageUrl: string; type: ProductImageViewType };
 export type ProductPresentation = {
   productId: number;
   subcategory?: string;
@@ -26,6 +28,7 @@ export type ProductPresentation = {
   format?: "simple" | "double-leaf" | "panel" | "luminaire" | "staircase";
   source?: "supplied" | "reference" | "concept";
   imageUrls?: string[];
+  imageViews?: ProductImageView[];
 };
 export type ShowroomPinAssignmentTarget = {
   id: string;
@@ -38,7 +41,14 @@ export type ShowroomPinAssignmentTarget = {
   eligibleProductIds: number[];
   visible: boolean;
 };
-export type ShowroomImageAssignment = { productId: number; targetId: string; confidence: number };
+export type ShowroomImageAssignment = {
+  productId: number;
+  targetId: string;
+  confidence: number;
+  style?: "modern" | "ornamental" | "ranch";
+  format?: "simple" | "double-leaf" | "panel" | "luminaire" | "staircase";
+  imageViews?: ProductImageView[];
+};
 export type Config = { title: string; description: string; defaultLocale: "en" | "es"; scenes: Scene[]; doorSlot: DoorSlot; defaultDoorProductId: number | null; interactivePilot?: PilotConfig; familyAnimations?: FamilyAnimation[]; productTechnicalDetails?: ProductTechnicalDetails[]; productPresentations: ProductPresentation[] };
 export type Version = { id: string; publishedAt: string; config: Config };
 export type State = { enabled: boolean; draft: Config; published: Config | null; versions: Version[] };

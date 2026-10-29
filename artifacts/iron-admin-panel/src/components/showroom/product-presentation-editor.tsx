@@ -6,7 +6,7 @@ import { Checkbox } from "@workspace/iron-transformation-design-system/component
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
-import { adminRequest, SessionExpiredError, uploadImage, type LocalizedText, type Product, type ProductPresentation, type ShowroomImageAssignment, type ShowroomImageAutoPublishResponse, type ShowroomPinAssignmentTarget } from "./showroom-model";
+import { adminRequest, SessionExpiredError, uploadImage, type LocalizedText, type Product, type ProductImageView, type ProductImageViewType, type ProductPresentation, type ShowroomImageAssignment, type ShowroomImageAutoPublishResponse, type ShowroomPinAssignmentTarget } from "./showroom-model";
 
 const label = "mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground";
 const presentationStyles = ["modern", "ornamental", "ranch"] as const;
@@ -27,6 +27,7 @@ type Props = {
 type ProductImageAnalysisRow = ShowroomProductImageAnalysisSuggestion & {
   productName: string;
   imageUrl: string;
+  sourceImages: string[];
   autoPublished?: boolean;
   publishError?: string;
   analysisError?: string;
@@ -36,41 +37,89 @@ function localized(entry: LocalizedText | undefined, language: "en" | "es") {
   return entry?.[language] ?? "";
 }
 
-async function compressCatalogImage(imageUrl: string): Promise<{ imageData: string; mimeType: string }> {
+function imageLabel(imageUrl: string, index: number) {
   const url = new URL(imageUrl, window.location.origin);
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new Error("La imagen debe usar una URL pública HTTP o HTTPS.");
+  const rawFilename = url.pathname.split("/").pop() || `imagen-${index + 1}`;
+  let filename = rawFilename;
+  try {
+    filename = decodeURIComponent(rawFilename);
+  } catch {
+    // Keep the original path segment when its percent-encoding is malformed.
   }
-  const response = await fetch(url, {
-    credentials: url.origin === window.location.origin ? "include" : "omit",
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error(`No se pudo cargar la imagen (${response.status}).`);
-  const source = await response.blob();
-  const bitmap = await createImageBitmap(source);
-  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) {
-    bitmap.close();
-    throw new Error("El navegador no pudo preparar la imagen.");
+  const normalized = filename.toLowerCase();
+  const hint = /install|installed|in-situ/.test(normalized)
+    ? "instalada"
+    : /detail|details|close.?up|zoom/.test(normalized)
+      ? "detalle"
+      : /pattern|texture/.test(normalized)
+        ? "patrón"
+        : "producto";
+  return `${index + 1}. ${hint} · ${filename}`.slice(0, 160);
+}
+
+async function compressCatalogImages(imageUrls: string[]): Promise<{ imageData: string; mimeType: string; imageLabels: string[] }> {
+  const uniqueUrls = [...new Set(imageUrls.filter(Boolean))];
+  if (!uniqueUrls.length) throw new Error("Este producto no tiene imágenes para analizar.");
+  if (uniqueUrls.length > 40) throw new Error("Este producto supera el límite de 40 vistas para análisis. Reduce las imágenes del showroom.");
+
+  const imageLabels = uniqueUrls.map(imageLabel);
+  const bitmaps: ImageBitmap[] = [];
+  try {
+    for (const imageUrl of uniqueUrls) {
+      const url = new URL(imageUrl, window.location.origin);
+      if (url.protocol !== "https:" && url.protocol !== "http:") {
+        throw new Error("Las imágenes deben usar una URL pública HTTP o HTTPS.");
+      }
+      const response = await fetch(url, {
+        credentials: url.origin === window.location.origin ? "include" : "omit",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error(`No se pudo cargar ${url.pathname} (${response.status}).`);
+      bitmaps.push(await createImageBitmap(await response.blob()));
+    }
+
+    const columns = Math.min(4, Math.ceil(Math.sqrt(bitmaps.length)));
+    const tileWidth = 360;
+    const tileHeight = 280;
+    const rows = Math.ceil(bitmaps.length / columns);
+    const canvas = document.createElement("canvas");
+    canvas.width = columns * tileWidth;
+    canvas.height = rows * tileHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("El navegador no pudo preparar las imágenes.");
+
+    bitmaps.forEach((bitmap, index) => {
+      const x = (index % columns) * tileWidth;
+      const y = Math.floor(index / columns) * tileHeight;
+      context.fillStyle = "#f3f1ec";
+      context.fillRect(x, y, tileWidth, tileHeight);
+      const imageArea = { x: x + 10, y: y + 8, width: tileWidth - 20, height: tileHeight - 48 };
+      const scale = Math.min(imageArea.width / bitmap.width, imageArea.height / bitmap.height);
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      context.drawImage(bitmap, imageArea.x + (imageArea.width - width) / 2, imageArea.y + (imageArea.height - height) / 2, width, height);
+      context.fillStyle = "#ffffff";
+      context.fillRect(x + 8, y + tileHeight - 34, tileWidth - 16, 26);
+      context.fillStyle = "#17202a";
+      context.font = "14px sans-serif";
+      context.fillText(imageLabels[index], x + 14, y + tileHeight - 16, tileWidth - 28);
+    });
+
+    const compressed = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("No se pudo comprimir la lámina de imágenes.")), "image/jpeg", 0.82);
+    });
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("No se pudo leer la imagen comprimida."));
+      reader.onerror = () => reject(new Error("No se pudo leer la imagen comprimida."));
+      reader.readAsDataURL(compressed);
+    });
+    const separator = dataUrl.indexOf(",");
+    if (separator < 0) throw new Error("La lámina comprimida no es válida.");
+    return { imageData: dataUrl.slice(separator + 1), mimeType: compressed.type, imageLabels };
+  } finally {
+    bitmaps.forEach((bitmap) => bitmap.close());
   }
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const compressed = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("No se pudo comprimir la imagen.")), "image/jpeg", 0.82);
-  });
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("No se pudo leer la imagen."));
-    reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
-    reader.readAsDataURL(compressed);
-  });
-  const separator = dataUrl.indexOf(",");
-  if (separator < 0) throw new Error("La imagen comprimida no es válida.");
-  return { imageData: dataUrl.slice(separator + 1), mimeType: compressed.type };
 }
 
 export function ProductPresentationEditor({
@@ -166,11 +215,16 @@ export function ProductPresentationEditor({
         const productId = ids[index];
         const product = productById.get(productId);
         if (!product) continue;
-        const presentationImages = findPresentation(productId)?.imageUrls;
-        const imageUrl = (presentationImages?.length ? presentationImages : product.imageUrls ?? [])[0] ?? "";
+        const presentationImages = findPresentation(productId)?.imageUrls ?? [];
+        const sourceImages = [...new Set([
+          ...presentationImages,
+          ...(product.imageUrls ?? []),
+          ...(product.detailImageUrls ?? []),
+        ].filter(Boolean))];
+        const imageUrl = sourceImages[0] ?? "";
         try {
-          if (!imageUrl) throw new Error("Este producto no tiene una imagen para analizar.");
-          const image = await compressCatalogImage(imageUrl);
+          if (!sourceImages.length) throw new Error("Este producto no tiene imágenes para analizar.");
+          const image = await compressCatalogImages(sourceImages);
           const suggestion = await adminRequest<ShowroomProductImageAnalysisSuggestion>(
             "/admin/showroom/analyze-product-image",
             { method: "POST", body: JSON.stringify({ productId, ...image }) },
@@ -179,6 +233,7 @@ export function ProductPresentationEditor({
             ...suggestion,
             productName: product.name,
             imageUrl,
+            sourceImages,
           });
         } catch (cause) {
           if (cause instanceof SessionExpiredError) {
@@ -192,11 +247,15 @@ export function ProductPresentationEditor({
             targetLabel: null,
             category: product.category,
             subcategory: null,
+            style: null,
+            format: null,
+            imageViews: sourceImages.map(() => "unknown"),
             visualType: "",
             confidence: 0,
             reason: cause instanceof Error ? cause.message : "No se pudo analizar la imagen.",
             productName: product.name,
             imageUrl,
+            sourceImages,
             analysisError: cause instanceof Error ? cause.message : "No se pudo analizar la imagen.",
           });
         } finally {
@@ -209,7 +268,7 @@ export function ProductPresentationEditor({
       await Promise.all(Array.from({ length: Math.min(3, ids.length) }, () => worker()));
       if (!sessionExpired) {
         const rows = ids.map((id) => results.get(id)).filter((row): row is ProductImageAnalysisRow => Boolean(row));
-        const publishable = rows.filter((row) => row.targetId && row.confidence >= 0.78 && !row.analysisError);
+        const publishable = rows.filter((row) => row.targetId && row.confidence >= 0.7 && !row.analysisError);
         setAnalysisResults(rows);
         if (publishable.length) {
           setPublishingResults(true);
@@ -217,6 +276,12 @@ export function ProductPresentationEditor({
             productId: row.productId,
             targetId: row.targetId!,
             confidence: row.confidence,
+            ...(row.style ? { style: row.style } : {}),
+            ...(row.format ? { format: row.format } : {}),
+            imageViews: row.imageViews.map((type, index): ProductImageView => ({
+              imageUrl: row.sourceImages[index],
+              type: type as ProductImageViewType,
+            })).filter((view) => Boolean(view.imageUrl)),
           })));
           if (outcome) {
             const publishedIds = new Set(outcome.publishedProductIds);
@@ -231,13 +296,13 @@ export function ProductPresentationEditor({
           } else {
             setAnalysisResults(rows.map((row) => ({
               ...row,
-              publishError: row.targetId && row.confidence >= 0.78 && !row.analysisError
+              publishError: row.targetId && row.confidence >= 0.7 && !row.analysisError
                 ? "No se pudo confirmar la publicación automática."
                 : undefined,
             })));
           }
         } else {
-          setAssignmentMessage("Ninguna imagen alcanzó 78% de confianza; no se publicó ninguna asignación.");
+          setAssignmentMessage("Ningún producto alcanzó 70% de confianza y compatibilidad con un pin; no se publicó ninguna asignación.");
         }
       }
     } finally {
@@ -297,7 +362,7 @@ export function ProductPresentationEditor({
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">Asignar automáticamente el catálogo existente</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Analiza todo el catálogo activo y publica coincidencias de 78% o más en el pin compatible; las imágenes dudosas quedan sin asignar.
+            Analiza todas las imágenes de cada producto del catálogo activo y asigna solo al pin compatible con categoría, estilo y formato (70% de confianza mínima).
           </p>
         </div>
         <Button
@@ -341,7 +406,7 @@ export function ProductPresentationEditor({
       </div>
       {!canAutoPublish && (
         <p className="text-xs text-muted-foreground">
-          El análisis automático publica en vivo y está disponible para administradores con permiso de publicación.
+          El análisis automático publica en vivo y requiere acceso de administrador general.
         </p>
       )}
       {selectedProductIds.length > 0 && (
@@ -396,7 +461,7 @@ export function ProductPresentationEditor({
             <div>
               <h3 className="text-sm font-semibold">Resultado del análisis automático</h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                Las asignaciones con 78% o más se publican automáticamente. Las imágenes ambiguas no se asignan.
+                Se revisan todas las vistas del producto; solo se publican coincidencias compatibles con 70% o más. Las ambiguas quedan sin asignar.
               </p>
             </div>
           </header>
@@ -410,18 +475,26 @@ export function ProductPresentationEditor({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{row.productName}</p>
                     <p className="text-xs text-muted-foreground">{row.category}{row.visualType ? ` · ${row.visualType}` : ""}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {row.style ? `Estilo: ${row.style}` : "Estilo: no concluyente"}
+                      {row.format ? ` · Formato: ${row.format}` : ""}
+                      {` · ${row.sourceImages.length} vistas analizadas`}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Vistas: {[...new Set(row.imageViews)].join(" · ")}
+                    </p>
                     <p className={`mt-1 text-xs ${row.analysisError ? "text-destructive" : "text-muted-foreground"}`}>{row.reason}</p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-semibold">{row.targetLabel ?? "Sin subcategoría confiable"}</p>
-                    <p className={`text-[11px] font-semibold ${row.confidence >= 0.78 ? "text-primary" : "text-muted-foreground"}`}>
+                    <p className={`text-[11px] font-semibold ${row.confidence >= 0.7 ? "text-primary" : "text-muted-foreground"}`}>
                       Confianza: {Math.round(row.confidence * 100)}%
                     </p>
                     <p className={`text-[11px] font-semibold ${row.autoPublished ? "text-primary" : row.analysisError || row.publishError ? "text-destructive" : "text-muted-foreground"}`}>
                       {row.autoPublished
                         ? "Publicado automáticamente"
-                        : row.publishError || row.analysisError || (row.targetId && row.confidence < 0.78
-                          ? "No publicado: confianza inferior a 78%."
+                        : row.publishError || row.analysisError || (row.targetId && row.confidence < 0.7
+                          ? "No publicado: confianza inferior a 70%."
                           : "Sin cambios publicados.")}
                     </p>
                   </div>

@@ -824,7 +824,50 @@ export interface ShowroomProductImageAnalysisInput {
      */
   imageData: string;
   mimeType: ShowroomProductImageAnalysisInputMimeType;
+  /**
+     * @maxItems 40
+     * @items.maxLength 160
+     */
+  imageLabels?: string[];
 }
+
+/**
+ * @nullable
+ */
+export type ShowroomProductImageAnalysisSuggestionStyle = typeof ShowroomProductImageAnalysisSuggestionStyle[keyof typeof ShowroomProductImageAnalysisSuggestionStyle] | null;
+
+
+export const ShowroomProductImageAnalysisSuggestionStyle = {
+  modern: 'modern',
+  ornamental: 'ornamental',
+  ranch: 'ranch',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ShowroomProductImageAnalysisSuggestionFormat = typeof ShowroomProductImageAnalysisSuggestionFormat[keyof typeof ShowroomProductImageAnalysisSuggestionFormat] | null;
+
+
+export const ShowroomProductImageAnalysisSuggestionFormat = {
+  simple: 'simple',
+  'double-leaf': 'double-leaf',
+  panel: 'panel',
+  luminaire: 'luminaire',
+  staircase: 'staircase',
+} as const;
+
+export type ShowroomProductImageAnalysisSuggestionImageViewsItem = typeof ShowroomProductImageAnalysisSuggestionImageViewsItem[keyof typeof ShowroomProductImageAnalysisSuggestionImageViewsItem];
+
+
+export const ShowroomProductImageAnalysisSuggestionImageViewsItem = {
+  product: 'product',
+  installed: 'installed',
+  details: 'details',
+  assembly: 'assembly',
+  pattern: 'pattern',
+  unknown: 'unknown',
+} as const;
 
 export interface ShowroomProductImageAnalysisSuggestion {
   productId: number;
@@ -835,6 +878,12 @@ export interface ShowroomProductImageAnalysisSuggestion {
   category: string;
   /** @nullable */
   subcategory: string | null;
+  /** @nullable */
+  style: ShowroomProductImageAnalysisSuggestionStyle;
+  /** @nullable */
+  format: ShowroomProductImageAnalysisSuggestionFormat;
+  /** @maxItems 40 */
+  imageViews: ShowroomProductImageAnalysisSuggestionImageViewsItem[];
   visualType: string;
   /**
      * @minimum 0
@@ -843,6 +892,50 @@ export interface ShowroomProductImageAnalysisSuggestion {
   confidence: number;
   reason: string;
 }
+
+export type ShowroomProductImageViewType = typeof ShowroomProductImageViewType[keyof typeof ShowroomProductImageViewType];
+
+
+export const ShowroomProductImageViewType = {
+  product: 'product',
+  installed: 'installed',
+  details: 'details',
+  assembly: 'assembly',
+  pattern: 'pattern',
+  unknown: 'unknown',
+} as const;
+
+export interface ShowroomProductImageView {
+  /** @maxLength 2048 */
+  imageUrl: string;
+  type: ShowroomProductImageViewType;
+}
+
+/**
+ * @nullable
+ */
+export type ShowroomImageAutoPublishAssignmentStyle = typeof ShowroomImageAutoPublishAssignmentStyle[keyof typeof ShowroomImageAutoPublishAssignmentStyle] | null;
+
+
+export const ShowroomImageAutoPublishAssignmentStyle = {
+  modern: 'modern',
+  ornamental: 'ornamental',
+  ranch: 'ranch',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ShowroomImageAutoPublishAssignmentFormat = typeof ShowroomImageAutoPublishAssignmentFormat[keyof typeof ShowroomImageAutoPublishAssignmentFormat] | null;
+
+
+export const ShowroomImageAutoPublishAssignmentFormat = {
+  simple: 'simple',
+  'double-leaf': 'double-leaf',
+  panel: 'panel',
+  luminaire: 'luminaire',
+  staircase: 'staircase',
+} as const;
 
 export interface ShowroomImageAutoPublishAssignment {
   productId: number;
@@ -853,6 +946,12 @@ export interface ShowroomImageAutoPublishAssignment {
      * @maximum 1
      */
   confidence: number;
+  /** @nullable */
+  style?: ShowroomImageAutoPublishAssignmentStyle;
+  /** @nullable */
+  format?: ShowroomImageAutoPublishAssignmentFormat;
+  /** @maxItems 40 */
+  imageViews?: ShowroomProductImageView[];
 }
 
 export interface ShowroomImageAutoPublishInput {

@@ -16,4 +16,9 @@ export interface ShowroomProductImageAnalysisInput {
      */
   imageData: string;
   mimeType: ShowroomProductImageAnalysisInputMimeType;
+  /**
+     * @maxItems 40
+     * @items.maxLength 160
+     */
+  imageLabels?: string[];
 }
