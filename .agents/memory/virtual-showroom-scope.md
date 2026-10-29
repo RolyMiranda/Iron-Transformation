@@ -15,6 +15,12 @@ La administración del showroom guarda solo ajustes de presentación asociados a
 
 **How to apply:** mantener los ajustes promocionales, subcategorías, filtros e imágenes del showroom dentro de su borrador/versiones; los pines filtran por categoría y subcategoría y solo muestran productos activos que coinciden. Restaurar el contenido del catálogo como alternativa y usar la sección general de productos para editar los datos comerciales originales.
 
+La administración del showroom pertenece al panel principal del sitio bajo `/admin`; su pantalla específica es `/admin/showroom`. No usar `/iron-admin-panel/` como destino independiente para esta función.
+
+**Why:** el usuario pidió que toda la administración del showroom permanezca dentro de `/admin`.
+
+**How to apply:** montar y verificar cambios del showroom desde la navegación autenticada del sitio; la pantalla `/admin/showroom` debe seguir usando la experiencia de administración compartida del sitio.
+
 ## Pantalla completa y referencia
 
 El salón usa la experiencia completa del ZIP en un escenario a pantalla completa, sin márgenes laterales, con una sala por pantalla y la foto bajo el navbar público existente. No crear un navbar independiente.
