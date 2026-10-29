@@ -58,7 +58,8 @@ export function inferShowroomPinSubcategory(scene: Scene | undefined, hotspot: H
     .replace(/^explore\s+/i, "")
     .replace(/^\d+\s*[·.–—-]\s*/u, "")
     .trim();
-  if (!inferred || /^explore$/i.test(inferred) || /^(doors?|gates?|railings?|fencing|lighting)$/i.test(inferred)) {
+  const normalizeLabel = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+  if (!inferred || /^explore$/i.test(inferred) || normalizeLabel(inferred) === normalizeLabel(hotspot.category)) {
     return "";
   }
   return inferred;
@@ -129,6 +130,8 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
     if (!hotspot.visible) return false;
     const subcategory = inferShowroomPinSubcategory(scene, hotspot);
     if (!subcategory) return false;
+    const categoryProducts = activeProducts.filter((product) => matchesCategory(product, hotspot.category));
+    if (!categoryProducts.length) return false;
     return !activeProducts.some((product) =>
       (!hotspot.productIds.length || hotspot.productIds.includes(product.id))
       && matchesCategory(product, hotspot.category)

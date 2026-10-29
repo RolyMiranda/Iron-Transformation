@@ -827,7 +827,7 @@ export default function VirtualShowroom() {
               <p className="border border-border bg-card p-4 text-sm text-muted-foreground">
                 {categoryProducts.length === 0
                   ? activeSubcategory
-                    ? (spanish ? `Todavía no hay diseños asignados a ${activeSubcategory}.` : `No designs are assigned to ${activeSubcategory} yet.`)
+                    ? (spanish ? `Todavía no hay diseños disponibles en ${activeSubcategory}.` : `No designs are available in ${activeSubcategory} yet.`)
                     : (spanish ? "Todavía no hay diseños activos en este catálogo." : "No active designs are available in this collection yet.")
                   : (spanish ? "Ningún diseño coincide con tu búsqueda o filtro." : "No designs match your search or filter.")}
               </p>

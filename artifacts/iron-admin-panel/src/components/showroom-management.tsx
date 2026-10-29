@@ -290,11 +290,21 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     edit((draft) => ({
       ...draft,
       productPresentations: [...presentations.values()],
-      scenes: draft.scenes.map((item) => item.id !== targetScene.id ? item : ({
+      scenes: draft.scenes.map((item) => ({
         ...item,
-        hotspots: item.hotspots.map((point) => point.id !== targetHotspot.id
-          ? point
-          : { ...point, subcategory, productIds: [...new Set([...(point.productIds ?? []), ...selectedIds])] }),
+        hotspots: item.hotspots.map((point) => {
+          if (item.id === targetScene.id && point.id === targetHotspot.id) {
+            return { ...point, subcategory, productIds: [...new Set([...(point.productIds ?? []), ...selectedIds])] };
+          }
+          const previousSubcategory = inferShowroomPinSubcategory(item, point);
+          if (!previousSubcategory || previousSubcategory.trim().toLowerCase() === subcategory.trim().toLowerCase()) return point;
+          const selectedForThisCategory = new Set(selectedIds.filter((id) => {
+            const product = products.find((entry) => entry.id === id);
+            return product && matchesPinCategory(product, point.category);
+          }));
+          if (!selectedForThisCategory.size || !point.productIds.some((id) => selectedForThisCategory.has(id))) return point;
+          return { ...point, productIds: point.productIds.filter((id) => !selectedForThisCategory.has(id)) };
+        }),
       })),
     }));
     setError("");

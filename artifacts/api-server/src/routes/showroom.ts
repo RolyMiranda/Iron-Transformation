@@ -267,12 +267,13 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
       errors.push(`${point.label}: the linked category has no active products.`);
     }
     if (subcategory) {
+      const categoryProducts = activeProducts.filter((product) => matchesCategory(product, point.category));
       const matchingProducts = activeProducts.filter((product) =>
         (!point.productIds.length || point.productIds.includes(product.id))
         && matchesCategory(product, point.category)
         && matchesSubcategory(product, subcategory),
       );
-      if (!matchingProducts.length) {
+      if (categoryProducts.length > 0 && !matchingProducts.length) {
         errors.push(`${point.label}: no active products are assigned to the ${subcategory} subcategory in ${point.category}.`);
       }
     }

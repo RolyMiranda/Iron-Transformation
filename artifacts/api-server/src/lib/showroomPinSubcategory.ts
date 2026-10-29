@@ -1,9 +1,12 @@
 type PinScene = { id: string; anchor?: string };
 type ScenePin = {
   label: string;
+  category: string;
   labelI18n?: { en?: string; es?: string };
   subcategory?: string;
 };
+
+const normalizeLabel = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
 
 export function inferShowroomPinSubcategory(scene: PinScene, pin: ScenePin): string {
   const explicit = pin.subcategory?.trim();
@@ -15,7 +18,7 @@ export function inferShowroomPinSubcategory(scene: PinScene, pin: ScenePin): str
     .replace(/^explore\s+/i, "")
     .replace(/^\d+\s*[·.–—-]\s*/u, "")
     .trim();
-  if (!inferred || /^explore$/i.test(inferred) || /^(doors?|gates?|railings?|fencing|lighting)$/i.test(inferred)) {
+  if (!inferred || /^explore$/i.test(inferred) || normalizeLabel(inferred) === normalizeLabel(pin.category)) {
     return "";
   }
   return inferred;
