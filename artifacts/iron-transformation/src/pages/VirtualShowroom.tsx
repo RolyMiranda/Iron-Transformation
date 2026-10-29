@@ -618,7 +618,7 @@ export default function VirtualShowroom() {
             {isPreview && <div className="absolute left-3 top-24 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
 
             {scenes.length > 1 && (
-              <div className="absolute left-3 top-24 z-20 flex flex-wrap items-center justify-start gap-2 sm:left-4" data-showroom-no-scene-step>
+              <div className="absolute left-3 top-24 z-20 hidden flex-wrap items-center justify-start gap-2 sm:left-4 md:flex" data-showroom-no-scene-step>
                 <Button
                   type="button"
                   variant="outline"
@@ -654,7 +654,7 @@ export default function VirtualShowroom() {
 
             {scenes.length > 1 && (
               <nav
-                className="absolute left-3 top-1/2 z-20 flex max-h-[64dvh] -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto rounded-full border border-border/80 bg-background/75 p-1 shadow-lg backdrop-blur-md sm:left-4"
+                className="absolute left-3 top-1/2 z-20 hidden max-h-[64dvh] -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto rounded-full border border-border/80 bg-background/75 p-1 shadow-lg backdrop-blur-md sm:left-4 md:flex"
                 aria-label={spanish ? "Elegir sala" : "Choose a room"}
                 data-showroom-no-scene-step
               >
@@ -680,7 +680,7 @@ export default function VirtualShowroom() {
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.1 }}
-              className="absolute bottom-3 left-1/2 z-20 flex w-[min(24rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1 rounded-full border border-border/80 bg-background/95 p-1.5 shadow-xl backdrop-blur-xl sm:bottom-4"
+              className="absolute bottom-3 left-1/2 z-20 hidden w-[min(24rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1 rounded-full border border-border/80 bg-background/95 p-1.5 shadow-xl backdrop-blur-xl sm:bottom-4 md:flex"
               aria-label={spanish ? "Explorar categorías" : "Explore categories"}
               data-showroom-no-scene-step
             >

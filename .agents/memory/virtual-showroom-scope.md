@@ -37,7 +37,7 @@ Los productos exhibidos y sus pines no deben quedar tapados por formularios, con
 
 **Why:** el usuario señaló explícitamente que hay zonas del salón —incluidas las barandas— que no se pueden tapar.
 
-**How to apply:** comprobar cada overlay frente a los productos y hotspots de la escena, tanto en escritorio como en móvil. Usar fondos con transparencia visible y poco desenfoque, manteniendo contraste suficiente en campos y etiquetas. No asumir que una esquina está libre sin revisar el encuadre.
+**How to apply:** comprobar cada overlay frente a los productos y hotspots de la escena, tanto en escritorio como en móvil. En la escena móvil, conservar solo los pines y el formulario de cotización; ocultar selectores de sala, carrusel de categorías, mini-mapa, controles de zoom/estudio y otros controles flotantes. Mantener transiciones por scroll/gesto, el navbar compartido y su menú hamburguesa completamente táctil por encima de la escena. Usar fondos con transparencia visible y poco desenfoque, manteniendo contraste suficiente en campos y etiquetas. No asumir que una esquina está libre sin revisar el encuadre.
 
 ## Selector de categorías
 

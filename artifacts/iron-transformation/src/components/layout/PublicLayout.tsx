@@ -356,7 +356,7 @@ export default function PublicLayout({ children, immersive = false }: { children
       {/* Navbar */}
       <header
         ref={navbarRef}
-        className={`fixed top-0 z-50 w-full border-b border-border/80 ${immersive ? "bg-background/78" : "bg-background/95"} py-4 backdrop-blur-md transition-all duration-300`}
+        className={`fixed top-0 z-[100] isolate w-full border-b border-border/80 ${immersive ? "bg-background/78" : "bg-background/95"} py-4 backdrop-blur-md transition-all duration-300`}
       >
         <div className="container mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
           <Link href="/">
@@ -485,8 +485,15 @@ export default function PublicLayout({ children, immersive = false }: { children
               )}
             </Link>}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="w-10 h-10 flex items-center justify-center text-foreground hover:text-primary transition-colors"
+              aria-label={mobileMenuOpen
+                ? (isSpanish ? "Cerrar menú" : "Close menu")
+                : (isSpanish ? "Abrir menú" : "Open menu")}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="public-mobile-navigation"
+              data-testid="button-mobile-navigation"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -494,7 +501,7 @@ export default function PublicLayout({ children, immersive = false }: { children
         </div>
 
         {/* Mobile menu */}
-        <div className={`2xl:hidden absolute top-full left-0 right-0 bg-background border-b border-border transition-all duration-300 ${
+        <div id="public-mobile-navigation" role="region" aria-label={isSpanish ? "Menú principal" : "Main navigation"} aria-hidden={!mobileMenuOpen} className={`2xl:hidden absolute top-full left-0 right-0 z-[101] touch-pan-y overscroll-contain bg-background border-b border-border transition-all duration-300 ${
           mobileMenuOpen ? "pointer-events-auto max-h-[calc(100dvh-4.5rem)] overflow-y-auto py-8" : "pointer-events-none max-h-0 overflow-hidden"
         }`}>
           <div className="container mx-auto px-6 flex flex-col gap-6 pb-20">

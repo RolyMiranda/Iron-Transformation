@@ -384,7 +384,7 @@ export function SceneViewer({
           />
         </div>
       )}
-      {controlsVisible && <div className="absolute right-3 top-3 z-20 flex flex-row gap-1.5 md:bottom-3 md:top-auto md:flex-col" onPointerDown={(e) => e.stopPropagation()} data-showroom-no-scene-step>
+      {controlsVisible && <div className="absolute right-3 top-3 z-20 hidden flex-row gap-1.5 md:flex md:bottom-3 md:top-auto md:flex-col" onPointerDown={(e) => e.stopPropagation()} data-showroom-no-scene-step>
         {onOpenStudio && <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label={studioLabel} title={studioLabel} onClick={onOpenStudio}><SlidersHorizontal className="h-5 w-5" /></Button>}
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label={fitImage ? "Fill screen" : "Show entire image"} title={fitImage ? "Fill screen" : "Show entire image"} aria-pressed={fitImage} onClick={() => { setFitImage((value) => !value); setZoom(1); setPan({ x: 0, y: 0 }); }}><Scan className="h-5 w-5" /></Button>
         <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus className="h-5 w-5" /></Button>
