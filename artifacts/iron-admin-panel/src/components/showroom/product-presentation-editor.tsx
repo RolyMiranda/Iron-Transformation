@@ -23,14 +23,20 @@ function localized(entry: LocalizedText | undefined, language: "en" | "es") {
 
 export function ProductPresentationEditor({ products, value, onChange }: Props) {
   const [query, setQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
+  const [bulkSubcategory, setBulkSubcategory] = useState("");
   const [uploadingId, setUploadingId] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [bulkError, setBulkError] = useState("");
   const activeProducts = useMemo(() => products.filter((product) => product.isActive), [products]);
+  const productsById = useMemo(() => new Map(activeProducts.map((product) => [product.id, product])), [activeProducts]);
+  const categories = useMemo(() => Array.from(new Set(activeProducts.map((product) => product.category.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [activeProducts]);
   const subcategoriesByCategory = useMemo(() => {
     const result = new Map<string, Set<string>>();
     for (const entry of value) {
-      const product = activeProducts.find((item) => item.id === entry.productId);
+      const product = productsById.get(entry.productId);
       const subcategory = entry.subcategory?.trim();
       if (!product || !subcategory) continue;
       const category = product.category.trim().toLocaleLowerCase();
@@ -39,11 +45,20 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
       result.set(category, values);
     }
     return result;
-  }, [activeProducts, value]);
+  }, [productsById, value]);
   const filteredProducts = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
-    return activeProducts.filter((product) => !term || `${product.name} ${product.category} ${product.sourceType ?? ""}`.toLocaleLowerCase().includes(term));
-  }, [activeProducts, query]);
+    return activeProducts.filter((product) =>
+      (categoryFilter === "all" || product.category.trim() === categoryFilter)
+      && (!term || `${product.name} ${product.category} ${product.slug ?? ""} ${product.sourceType ?? ""} ${product.style ?? ""}`.toLocaleLowerCase().includes(term)),
+    );
+  }, [activeProducts, categoryFilter, query]);
+  const selectedProducts = activeProducts.filter((product) => selectedIds.has(product.id));
+  const selectedCategories = new Set(selectedProducts.map((product) => product.category.trim().toLocaleLowerCase()));
+  const allFilteredSelected = filteredProducts.length > 0 && filteredProducts.every((product) => selectedIds.has(product.id));
+  const bulkSuggestionCategory = selectedCategories.size === 1
+    ? selectedProducts[0]?.category.trim().toLocaleLowerCase()
+    : categoryFilter === "all" ? "" : categoryFilter.trim().toLocaleLowerCase();
 
   const findPresentation = (productId: number) => value.find((entry) => entry.productId === productId);
   const patch = (productId: number, changes: Partial<ProductPresentation>) => {
@@ -58,6 +73,47 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
     patch(productId, { [field]: { ...current, [language]: text } });
   };
   const removePresentation = (productId: number) => onChange(value.filter((entry) => entry.productId !== productId));
+  const toggleProduct = (productId: number) => {
+    setBulkError("");
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(productId)) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
+  };
+  const toggleVisibleProducts = () => {
+    setBulkError("");
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const product of filteredProducts) {
+        if (allFilteredSelected) next.delete(product.id);
+        else next.add(product.id);
+      }
+      return next;
+    });
+  };
+  const applyBulkSubcategory = (clear = false) => {
+    if (!selectedProducts.length) return;
+    if (selectedCategories.size !== 1) {
+      setBulkError("Selecciona productos de una sola categoría. Usa el filtro para separar puertas, portones y barandales.");
+      return;
+    }
+    const subcategory = bulkSubcategory.trim();
+    if (!clear && !subcategory) {
+      setBulkError("Escribe la subcategoría que quieres asignar.");
+      return;
+    }
+    const selected = new Set(selectedProducts.map((product) => product.id));
+    const entries = new Map(value.map((entry) => [entry.productId, entry]));
+    for (const product of selectedProducts) {
+      const current = entries.get(product.id) ?? { productId: product.id };
+      entries.set(product.id, { ...current, subcategory: clear ? undefined : subcategory });
+    }
+    onChange(Array.from(entries.values()));
+    setSelectedIds(new Set());
+    setBulkError("");
+  };
 
   const uploadProductImage = async (product: Product, event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -89,10 +145,63 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
         <span className="font-mono text-xs text-muted-foreground">{activeProducts.length} productos activos</span>
       </header>
 
-      <label className="relative block max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por producto o categoría" aria-label="Buscar productos del catálogo" />
-      </label>
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_14rem]">
+        <label className="relative block">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ej.: double, single, ornamental…" aria-label="Buscar productos del catálogo" />
+        </label>
+        <label className="space-y-1">
+          <span className={label}>Filtrar categoría</span>
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger aria-label="Filtrar productos por categoría"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las categorías</SelectItem>
+              {categories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </label>
+      </div>
+      <div className="space-y-3 border border-border bg-background p-3 sm:p-4" data-testid="showroom-bulk-subcategory">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold">Asignación en lote</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Busca por nombre, selecciona varios productos de la misma categoría y asigna la subcategoría una sola vez.</p>
+          </div>
+          <span className="text-xs font-semibold text-primary" aria-live="polite">{selectedProducts.length} seleccionados</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" disabled={!filteredProducts.length} onClick={toggleVisibleProducts}>
+            {allFilteredSelected ? "Deseleccionar resultados visibles" : `Seleccionar ${filteredProducts.length} resultados visibles`}
+          </Button>
+          {selectedIds.size > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => { setSelectedIds(new Set()); setBulkError(""); }}>Limpiar selección</Button>}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <label className="min-w-0">
+            <span className={label}>Subcategoría para los seleccionados</span>
+            <Input
+              list="showroom-bulk-subcategories"
+              value={bulkSubcategory}
+              onChange={(event) => setBulkSubcategory(event.target.value)}
+              placeholder="Ej.: Double Gates"
+              maxLength={80}
+              disabled={!selectedProducts.length}
+            />
+            <datalist id="showroom-bulk-subcategories">
+              {Array.from(subcategoriesByCategory.get(bulkSuggestionCategory) ?? []).map((subcategory) => (
+                <option key={subcategory} value={subcategory} />
+              ))}
+            </datalist>
+          </label>
+          <Button type="button" className="self-end" disabled={!selectedProducts.length || selectedCategories.size !== 1 || !bulkSubcategory.trim()} onClick={() => applyBulkSubcategory()}>
+            Asignar a {selectedProducts.length}
+          </Button>
+          <Button type="button" variant="outline" className="self-end" disabled={!selectedProducts.length || selectedCategories.size !== 1 || selectedProducts.every((product) => !findPresentation(product.id)?.subcategory)} onClick={() => applyBulkSubcategory(true)}>
+            Quitar subcategoría
+          </Button>
+        </div>
+        {selectedProducts.length > 0 && selectedCategories.size > 1 && <p className="text-xs text-destructive">La selección incluye varias categorías. Filtra una categoría y vuelve a seleccionar los productos.</p>}
+        {bulkError && <p role="alert" className="text-xs text-destructive">{bulkError}</p>}
+      </div>
       {error && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {filteredProducts.length === 0 && <p className="border border-border p-4 text-sm text-muted-foreground">No hay productos activos que coincidan con la búsqueda.</p>}
 
@@ -107,18 +216,27 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
           };
           return (
             <article key={product.id} className={`min-w-0 border bg-background ${isOpen ? "border-primary" : "border-border"}`}>
-              <button type="button" className="flex w-full items-center gap-3 p-3 text-left" aria-expanded={isOpen} onClick={() => setActiveId(isOpen ? null : product.id)}>
-                <span className="h-14 w-14 shrink-0 overflow-hidden border border-border bg-card">
-                  {imageUrls[0] && <img src={imageUrls[0]} alt="" className="h-full w-full object-contain" />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{entry?.nameI18n?.en || entry?.nameI18n?.es || product.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{product.category} · {product.sourceType ?? "Catálogo"}</span>
-                  {entry?.subcategory?.trim() && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">{entry.subcategory}</span>}
-                  {entry?.format && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">{formatLabels[entry.format]}</span>}
-                </span>
-                <span className="text-xs text-muted-foreground">{isOpen ? "Cerrar" : "Editar"}</span>
-              </button>
+              <div className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  className="ml-3 h-5 w-5 shrink-0 accent-primary"
+                  checked={selectedIds.has(product.id)}
+                  aria-label={`Seleccionar ${product.name} para asignación en lote`}
+                  onChange={() => toggleProduct(product.id)}
+                />
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left" aria-expanded={isOpen} onClick={() => setActiveId(isOpen ? null : product.id)}>
+                  <span className="h-14 w-14 shrink-0 overflow-hidden border border-border bg-card">
+                    {imageUrls[0] && <img src={imageUrls[0]} alt="" className="h-full w-full object-contain" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{entry?.nameI18n?.en || entry?.nameI18n?.es || product.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{product.category} · {product.sourceType ?? "Catálogo"}</span>
+                    {entry?.subcategory?.trim() && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">{entry.subcategory}</span>}
+                    {entry?.format && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">{formatLabels[entry.format]}</span>}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{isOpen ? "Cerrar" : "Editar"}</span>
+                </button>
+              </div>
               {isOpen && (
                 <div className="space-y-4 border-t border-border p-3">
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -127,7 +245,7 @@ export function ProductPresentationEditor({ products, value, onChange }: Props) 
                     <label><span className={label}>Descripción · English</span><Textarea rows={3} value={localized(entry?.descriptionI18n, "en")} onChange={(event) => patchLocalized(product.id, "descriptionI18n", "en", event.target.value)} placeholder={product.descriptionEn ?? product.description ?? "Usar descripción del catálogo"} /></label>
                     <label><span className={label}>Descripción · Español</span><Textarea rows={3} value={localized(entry?.descriptionI18n, "es")} onChange={(event) => patchLocalized(product.id, "descriptionI18n", "es", event.target.value)} placeholder={product.descriptionEs ?? "Usar descripción del catálogo"} /></label>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <label>
                       <span className={label}>Subcategoría del showroom</span>
                       <Input
