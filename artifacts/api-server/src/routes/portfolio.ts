@@ -63,14 +63,24 @@ type AddressSuggestion = {
 
 const addressSuggestionCache = new Map<string, { expiresAt: number; data: AddressSuggestion[] }>();
 
-const PortfolioBody = z.object({
+const PortfolioBodyObject = z.object({
   title: z.string().min(1, "Title is required"),
+  titleEn: z.string().trim().max(160).optional().nullable(),
+  titleEs: z.string().trim().max(160).optional().nullable(),
   type: z.string().min(1, "Type is required"),
   style: z.string().min(1, "Style is required"),
   material: z.string().min(1, "Material is required"),
   city: z.string().min(1, "City is required"),
   description: z.string().optional().nullable(),
+  descriptionEn: z.string().trim().max(2000).optional().nullable(),
+  descriptionEs: z.string().trim().max(2000).optional().nullable(),
   challenge: z.string().optional().nullable(),
+  showroomSceneId: z.string().trim().max(80).optional().nullable(),
+  showroomHotspotId: z.string().trim().max(80).optional().nullable(),
+  showroomImageViews: z.array(z.object({
+    imageUrl: z.string().max(2048),
+    type: z.enum(["product", "installed", "details", "assembly", "pattern", "unknown"]),
+  }).strict()).max(40).optional().default([]),
   galleryImages: z.array(z.string()).optional().default([]),
   beforeImages: z.array(z.string()).optional().default([]),
   afterImages: z.array(z.string()).optional().default([]),
@@ -93,15 +103,34 @@ const PortfolioBody = z.object({
   collectionSlugs: z.array(z.string().min(1)).optional().default([]),
   pageSlugs: z.array(z.string().min(1)).optional().default([]),
 });
+const PortfolioBody = PortfolioBodyObject.superRefine((project, context) => {
+  if (Boolean(project.showroomSceneId) !== Boolean(project.showroomHotspotId)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["showroomHotspotId"],
+      message: "A showroom assignment needs both a scene and a pin.",
+    });
+  }
+});
 
 const MapUpdateBody = z.object({
   title: z.string().min(1, "Title is required").optional(),
+  titleEn: z.string().trim().max(160).optional().nullable(),
+  titleEs: z.string().trim().max(160).optional().nullable(),
   type: z.string().min(1, "Type is required").optional(),
   style: z.string().min(1, "Style is required").optional(),
   material: z.string().min(1, "Material is required").optional(),
   city: z.string().min(1, "City is required").optional(),
   description: z.string().optional().nullable(),
+  descriptionEn: z.string().trim().max(2000).optional().nullable(),
+  descriptionEs: z.string().trim().max(2000).optional().nullable(),
   challenge: z.string().optional().nullable(),
+  showroomSceneId: z.string().trim().max(80).optional().nullable(),
+  showroomHotspotId: z.string().trim().max(80).optional().nullable(),
+  showroomImageViews: z.array(z.object({
+    imageUrl: z.string().max(2048),
+    type: z.enum(["product", "installed", "details", "assembly", "pattern", "unknown"]),
+  }).strict()).max(40).optional(),
   galleryImages: z.array(z.string()).optional(),
   beforeImages: z.array(z.string()).optional(),
   afterImages: z.array(z.string()).optional(),
@@ -791,7 +820,7 @@ router.patch("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
-  const body = PortfolioBody.partial().safeParse(req.body);
+  const body = PortfolioBodyObject.partial().safeParse(req.body);
   if (!body.success) {
     res.status(400).json({ error: body.error.message });
     return;

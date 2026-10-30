@@ -40,6 +40,7 @@ function localizedScene(scene: ShowroomScene, spanish: boolean): ShowroomScene {
     hotspots: scene.hotspots.map((hotspot) => ({
       ...hotspot,
       label: (spanish ? hotspot.labelI18n?.es : hotspot.labelI18n?.en) || hotspot.label,
+      showroomPinId: `${scene.id}:${hotspot.id}`,
     })),
   };
 }
@@ -166,7 +167,9 @@ export default function VirtualShowroom() {
         },
       ]
     : scenes.map((item, index) => ({ scene: item, index, opacity: 1, scale: 1, transformOrigin: "50% 50%" }));
-  const hotspots = scene?.hotspots.filter((h) => h.visible) ?? [];
+  const hotspots = scene?.hotspots
+    .filter((h) => h.visible)
+    .map((hotspot) => ({ ...hotspot, showroomPinId: `${scene.id}:${hotspot.id}` })) ?? [];
   const categoryDestinations = showroomCategories.map((category) => {
     const key = normalized(category.label);
     const match = hotspots.find((item) => {
@@ -180,6 +183,7 @@ export default function VirtualShowroom() {
       id: match?.id ?? `showroom-category-${key.replace(/\s+/g, "-")}`,
       category: match?.category ?? category.label,
       productIds: match?.productIds ?? [],
+      showroomPinId: match?.showroomPinId,
       x: match?.x ?? 0,
       y: match?.y ?? 0,
       visible: true,
@@ -277,20 +281,39 @@ export default function VirtualShowroom() {
     const list = (catalogQuery.data ?? []).filter((p) => p.isActive !== false);
     return new Map<number, ShowroomProduct>(list.map((product) => {
       const presentation = presentations.get(product.id);
-      const localizedName = spanish ? presentation?.nameI18n?.es : presentation?.nameI18n?.en;
+      const source = product as Product & {
+        nameEn?: string;
+        nameEs?: string;
+        descriptionEn?: string;
+        descriptionEs?: string;
+        detailImageUrls?: string[];
+        imageViews?: ShowroomProduct["imageViews"];
+        showroomPinId?: string;
+      };
+      const localizedName = spanish
+        ? presentation?.nameI18n?.es || source.nameEs
+        : presentation?.nameI18n?.en || source.nameEn;
       const localizedDescription = spanish ? presentation?.descriptionI18n?.es : presentation?.descriptionI18n?.en;
-      const source = product as Product & { descriptionEn?: string; descriptionEs?: string; detailImageUrls?: string[] };
       const imageUrls = presentation?.imageUrls?.length ? presentation.imageUrls : product.imageUrls;
+      const classifiedDetailUrls = source.imageViews
+        ?.filter((image) => ["details", "assembly", "pattern"].includes(image.type))
+        .map((image) => image.imageUrl);
       return [product.id, {
         ...product,
         name: localizedName?.trim() || product.name,
         description: localizedDescription?.trim() || (spanish ? source.descriptionEs : source.descriptionEn) || product.description,
         style: presentation?.style ?? product.style,
         imageUrls,
-        detailImageUrls: imageUrls?.slice(1) ?? source.detailImageUrls,
+        detailImageUrls: presentation?.imageUrls?.length
+          ? presentation.imageUrls.slice(1)
+          : classifiedDetailUrls?.length
+            ? classifiedDetailUrls
+            : source.detailImageUrls ?? imageUrls?.slice(1),
+        imageViews: source.imageViews,
         showroomFormat: presentation?.format,
         showroomSource: presentation?.source,
         showroomSubcategory: presentation?.subcategory,
+        showroomPinId: source.showroomPinId,
       }] as const;
     }));
   }, [catalogQuery.data, showroom?.productPresentations, spanish]);

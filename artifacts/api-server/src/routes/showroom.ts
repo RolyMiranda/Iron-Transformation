@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { eq, sql } from "drizzle-orm";
-import { db, systemSettingsTable } from "@workspace/db";
+import { eq, isNotNull, sql } from "drizzle-orm";
+import { db, portfolioTable, systemSettingsTable } from "@workspace/db";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
@@ -20,6 +20,7 @@ import {
   AutoPublishShowroomImageAssignmentsResponse,
 } from "@workspace/api-zod";
 import { generateVisionTextWithFallback, VisionProviderUnavailableError } from "../lib/visionAnalysis";
+import { portfolioProjectToShowroomProduct, showroomPortfolioProductId } from "../lib/showroomPortfolio";
 
 const router: IRouter = Router();
 const SETTING_KEY = "virtual_showroom_state";
@@ -182,6 +183,13 @@ const StateSchema = z.object({
   })).max(30).default([]),
 });
 type State = z.infer<typeof StateSchema>;
+const AnalyzePortfolioWorkBody = z.object({
+  imageData: z.string().min(1).max(7_000_000),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  imageLabels: z.array(z.string().trim().min(1).max(160)).min(1).max(20),
+  sceneId: z.string().trim().min(1).max(80),
+  hotspotId: z.string().trim().min(1).max(80),
+});
 
 const DEFAULT_CONFIG: State["draft"] = {
   title: "Virtual Showroom",
@@ -280,7 +288,17 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
 
 router.get("/showroom/products", async (_req, res): Promise<void> => {
   res.setHeader("Cache-Control", "no-store");
-  res.json(await showroomCatalog());
+  const [catalog, state, projects] = await Promise.all([
+    showroomCatalog(),
+    readState(),
+    db.select().from(portfolioTable)
+      .where(isNotNull(portfolioTable.showroomSceneId)),
+  ]);
+  const config = state.published ?? state.draft;
+  const portfolioProducts = projects
+    .map((project) => portfolioProjectToShowroomProduct(project, config.scenes))
+    .filter((product): product is NonNullable<typeof product> => product !== null);
+  res.json([...catalog, ...portfolioProducts]);
 });
 
 router.get("/showroom", async (_req, res): Promise<void> => {
@@ -290,6 +308,11 @@ router.get("/showroom", async (_req, res): Promise<void> => {
     res.status(404).json({ error: "Showroom is not available" });
     return;
   }
+  const assignedProjects = await db.select({
+    id: portfolioTable.id,
+    sceneId: portfolioTable.showroomSceneId,
+    hotspotId: portfolioTable.showroomHotspotId,
+  }).from(portfolioTable).where(isNotNull(portfolioTable.showroomSceneId));
   res.json({
     ...state.published,
     scenes: state.published.scenes.map((scene) => ({
@@ -297,6 +320,14 @@ router.get("/showroom", async (_req, res): Promise<void> => {
       hotspots: scene.hotspots.map((point) => ({
         ...point,
         subcategory: inferShowroomPinSubcategory(scene, point) || undefined,
+        productIds: point.productIds.length
+          ? [...new Set([
+              ...point.productIds,
+              ...assignedProjects
+                .filter((project) => project.sceneId === scene.id && project.hotspotId === point.id)
+                .map((project) => showroomPortfolioProductId(project.id)),
+            ])]
+          : point.productIds,
       })),
     })),
   });
@@ -305,6 +336,122 @@ router.get("/showroom", async (_req, res): Promise<void> => {
 router.get("/admin/showroom", adminAuth, async (_req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   res.json(await readState());
+});
+
+router.post("/admin/showroom/analyze-portfolio-work", adminAuth, async (req, res): Promise<void> => {
+  const body = AnalyzePortfolioWorkBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  const encodedImage = body.data.imageData;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encodedImage) || encodedImage.length % 4 !== 0) {
+    res.status(400).json({ error: "La imagen no está codificada correctamente." });
+    return;
+  }
+  const imageBuffer = Buffer.from(encodedImage, "base64");
+  if (!imageBuffer.length || imageBuffer.length > 5 * 1024 * 1024) {
+    res.status(400).json({ error: "La lámina de imágenes supera el límite de 5 MB." });
+    return;
+  }
+  const signatureMatches = body.data.mimeType === "image/jpeg"
+    ? imageBuffer[0] === 0xff && imageBuffer[1] === 0xd8 && imageBuffer[2] === 0xff
+    : body.data.mimeType === "image/png"
+      ? imageBuffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+      : imageBuffer.toString("ascii", 0, 4) === "RIFF" && imageBuffer.toString("ascii", 8, 12) === "WEBP";
+  if (!signatureMatches) {
+    res.status(400).json({ error: "El formato de imagen no coincide con el archivo enviado." });
+    return;
+  }
+
+  try {
+    const state = await readState();
+    const scene = state.draft.scenes.find((entry) => entry.id === body.data.sceneId);
+    const pin = scene?.hotspots.find((entry) => entry.id === body.data.hotspotId);
+    if (!scene || !pin) {
+      res.status(404).json({ error: "La sala o el pin ya no existe. Recarga el showroom." });
+      return;
+    }
+    const subcategory = inferShowroomPinSubcategory(scene, pin);
+    const prompt = `Analiza la lámina con fotografías de un trabajo de hierro/metal para crear una ficha bilingüe de portfolio.
+
+Destino elegido por el administrador (no lo contradigas):
+${JSON.stringify({
+      category: pin.category,
+      subcategory: subcategory || null,
+      room: scene.nameI18n?.en || scene.title,
+    })}
+
+Archivos mostrados en la lámina:
+${JSON.stringify(body.data.imageLabels.map((label, index) => ({ index: index + 1, label })))}
+
+Genera:
+- titleEn y titleEs: títulos breves, descriptivos y naturales, sin ciudad, marca, medidas ni afirmaciones no visibles.
+- descriptionEn y descriptionEs: descripción atractiva pero factual sobre lo que se ve; no afirmes que está instalado, vendido, fabricado por nosotros ni que tiene especificaciones certificadas si la imagen no lo demuestra.
+- type: debe corresponder a la categoría y subcategoría elegidas.
+- style: describe el estilo visual visible (por ejemplo Modern, Ornamental, Ranch, Geometric); no lo confundas con material.
+- material: indica un material solo si la imagen lo muestra claramente; si no, escribe exactamente "Not visually confirmed".
+- imageViews: un tipo por imagen y en el mismo orden; usa product, installed, details, assembly, pattern o unknown.
+
+No inventes ciudad, dimensiones, tipo de metal, acabado, herrajes ni datos de instalación. Usa las fotografías como evidencia, no el nombre de archivo. Conserva el idioma indicado para cada campo.
+
+Devuelve solo JSON con la forma: {"titleEn":"...","titleEs":"...","descriptionEn":"...","descriptionEs":"...","type":"...","style":"...","material":"...","imageViews":["..."]}.`;
+    const schema = {
+      type: "object" as const,
+      properties: {
+        titleEn: { type: "string" },
+        titleEs: { type: "string" },
+        descriptionEn: { type: "string" },
+        descriptionEs: { type: "string" },
+        type: { type: "string" },
+        style: { type: "string" },
+        material: { type: "string" },
+        imageViews: { type: "array", items: { type: "string", enum: ["product", "installed", "details", "assembly", "pattern", "unknown"] } },
+      },
+      required: ["titleEn", "titleEs", "descriptionEn", "descriptionEs", "type", "style", "material", "imageViews"],
+      additionalProperties: false,
+    };
+    const text = await generateVisionTextWithFallback(prompt, {
+      imageData: encodedImage,
+      mimeType: body.data.mimeType,
+    }, schema);
+    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    const parsed = z.object({
+      titleEn: z.string().trim().min(1).max(160),
+      titleEs: z.string().trim().min(1).max(160),
+      descriptionEn: z.string().trim().min(1).max(2000),
+      descriptionEs: z.string().trim().min(1).max(2000),
+      type: z.string().trim().min(1).max(120),
+      style: z.string().trim().min(1).max(120),
+      material: z.string().trim().min(1).max(120),
+      imageViews: z.array(z.enum(["product", "installed", "details", "assembly", "pattern", "unknown"])).max(20),
+    }).safeParse(JSON.parse(match ? match[1] : text));
+    if (!parsed.success) {
+      req.log.warn({ errors: parsed.error.flatten() }, "Portfolio work image analysis returned invalid data");
+      res.status(502).json({ error: "El analizador devolvió una ficha inválida. Inténtalo de nuevo." });
+      return;
+    }
+    const imageViews = body.data.imageLabels.map((_, index) => parsed.data.imageViews[index] ?? "unknown");
+    res.json({
+      ...parsed.data,
+      type: subcategory ? `${pin.category} · ${subcategory}` : pin.category,
+      imageViews,
+      sceneId: scene.id,
+      hotspotId: pin.id,
+      roomName: scene.nameI18n?.es || scene.title,
+      pinLabel: pin.labelI18n?.es || pin.label,
+      category: pin.category,
+      subcategory,
+      visible: pin.visible,
+    });
+  } catch (error) {
+    if (error instanceof VisionProviderUnavailableError) {
+      res.status(503).json({ error: error.message });
+      return;
+    }
+    req.log.error({ err: error }, "Portfolio work image analysis failed");
+    res.status(502).json({ error: "No se pudo analizar la imagen del trabajo. Inténtalo de nuevo." });
+  }
 });
 
 router.put("/admin/showroom", adminAuth, async (req, res): Promise<void> => {

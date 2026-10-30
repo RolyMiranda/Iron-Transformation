@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { SceneCanvas } from "./showroom/scene-canvas";
 import { ProductPresentationEditor } from "./showroom/product-presentation-editor";
+import { ShowroomPortfolioUploader } from "./showroom/showroom-portfolio-uploader";
 import { PilotEditor } from "./showroom/pilot-editor";
 import { FamilyAnimationEditor } from "./showroom/family-animation-editor";
 import { ProductTechnicalDetailsEditor } from "./showroom/product-technical-editor";
@@ -103,6 +104,9 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
       setState(config); setProducts(list); setDirty(false); setHistory([]);
     } catch (cause) { fail(cause, "No se pudo cargar el showroom."); }
   }, [fail]);
+  const refreshShowroomProducts = useCallback(async () => {
+    setProducts(await adminRequest<Product[]>("/showroom/products"));
+  }, []);
   useEffect(() => { void load(); }, [load]);
 
   const pushHistory = () => setHistory((h) => stateRef.current ? [...h.slice(-29), stateRef.current.draft] : h);
@@ -298,6 +302,16 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     ...products.filter((product) => product.isActive).map((product) => product.category),
     ...(scene?.primaryCategory ? [scene.primaryCategory] : []),
   ]));
+  const portfolioPinOptions = scenes.flatMap((targetScene) => targetScene.hotspots.map((targetHotspot) => ({
+    id: `${targetScene.id}:${targetHotspot.id}`,
+    sceneId: targetScene.id,
+    hotspotId: targetHotspot.id,
+    roomName: targetScene.nameI18n?.es || targetScene.titleI18n?.es || targetScene.title,
+    pinLabel: targetHotspot.labelI18n?.es || targetHotspot.label,
+    category: targetHotspot.category,
+    subcategory: inferShowroomPinSubcategory(targetScene, targetHotspot),
+    visible: targetHotspot.visible,
+  })));
   const doorProducts = products.filter((product) => product.isActive && product.category.toLowerCase().includes("door"));
   const matchesPinCategory = (product: Product, category: string) => {
     const productCategory = product.category.trim().toLocaleLowerCase();
@@ -714,6 +728,11 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           {hotspot && <Button size="sm" variant="ghost" className="w-full" onClick={() => setHotspotId("")}><X />Cerrar punto</Button>}
         </aside>
       </div>
+      <ShowroomPortfolioUploader
+        pins={portfolioPinOptions}
+        onSessionExpired={onSessionExpired}
+        onProjectsCreated={refreshShowroomProducts}
+      />
       <ProductPresentationEditor
         products={products}
         value={state.draft.productPresentations ?? []}

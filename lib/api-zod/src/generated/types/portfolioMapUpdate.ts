@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PortfolioMapUpdateInstallationStatus } from './portfolioMapUpdateInstallationStatus';
+import type { PortfolioMapUpdateShowroomImageViewsItem } from './portfolioMapUpdateShowroomImageViewsItem';
 
 export interface PortfolioMapUpdate {
   title?: string;
@@ -16,7 +17,16 @@ export interface PortfolioMapUpdate {
   /** @nullable */
   description?: string | null;
   /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  /** @nullable */
   challenge?: string | null;
+  /** @nullable */
+  showroomSceneId?: string | null;
+  /** @nullable */
+  showroomHotspotId?: string | null;
+  showroomImageViews?: PortfolioMapUpdateShowroomImageViewsItem[];
   galleryImages?: string[];
   beforeImages?: string[];
   afterImages?: string[];

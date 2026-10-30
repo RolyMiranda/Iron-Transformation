@@ -14,6 +14,7 @@ export type ShowroomHotspot = {
   labelI18n?: { en: string; es: string };
   category: string;
   subcategory?: string;
+  showroomPinId?: string;
   styleFilter?: "all" | "modern" | "ornamental" | "ranch";
   productIds: number[];
   x: number;
@@ -89,7 +90,9 @@ export type ProductPresentation = {
 };
 export type ShowroomProduct = Product & {
   detailImageUrls?: string[];
+  imageViews?: Array<{ imageUrl: string; type: "product" | "installed" | "details" | "assembly" | "pattern" | "unknown" }>;
   showroomSubcategory?: string;
+  showroomPinId?: string;
   showroomFormat?: ProductPresentation["format"];
   showroomSource?: ProductPresentation["source"];
 };
@@ -141,7 +144,8 @@ export function normalizeCategory(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
 }
 
-export function productMatchesHotspot(product: Product & { showroomSubcategory?: string }, hotspot: ShowroomHotspot) {
+export function productMatchesHotspot(product: Product & { showroomSubcategory?: string; showroomPinId?: string }, hotspot: ShowroomHotspot) {
+  if (product.showroomPinId) return product.showroomPinId === hotspot.showroomPinId;
   const matchesProductIds = hotspot.productIds.length === 0 || hotspot.productIds.includes(product.id);
   if (!matchesProductIds) return false;
   const a = normalizeCategory(hotspot.category);

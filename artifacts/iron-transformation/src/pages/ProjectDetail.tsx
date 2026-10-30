@@ -9,6 +9,7 @@ import { ImagePreview } from "@/components/ImagePreview";
 import { localizedText } from "@/lib/localizedText";
 import ProjectShareActions from "@/components/ProjectShareActions";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
+import { portfolioDescription, portfolioTitle } from "@/lib/portfolioCopy";
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -16,7 +17,8 @@ export default function ProjectDetail() {
   const [, setLocation] = useLocation();
   const { t, i18n } = useTranslation();
   const language = i18n.language?.startsWith("es") ? "es" : "en";
-  const localizedDescription = localizedText(project?.description, language);
+  const localizedTitle = project ? portfolioTitle(project, language) : "";
+  const localizedDescription = project ? portfolioDescription(project, language) : "";
   const localizedChallenge = localizedText(project?.challenge, language);
   const displayCity = project?.city === "Multiple Florida locations" ? undefined : project?.city;
 
@@ -29,8 +31,8 @@ export default function ProjectDetail() {
   }, [project?.slug, setLocation, slug]);
 
   useSEO({
-    title: project?.mapSeoTitle ?? (project ? `${project.title} – ${project.type}${displayCity ? ` in ${displayCity}` : " in Florida"}` : "Ironwork Case Study"),
-    description: project?.mapSeoDescription ?? localizedDescription ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${displayCity ?? "Florida"}.`,
+    title: project?.mapSeoTitle ?? (project ? `${localizedTitle} – ${project.type}${displayCity ? ` in ${displayCity}` : " in Florida"}` : "Ironwork Case Study"),
+    description: project?.mapSeoDescription ?? localizedDescription ?? `See the before and after transformation for ${localizedTitle || "this custom ironwork project"} in ${displayCity ?? "Florida"}.`,
     image: portfolioCoverImage(project),
     seoSlug: project?.slug ? `portfolio/${project.slug}` : slug ? `portfolio/${slug}` : undefined,
   });
@@ -47,7 +49,7 @@ export default function ProjectDetail() {
     const schema = {
       "@context": "https://schema.org",
       "@type": "CreativeWork",
-      name: project.title,
+      name: localizedTitle,
        description: project.mapSeoDescription || localizedDescription || undefined,
       url: window.location.href,
        image: project.galleryImages?.length ? project.galleryImages : portfolioCoverImage(project) ? [portfolioCoverImage(project)!] : undefined,
@@ -130,7 +132,7 @@ export default function ProjectDetail() {
               </>
             )}
           </div>
-          <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-8 leading-tight">{project.title}</h1>
+          <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-8 leading-tight">{localizedTitle}</h1>
           {localizedDescription && (
             <p className="text-xl md:text-2xl text-muted-foreground font-light leading-relaxed">{localizedDescription}</p>
           )}
@@ -140,13 +142,13 @@ export default function ProjectDetail() {
             </div>
           )}
           <div className="mt-8 flex flex-wrap items-center gap-4 max-w-2xl">
-            <Link href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(project.title)}&page_source=portfolio-project`}>
+            <Link href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(localizedTitle)}&page_source=portfolio-project`}>
               <div className="flex h-12 items-center justify-center bg-primary px-6 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90">
                 {t("projectDetail.similar_cta")}
               </div>
             </Link>
             <ProjectShareActions
-              title={project.title}
+              title={localizedTitle}
               description={project.mapSeoDescription ?? localizedDescription}
               imageUrl={portfolioCoverImage(project)}
               url={`/portfolio/${project.slug}`}
@@ -159,16 +161,16 @@ export default function ProjectDetail() {
             <div className="w-full aspect-[21/9] bg-card border border-border overflow-hidden">
               <ImagePreview
                 src={portfolioCoverImage(project)!}
-                alt={project.title}
+                alt={localizedTitle}
                 className="h-full w-full"
                 share={{
-                  title: project.title,
+                  title: localizedTitle,
                   description: project.mapSeoDescription ?? localizedDescription,
                   url: `/portfolio/${project.slug}`,
                 }}
                  quoteCta={{
                    service: quoteService,
-                   project: project.title,
+                   project: localizedTitle,
                    reference: project.slug ?? project.id,
                    pageSource: "project-cover-image",
                  }}
@@ -219,7 +221,7 @@ export default function ProjectDetail() {
               <h3 className="font-display font-bold text-xl uppercase tracking-wide mb-4">{t("projectDetail.want_similar")}</h3>
               <p className="text-muted-foreground mb-6">{t("projectDetail.want_similar_sub")}</p>
               <Link
-                href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(project.title)}&page_source=portfolio-project`}
+                href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(localizedTitle)}&page_source=portfolio-project`}
                 className="block"
               >
                 <div className="flex items-center justify-center w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-none h-12 uppercase tracking-widest text-xs font-bold">
@@ -267,12 +269,12 @@ export default function ProjectDetail() {
                     <div key={`${src}-${i}`} className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
                       <ImagePreview
                         src={src}
-                        alt={`${project.title} — ${label}`}
+                        alt={`${localizedTitle} — ${label}`}
                         className="h-full w-full"
-                         share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
+                         share={{ title: localizedTitle, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
                          quoteCta={{
                            service: quoteService,
-                           project: project.title,
+                           project: localizedTitle,
                            reference: project.slug ?? project.id,
                            pageSource: "project-gallery-image",
                          }}
@@ -295,12 +297,12 @@ export default function ProjectDetail() {
                     <div key={`before-after-${src}-${i}`} className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
                       <ImagePreview
                         src={src}
-                        alt={`${project.title} — ${label}`}
+                        alt={`${localizedTitle} — ${label}`}
                         className="h-full w-full"
-                        share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
+                        share={{ title: localizedTitle, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
                          quoteCta={{
                            service: quoteService,
-                           project: project.title,
+                           project: localizedTitle,
                            reference: project.slug ?? project.id,
                            pageSource: "project-before-after-image",
                          }}

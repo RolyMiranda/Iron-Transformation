@@ -5,11 +5,16 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { PortfolioProjectShowroomImageViewsItem } from './portfolioProjectShowroomImageViewsItem';
 
 export interface PortfolioProject {
   id: number;
   slug?: string;
   title: string;
+  /** @nullable */
+  titleEn?: string | null;
+  /** @nullable */
+  titleEs?: string | null;
   type: string;
   style: string;
   material: string;
@@ -17,7 +22,16 @@ export interface PortfolioProject {
   /** @nullable */
   description?: string | null;
   /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  /** @nullable */
   challenge?: string | null;
+  /** @nullable */
+  showroomSceneId?: string | null;
+  /** @nullable */
+  showroomHotspotId?: string | null;
+  showroomImageViews?: PortfolioProjectShowroomImageViewsItem[];
   galleryImages: string[];
   beforeImages: string[];
   afterImages: string[];

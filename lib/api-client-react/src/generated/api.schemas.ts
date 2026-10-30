@@ -1220,10 +1220,31 @@ export interface ProductDescriptionResponse {
   text: string;
 }
 
+export type PortfolioProjectShowroomImageViewsItemType = typeof PortfolioProjectShowroomImageViewsItemType[keyof typeof PortfolioProjectShowroomImageViewsItemType];
+
+
+export const PortfolioProjectShowroomImageViewsItemType = {
+  product: 'product',
+  installed: 'installed',
+  details: 'details',
+  assembly: 'assembly',
+  pattern: 'pattern',
+  unknown: 'unknown',
+} as const;
+
+export type PortfolioProjectShowroomImageViewsItem = {
+  imageUrl: string;
+  type: PortfolioProjectShowroomImageViewsItemType;
+};
+
 export interface PortfolioProject {
   id: number;
   slug?: string;
   title: string;
+  /** @nullable */
+  titleEn?: string | null;
+  /** @nullable */
+  titleEs?: string | null;
   type: string;
   style: string;
   material: string;
@@ -1231,7 +1252,16 @@ export interface PortfolioProject {
   /** @nullable */
   description?: string | null;
   /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  /** @nullable */
   challenge?: string | null;
+  /** @nullable */
+  showroomSceneId?: string | null;
+  /** @nullable */
+  showroomHotspotId?: string | null;
+  showroomImageViews?: PortfolioProjectShowroomImageViewsItem[];
   galleryImages: string[];
   beforeImages: string[];
   afterImages: string[];
@@ -1270,6 +1300,23 @@ export interface PortfolioProject {
   mapSeoDescription?: string | null;
 }
 
+export type PortfolioMapUpdateShowroomImageViewsItemType = typeof PortfolioMapUpdateShowroomImageViewsItemType[keyof typeof PortfolioMapUpdateShowroomImageViewsItemType];
+
+
+export const PortfolioMapUpdateShowroomImageViewsItemType = {
+  product: 'product',
+  installed: 'installed',
+  details: 'details',
+  assembly: 'assembly',
+  pattern: 'pattern',
+  unknown: 'unknown',
+} as const;
+
+export type PortfolioMapUpdateShowroomImageViewsItem = {
+  imageUrl: string;
+  type: PortfolioMapUpdateShowroomImageViewsItemType;
+};
+
 export type PortfolioMapUpdateInstallationStatus = typeof PortfolioMapUpdateInstallationStatus[keyof typeof PortfolioMapUpdateInstallationStatus];
 
 
@@ -1288,7 +1335,16 @@ export interface PortfolioMapUpdate {
   /** @nullable */
   description?: string | null;
   /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  /** @nullable */
   challenge?: string | null;
+  /** @nullable */
+  showroomSceneId?: string | null;
+  /** @nullable */
+  showroomHotspotId?: string | null;
+  showroomImageViews?: PortfolioMapUpdateShowroomImageViewsItem[];
   galleryImages?: string[];
   beforeImages?: string[];
   afterImages?: string[];

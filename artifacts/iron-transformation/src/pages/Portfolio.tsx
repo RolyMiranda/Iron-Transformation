@@ -10,6 +10,7 @@ import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 import { trackEvent } from "@/lib/analytics";
+import { portfolioTitle } from "@/lib/portfolioCopy";
 
 function quoteServiceForProject(project: { type?: string | null; collectionSlugs?: string[] | null }) {
   const collection = project.collectionSlugs?.find((slug) =>
@@ -26,7 +27,8 @@ function quoteServiceForProject(project: { type?: string | null; collectionSlugs
 }
 
 export default function Portfolio() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language?.startsWith("es") ? "es" : "en";
   useSEO({
     title: "Portfolio – Custom Iron Fabrication Projects",
     description:
@@ -123,17 +125,17 @@ export default function Portfolio() {
                   {portfolioCoverImage(project) ? (
                     <ImagePreview
                       src={portfolioCoverImage(project)!}
-                      alt={project.title}
+                      alt={portfolioTitle(project, language)}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"
                       share={{
-                        title: project.title,
+                        title: portfolioTitle(project, language),
                         description: project.mapSeoDescription ?? project.description,
                         url: projectPath(project),
                       }}
                        quoteCta={{
                          service: quoteServiceForProject(project),
-                         project: project.title,
+                         project: portfolioTitle(project, language),
                          reference: project.slug ?? project.id,
                          pageSource: "portfolio-image",
                        }}
@@ -163,7 +165,7 @@ export default function Portfolio() {
                 </div>
                 <div className="flex justify-between items-start">
                   <div>
-                    <h3 className="text-3xl font-display font-bold uppercase tracking-tight mb-2 group-hover:text-primary transition-colors">{project.title}</h3>
+                    <h3 className="text-3xl font-display font-bold uppercase tracking-tight mb-2 group-hover:text-primary transition-colors">{portfolioTitle(project, language)}</h3>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground uppercase tracking-widest font-bold">
                       <span>{project.type}</span>
                       <span className="w-1 h-1 bg-primary rounded-full" />

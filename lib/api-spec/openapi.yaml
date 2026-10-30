@@ -4879,6 +4879,10 @@ components:
           type: string
         title:
           type: string
+        titleEn:
+          type: ["string", "null"]
+        titleEs:
+          type: ["string", "null"]
         type:
           type: string
         style:
@@ -4889,8 +4893,27 @@ components:
           type: string
         description:
           type: ["string", "null"]
+        descriptionEn:
+          type: ["string", "null"]
+        descriptionEs:
+          type: ["string", "null"]
         challenge:
           type: ["string", "null"]
+        showroomSceneId:
+          type: ["string", "null"]
+        showroomHotspotId:
+          type: ["string", "null"]
+        showroomImageViews:
+          type: array
+          items:
+            type: object
+            properties:
+              imageUrl:
+                type: string
+              type:
+                type: string
+                enum: [product, installed, details, assembly, pattern, unknown]
+            required: [imageUrl, type]
         galleryImages:
           type: array
           items:
@@ -4963,8 +4986,27 @@ components:
           type: string
         description:
           type: ["string", "null"]
+        descriptionEn:
+          type: ["string", "null"]
+        descriptionEs:
+          type: ["string", "null"]
         challenge:
           type: ["string", "null"]
+        showroomSceneId:
+          type: ["string", "null"]
+        showroomHotspotId:
+          type: ["string", "null"]
+        showroomImageViews:
+          type: array
+          items:
+            type: object
+            properties:
+              imageUrl:
+                type: string
+              type:
+                type: string
+                enum: [product, installed, details, assembly, pattern, unknown]
+            required: [imageUrl, type]
         galleryImages:
           type: array
           items: { type: string }

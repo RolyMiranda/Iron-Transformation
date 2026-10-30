@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { portfolioProjectToShowroomProduct, showroomPortfolioProductId } from "./showroomPortfolio.ts";
+
+const project = {
+  id: 42,
+  title: "Modern Single Gate",
+  titleEn: "Modern Single Gate",
+  titleEs: "Portón individual moderno",
+  slug: "modern-single-gate",
+  type: "Gates",
+  style: "Modern",
+  material: "Steel",
+  description: "Single-leaf gate installation.",
+  descriptionEn: "Single-leaf gate installation.",
+  descriptionEs: "Instalación de portón de una hoja.",
+  galleryImages: ["/uploads/detail.jpg", "/uploads/installed.jpg"],
+  showroomImageViews: [
+    { imageUrl: "/uploads/detail.jpg", type: "details" as const },
+    { imageUrl: "/uploads/installed.jpg", type: "installed" as const },
+  ],
+  showroomSceneId: "gate-collection",
+  showroomHotspotId: "single-gates",
+};
+
+const scenes = [
+  {
+    id: "gate-collection",
+    hotspots: [
+      { id: "single-gates", label: "Explore Single Gates", category: "Gates" },
+      { id: "double-gates", label: "Explore Double Gates", category: "Gates" },
+    ],
+  },
+];
+
+test("maps portfolio work to its exact showroom pin and image roles", () => {
+  const product = portfolioProjectToShowroomProduct(project, scenes);
+
+  assert.ok(product);
+  assert.equal(product.id, showroomPortfolioProductId(project.id));
+  assert.equal(product.nameEs, "Portón individual moderno");
+  assert.equal(product.category, "Gates");
+  assert.equal(product.showroomSubcategory, "Single Gates");
+  assert.equal(product.showroomPinId, "gate-collection:single-gates");
+  assert.deepEqual(product.imageUrls, ["/uploads/installed.jpg", "/uploads/detail.jpg"]);
+  assert.deepEqual(product.detailImageUrls, ["/uploads/detail.jpg"]);
+  assert.equal(product.showroomHref, "/portfolio/modern-single-gate");
+});
+
+test("does not expose a portfolio project when its selected pin no longer exists", () => {
+  assert.equal(
+    portfolioProjectToShowroomProduct({ ...project, showroomHotspotId: "removed-pin" }, scenes),
+    null,
+  );
+  assert.equal(
+    portfolioProjectToShowroomProduct({ ...project, showroomSceneId: null }, scenes),
+    null,
+  );
+});

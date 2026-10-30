@@ -6,6 +6,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { projectPath } from "@/lib/seoPaths";
 import { ImagePreview } from "@/components/ImagePreview";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
+import { portfolioTitle } from "@/lib/portfolioCopy";
 
 const SPANISH_TITLES: Record<string, string> = {
   "tampa-bay-driveway-iron-gates": "Portones vehiculares de hierro",
@@ -88,17 +89,17 @@ export default function GatePortfolio() {
                   {portfolioCoverImage(project) ? (
                     <ImagePreview
                       src={portfolioCoverImage(project)!}
-                      alt={project.title}
+                      alt={portfolioTitle(project, isSpanish ? "es" : "en", SPANISH_TITLES[project.slug ?? ""])}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"
                       share={{
-                        title: project.title,
+                        title: portfolioTitle(project, isSpanish ? "es" : "en", SPANISH_TITLES[project.slug ?? ""]),
                         description: project.mapSeoDescription ?? project.description,
                         url: projectPath(project),
                       }}
                        quoteCta={{
                          service: "gates",
-                         project: project.title,
+                         project: portfolioTitle(project, isSpanish ? "es" : "en", SPANISH_TITLES[project.slug ?? ""]),
                          reference: project.slug ?? project.id,
                          pageSource: "gates-portfolio-image",
                        }}
@@ -120,7 +121,7 @@ export default function GatePortfolio() {
                 <div className="flex items-start justify-between gap-5">
                   <div>
                     <h2 className="mb-2 text-3xl font-display font-bold uppercase leading-none tracking-tight transition-colors group-hover:text-primary md:text-4xl">
-                      {isSpanish ? SPANISH_TITLES[project.slug ?? ""] ?? project.title : project.title}
+                      {portfolioTitle(project, isSpanish ? "es" : "en", SPANISH_TITLES[project.slug ?? ""])}
                     </h2>
                     <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                       <span>{isSpanish ? "Portones" : "Iron gates"}</span>

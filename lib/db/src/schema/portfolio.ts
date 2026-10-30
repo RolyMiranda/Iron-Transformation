@@ -5,13 +5,23 @@ import { z } from "zod/v4";
 export const portfolioTable = pgTable("portfolio_projects", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
+  titleEn: text("title_en"),
+  titleEs: text("title_es"),
   slug: text("slug"),
   type: text("type").notNull(),
   style: text("style").notNull(),
   material: text("material").notNull(),
   city: text("city").notNull(),
   description: text("description"),
+  descriptionEn: text("description_en"),
+  descriptionEs: text("description_es"),
   challenge: text("challenge"),
+  showroomSceneId: text("showroom_scene_id"),
+  showroomHotspotId: text("showroom_hotspot_id"),
+  showroomImageViews: jsonb("showroom_image_views").$type<Array<{
+    imageUrl: string;
+    type: "product" | "installed" | "details" | "assembly" | "pattern" | "unknown";
+  }>>().notNull().default([]),
   galleryImages: jsonb("gallery_images").$type<string[]>().notNull().default([]),
   beforeImages: jsonb("before_images").$type<string[]>().notNull().default([]),
   afterImages: jsonb("after_images").$type<string[]>().notNull().default([]),

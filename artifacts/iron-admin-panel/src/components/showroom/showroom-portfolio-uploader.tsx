@@ -1,0 +1,492 @@
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { ImagePlus, LoaderCircle, Plus, Sparkles, Trash2, Upload } from "lucide-react";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
+import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
+import { adminRequest, SessionExpiredError, uploadImage } from "./showroom-model";
+
+type PinOption = {
+  id: string;
+  sceneId: string;
+  hotspotId: string;
+  roomName: string;
+  pinLabel: string;
+  category: string;
+  subcategory: string;
+  visible: boolean;
+};
+type Collection = { slug: string; nameEn: string; nameEs: string; isActive?: boolean };
+type ImageViewType = "product" | "installed" | "details" | "assembly" | "pattern" | "unknown";
+type Analysis = {
+  titleEn: string;
+  titleEs: string;
+  descriptionEn: string;
+  descriptionEs: string;
+  type: string;
+  style: string;
+  material: string;
+  imageViews: ImageViewType[];
+};
+type WorkDraft = Analysis & {
+  id: string;
+  files: File[];
+  pinId: string;
+  collectionSlug: string;
+  city: string;
+  installationStatus: "planned" | "in_progress" | "completed";
+  analysisComplete: boolean;
+  analyzing: boolean;
+  error: string;
+};
+
+const labelClass = "block text-xs font-semibold text-foreground";
+const emptyAnalysis = (): Analysis => ({
+  titleEn: "",
+  titleEs: "",
+  descriptionEn: "",
+  descriptionEs: "",
+  type: "",
+  style: "",
+  material: "",
+  imageViews: [],
+});
+const newWork = (): WorkDraft => ({
+  ...emptyAnalysis(),
+  id: crypto.randomUUID(),
+  files: [],
+  pinId: "",
+  collectionSlug: "",
+  city: "",
+  installationStatus: "completed",
+  analysisComplete: false,
+  analyzing: false,
+  error: "",
+});
+
+function portfolioCollectionForPin(pin: PinOption, collections: Collection[]) {
+  const category = `${pin.category} ${pin.subcategory}`.toLowerCase();
+  const preferred = category.includes("stair")
+    ? ["stairs", "railings"]
+    : category.includes("door")
+      ? ["iron-doors", "doors"]
+      : category.includes("gate")
+        ? ["gates"]
+        : category.includes("fenc")
+          ? ["fencing"]
+          : category.includes("light")
+            ? ["lighting"]
+            : category.includes("rail")
+              ? ["railings", "stairs"]
+              : [];
+  return preferred.find((slug) => collections.some((collection) => collection.slug === slug)) ?? "";
+}
+
+async function compressImages(files: File[]) {
+  if (!files.length) throw new Error("Agrega al menos una imagen.");
+  if (files.length > 20) throw new Error("Cada trabajo admite hasta 20 imágenes.");
+  const bitmaps: ImageBitmap[] = [];
+  try {
+    for (const file of files) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        throw new Error(`"${file.name}" debe ser JPG, PNG o WebP.`);
+      }
+      if (file.size > 8 * 1024 * 1024) throw new Error(`"${file.name}" supera el límite de 8 MB.`);
+      bitmaps.push(await createImageBitmap(file));
+    }
+    const columns = Math.min(4, Math.ceil(Math.sqrt(bitmaps.length)));
+    const tileWidth = 320;
+    const tileHeight = 250;
+    const rows = Math.ceil(bitmaps.length / columns);
+    const canvas = document.createElement("canvas");
+    canvas.width = columns * tileWidth;
+    canvas.height = rows * tileHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("No se pudo preparar la lámina de imágenes.");
+    bitmaps.forEach((bitmap, index) => {
+      const x = index % columns * tileWidth;
+      const y = Math.floor(index / columns) * tileHeight;
+      context.fillStyle = "#f3f1ec";
+      context.fillRect(x, y, tileWidth, tileHeight);
+      const maxWidth = tileWidth - 20;
+      const maxHeight = tileHeight - 42;
+      const scale = Math.min(maxWidth / bitmap.width, maxHeight / bitmap.height);
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      context.drawImage(bitmap, x + (tileWidth - width) / 2, y + 6 + (maxHeight - height) / 2, width, height);
+      context.fillStyle = "#ffffff";
+      context.fillRect(x + 6, y + tileHeight - 30, tileWidth - 12, 24);
+      context.fillStyle = "#17202a";
+      context.font = "12px sans-serif";
+      context.fillText(`${index + 1}. ${files[index].name}`, x + 12, y + tileHeight - 14, tileWidth - 24);
+    });
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((result) => result ? resolve(result) : reject(new Error("No se pudo comprimir la lámina.")), "image/jpeg", 0.8);
+    });
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("No se pudo leer la lámina."));
+      reader.onerror = () => reject(new Error("No se pudo leer la lámina."));
+      reader.readAsDataURL(blob);
+    });
+    const separator = dataUrl.indexOf(",");
+    if (separator < 0) throw new Error("La lámina de imágenes no es válida.");
+    return {
+      imageData: dataUrl.slice(separator + 1),
+      mimeType: blob.type,
+      imageLabels: files.map((file, index) => `${index + 1}. ${file.name}`),
+    };
+  } finally {
+    bitmaps.forEach((bitmap) => bitmap.close());
+  }
+}
+
+function ImagePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setSrc(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  return (
+    <figure className="relative aspect-video overflow-hidden border border-border bg-background">
+      {src && <img src={src} alt={file.name} className="h-full w-full object-contain" />}
+      <figcaption className="absolute inset-x-0 bottom-0 truncate bg-background/90 px-2 py-1 text-xs">{file.name}</figcaption>
+      <Button
+        type="button"
+        size="icon"
+        variant="secondary"
+        className="absolute right-2 top-2"
+        onClick={onRemove}
+        aria-label={`Quitar foto ${file.name}`}
+        title={`Quitar ${file.name}`}
+      >
+        <Trash2 aria-hidden="true" />
+      </Button>
+    </figure>
+  );
+}
+
+export function ShowroomPortfolioUploader({
+  pins,
+  onSessionExpired,
+  onProjectsCreated,
+}: {
+  pins: PinOption[];
+  onSessionExpired: () => void;
+  onProjectsCreated: () => Promise<void>;
+}) {
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [rows, setRows] = useState<WorkDraft[]>([newWork()]);
+  const [collectionsError, setCollectionsError] = useState("");
+  const [saveProgress, setSaveProgress] = useState<{ done: number; total: number } | null>(null);
+  const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    adminRequest<Collection[]>("/portfolio/collections/admin")
+      .then((result) => { if (mounted) setCollections(result.filter((collection) => collection.isActive !== false)); })
+      .catch((cause) => {
+        if (cause instanceof SessionExpiredError) onSessionExpired();
+        else if (mounted) setCollectionsError(cause instanceof Error ? cause.message : "No se pudieron cargar los portfolios.");
+      });
+    return () => { mounted = false; };
+  }, [onSessionExpired]);
+
+  const pinsById = useMemo(() => new Map(pins.map((pin) => [pin.id, pin])), [pins]);
+  const patchRow = (id: string, patch: Partial<WorkDraft>) =>
+    setRows((current) => current.map((row) => row.id === id ? { ...row, ...patch } : row));
+  const updateFiles = (row: WorkDraft, event: ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (!selected.length) return;
+    patchRow(row.id, { files: [...row.files, ...selected].slice(0, 20), analysisComplete: false, error: "" });
+  };
+
+  const analyze = async (row: WorkDraft) => {
+    const pin = pinsById.get(row.pinId);
+    if (!pin) {
+      patchRow(row.id, { error: "Selecciona primero el pin del showroom." });
+      return;
+    }
+    patchRow(row.id, { analyzing: true, error: "" });
+    try {
+      const image = await compressImages(row.files);
+      const analysis = await adminRequest<Analysis & { category: string; subcategory: string; sceneId: string; hotspotId: string; visible: boolean }>(
+        "/admin/showroom/analyze-portfolio-work",
+        {
+          method: "POST",
+          body: JSON.stringify({ ...image, sceneId: pin.sceneId, hotspotId: pin.hotspotId }),
+        },
+      );
+      patchRow(row.id, { ...analysis, analysisComplete: true, analyzing: false });
+    } catch (cause) {
+      if (cause instanceof SessionExpiredError) onSessionExpired();
+      patchRow(row.id, { analyzing: false, error: cause instanceof Error ? cause.message : "No se pudo analizar este trabajo." });
+    }
+  };
+
+  const readyRows = rows.filter((row) =>
+    row.files.length > 0
+    && row.pinId
+    && row.collectionSlug
+    && row.city.trim()
+    && row.titleEn.trim()
+    && row.titleEs.trim()
+    && row.descriptionEn.trim()
+    && row.descriptionEs.trim()
+    && row.type.trim()
+    && row.style.trim()
+    && row.material.trim(),
+  );
+
+  const saveAll = async () => {
+    if (saving || !readyRows.length) return;
+    setSaving(true);
+    setNotice("");
+    setSaveProgress({ done: 0, total: readyRows.length });
+    const savedIds = new Set<string>();
+    try {
+      for (let index = 0; index < readyRows.length; index += 1) {
+        const row = readyRows[index];
+        const pin = pinsById.get(row.pinId);
+        if (!pin) throw new Error("Un pin seleccionado ya no existe. Recarga el showroom.");
+        const imageUrls: string[] = [];
+        for (const file of row.files) imageUrls.push(await uploadImage(file));
+        const imageViews = imageUrls.map((imageUrl, imageIndex) => ({
+          imageUrl,
+          type: row.imageViews[imageIndex] ?? "unknown",
+        }));
+        await adminRequest("/portfolio", {
+          method: "POST",
+          body: JSON.stringify({
+            title: row.titleEn.trim(),
+            titleEn: row.titleEn.trim(),
+            titleEs: row.titleEs.trim(),
+            type: row.type.trim(),
+            style: row.style.trim(),
+            material: row.material.trim(),
+            city: row.city.trim(),
+            description: row.descriptionEn.trim(),
+            descriptionEn: row.descriptionEn.trim(),
+            descriptionEs: row.descriptionEs.trim(),
+            galleryImages: imageUrls,
+            beforeImages: [],
+            afterImages: [],
+            collectionSlugs: [row.collectionSlug],
+            pageSlugs: [],
+            installationStatus: row.installationStatus,
+            mapPublished: false,
+            showroomSceneId: pin.sceneId,
+            showroomHotspotId: pin.hotspotId,
+            showroomImageViews: imageViews,
+          }),
+        });
+        savedIds.add(row.id);
+        setRows((current) => current.filter((item) => item.id !== row.id));
+        setSaveProgress({ done: index + 1, total: readyRows.length });
+      }
+      await onProjectsCreated();
+      setNotice(`${savedIds.size} ${savedIds.size === 1 ? "trabajo guardado" : "trabajos guardados"} en sus portfolios y vinculados a los pines seleccionados del showroom.`);
+      if (!rows.some((row) => !savedIds.has(row.id))) setRows([newWork()]);
+    } catch (cause) {
+      if (cause instanceof SessionExpiredError) onSessionExpired();
+      setNotice(savedIds.size
+        ? `${savedIds.size} trabajo(s) se guardaron; el siguiente no pudo completarse. Revisa el mensaje de error y vuelve a intentarlo.`
+        : "");
+      setRows((current) => current.map((row) => readyRows.some((ready) => ready.id === row.id)
+        ? { ...row, error: cause instanceof Error ? cause.message : "No se pudo guardar el trabajo." }
+        : row));
+    } finally {
+      setSaving(false);
+      setSaveProgress(null);
+    }
+  };
+
+  return (
+    <section className="space-y-6 border border-border bg-card p-4 sm:p-6" data-testid="showroom-portfolio-uploader" aria-labelledby="showroom-portfolio-uploader-title">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Portfolio + showroom</p>
+          <h2 id="showroom-portfolio-uploader-title" className="mt-1 text-xl font-semibold">Carga de trabajos</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            Sube una o varias fotos por trabajo. La IA propone los datos bilingües; tú eliges un pin existente y el trabajo se guarda en el portfolio de esa categoría y se muestra en ese pin.
+          </p>
+        </div>
+        <span className="border border-border px-3 py-2 font-mono text-xs text-muted-foreground" aria-label={`${pins.length} pines existentes disponibles`}>
+          {pins.length} pines disponibles
+        </span>
+      </header>
+
+      {collectionsError && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{collectionsError}</p>}
+      {!pins.length && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">No se encontraron pines en las salas actuales. No se puede guardar sin elegir un destino real.</p>}
+      {collections.length === 0 && !collectionsError && <p role="status" aria-live="polite" className="border border-border p-3 text-sm text-muted-foreground">Cargando colecciones del portfolio…</p>}
+
+      <div className="space-y-4">
+        {rows.map((row, index) => {
+          const pin = pinsById.get(row.pinId);
+          const collection = collections.find((entry) => entry.slug === row.collectionSlug);
+          const collectionLabel = collection ? `${collection.nameEs} / ${collection.nameEn}` : "Selecciona portfolio";
+          return (
+            <article key={row.id} className="space-y-6 border border-border bg-background p-4 sm:p-5" data-testid={`showroom-work-draft-${index + 1}`} aria-labelledby={`showroom-work-title-${row.id}`}>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center border border-border font-mono text-xs text-muted-foreground" aria-hidden="true">{index + 1}</span>
+                  <h3 id={`showroom-work-title-${row.id}`} className="text-base font-semibold">Trabajo {index + 1}</h3>
+                </div>
+                {rows.length > 1 && (
+                  <Button type="button" size="sm" variant="ghost" disabled={saving || row.analyzing} onClick={() => setRows((current) => current.filter((item) => item.id !== row.id))} aria-label={`Quitar trabajo ${index + 1}`}>
+                    <Trash2 aria-hidden="true" /> Quitar trabajo
+                  </Button>
+                )}
+              </div>
+
+              <section className="space-y-3" aria-labelledby={`showroom-destination-heading-${row.id}`}>
+                <div>
+                  <h4 id={`showroom-destination-heading-${row.id}`} className="text-sm font-semibold">Destino</h4>
+                  <p className="mt-1 text-xs text-muted-foreground">Elige el pin real y el portfolio al que se asignará este trabajo.</p>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                <div className="min-w-0 space-y-1">
+                  <label className={labelClass} htmlFor={`showroom-pin-${row.id}`}>Pin destino · sala y subcategoría</label>
+                  <Select value={row.pinId} onValueChange={(pinId) => {
+                    const nextPin = pinsById.get(pinId);
+                    patchRow(row.id, {
+                      pinId,
+                      collectionSlug: nextPin ? portfolioCollectionForPin(nextPin, collections) : "",
+                      analysisComplete: false,
+                    });
+                  }}>
+                    <SelectTrigger id={`showroom-pin-${row.id}`} aria-label={`Seleccionar pin del showroom para trabajo ${index + 1}`} aria-describedby={pin ? `showroom-pin-status-${row.id}` : undefined}><SelectValue placeholder="Elige una sala y un pin" /></SelectTrigger>
+                    <SelectContent>
+                      {pins.map((option) => (
+                        <SelectItem key={option.id} value={option.id}>
+                          {option.roomName} · {option.subcategory || option.pinLabel} ({option.category}){option.visible ? "" : " · Oculto"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {pin && <p id={`showroom-pin-status-${row.id}`} className="text-xs text-muted-foreground">{pin.visible ? "Pin visible" : "Pin oculto: el trabajo no aparecerá hasta mostrarlo"} · Portfolio: {collectionLabel}</p>}
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <label className={labelClass} htmlFor={`showroom-collection-${row.id}`}>Portfolio público</label>
+                  <Select value={row.collectionSlug} onValueChange={(collectionSlug) => patchRow(row.id, { collectionSlug })}>
+                    <SelectTrigger id={`showroom-collection-${row.id}`} aria-label={`Seleccionar portfolio de destino para trabajo ${index + 1}`}><SelectValue placeholder="Selecciona la colección relacionada" /></SelectTrigger>
+                    <SelectContent>
+                      {collections.map((option) => <SelectItem key={option.slug} value={option.slug}>{option.nameEs} / {option.nameEn}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                </div>
+              </section>
+
+              <section className="space-y-3" aria-labelledby={`showroom-photos-heading-${row.id}`}>
+                <div>
+                  <h4 id={`showroom-photos-heading-${row.id}`} className="text-sm font-semibold">Fotos del trabajo</h4>
+                  <p id={`showroom-photos-help-${row.id}`} className="mt-1 text-xs text-muted-foreground">Hasta 20 imágenes · JPG, PNG o WebP · máximo 8 MB por archivo.</p>
+                </div>
+                <input
+                  id={`showroom-work-files-${row.id}`}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  className="peer sr-only"
+                  disabled={saving || row.analyzing}
+                  onChange={(event) => updateFiles(row, event)}
+                  aria-describedby={`showroom-photos-help-${row.id}`}
+                />
+                <label htmlFor={`showroom-work-files-${row.id}`} className="flex min-h-12 cursor-pointer items-center justify-center gap-2 border border-dashed border-primary px-3 py-3 text-sm font-semibold text-primary hover:bg-primary/5 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                  {row.files.length ? `Agregar fotos (${row.files.length}/20)` : "Seleccionar fotos"}
+                </label>
+                {row.files.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6" role="list" aria-label={`Fotos seleccionadas para trabajo ${index + 1}`}>
+                    {row.files.map((file, fileIndex) => (
+                      <div key={`${file.name}-${file.lastModified}-${fileIndex}`} role="listitem">
+                        <ImagePreview file={file} onRemove={() => patchRow(row.id, {
+                          files: row.files.filter((_, index_) => index_ !== fileIndex),
+                          analysisComplete: false,
+                        })} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="space-y-3" aria-labelledby={`showroom-copy-heading-${row.id}`}>
+                <div>
+                  <h4 id={`showroom-copy-heading-${row.id}`} className="text-sm font-semibold">Copy bilingüe</h4>
+                  <p className="mt-1 text-xs text-muted-foreground">Genera una propuesta con IA y revisa cada campo antes de guardar.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                <Button type="button" size="sm" variant="outline" disabled={!row.files.length || !row.pinId || row.analyzing || saving} onClick={() => void analyze(row)} aria-busy={row.analyzing}>
+                  {row.analyzing ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+                  {row.analyzing ? "Analizando imágenes…" : row.analysisComplete ? "Volver a analizar" : "Analizar con IA"}
+                </Button>
+                {row.analysisComplete && <p role="status" className="text-xs font-semibold text-primary">Propuesta bilingüe lista. Revisa los datos antes de guardar.</p>}
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div><label className={labelClass} htmlFor={`showroom-title-en-${row.id}`}>Título en inglés</label><Input id={`showroom-title-en-${row.id}`} value={row.titleEn} onChange={(event) => patchRow(row.id, { titleEn: event.target.value })} /></div>
+                  <div><label className={labelClass} htmlFor={`showroom-title-es-${row.id}`}>Título en español</label><Input id={`showroom-title-es-${row.id}`} value={row.titleEs} onChange={(event) => patchRow(row.id, { titleEs: event.target.value })} /></div>
+                  <div><label className={labelClass} htmlFor={`showroom-description-en-${row.id}`}>Descripción en inglés</label><Textarea id={`showroom-description-en-${row.id}`} rows={3} value={row.descriptionEn} onChange={(event) => patchRow(row.id, { descriptionEn: event.target.value })} /></div>
+                  <div><label className={labelClass} htmlFor={`showroom-description-es-${row.id}`}>Descripción en español</label><Textarea id={`showroom-description-es-${row.id}`} rows={3} value={row.descriptionEs} onChange={(event) => patchRow(row.id, { descriptionEs: event.target.value })} /></div>
+                </div>
+              </section>
+
+              <section className="space-y-3" aria-labelledby={`showroom-details-heading-${row.id}`}>
+                <div>
+                  <h4 id={`showroom-details-heading-${row.id}`} className="text-sm font-semibold">Detalles del proyecto</h4>
+                  <p className="mt-1 text-xs text-muted-foreground">Confirma la información visible en las fotos y el estado de instalación.</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div><label className={labelClass} htmlFor={`showroom-type-${row.id}`}>Tipo / categoría</label><Input id={`showroom-type-${row.id}`} value={row.type} onChange={(event) => patchRow(row.id, { type: event.target.value })} /></div>
+                  <div><label className={labelClass} htmlFor={`showroom-style-${row.id}`}>Estilo visual</label><Input id={`showroom-style-${row.id}`} value={row.style} onChange={(event) => patchRow(row.id, { style: event.target.value })} /></div>
+                  <div><label className={labelClass} htmlFor={`showroom-material-${row.id}`}>Material visible</label><Input id={`showroom-material-${row.id}`} value={row.material} onChange={(event) => patchRow(row.id, { material: event.target.value })} /></div>
+                  <div><label className={labelClass} htmlFor={`showroom-city-${row.id}`}>Ciudad del proyecto</label><Input id={`showroom-city-${row.id}`} required value={row.city} onChange={(event) => patchRow(row.id, { city: event.target.value })} placeholder="Escribe la ciudad" /></div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className={labelClass} htmlFor={`showroom-status-${row.id}`}>Estado del trabajo</label>
+                  <Select value={row.installationStatus} onValueChange={(installationStatus) => patchRow(row.id, { installationStatus: installationStatus as WorkDraft["installationStatus"] })}>
+                    <SelectTrigger id={`showroom-status-${row.id}`} aria-label={`Estado del trabajo ${index + 1}`}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="completed">Completado</SelectItem>
+                      <SelectItem value="in_progress">En progreso</SelectItem>
+                      <SelectItem value="planned">Planificado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <p className="self-end text-xs leading-relaxed text-muted-foreground">
+                  La IA no inventa ciudad, medidas ni datos no visibles. El trabajo se guardará en el portfolio seleccionado, sin publicarlo en el mapa.
+                </p>
+              </div>
+              </section>
+              {row.error && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{row.error}</p>}
+            </article>
+          );
+        })}
+      </div>
+
+      {saveProgress && (
+        <p className="border border-border bg-background p-3 text-sm text-muted-foreground" role="status" aria-live="polite">
+          Subiendo y guardando {saveProgress.done} de {saveProgress.total} trabajos…
+        </p>
+      )}
+      {notice && <p role="status" aria-live="polite" className="border border-primary/30 bg-primary/5 p-3 text-sm text-primary">{notice}</p>}
+      <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <Button type="button" variant="outline" disabled={saving} onClick={() => setRows((current) => [...current, newWork()])}>
+          <Plus aria-hidden="true" /> Añadir otro trabajo
+        </Button>
+        <Button type="button" disabled={saving || !readyRows.length || !collections.length} onClick={() => void saveAll()} aria-busy={saving}>
+          {saving ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Upload aria-hidden="true" />}
+          {saving ? "Guardando…" : `Guardar ${readyRows.length} ${readyRows.length === 1 ? "trabajo" : "trabajos"}`}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Para guardar, cada trabajo necesita fotos, un pin, un portfolio, ciudad, títulos y descripciones en ambos idiomas.
+      </p>
+    </section>
+  );
+}

@@ -9,11 +9,11 @@ El showroom debe reutilizar productos del catálogo actual y continuar por las f
 
 **How to apply:** vincular hotspots a categorías o productos reales; no duplicar precios ni inventar inventario, checkout o cotizaciones dentro del showroom.
 
-La administración del showroom guarda solo ajustes de presentación asociados a IDs de productos existentes, incluida su subcategoría dentro del showroom. La subcategoría se configura desde el pin del showroom; desde ese mismo pin se buscan y asignan en lote los productos del catálogo. No crear, duplicar ni eliminar productos reales desde esa sección, y no modificar el catálogo compartido al cambiar texto, estilo, formato, subcategoría o fotos.
+El editor de presentación del showroom sigue limitado a ajustes de productos de catálogo existentes: no modifica el catálogo compartido ni crea productos de inventario. El flujo independiente de subida de trabajos sí crea proyectos reales en su portfolio y los vincula al pin existente elegido para que alimenten ese punto del showroom; no crea un producto genérico del catálogo.
 
-**Why:** el usuario indicó que las opciones nuevas deben limitarse al showroom y alimentarse de productos que ya están creados.
+**Why:** el usuario aclaró que los trabajos subidos deben guardarse en sus portfolios respectivos y también alimentar los showrooms.
 
-**How to apply:** mantener los ajustes promocionales, subcategorías, filtros e imágenes del showroom dentro de su borrador/versiones. La subcategoría sigue perteneciendo a un pin existente; permitir asignar productos en lote tanto desde el inspector del pin como desde la lista de productos, donde cada selección debe apuntar a un pin compatible. No crear una taxonomía independiente en el catálogo compartido.
+**How to apply:** conservar el bulk assignment existente para productos de catálogo. Para trabajos nuevos, guardar copy e imágenes bilingües en portfolio, persistir la relación sala/pin en el proyecto y exponerlo como tarjeta del showroom sin duplicar inventario ni crear una taxonomía separada.
 
 En las vistas secundarias del showroom, los pines ya existentes representan subcategorías de la colección de su sala; los pines de la sala principal siguen siendo categorías generales. Usar el texto existente del pin como sugerencia de subcategoría, sin duplicar puntos ni cambiar su posición.
 

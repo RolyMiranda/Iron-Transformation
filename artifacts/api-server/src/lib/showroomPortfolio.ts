@@ -1,0 +1,98 @@
+import { inferShowroomPinSubcategory } from "./showroomPinSubcategory.ts";
+
+/**
+ * Negative IDs keep portfolio work cards distinct from the positive IDs used
+ * by the shared product catalog and the existing negative-ID specialty catalogs.
+ */
+export function showroomPortfolioProductId(portfolioProjectId: number): number {
+  return -(2_000_000_000 + portfolioProjectId);
+}
+
+type PortfolioShowroomProject = {
+  id: number;
+  title: string;
+  titleEn: string | null;
+  titleEs: string | null;
+  slug: string | null;
+  type: string;
+  style: string;
+  material: string;
+  description: string | null;
+  descriptionEn: string | null;
+  descriptionEs: string | null;
+  galleryImages: string[];
+  showroomImageViews: Array<{
+    imageUrl: string;
+    type: "product" | "installed" | "details" | "assembly" | "pattern" | "unknown";
+  }>;
+  showroomSceneId: string | null;
+  showroomHotspotId: string | null;
+};
+type PortfolioShowroomScene = {
+  id: string;
+  anchor?: string;
+  hotspots: Array<{
+    id: string;
+    label: string;
+    labelI18n?: { en?: string; es?: string };
+    category: string;
+    subcategory?: string;
+  }>;
+};
+
+export function portfolioProjectToShowroomProduct(
+  project: PortfolioShowroomProject,
+  scenes: PortfolioShowroomScene[],
+) {
+  if (!project.showroomSceneId || !project.showroomHotspotId) return null;
+  const scene = scenes.find((entry) => entry.id === project.showroomSceneId);
+  const pin = scene?.hotspots.find((entry) => entry.id === project.showroomHotspotId);
+  const galleryImages = project.galleryImages.filter(Boolean);
+  if (!scene || !pin || !galleryImages.length) return null;
+
+  const imageViews = project.showroomImageViews ?? [];
+  const primaryImage = imageViews.find((entry) =>
+    (entry.type === "product" || entry.type === "installed") && galleryImages.includes(entry.imageUrl),
+  )?.imageUrl;
+  const imageUrls = primaryImage
+    ? [primaryImage, ...galleryImages.filter((url) => url !== primaryImage)]
+    : galleryImages;
+  const detailImageUrls = imageViews
+    .filter((entry) => ["details", "assembly", "pattern"].includes(entry.type) && galleryImages.includes(entry.imageUrl))
+    .map((entry) => entry.imageUrl);
+  const nameEn = project.titleEn?.trim() || project.title;
+
+  return {
+    id: showroomPortfolioProductId(project.id),
+    sourceId: project.id,
+    sourceType: "portfolio",
+    name: nameEn,
+    nameEn,
+    nameEs: project.titleEs?.trim() || nameEn,
+    slug: project.slug,
+    category: pin.category,
+    style: project.style,
+    material: project.material,
+    finish: "",
+    description: project.descriptionEn?.trim() || project.description || "",
+    descriptionEn: project.descriptionEn?.trim() || project.description || "",
+    descriptionEs: project.descriptionEs?.trim() || project.description || "",
+    imageUrls,
+    detailImageUrls: detailImageUrls.length ? detailImageUrls : imageUrls.slice(1),
+    imageViews,
+    isCustom: true,
+    isActive: true,
+    isFeatured: false,
+    isShopItem: false,
+    isUpcoming: false,
+    pickupOnly: false,
+    identifierExists: false,
+    condition: "new",
+    availability: "in_stock",
+    showroomHref: `/portfolio/${project.slug ?? project.id}`,
+    showroomSubcategory: inferShowroomPinSubcategory(scene, pin) || undefined,
+    showroomSceneId: scene.id,
+    showroomHotspotId: pin.id,
+    showroomPinId: `${scene.id}:${pin.id}`,
+  };
+}
