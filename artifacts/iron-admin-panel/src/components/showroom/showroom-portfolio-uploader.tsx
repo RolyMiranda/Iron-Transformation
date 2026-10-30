@@ -51,12 +51,13 @@ const emptyAnalysis = (): Analysis => ({
   material: "",
   imageViews: [],
 });
-const newWork = (): WorkDraft => ({
+type WorkDestination = Pick<WorkDraft, "pinId" | "collectionSlug">;
+const newWork = (destination: Partial<WorkDestination> = {}): WorkDraft => ({
   ...emptyAnalysis(),
   id: crypto.randomUUID(),
   files: [],
-  pinId: "",
-  collectionSlug: "",
+  pinId: destination.pinId ?? "",
+  collectionSlug: destination.collectionSlug ?? "",
   city: "",
   installationStatus: "completed",
   analysisComplete: false,
@@ -90,6 +91,23 @@ function portfolioPresetForPin(pin: PinOption) {
     return { slug: "railings", nameEn: "Iron Railing Projects", nameEs: "Proyectos de barandales de hierro" };
   }
   return null;
+}
+
+function normalizePinSearch(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+function pinSearchText(pin: PinOption) {
+  const categoryTerms = pin.category.toLowerCase() === "lighting"
+    ? "luz luces lampara lamparas iluminacion luminaria luminarias"
+    : "";
+  return normalizePinSearch([
+    pin.roomName,
+    pin.pinLabel,
+    pin.category,
+    pin.subcategory,
+    categoryTerms,
+  ].join(" "));
 }
 
 async function compressImages(files: File[]) {
@@ -195,6 +213,8 @@ export function ShowroomPortfolioUploader({
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [creatingCollectionSlug, setCreatingCollectionSlug] = useState("");
+  const [lastDestination, setLastDestination] = useState<WorkDestination>({ pinId: "", collectionSlug: "" });
+  const [pinSearchTerms, setPinSearchTerms] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let mounted = true;
@@ -216,6 +236,7 @@ export function ShowroomPortfolioUploader({
     const existing = collections.find((collection) => collection.slug === preset.slug);
     if (existing) {
       patchRow(row.id, { collectionSlug: existing.slug });
+      setLastDestination({ pinId: pin.id, collectionSlug: existing.slug });
       return;
     }
     setCreatingCollectionSlug(preset.slug);
@@ -227,6 +248,7 @@ export function ShowroomPortfolioUploader({
       });
       setCollections((current) => [...current.filter((collection) => collection.slug !== created.slug), created]);
       patchRow(row.id, { collectionSlug: created.slug });
+      setLastDestination({ pinId: pin.id, collectionSlug: created.slug });
       setNotice(`Portfolio creado: ${created.nameEs} / ${created.nameEn}.`);
     } catch (cause) {
       if (cause instanceof SessionExpiredError) {
@@ -330,7 +352,7 @@ export function ShowroomPortfolioUploader({
       }
       await onProjectsCreated();
       setNotice(`${savedIds.size} ${savedIds.size === 1 ? "trabajo guardado" : "trabajos guardados"} en sus portfolios y vinculados a los pines seleccionados del showroom.`);
-      if (!rows.some((row) => !savedIds.has(row.id))) setRows([newWork()]);
+      if (!rows.some((row) => !savedIds.has(row.id))) setRows([newWork(lastDestination)]);
     } catch (cause) {
       if (cause instanceof SessionExpiredError) onSessionExpired();
       setNotice(savedIds.size
@@ -376,6 +398,8 @@ export function ShowroomPortfolioUploader({
           const collectionLabel = collection ? `${collection.nameEs} / ${collection.nameEn}` : "Selecciona portfolio";
           const pinPortfolioPreset = pin ? portfolioPresetForPin(pin) : null;
           const pinPortfolioExists = Boolean(pinPortfolioPreset && collections.some((entry) => entry.slug === pinPortfolioPreset.slug));
+          const pinSearchTerm = pinSearchTerms[row.id] ?? "";
+          const visiblePins = pins.filter((option) => pinSearchText(option).includes(normalizePinSearch(pinSearchTerm)));
           return (
             <article key={row.id} className="space-y-6 border border-border bg-background p-4 sm:p-5" data-testid={`showroom-work-draft-${index + 1}`} aria-labelledby={`showroom-work-title-${row.id}`}>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -398,28 +422,49 @@ export function ShowroomPortfolioUploader({
                 <div className="grid gap-4 md:grid-cols-2">
                 <div className="min-w-0 space-y-1">
                   <label className={labelClass} htmlFor={`showroom-pin-${row.id}`}>Pin destino · sala y subcategoría</label>
+                  <Input
+                    id={`showroom-pin-search-${row.id}`}
+                    type="search"
+                    value={pinSearchTerm}
+                    onChange={(event) => setPinSearchTerms((current) => ({ ...current, [row.id]: event.target.value }))}
+                    placeholder="Buscar: luces, luminarias, geometría…"
+                    aria-label={`Buscar sala o pin para trabajo ${index + 1}`}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    {pinSearchTerm
+                      ? `${visiblePins.length} ${visiblePins.length === 1 ? "destino encontrado" : "destinos encontrados"}`
+                      : `${pins.length} destinos · escribe “luces” para ver los pines de iluminación`}
+                  </p>
                   <Select value={row.pinId} onValueChange={(pinId) => {
                     const nextPin = pinsById.get(pinId);
+                    const collectionSlug = nextPin ? portfolioCollectionForPin(nextPin, collections) : "";
+                    setLastDestination({ pinId, collectionSlug });
                     patchRow(row.id, {
                       pinId,
-                      collectionSlug: nextPin ? portfolioCollectionForPin(nextPin, collections) : "",
+                      collectionSlug,
                       analysisComplete: false,
                     });
                   }}>
                     <SelectTrigger id={`showroom-pin-${row.id}`} aria-label={`Seleccionar pin del showroom para trabajo ${index + 1}`} aria-describedby={pin ? `showroom-pin-status-${row.id}` : undefined}><SelectValue placeholder="Elige una sala y un pin" /></SelectTrigger>
                     <SelectContent>
-                      {pins.map((option) => (
+                      {visiblePins.map((option) => (
                         <SelectItem key={option.id} value={option.id}>
                           {option.roomName} · {option.subcategory || option.pinLabel} ({option.category}){option.visible ? "" : " · Oculto"}
                         </SelectItem>
                       ))}
+                      {!visiblePins.length && (
+                        <p className="px-2 py-3 text-xs text-muted-foreground">No hay pines que coincidan. Prueba con el nombre de la sala, la categoría o la subcategoría.</p>
+                      )}
                     </SelectContent>
                   </Select>
                   {pin && <p id={`showroom-pin-status-${row.id}`} className="text-xs text-muted-foreground">{pin.visible ? "Pin visible" : "Pin oculto: el trabajo no aparecerá hasta mostrarlo"} · Portfolio: {collectionLabel}</p>}
                 </div>
                 <div className="min-w-0 space-y-1">
                   <label className={labelClass} htmlFor={`showroom-collection-${row.id}`}>Portfolio público</label>
-                  <Select value={row.collectionSlug} onValueChange={(collectionSlug) => patchRow(row.id, { collectionSlug })}>
+                  <Select value={row.collectionSlug} onValueChange={(collectionSlug) => {
+                    patchRow(row.id, { collectionSlug });
+                    if (row.pinId) setLastDestination({ pinId: row.pinId, collectionSlug });
+                  }}>
                     <SelectTrigger id={`showroom-collection-${row.id}`} aria-label={`Seleccionar portfolio de destino para trabajo ${index + 1}`}><SelectValue placeholder="Selecciona la colección relacionada" /></SelectTrigger>
                     <SelectContent>
                       {collections.map((option) => <SelectItem key={option.slug} value={option.slug}>{option.nameEs} / {option.nameEn}</SelectItem>)}
@@ -488,6 +533,9 @@ export function ShowroomPortfolioUploader({
                   {row.analyzing ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
                   {row.analyzing ? "Analizando imágenes…" : row.analysisComplete ? "Volver a analizar" : "Analizar con IA"}
                 </Button>
+                {row.files.length > 0 && !row.pinId && (
+                  <p className="text-xs text-muted-foreground">Selecciona el pin destino para activar el análisis. Al añadir otro trabajo, se conserva el último pin usado.</p>
+                )}
                 {row.analysisComplete && <p role="status" className="text-xs font-semibold text-primary">Propuesta bilingüe lista. Revisa los datos antes de guardar.</p>}
                 </div>
 
@@ -540,7 +588,13 @@ export function ShowroomPortfolioUploader({
       )}
       {notice && <p role="status" aria-live="polite" className="border border-primary/30 bg-primary/5 p-3 text-sm text-primary">{notice}</p>}
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <Button type="button" variant="outline" disabled={saving} onClick={() => setRows((current) => [...current, newWork()])}>
+        <Button type="button" variant="outline" disabled={saving} onClick={() => setRows((current) => {
+          const previousDestination = [...current].reverse().find((row) => row.pinId);
+          const destination = previousDestination
+            ? { pinId: previousDestination.pinId, collectionSlug: previousDestination.collectionSlug }
+            : lastDestination;
+          return [...current, newWork(destination)];
+        })}>
           <Plus aria-hidden="true" /> Añadir otro trabajo
         </Button>
         <Button type="button" disabled={saving || !readyRows.length || !collections.length} onClick={() => void saveAll()} aria-busy={saving}>
