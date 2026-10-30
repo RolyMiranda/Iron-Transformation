@@ -104,6 +104,7 @@
 - [Paquetes numerados de portones](numbered-gate-asset-bundles.md) — cada ZIP alimenta solo al portón con el mismo número; no mezclar imágenes entre fichas.
 - [Autocompletado IA de portones](gate-catalog-ai-autofill.md) — analizar varias imágenes, completar solo campos vacíos y mantener código, publicación y revisión manual.
 - [Publicación IA del showroom](showroom-ai-auto-publishing.md) — publicar sin aprobación adicional las asignaciones de imagen confiables a pines existentes; dejar ambiguas sin asignar.
+- [Publicación manual del showroom](showroom-manual-publishing.md) — los pines de subcategoría vacíos son avisos, no bloqueos; el piloto incompatible se excluye de la versión publicada.
 - [Área de servicio de cotizaciones](quote-service-area.md) — las zonas aprobadas guían el contenido de landings, no bloquean cotizaciones; el ZIP solo clasifica distancia y desplazamiento.
 - [Agenda de visitas](quote-appointment-booking.md) — los horarios de visita quedan pendientes hasta confirmación; no prometer una segunda llamada manual en 24 horas además del seguimiento de cotización.
 - [Ruta pública de agenda](appointment-public-route.md) — `/book` es una superficie privada independiente: sin token debe mostrar un estado completo y no cargar overlays generales.

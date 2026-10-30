@@ -113,7 +113,7 @@ export async function uploadImage(file: File): Promise<string> {
   return uploadResponse.objectPath.startsWith("/api/") ? uploadResponse.objectPath : adminApiUrl(`/storage${uploadResponse.objectPath}`);
 }
 
-export type Check = { ok: boolean; title: string; detail: string };
+export type Check = { ok: boolean; title: string; detail: string; blocksPublish?: boolean };
 
 export function validateConfig(config: Config, products: Product[]): Check[] {
   const activeProducts = products.filter((p) => p.isActive);
@@ -170,10 +170,10 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
     { ok: missingImages.length === 0, title: "Imágenes", detail: missingImages.length ? `Sin imagen: ${missingImages.map((s) => s.title).join(", ")}` : "Todas las escenas tienen imagen." },
     { ok: emptyTargets.length === 0, title: "Destinos de puntos", detail: emptyTargets.length ? `${emptyTargets.length} punto(s) sin categoría ni productos.` : "Todos los puntos tienen destino." },
     { ok: badProducts.length === 0, title: "Productos vinculados", detail: badProducts.length ? `${badProducts.length} punto(s) apuntan a productos inactivos o inexistentes.` : "Los productos vinculados están activos." },
-    { ok: invalidSubcategoryPins.length === 0, title: "Subcategorías de pines", detail: invalidSubcategoryPins.length ? `${invalidSubcategoryPins.length} pin(es) no tienen productos activos en la subcategoría asignada.` : "Los pines con subcategoría tienen productos activos asignados." },
+    { ok: invalidSubcategoryPins.length === 0, blocksPublish: false, title: "Subcategorías de pines", detail: invalidSubcategoryPins.length ? `${invalidSubcategoryPins.length} pin(es) no tienen productos activos todavía; se publicarán vacíos hasta que les asignes productos.` : "Los pines con subcategoría tienen productos activos asignados." },
     { ok: badPresentations.length === 0, title: "Presentaciones de catálogo", detail: badPresentations.length ? `${badPresentations.length} presentación(es) apuntan a productos inactivos o inexistentes.` : "Solo hay presentaciones de productos activos del catálogo." },
     { ok: invalidPrimaryCollections.length === 0, title: "Colecciones principales", detail: invalidPrimaryCollections.length ? `${invalidPrimaryCollections.length} sala(s) usan una colección sin productos activos.` : "Las salas apuntan a colecciones del catálogo." },
-    { ok: invalidStylePins.length === 0, title: "Filtros de estilo", detail: invalidStylePins.length ? `${invalidStylePins.length} pin(es) no tienen productos activos asignados a su estilo.` : "Los filtros de estilo tienen productos disponibles." },
+    { ok: invalidStylePins.length === 0, blocksPublish: false, title: "Filtros de estilo", detail: invalidStylePins.length ? `${invalidStylePins.length} pin(es) no tienen diseños activos de ese estilo; esos resultados aparecerán vacíos hasta asignarlos.` : "Los filtros de estilo tienen productos disponibles." },
     { ok: outside.length === 0, title: "Posiciones", detail: outside.length ? `${outside.length} punto(s) fuera de la imagen.` : "Todas las posiciones son válidas." },
     { ok: !invalidDoorSlot, title: "Vista previa de puerta", detail: invalidDoorSlot ? "El área de la puerta debe quedar dentro de la imagen." : "La abertura de vista previa está dentro de la escena." },
     { ok: !invalidDefaultDoor, title: "Producto inicial de puertas", detail: invalidDefaultDoor ? "El producto inicial debe estar activo y pertenecer al catálogo de puertas." : "La vista inicial usa un producto activo de puertas o no tiene uno seleccionado." },

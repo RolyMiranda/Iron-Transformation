@@ -154,9 +154,21 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   const onPublish = () => {
     if (!canPublish) return;
     return run(async () => {
+      const draft = stateRef.current!.draft;
+      const warnings = validateConfig(draft, products).filter((check) => !check.ok && check.blocksPublish === false);
+      const pilotIsInvalid = !!draft.interactivePilot && !products.some((product) =>
+        product.id === draft.interactivePilot?.productId
+        && product.isActive
+        && product.slug === "spear-ring-arched-driveway-gate",
+      );
       await saveDraft();
       const result = await adminRequest<State>("/admin/showroom/publish", { method: "POST" });
-      setState(result); setNotice("Cambios publicados.");
+      setState(result);
+      const caveats = [
+        warnings.length ? "Los pines sin productos se publicaron vacíos." : "",
+        pilotIsInvalid ? "El piloto incompatible se omitió de la versión publicada." : "",
+      ].filter(Boolean);
+      setNotice(`Showroom publicado y visible en el sitio.${caveats.length ? ` ${caveats.join(" ")}` : ""}`);
     });
   };
   const onRestore = (versionId: string, n: number) => {
@@ -264,7 +276,8 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   if (state.draft.interactivePilot) {
     checks.push({
       ok: products.some((p) => p.id === state.draft.interactivePilot?.productId && p.isActive && p.slug === "spear-ring-arched-driveway-gate"),
-      title: "Portón piloto", detail: "Debe estar vinculado al portón compatible de lanzas y anillos.",
+      blocksPublish: false,
+      title: "Portón piloto", detail: "No se incluirá en la versión publicada hasta vincularlo con un portón activo compatible.",
     });
   }
   if (state.draft.familyAnimations?.length) {
@@ -279,7 +292,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         : "Revisa parámetros, confirmación visual y vínculos: un diseño activo por animación, sin duplicados.",
     });
   }
-  const allOk = checks.every((c) => c.ok);
+  const allOk = checks.every((c) => c.ok || c.blocksPublish === false);
   const categories = Array.from(new Set(["Doors", "Gates", "Railings", "Lighting", "Fencing", "Stairs", ...products.map((p) => p.category)]));
   const primaryCategories = Array.from(new Set([
     ...products.filter((product) => product.isActive).map((product) => product.category),
@@ -779,7 +792,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           <h2 className="text-sm font-semibold">Validación del borrador</h2>
           {checks.map((c) => (
             <div key={c.title} className="flex items-start gap-2 text-xs">
-              {c.ok ? <Check className="mt-0.5 h-4 w-4 text-primary" /> : <AlertTriangle className="mt-0.5 h-4 w-4 text-destructive" />}
+              {c.ok ? <Check className="mt-0.5 h-4 w-4 text-primary" /> : <AlertTriangle className={`mt-0.5 h-4 w-4 ${c.blocksPublish === false ? "text-primary" : "text-destructive"}`} />}
               <div><p className="font-semibold">{c.title}</p><p className="text-muted-foreground">{c.detail}</p></div>
             </div>
           ))}

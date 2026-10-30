@@ -249,16 +249,6 @@ async function mutateState(change: (state: State) => void | Promise<void>): Prom
 async function publicationErrors(config: State["draft"]): Promise<string[]> {
   const activeProducts = await showroomCatalog();
   const ids = new Set(activeProducts.map((product) => product.id));
-  const presentations = new Map((config.productPresentations ?? []).map((item) => [item.productId, item]));
-  const normalized = (value: string) => value.trim().toLowerCase();
-  const matchesCategory = (product: typeof activeProducts[number], category: string) => {
-    const productCategory = normalized(product.category);
-    const targetCategory = normalized(category);
-    return productCategory === targetCategory
-      || (targetCategory === "doors" && ["iron doors", "entry doors"].includes(productCategory));
-  };
-  const matchesSubcategory = (product: typeof activeProducts[number], subcategory?: string) =>
-    !subcategory || normalized(presentations.get(product.id)?.subcategory ?? "") === normalized(subcategory);
   const categories = new Set(["doors", "iron doors", "gates", "railings", "lighting", "fencing", ...activeProducts.map((product) => product.category.trim().toLowerCase())]);
   const points = config.scenes.flatMap((scene) => scene.hotspots
     .filter((point) => point.visible)
@@ -269,45 +259,15 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
     errors.push("The default showroom door must be an active product from the Doors catalog.");
   }
   if (!points.length) errors.push("Add at least one visible point before publishing.");
-  if (config.interactivePilot && !activeProducts.some((product) =>
-    product.id === config.interactivePilot?.productId && product.sourceType === "gate" && product.slug === "spear-ring-arched-driveway-gate")) {
-    errors.push("The spear-and-ring pilot must reference the compatible active spear-and-ring gate.");
-  }
   errors.push(...animationPublicationErrors(config.familyAnimations ?? [], activeProducts));
   for (const presentation of config.productPresentations ?? []) {
     if (!ids.has(presentation.productId)) errors.push(`Showroom presentation ${presentation.productId}: the catalog product is not active.`);
   }
   for (const { scene, point } of points) {
-    const subcategory = inferShowroomPinSubcategory(scene, point);
     if (point.productIds.length) {
       if (point.productIds.some((id) => !ids.has(id))) errors.push(`${point.label}: one or more linked products are not active.`);
     } else if (!categories.has(point.category.trim().toLowerCase())) {
       errors.push(`${point.label}: the linked category has no active products.`);
-    }
-    if (subcategory) {
-      const categoryProducts = activeProducts.filter((product) => matchesCategory(product, point.category));
-      const matchingProducts = activeProducts.filter((product) =>
-        (!point.productIds.length || point.productIds.includes(product.id))
-        && matchesCategory(product, point.category)
-        && matchesSubcategory(product, subcategory),
-      );
-      if (categoryProducts.length > 0 && !matchingProducts.length) {
-        errors.push(`${point.label}: no active products are assigned to the ${subcategory} subcategory in ${point.category}.`);
-      }
-    }
-    if (point.styleFilter && point.styleFilter !== "all") {
-      const linkedProducts = point.productIds.length
-        ? activeProducts.filter((product) =>
-            point.productIds.includes(product.id)
-            && (!subcategory || (matchesCategory(product, point.category) && matchesSubcategory(product, subcategory))),
-          )
-        : activeProducts.filter((product) => {
-            return matchesCategory(product, point.category) && matchesSubcategory(product, subcategory);
-          });
-      const hasMatchingStyle = linkedProducts.some((product) =>
-        (presentations.get(product.id)?.style || product.style || "").trim().toLowerCase() === point.styleFilter,
-      );
-      if (!hasMatchingStyle) errors.push(`${point.label}: no active linked product is assigned the ${point.styleFilter} style.`);
     }
   }
   for (const scene of config.scenes) {
@@ -726,26 +686,37 @@ router.post("/admin/showroom/publish", fullAdminAuth, async (_req, res) => {
     const config = ConfigSchema.parse(current.draft);
     errors = await publicationErrors(config);
     if (errors.length) return;
+    const publishedConfig = structuredClone(config);
+    if (publishedConfig.interactivePilot) {
+      const activeProducts = await showroomCatalog();
+      const pilotProductIsActive = activeProducts.some((product) =>
+        product.id === publishedConfig.interactivePilot?.productId
+        && product.sourceType === "gate"
+        && product.slug === "spear-ring-arched-driveway-gate",
+      );
+      if (!pilotProductIsActive) delete publishedConfig.interactivePilot;
+    }
     if (!current.versions.length && current.published) {
       current.versions.push({ id: randomUUID(), publishedAt: new Date().toISOString(), config: current.published });
     }
-    if (config.interactivePilot) {
+    if (publishedConfig.interactivePilot) {
       const revisions = [
         current.published?.interactivePilot?.revision ?? 0,
         ...current.versions.map((version) => version.config.interactivePilot?.revision ?? 0),
       ];
-      config.interactivePilot.revision = Math.max(...revisions) + 1;
+      publishedConfig.interactivePilot.revision = Math.max(...revisions) + 1;
     }
-    if (config.familyAnimations) {
-      config.familyAnimations = reviseFamilyAnimations(config.familyAnimations, [
+    if (publishedConfig.familyAnimations) {
+      publishedConfig.familyAnimations = reviseFamilyAnimations(publishedConfig.familyAnimations, [
         current.published?.familyAnimations ?? [],
         ...current.versions.map((version) => version.config.familyAnimations ?? []),
       ]);
+      config.familyAnimations = structuredClone(publishedConfig.familyAnimations);
     }
     current.draft = structuredClone(config);
-    current.published = structuredClone(config);
+    current.published = publishedConfig;
     current.enabled = true;
-    current.versions = [{ id: randomUUID(), publishedAt: new Date().toISOString(), config }, ...current.versions].slice(0, 30);
+    current.versions = [{ id: randomUUID(), publishedAt: new Date().toISOString(), config: publishedConfig }, ...current.versions].slice(0, 30);
   });
   if (errors.length) { res.status(422).json({ error: errors.join(" "), details: errors }); return; }
   res.json(state);
