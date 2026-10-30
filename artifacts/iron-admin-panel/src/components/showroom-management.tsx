@@ -302,7 +302,8 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     ...products.filter((product) => product.isActive).map((product) => product.category),
     ...(scene?.primaryCategory ? [scene.primaryCategory] : []),
   ]));
-  const portfolioPinOptions = scenes.flatMap((targetScene) => targetScene.hotspots.map((targetHotspot) => ({
+  const portfolioPinScenes = (state.published ?? state.draft).scenes;
+  const portfolioPinOptions = portfolioPinScenes.flatMap((targetScene) => targetScene.hotspots.map((targetHotspot) => ({
     id: `${targetScene.id}:${targetHotspot.id}`,
     sceneId: targetScene.id,
     hotspotId: targetHotspot.id,
@@ -730,6 +731,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
       </div>
       <ShowroomPortfolioUploader
         pins={portfolioPinOptions}
+        pinSourceIsPublished={Boolean(state.published)}
         onSessionExpired={onSessionExpired}
         onProjectsCreated={refreshShowroomProducts}
       />

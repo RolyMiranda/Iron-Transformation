@@ -13,7 +13,7 @@ El editor de presentación del showroom sigue limitado a ajustes de productos de
 
 **Why:** el usuario aclaró que los trabajos subidos deben guardarse en sus portfolios respectivos y también alimentar los showrooms.
 
-**How to apply:** conservar el bulk assignment existente para productos de catálogo. Para trabajos nuevos, guardar copy e imágenes bilingües en portfolio, persistir la relación sala/pin en el proyecto y exponerlo como tarjeta del showroom sin duplicar inventario ni crear una taxonomía separada.
+**How to apply:** conservar el bulk assignment existente para productos de catálogo. Para trabajos nuevos, guardar copy e imágenes bilingües en portfolio, persistir la relación sala/pin publicado en el proyecto y exponerlo como tarjeta del showroom sin duplicar inventario ni crear una taxonomía separada. Si falta la colección de esa categoría, ofrecer crearla explícitamente; nunca enviar iluminación a barandales u otra colección solo porque ya exista.
 
 En las vistas secundarias del showroom, los pines ya existentes representan subcategorías de la colección de su sala; los pines de la sala principal siguen siendo categorías generales. Usar el texto existente del pin como sugerencia de subcategoría, sin duplicar puntos ni cambiar su posición.
 

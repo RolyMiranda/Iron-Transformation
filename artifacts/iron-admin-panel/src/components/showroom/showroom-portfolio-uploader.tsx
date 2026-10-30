@@ -65,21 +65,31 @@ const newWork = (): WorkDraft => ({
 });
 
 function portfolioCollectionForPin(pin: PinOption, collections: Collection[]) {
-  const category = `${pin.category} ${pin.subcategory}`.toLowerCase();
-  const preferred = category.includes("stair")
-    ? ["stairs", "railings"]
-    : category.includes("door")
-      ? ["iron-doors", "doors"]
-      : category.includes("gate")
-        ? ["gates"]
-        : category.includes("fenc")
-          ? ["fencing"]
-          : category.includes("light")
-            ? ["lighting"]
-            : category.includes("rail")
-              ? ["railings", "stairs"]
-              : [];
-  return preferred.find((slug) => collections.some((collection) => collection.slug === slug)) ?? "";
+  const preset = portfolioPresetForPin(pin);
+  return preset && collections.some((collection) => collection.slug === preset.slug) ? preset.slug : "";
+}
+
+function portfolioPresetForPin(pin: PinOption) {
+  const category = `${pin.roomName} ${pin.category} ${pin.subcategory} ${pin.pinLabel}`.toLowerCase();
+  if (/\bstair|escalera/.test(category)) {
+    return { slug: "stairs", nameEn: "Iron Staircase Projects", nameEs: "Proyectos de escaleras de hierro" };
+  }
+  if (/\bdoor|puerta/.test(category)) {
+    return { slug: "iron-doors", nameEn: "Iron Door Projects", nameEs: "Proyectos de puertas de hierro" };
+  }
+  if (/\bgate|port[oó]n/.test(category)) {
+    return { slug: "gates", nameEn: "Iron Gate Projects", nameEs: "Proyectos de portones de hierro" };
+  }
+  if (/\bfenc|cerca|reja/.test(category)) {
+    return { slug: "fencing", nameEn: "Iron Fencing Projects", nameEs: "Proyectos de cercas de hierro" };
+  }
+  if (/\blight|iluminaci[oó]n|luminaria/.test(category)) {
+    return { slug: "lighting", nameEn: "Iron Lighting Projects", nameEs: "Proyectos de iluminación en hierro" };
+  }
+  if (/\brail|barandal/.test(category)) {
+    return { slug: "railings", nameEn: "Iron Railing Projects", nameEs: "Proyectos de barandales de hierro" };
+  }
+  return null;
 }
 
 async function compressImages(files: File[]) {
@@ -169,10 +179,12 @@ function ImagePreview({ file, onRemove }: { file: File; onRemove: () => void }) 
 
 export function ShowroomPortfolioUploader({
   pins,
+  pinSourceIsPublished,
   onSessionExpired,
   onProjectsCreated,
 }: {
   pins: PinOption[];
+  pinSourceIsPublished: boolean;
   onSessionExpired: () => void;
   onProjectsCreated: () => Promise<void>;
 }) {
@@ -182,6 +194,7 @@ export function ShowroomPortfolioUploader({
   const [saveProgress, setSaveProgress] = useState<{ done: number; total: number } | null>(null);
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  const [creatingCollectionSlug, setCreatingCollectionSlug] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -197,6 +210,34 @@ export function ShowroomPortfolioUploader({
   const pinsById = useMemo(() => new Map(pins.map((pin) => [pin.id, pin])), [pins]);
   const patchRow = (id: string, patch: Partial<WorkDraft>) =>
     setRows((current) => current.map((row) => row.id === id ? { ...row, ...patch } : row));
+  const createPortfolioForPin = async (row: WorkDraft, pin: PinOption) => {
+    const preset = portfolioPresetForPin(pin);
+    if (!preset || creatingCollectionSlug || saving) return;
+    const existing = collections.find((collection) => collection.slug === preset.slug);
+    if (existing) {
+      patchRow(row.id, { collectionSlug: existing.slug });
+      return;
+    }
+    setCreatingCollectionSlug(preset.slug);
+    setCollectionsError("");
+    try {
+      const created = await adminRequest<Collection>("/portfolio/collections", {
+        method: "POST",
+        body: JSON.stringify({ ...preset, sortOrder: collections.length, isActive: true }),
+      });
+      setCollections((current) => [...current.filter((collection) => collection.slug !== created.slug), created]);
+      patchRow(row.id, { collectionSlug: created.slug });
+      setNotice(`Portfolio creado: ${created.nameEs} / ${created.nameEn}.`);
+    } catch (cause) {
+      if (cause instanceof SessionExpiredError) {
+        onSessionExpired();
+      } else {
+        setCollectionsError(cause instanceof Error ? cause.message : "No se pudo crear el portfolio.");
+      }
+    } finally {
+      setCreatingCollectionSlug("");
+    }
+  };
   const updateFiles = (row: WorkDraft, event: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -313,6 +354,11 @@ export function ShowroomPortfolioUploader({
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
             Sube una o varias fotos por trabajo. La IA propone los datos bilingües; tú eliges un pin existente y el trabajo se guarda en el portfolio de esa categoría y se muestra en ese pin.
           </p>
+          <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+            {pinSourceIsPublished
+              ? "Los destinos corresponden a la versión publicada del showroom."
+              : "Todavía no hay una versión publicada: los trabajos aparecerán cuando publiques el showroom."}
+          </p>
         </div>
         <span className="border border-border px-3 py-2 font-mono text-xs text-muted-foreground" aria-label={`${pins.length} pines existentes disponibles`}>
           {pins.length} pines disponibles
@@ -328,6 +374,8 @@ export function ShowroomPortfolioUploader({
           const pin = pinsById.get(row.pinId);
           const collection = collections.find((entry) => entry.slug === row.collectionSlug);
           const collectionLabel = collection ? `${collection.nameEs} / ${collection.nameEn}` : "Selecciona portfolio";
+          const pinPortfolioPreset = pin ? portfolioPresetForPin(pin) : null;
+          const pinPortfolioExists = Boolean(pinPortfolioPreset && collections.some((entry) => entry.slug === pinPortfolioPreset.slug));
           return (
             <article key={row.id} className="space-y-6 border border-border bg-background p-4 sm:p-5" data-testid={`showroom-work-draft-${index + 1}`} aria-labelledby={`showroom-work-title-${row.id}`}>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -377,6 +425,22 @@ export function ShowroomPortfolioUploader({
                       {collections.map((option) => <SelectItem key={option.slug} value={option.slug}>{option.nameEs} / {option.nameEn}</SelectItem>)}
                     </SelectContent>
                   </Select>
+                  {pin && pinPortfolioPreset && !pinPortfolioExists && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="mt-2"
+                      disabled={saving || Boolean(creatingCollectionSlug)}
+                      aria-busy={creatingCollectionSlug === pinPortfolioPreset.slug}
+                      onClick={() => void createPortfolioForPin(row, pin)}
+                    >
+                      {creatingCollectionSlug === pinPortfolioPreset.slug
+                        ? <LoaderCircle className="animate-spin" aria-hidden="true" />
+                        : <Plus aria-hidden="true" />}
+                      Crear portfolio: {pinPortfolioPreset.nameEs}
+                    </Button>
+                  )}
                 </div>
                 </div>
               </section>

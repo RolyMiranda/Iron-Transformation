@@ -366,7 +366,8 @@ router.post("/admin/showroom/analyze-portfolio-work", adminAuth, async (req, res
 
   try {
     const state = await readState();
-    const scene = state.draft.scenes.find((entry) => entry.id === body.data.sceneId);
+    const publicConfig = state.published ?? state.draft;
+    const scene = publicConfig.scenes.find((entry) => entry.id === body.data.sceneId);
     const pin = scene?.hotspots.find((entry) => entry.id === body.data.hotspotId);
     if (!scene || !pin) {
       res.status(404).json({ error: "La sala o el pin ya no existe. Recarga el showroom." });
