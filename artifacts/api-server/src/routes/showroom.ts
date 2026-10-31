@@ -541,7 +541,10 @@ router.post("/admin/showroom/analyze-product-image", adminAuth, async (req, res)
       }));
       return;
     }
-    if (!process.env.GEMINI_API_KEY && !process.env.GROQ_API_KEY && !process.env.ANTHROPIC_API_KEY) {
+    const managedGeminiReady = Boolean(
+      process.env.AI_INTEGRATIONS_GEMINI_BASE_URL && process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
+    );
+    if (!managedGeminiReady && !process.env.GEMINI_API_KEY && !process.env.GROQ_API_KEY && !process.env.ANTHROPIC_API_KEY) {
       res.status(503).json({ error: "No hay un proveedor de análisis visual configurado." });
       return;
     }
@@ -594,12 +597,7 @@ Devuelve únicamente JSON válido con esta forma: {"targetId":"ID o null","style
        required: ["targetId", "style", "format", "imageViews", "visualType", "confidence", "reason"],
       additionalProperties: false,
     };
-    const text = await generateVisionTextWithFallback(prompt, {
-      imageData: encodedImage,
-      mimeType: body.data.mimeType,
-    }, schema);
-    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-    const suggestion = z.object({
+    const suggestionSchema = z.object({
       targetId: z.string().nullable(),
       style: z.enum(["modern", "ornamental", "ranch"]).nullable(),
       format: z.enum(["simple", "double-leaf", "panel", "luminaire", "staircase"]).nullable(),
@@ -607,7 +605,20 @@ Devuelve únicamente JSON válido con esta forma: {"targetId":"ID o null","style
       visualType: z.string().trim().max(100),
       confidence: z.number().min(0).max(1),
       reason: z.string().trim().max(400),
-    }).safeParse(JSON.parse(match ? match[1] : text));
+    });
+    const parseSuggestion = (responseText: string) => {
+      const match = responseText.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+      try {
+        return suggestionSchema.safeParse(JSON.parse(match ? match[1] : responseText));
+      } catch {
+        return suggestionSchema.safeParse(null);
+      }
+    };
+    const text = await generateVisionTextWithFallback(prompt, {
+      imageData: encodedImage,
+      mimeType: body.data.mimeType,
+    }, schema, (responseText) => parseSuggestion(responseText).success);
+    const suggestion = parseSuggestion(text);
     if (!suggestion.success) {
       req.log.warn({ productId: product.id, errors: suggestion.error.flatten() }, "Showroom image analysis returned an invalid suggestion");
       res.status(502).json({ error: "El analizador devolvió una sugerencia inválida. Inténtalo de nuevo." });
@@ -640,11 +651,22 @@ Devuelve únicamente JSON válido con esta forma: {"targetId":"ID o null","style
     res.json(result);
   } catch (error) {
     if (error instanceof VisionProviderUnavailableError) {
-      res.status(503).json({ error: error.message });
+      res.status(503).json({
+        error: "El analizador visual no está disponible ahora. No se publicó ninguna asignación; revisa la cuota de los proveedores de IA y vuelve a intentarlo.",
+      });
       return;
     }
-    req.log.error({ err: error, productId: body.data.productId }, "Showroom product image analysis failed");
-    res.status(502).json({ error: "No se pudo analizar la imagen del producto. Inténtalo de nuevo." });
+    const providerMessage = error instanceof Error ? error.message : String(error);
+    const quotaOrRateLimit = /429|rate.?limit|resource_exhausted|quota|credit balance|insufficient.*credit|billing/i.test(providerMessage);
+    req.log.warn({
+      productId: body.data.productId,
+      failureType: quotaOrRateLimit ? "provider_quota_or_rate_limit" : "provider_analysis_error",
+    }, "Showroom product image analysis failed");
+    res.status(quotaOrRateLimit ? 503 : 502).json({
+      error: quotaOrRateLimit
+        ? "Los proveedores de IA alcanzaron sus límites de uso o no tienen saldo disponible. No se publicó este producto. Revisa sus cuotas y vuelve a intentarlo."
+        : "El proveedor de IA no pudo analizar esta imagen. No se publicó este producto; vuelve a intentarlo.",
+    });
   }
 });
 

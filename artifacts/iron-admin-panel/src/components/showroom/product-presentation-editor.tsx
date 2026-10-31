@@ -1,5 +1,6 @@
 import { useMemo, useState, type ChangeEvent } from "react";
 import { ImagePlus, LoaderCircle, RotateCcw, Search, Sparkles } from "lucide-react";
+import { batchProcess } from "@workspace/integrations-gemini-ai/batch";
 import type { ShowroomProductImageAnalysisSuggestion } from "@workspace/api-client-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
@@ -205,16 +206,13 @@ export function ProductPresentationEditor({
     setAnalysisProgress({ completed: 0, total: ids.length });
     const productById = new Map(activeProducts.map((product) => [product.id, product]));
     const results = new Map<number, ProductImageAnalysisRow>();
-    let nextIndex = 0;
     let completed = 0;
     let sessionExpired = false;
-    const worker = async () => {
-      while (!sessionExpired) {
-        const index = nextIndex++;
-        if (index >= ids.length) return;
-        const productId = ids[index];
+    let stopForProviderFailure = false;
+    const analyzeOneProduct = async (productId: number): Promise<void> => {
+        if (sessionExpired || stopForProviderFailure) return;
         const product = productById.get(productId);
-        if (!product) continue;
+        if (!product) return;
         const presentationImages = findPresentation(productId)?.imageUrls ?? [];
         const sourceImages = [...new Set([
           ...presentationImages,
@@ -241,6 +239,10 @@ export function ProductPresentationEditor({
             onSessionExpired();
             return;
           }
+          const failureReason = cause instanceof Error ? cause.message : "No se pudo analizar la imagen.";
+          if (/429|rate.?limit|cuota|límite de uso|saldo disponible|credit balance/i.test(failureReason)) {
+            stopForProviderFailure = true;
+          }
           results.set(productId, {
             productId,
             targetId: null,
@@ -252,20 +254,23 @@ export function ProductPresentationEditor({
             imageViews: sourceImages.map(() => "unknown"),
             visualType: "",
             confidence: 0,
-            reason: cause instanceof Error ? cause.message : "No se pudo analizar la imagen.",
+            reason: failureReason,
             productName: product.name,
             imageUrl,
             sourceImages,
-            analysisError: cause instanceof Error ? cause.message : "No se pudo analizar la imagen.",
+            analysisError: failureReason,
           });
         } finally {
           completed += 1;
           setAnalysisProgress({ completed, total: ids.length });
         }
-      }
     };
     try {
-      await Promise.all(Array.from({ length: Math.min(3, ids.length) }, () => worker()));
+      await batchProcess(ids, analyzeOneProduct, {
+        concurrency: 1,
+        retries: 0,
+        onProgress: () => setAnalysisProgress({ completed, total: ids.length }),
+      });
       if (!sessionExpired) {
         const rows = ids.map((id) => results.get(id)).filter((row): row is ProductImageAnalysisRow => Boolean(row));
         const publishable = rows.filter((row) => row.targetId && row.confidence >= 0.7 && !row.analysisError);
@@ -301,7 +306,10 @@ export function ProductPresentationEditor({
                 : undefined,
             })));
           }
-        } else {
+        }
+        if (stopForProviderFailure) {
+          setAssignmentMessage("El lote se detuvo por el límite o la cuota del servicio de IA. Los demás productos quedaron sin analizar.");
+        } else if (!publishable.length) {
           setAssignmentMessage("Ningún producto alcanzó 70% de confianza y compatibilidad con un pin; no se publicó ninguna asignación.");
         }
       }
@@ -476,24 +484,32 @@ export function ProductPresentationEditor({
                     <p className="truncate text-sm font-semibold">{row.productName}</p>
                     <p className="text-xs text-muted-foreground">{row.category}{row.visualType ? ` · ${row.visualType}` : ""}</p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                      {row.style ? `Estilo: ${row.style}` : "Estilo: no concluyente"}
-                      {row.format ? ` · Formato: ${row.format}` : ""}
-                      {` · ${row.sourceImages.length} vistas analizadas`}
+                      {row.analysisError
+                        ? `Análisis interrumpido · ${row.sourceImages.length} imágenes disponibles`
+                        : `${row.style ? `Estilo: ${row.style}` : "Estilo: no concluyente"}${row.format ? ` · Formato: ${row.format}` : ""} · ${row.sourceImages.length} vistas analizadas`}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
-                      Vistas: {[...new Set(row.imageViews)].join(" · ")}
-                    </p>
+                    {!row.analysisError && (
+                      <p className="text-[11px] text-muted-foreground">
+                        Vistas: {[...new Set(row.imageViews)].join(" · ")}
+                      </p>
+                    )}
                     <p className={`mt-1 text-xs ${row.analysisError ? "text-destructive" : "text-muted-foreground"}`}>{row.reason}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold">{row.targetLabel ?? "Sin subcategoría confiable"}</p>
-                    <p className={`text-[11px] font-semibold ${row.confidence >= 0.7 ? "text-primary" : "text-muted-foreground"}`}>
-                      Confianza: {Math.round(row.confidence * 100)}%
+                    <p className="text-xs font-semibold">
+                      {row.analysisError ? "Sin resultado: la IA no completó el análisis" : row.targetLabel ?? "Sin subcategoría confiable"}
                     </p>
+                    {!row.analysisError && (
+                      <p className={`text-[11px] font-semibold ${row.confidence >= 0.7 ? "text-primary" : "text-muted-foreground"}`}>
+                        Confianza: {Math.round(row.confidence * 100)}%
+                      </p>
+                    )}
                     <p className={`text-[11px] font-semibold ${row.autoPublished ? "text-primary" : row.analysisError || row.publishError ? "text-destructive" : "text-muted-foreground"}`}>
                       {row.autoPublished
                         ? "Publicado automáticamente"
-                        : row.publishError || row.analysisError || (row.targetId && row.confidence < 0.7
+                        : row.analysisError
+                          ? "Análisis fallido; no se publicó."
+                          : row.publishError || (row.targetId && row.confidence < 0.7
                           ? "No publicado: confianza inferior a 70%."
                           : "Sin cambios publicados.")}
                     </p>

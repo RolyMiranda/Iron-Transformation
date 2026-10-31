@@ -19,6 +19,7 @@
     "@types/web-push": "^3.6.4",
     "@workspace/api-zod": "workspace:*",
     "@workspace/db": "workspace:*",
+    "@workspace/integrations-gemini-ai": "workspace:*",
     "@workspace/service-area": "workspace:*",
     "@workspace/showroom-animations": "workspace:*",
     "archiver": "^8.0.0",

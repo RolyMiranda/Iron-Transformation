@@ -154,18 +154,6 @@ El JSON debe tener EXACTAMENTE esta estructura:
       ],
       additionalProperties: false,
     };
-    const text = await generateVisionTextWithFallback(prompt, body.data, schema);
-    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-    const jsonStr = match ? match[1] : text;
-
-    // We parse and sanitize
-    let parsed: any = {};
-    try {
-      parsed = JSON.parse(jsonStr);
-    } catch (e) {
-      throw new Error("El modelo no devolvió JSON válido");
-    }
-
     const SanitizeSchema = z.object({
       name: z.string().default("Ornamento"),
       pieceType: z.string().default("Ornamento"),
@@ -179,7 +167,19 @@ El JSON debe tener EXACTAMENTE esta estructura:
       outlineSvgPath: z.string().nullable().optional().default(null)
     });
 
-    const safeData = SanitizeSchema.parse(parsed);
+    const parseResponse = (responseText: string) => {
+      const match = responseText.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+      try {
+        return SanitizeSchema.safeParse(JSON.parse(match ? match[1] : responseText));
+      } catch {
+        return SanitizeSchema.safeParse(null);
+      }
+    };
+    const text = await generateVisionTextWithFallback(prompt, body.data, schema, (responseText) => parseResponse(responseText).success);
+    const parsed = parseResponse(text);
+    if (!parsed.success) throw new Error("El modelo no devolvió JSON válido");
+
+    const safeData = parsed.data;
     safeData.outlineSvgPath = sanitizeSvgPath(safeData.outlineSvgPath);
     res.json(safeData);
   } catch (err) {

@@ -13,4 +13,16 @@ Para visión del catálogo, el único modelo disponible probado con esta cuenta 
 
 **Why:** La lista viva de modelos de Groq no incluía los modelos Llama de visión usados en implementaciones anteriores, pero Qwen aceptó imágenes base64 y devolvió JSON válido.
 
-**How to apply:** Mantener Gemini como principal y usar Qwen en Groq como respaldo visual; no seleccionar modelos Groq de memoria sin consultar el catálogo activo.
+**How to apply:** Usar Gemini administrado por Replit como ruta principal, conservar los proveedores configurados como respaldo y no seleccionar modelos Groq de memoria sin consultar el catálogo activo.
+
+El análisis visual masivo del catálogo debe procesarse con una sola solicitud concurrente y reintentos con espera para límites 429. Los errores de proveedor deben mostrarse como fallos de servicio, no como una clasificación con confianza 0.
+
+**Why:** Varias láminas simultáneas superaron el límite de tokens por minuto de Groq, mientras los proveedores alternos también estaban temporalmente indisponibles; el panel confundía ese fallo operativo con una clasificación vacía.
+
+**How to apply:** Antes de ejecutar análisis de muchos productos, limitar concurrencia, respetar backoff del proveedor y distinguir explícitamente “no se pudo analizar” de “la imagen no permite asignar un pin”.
+
+El usuario eligió Gemini administrado por Replit para el análisis de imágenes del catálogo.
+
+**Why:** Las cuotas externas configuradas se agotaron y bloquearon la clasificación del catálogo.
+
+**How to apply:** Mantener la integración gestionada como proveedor principal para este flujo; no volver a depender exclusivamente de una clave externa.

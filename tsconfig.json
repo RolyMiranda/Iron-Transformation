@@ -20,6 +20,9 @@
     },
     {
       "path": "./lib/service-area"
+    },
+    {
+      "path": "./lib/integrations-gemini-ai"
     }
   ]
 }

@@ -39,6 +39,7 @@ export type ShowroomPinAssignmentTarget = {
   category: string;
   subcategory: string;
   eligibleProductIds: number[];
+  assignedProductIds: number[];
   visible: boolean;
 };
 export type ShowroomImageAssignment = {
@@ -140,8 +141,10 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
     const expected = normalizedCategory(target);
     return category === expected || (expected === "doors" && ["iron doors", "entry doors"].includes(category));
   };
-  const matchesSubcategory = (product: Product, target?: string) =>
-    !target || normalizedCategory(presentations.get(product.id)?.subcategory ?? "") === normalizedCategory(target);
+  const matchesSubcategory = (product: Product, target?: string, hotspot?: Hotspot) =>
+    !target
+    || Boolean(hotspot?.productIds.includes(product.id))
+    || normalizedCategory(presentations.get(product.id)?.subcategory ?? "") === normalizedCategory(target);
   const invalidSubcategoryPins = scenes.flatMap((scene) => scene.hotspots.filter((hotspot) => {
     if (!hotspot.visible) return false;
     const subcategory = inferShowroomPinSubcategory(scene, hotspot);
@@ -151,7 +154,7 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
     return !activeProducts.some((product) =>
       (!hotspot.productIds.length || hotspot.productIds.includes(product.id))
       && matchesCategory(product, hotspot.category)
-      && matchesSubcategory(product, subcategory),
+      && matchesSubcategory(product, subcategory, hotspot),
     );
   }));
   const invalidStylePins = scenes.flatMap((scene) => scene.hotspots.filter((hotspot) => {
@@ -160,9 +163,9 @@ export function validateConfig(config: Config, products: Product[]): Check[] {
     const candidates = hotspot.productIds.length
       ? activeProducts.filter((product) =>
           hotspot.productIds.includes(product.id)
-          && (!subcategory || (matchesCategory(product, hotspot.category) && matchesSubcategory(product, subcategory))),
+          && (!subcategory || (matchesCategory(product, hotspot.category) && matchesSubcategory(product, subcategory, hotspot))),
         )
-      : activeProducts.filter((product) => matchesCategory(product, hotspot.category) && matchesSubcategory(product, subcategory));
+      : activeProducts.filter((product) => matchesCategory(product, hotspot.category) && matchesSubcategory(product, subcategory, hotspot));
     return !candidates.some((product) => (presentations.get(product.id)?.style || product.style || "").trim().toLowerCase() === hotspot.styleFilter);
   }));
   return [
