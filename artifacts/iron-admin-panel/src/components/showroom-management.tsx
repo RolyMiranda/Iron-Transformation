@@ -26,19 +26,15 @@ function mergeImageAssignments(
   targets: ShowroomPinAssignmentTarget[],
 ): Config | null {
   const targetsById = new Map(targets.map((target) => [target.id, target]));
-  const targetByProduct = new Map<number, ShowroomPinAssignmentTarget>();
+  const assignmentsByTarget = new Map<string, number[]>();
+  const presentations = new Map(config.productPresentations.map((entry) => [entry.productId, entry]));
   for (const assignment of assignments) {
     const target = targetsById.get(assignment.targetId);
     if (!target || !target.visible || !target.eligibleProductIds.includes(assignment.productId)) return null;
-    targetByProduct.set(assignment.productId, target);
-  }
-
-  const assignmentsByTarget = new Map<string, number[]>();
-  const presentations = new Map(config.productPresentations.map((entry) => [entry.productId, entry]));
-  for (const [productId, target] of targetByProduct) {
+    const productId = assignment.productId;
     assignmentsByTarget.set(target.id, [...(assignmentsByTarget.get(target.id) ?? []), productId]);
     const current = presentations.get(productId) ?? { productId };
-    presentations.set(productId, { ...current, subcategory: target.subcategory });
+    presentations.set(productId, { ...current, subcategory: current.subcategory ?? target.subcategory });
   }
   return {
     ...config,
@@ -48,10 +44,7 @@ function mergeImageAssignments(
       hotspots: scene.hotspots.map((hotspot) => {
         const targetId = `${scene.id}:${hotspot.id}`;
         const assignedHere = assignmentsByTarget.get(targetId) ?? [];
-        const nextProductIds = hotspot.productIds.filter((productId) => {
-          const destination = targetByProduct.get(productId);
-          return !destination || destination.id === targetId;
-        });
+        const nextProductIds = [...new Set(hotspot.productIds)];
         if (!assignedHere.length) {
           return nextProductIds.length === hotspot.productIds.length ? hotspot : { ...hotspot, productIds: nextProductIds };
         }
@@ -337,6 +330,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         category: targetHotspot.category,
         subcategory,
         eligibleProductIds,
+        assignedProductIds: [...new Set(targetHotspot.productIds ?? [])],
         visible: targetHotspot.visible,
       }];
     }),
@@ -362,7 +356,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     const presentations = new Map((currentDraft.productPresentations ?? []).map((entry) => [entry.productId, entry]));
     for (const productId of selectedIds) {
       const current = presentations.get(productId) ?? { productId };
-      presentations.set(productId, { ...current, subcategory });
+      presentations.set(productId, { ...current, subcategory: current.subcategory ?? subcategory });
     }
     edit((draft) => ({
       ...draft,
@@ -373,19 +367,12 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
           if (item.id === targetScene.id && point.id === targetHotspot.id) {
             return { ...point, subcategory, productIds: [...new Set([...(point.productIds ?? []), ...selectedIds])] };
           }
-          const previousSubcategory = inferShowroomPinSubcategory(item, point);
-          if (!previousSubcategory || previousSubcategory.trim().toLowerCase() === subcategory.trim().toLowerCase()) return point;
-          const selectedForThisCategory = new Set(selectedIds.filter((id) => {
-            const product = products.find((entry) => entry.id === id);
-            return product && matchesPinCategory(product, point.category);
-          }));
-          if (!selectedForThisCategory.size || !point.productIds.some((id) => selectedForThisCategory.has(id))) return point;
-          return { ...point, productIds: point.productIds.filter((id) => !selectedForThisCategory.has(id)) };
+          return point;
         }),
       })),
     }));
     setError("");
-    setNotice(`${selectedIds.length} ${selectedIds.length === 1 ? "producto asignado" : "productos asignados"} a “${subcategory}”. Guarda el borrador para conservar el cambio.`);
+    setNotice(`${selectedIds.length} ${selectedIds.length === 1 ? "producto asignado" : "productos asignados"} a “${subcategory}”. Se conservarán también en los demás pines donde ya estén. Guarda el borrador para conservar el cambio.`);
     return true;
   };
   const autoPublishImageAssignments = async (assignments: ShowroomImageAssignment[]) => {
@@ -422,9 +409,14 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   };
   const categoryProducts = hotspot ? products.filter((p) => p.isActive && matchesPinCategory(p, hotspot.category)) : [];
   const subcategories = hotspot
-    ? Array.from(new Set((state.draft.productPresentations ?? [])
-      .filter((entry) => entry.subcategory?.trim() && categoryProducts.some((product) => product.id === entry.productId))
-      .map((entry) => entry.subcategory!.trim())))
+    ? Array.from(new Set([
+      ...state.draft.scenes.flatMap((targetScene) => targetScene.hotspots
+        .map((targetHotspot) => inferShowroomPinSubcategory(targetScene, targetHotspot))
+        .filter(Boolean)),
+      ...(state.draft.productPresentations ?? [])
+        .filter((entry) => entry.subcategory?.trim() && categoryProducts.some((product) => product.id === entry.productId))
+        .map((entry) => entry.subcategory!.trim()),
+    ]))
       .sort((a, b) => a.localeCompare(b))
     : [];
   if (hotspot?.subcategory && !subcategories.some((value) => value.toLowerCase() === hotspot.subcategory?.toLowerCase())) {
@@ -471,7 +463,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     const entries = new Map((state.draft.productPresentations ?? []).map((entry) => [entry.productId, entry]));
     for (const product of categoryProducts.filter((item) => selectedIds.includes(item.id))) {
       const current = entries.get(product.id) ?? { productId: product.id };
-      entries.set(product.id, { ...current, subcategory });
+      entries.set(product.id, { ...current, subcategory: current.subcategory ?? subcategory });
     }
     edit((draft) => ({
       ...draft,

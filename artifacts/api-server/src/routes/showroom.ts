@@ -10,6 +10,7 @@ import { SHOWROOM_V5_SCENES } from "../lib/showroomV5Scenes";
 import { FamilyAnimationSchema, animationPublicationErrors, reviseFamilyAnimations } from "@workspace/showroom-animations";
 import {
   SHOWROOM_AUTO_PUBLISH_CONFIDENCE,
+  appendUniqueShowroomPinProducts,
   showroomFormatMatchesPin,
   showroomStyleMatchesPinFilter,
 } from "../lib/showroomImageAssignmentRules";
@@ -609,7 +610,22 @@ Devuelve únicamente JSON válido con esta forma: {"targetId":"ID o null","style
     const parseSuggestion = (responseText: string) => {
       const match = responseText.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
       try {
-        return suggestionSchema.safeParse(JSON.parse(match ? match[1] : responseText));
+        const parsed = suggestionSchema.safeParse(JSON.parse(match ? match[1] : responseText));
+        if (!parsed.success) return parsed;
+        if (parsed.data.targetId && !candidateIds.includes(parsed.data.targetId)) {
+          return suggestionSchema.safeParse(null);
+        }
+        if (parsed.data.imageViews.length !== imageLabels.length) {
+          return suggestionSchema.safeParse(null);
+        }
+        const selected = candidates.find((candidate) => candidate.id === parsed.data.targetId);
+        if (selected && (
+          !showroomStyleMatchesPinFilter(parsed.data.style, selected.styleFilter)
+          || !showroomFormatMatchesPin(parsed.data.format, selected.subcategory)
+        )) {
+          return suggestionSchema.safeParse(null);
+        }
+        return parsed;
       } catch {
         return suggestionSchema.safeParse(null);
       }
@@ -681,8 +697,8 @@ router.post("/admin/showroom/auto-publish-image-assignments", fullAdminAuth, asy
     res.status(400).json({ error: "Los IDs de producto deben ser enteros válidos." });
     return;
   }
-  if (new Set(assignments.map((assignment) => assignment.productId)).size !== assignments.length) {
-    res.status(400).json({ error: "Cada producto solo puede tener un destino por lote." });
+  if (new Set(assignments.map((assignment) => `${assignment.productId}\u0000${assignment.targetId}`)).size !== assignments.length) {
+    res.status(400).json({ error: "No repitas el mismo producto en el mismo pin dentro del lote." });
     return;
   }
 
@@ -770,13 +786,12 @@ router.post("/admin/showroom/auto-publish-image-assignments", fullAdminAuth, asy
       config: State["draft"],
       configAssignments: typeof eligible = eligible,
     ): State["draft"] => {
-      const byProduct = new Map(configAssignments.map((assignment) => [assignment.productId, assignment]));
       const productPresentations = new Map(config.productPresentations.map((entry) => [entry.productId, entry]));
       for (const assignment of configAssignments) {
         const currentPresentation = productPresentations.get(assignment.productId) ?? { productId: assignment.productId };
         productPresentations.set(assignment.productId, {
           ...currentPresentation,
-          subcategory: assignment.subcategory,
+          subcategory: currentPresentation.subcategory ?? assignment.subcategory,
           ...(assignment.style ? { style: assignment.style } : {}),
           ...(assignment.format ? { format: assignment.format } : {}),
           ...(assignment.imageViews ? { imageViews: assignment.imageViews } : {}),
@@ -788,17 +803,17 @@ router.post("/admin/showroom/auto-publish-image-assignments", fullAdminAuth, asy
           const targetId = `${scene.id}:${hotspot.id}`;
           const assignedHere = configAssignments.filter((assignment) => assignment.targetId === targetId);
           const previousIds = hotspot.productIds ?? [];
-          const nextIds = previousIds.filter((productId) => {
-            const destination = byProduct.get(productId);
-            return !destination || destination.targetId === targetId;
-          });
+          const nextIds = appendUniqueShowroomPinProducts(
+            previousIds,
+            assignedHere.map((assignment) => assignment.productId),
+          );
           if (!assignedHere.length) {
             return nextIds.length === previousIds.length ? hotspot : { ...hotspot, productIds: nextIds };
           }
           return {
             ...hotspot,
             subcategory: assignedHere[0].subcategory,
-            productIds: [...new Set([...nextIds, ...assignedHere.map((assignment) => assignment.productId)])],
+            productIds: nextIds,
           };
         }),
       }));
@@ -833,7 +848,7 @@ router.post("/admin/showroom/auto-publish-image-assignments", fullAdminAuth, asy
     current.draft = applyAssignments(current.draft, draftAssignments);
     current.enabled = true;
     current.versions = [{ id: randomUUID(), publishedAt: now, config: nextPublished }, ...current.versions].slice(0, 30);
-    publishedProductIds.push(...eligible.map((assignment) => assignment.productId));
+    publishedProductIds.push(...new Set(eligible.map((assignment) => assignment.productId)));
   });
 
   if (initialPublicationErrors.length) {

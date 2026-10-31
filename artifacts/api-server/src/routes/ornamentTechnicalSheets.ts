@@ -183,11 +183,16 @@ El JSON debe tener EXACTAMENTE esta estructura:
     safeData.outlineSvgPath = sanitizeSvgPath(safeData.outlineSvgPath);
     res.json(safeData);
   } catch (err) {
-    console.error("AI Analysis error:", err);
     const details = err instanceof Error ? err.message : String(err);
     const unavailable = err instanceof VisionProviderUnavailableError;
     const timedOut = /superó el límite|timed out|timeout/i.test(details);
     const providerUnavailable = /\b(429|503)\b|high demand|service unavailable/i.test(details);
+    req.log.error({
+      unavailable,
+      timedOut,
+      providerUnavailable,
+      failureType: unavailable ? "no_provider" : timedOut ? "timeout" : providerUnavailable ? "provider_busy" : "analysis_error",
+    }, "Ornament image analysis failed");
     res.status(unavailable || providerUnavailable ? 503 : timedOut ? 504 : 502).json({
       error: unavailable
         ? "El análisis visual no está configurado."

@@ -19,7 +19,7 @@ El análisis visual masivo del catálogo debe procesarse con una sola solicitud 
 
 **Why:** Varias láminas simultáneas superaron el límite de tokens por minuto de Groq, mientras los proveedores alternos también estaban temporalmente indisponibles; el panel confundía ese fallo operativo con una clasificación vacía.
 
-**How to apply:** Antes de ejecutar análisis de muchos productos, limitar concurrencia, respetar backoff del proveedor y distinguir explícitamente “no se pudo analizar” de “la imagen no permite asignar un pin”.
+**How to apply:** Antes de ejecutar análisis de muchos productos, limitar concurrencia y respetar backoff. Probar el proveedor siguiente ante errores o respuestas estructuradas inválidas, y distinguir “no se pudo analizar” de una clasificación de baja confianza.
 
 El usuario eligió Gemini administrado por Replit para el análisis de imágenes del catálogo.
 

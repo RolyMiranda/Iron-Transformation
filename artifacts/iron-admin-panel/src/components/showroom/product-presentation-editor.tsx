@@ -370,7 +370,7 @@ export function ProductPresentationEditor({
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">Asignar automáticamente el catálogo existente</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Analiza todas las imágenes de cada producto del catálogo activo y asigna solo al pin compatible con categoría, estilo y formato (70% de confianza mínima).
+            Analiza todas las imágenes y asigna al pin compatible con categoría, estilo y formato (70% mínimo). Un producto puede conservarse en varios pines.
           </p>
         </div>
         <Button
@@ -421,7 +421,7 @@ export function ProductPresentationEditor({
         <div className="space-y-3 border border-primary/40 bg-primary/5 p-3">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
             <label className="min-w-0 space-y-1">
-              <span className={label}>Asignar selección a un pin existente</span>
+              <span className={label}>Añadir selección a otro pin existente</span>
               <Select value={selectedPinTarget?.id ?? ""} onValueChange={setSelectedPinTargetId} disabled={!compatiblePinTargets.length}>
                 <SelectTrigger className="w-full" aria-label="Seleccionar pin o subcategoría del showroom">
                   <SelectValue placeholder={compatiblePinTargets.length ? "Elige sala y subcategoría" : "No hay un pin compatible"} />
@@ -436,7 +436,7 @@ export function ProductPresentationEditor({
               </Select>
             </label>
             <Button type="button" disabled={!selectedPinTarget} onClick={assignSelectedProducts}>
-              Asignar {selectedProductIds.length} {selectedProductIds.length === 1 ? "producto" : "productos"}
+              Añadir a {selectedPinTarget ? selectedPinTarget.subcategory : "pin"} · {selectedProductIds.length} {selectedProductIds.length === 1 ? "producto" : "productos"}
             </Button>
           </div>
           {!compatiblePinTargets.length && (
@@ -527,6 +527,9 @@ export function ProductPresentationEditor({
           const entry = findPresentation(product.id);
           const isOpen = activeId === product.id;
           const isSelected = selectedProductIds.includes(product.id);
+          const assignedPinLabels = pinTargets
+            .filter((target) => target.assignedProductIds.includes(product.id))
+            .map((target) => target.subcategory);
           const originalImages = product.imageUrls ?? [];
           const imageUrls = entry?.imageUrls?.length ? entry.imageUrls : originalImages;
           const formatLabels: Record<(typeof presentationFormats)[number], string> = {
@@ -549,7 +552,9 @@ export function ProductPresentationEditor({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{entry?.nameI18n?.en || entry?.nameI18n?.es || product.name}</span>
                     <span className="block truncate text-xs text-muted-foreground">{product.category} · {product.sourceType ?? "Catálogo"}</span>
-                    {entry?.subcategory?.trim() && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">Pin: {entry.subcategory}</span>}
+                    {assignedPinLabels.length > 0
+                      ? <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary" data-testid={`text-product-pins-${product.id}`}>Pines: {assignedPinLabels.join(", ")}</span>
+                      : entry?.subcategory?.trim() && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">Pin sugerido: {entry.subcategory}</span>}
                     {entry?.format && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">{formatLabels[entry.format]}</span>}
                   </span>
                   <span className="text-xs text-muted-foreground">{isOpen ? "Cerrar" : "Editar"}</span>

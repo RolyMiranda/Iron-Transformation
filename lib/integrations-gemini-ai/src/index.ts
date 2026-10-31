@@ -1,1 +1,1 @@
-export { ai } from "./client";
+export { ai } from "./client.ts";

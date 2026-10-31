@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import Groq from "groq-sdk";
-import { logger } from "./logger";
+import { ai } from "@workspace/integrations-gemini-ai";
+import { logger } from "./logger.ts";
 
 export type InlineVisionImage = {
   imageData: string;
@@ -102,7 +103,7 @@ async function generateManagedGeminiVisionText(
   image: InlineVisionImage,
   schema: JsonObjectSchema,
 ): Promise<string> {
-  const { ai } = await import("@workspace/integrations-gemini-ai");
+  if (!ai) throw new Error("Gemini administrado no tiene credenciales configuradas.");
   const response = await ai.models.generateContent({
     model: "gemini-3.8-flash",
     contents: [{

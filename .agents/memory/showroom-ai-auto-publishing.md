@@ -3,8 +3,8 @@ name: Publicación IA del showroom
 description: Regla para asignar productos existentes a pines mediante análisis visual.
 ---
 
-Las asignaciones visuales confiables del showroom se publican sin aprobación adicional ni una etapa de borrador; las imágenes ambiguas quedan sin asignar. El análisis debe revisar todas las imágenes existentes de cada producto, agruparlas como vistas del mismo producto y usar categoría, estilo y formato para elegir un pin existente. El mínimo automático es 70%. Esta regla aplica al mapeo de productos a pines del showroom, no al autocompletado de fichas del catálogo.
+Las asignaciones visuales confiables del showroom se publican sin aprobación adicional ni una etapa de borrador; las imágenes ambiguas quedan sin asignar. El análisis debe revisar todas las imágenes existentes de cada producto, agruparlas como vistas del mismo producto y usar categoría, estilo y formato para elegir un pin existente. El mínimo automático es 70%. El mismo producto puede pertenecer a varios pines; la lista explícita del pin prevalece sobre la subcategoría única heredada de la presentación del producto.
 
 **Why:** El usuario pidió que clasificar por imagen publique la asignación directamente, sin pedirle aprobación producto por producto; una subcategoría dudosa puede mostrar un artículo en una colección incorrecta. Las vistas de detalle e instalación ayudan a identificar el mismo producto y separar categorías como Single Gates y Double Gates.
 
-**How to apply:** Usar solo pines visibles y compatibles con la categoría, estilo y formato de los productos existentes; analizar todas sus imágenes; publicar desde administración solo si la confianza es al menos 70%; conservar sin cambios los casos ambiguos y no crear duplicados en el catálogo compartido.
+**How to apply:** Usar solo pines visibles y compatibles con la categoría, estilo y formato de los productos existentes; analizar todas sus imágenes; publicar desde administración solo si la confianza es al menos 70%; al añadir un producto a un pin, conservar sus asignaciones a los demás y usar el vínculo explícito del pin al filtrar el showroom.
