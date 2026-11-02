@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { Readable } from "node:stream";
-import { and, asc, desc, eq, gte, inArray, isNotNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, lte, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
   db,
@@ -18,6 +18,8 @@ import {
 } from "@workspace/db";
 import {
   ListQuotesQueryParams,
+  GetQuoteReportQueryParams,
+  GetQuoteReportResponse,
   CreateQuoteBody,
   UpdateQuoteParams,
   UpdateQuoteBody,
@@ -605,6 +607,22 @@ const quoteDraftBodySchema = z.object({
   })).max(10).default([]),
 });
 
+function draftText(
+  formData: Record<string, string | boolean>,
+  ...keys: string[]
+): string | null {
+  for (const key of keys) {
+    const value = formData[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+function isRealCalendarDate(value: string): boolean {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 router.post("/quotes/drafts", publicQuoteDraftLimiter, async (req, res): Promise<void> => {
   const parsed = quoteDraftBodySchema.safeParse(req.body);
   if (!parsed.success) {
@@ -1033,6 +1051,102 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
 });
 
 // ── Admin: list and manage quotes ─────────────────────────────────────────
+
+router.get("/quotes/report", adminAuth, async (req, res): Promise<void> => {
+  const query = GetQuoteReportQueryParams.safeParse(req.query);
+  if (!query.success || !isRealCalendarDate(query.data.from) || !isRealCalendarDate(query.data.to) || query.data.from > query.data.to) {
+    res.status(400).json({ error: "El rango de fechas no es válido." });
+    return;
+  }
+
+  const startBounds = getAppointmentDateBounds(query.data.from, "America/New_York");
+  const endBounds = getAppointmentDateBounds(query.data.to, "America/New_York");
+  if (!startBounds || !endBounds) {
+    res.status(400).json({ error: "El rango de fechas no es válido." });
+    return;
+  }
+  const start = startBounds.start;
+  const endExclusive = endBounds.end;
+  const inactiveCutoff = new Date(Date.now() - 30 * 60 * 1000);
+
+  const [submittedQuotes, drafts] = await Promise.all([
+    db.select({
+      id: quotesTable.id,
+      customerName: quotesTable.customerName,
+      customerEmail: quotesTable.customerEmail,
+      customerPhone: quotesTable.customerPhone,
+      contactPreference: quotesTable.contactPreference,
+      projectType: quotesTable.projectType,
+      gateCatalogName: quotesTable.gateCatalogName,
+      fenceCatalogName: quotesTable.fenceCatalogName,
+      stairRailingCatalogName: quotesTable.stairRailingCatalogName,
+      style: quotesTable.style,
+      city: quotesTable.city,
+      status: quotesTable.status,
+      estimatedMin: quotesTable.estimatedMin,
+      estimatedMax: quotesTable.estimatedMax,
+      createdAt: quotesTable.createdAt,
+    }).from(quotesTable)
+      .where(and(gte(quotesTable.createdAt, start), lt(quotesTable.createdAt, endExclusive)))
+      .orderBy(desc(quotesTable.createdAt)),
+    db.select({
+      id: quoteDraftsTable.id,
+      projectId: quoteDraftsTable.projectId,
+      step: quoteDraftsTable.step,
+      formData: quoteDraftsTable.formData,
+      updatedAt: quoteDraftsTable.updatedAt,
+    }).from(quoteDraftsTable)
+      .where(and(
+        gte(quoteDraftsTable.updatedAt, start),
+        lt(quoteDraftsTable.updatedAt, endExclusive),
+        lte(quoteDraftsTable.updatedAt, inactiveCutoff),
+      ))
+      .orderBy(desc(quoteDraftsTable.updatedAt)),
+  ]);
+
+  const projectLabels: Record<string, string> = {
+    gate: "Portones",
+    rail: "Barandales",
+    door: "Puertas",
+    fence: "Cercas",
+    balcony: "Balcones",
+    ornament: "Ornamentos",
+  };
+
+  const report = GetQuoteReportResponse.parse({
+    from: query.data.from,
+    to: query.data.to,
+    generatedAt: new Date().toISOString(),
+    submittedQuotes: submittedQuotes.map((quote) => ({
+      id: quote.id,
+      customerName: quote.customerName,
+      customerEmail: quote.customerEmail,
+      customerPhone: quote.customerPhone,
+      contactPreference: quote.contactPreference,
+      projectType: quote.projectType,
+      model: quote.gateCatalogName || quote.fenceCatalogName || quote.stairRailingCatalogName || quote.style || null,
+      city: quote.city,
+      status: quote.status,
+      estimatedMin: quote.estimatedMin,
+      estimatedMax: quote.estimatedMax,
+      createdAt: quote.createdAt.toISOString(),
+    })),
+    abandonedDrafts: drafts.map((draft) => ({
+      id: draft.id,
+      project: draftText(draft.formData, "quickProjectType", "projectType") || projectLabels[draft.projectId] || "Cotización",
+      model: draftText(draft.formData, "gateCatalogName", "fenceCatalogName", "stairRailingCatalogName", "style"),
+      customerName: draftText(draft.formData, "customerName"),
+      customerEmail: draftText(draft.formData, "customerEmail"),
+      customerPhone: draftText(draft.formData, "customerPhone"),
+      contactPreference: draftText(draft.formData, "contactPreference"),
+      city: draftText(draft.formData, "city"),
+      step: draft.step,
+      updatedAt: draft.updatedAt.toISOString(),
+    })),
+  });
+
+  res.json(report);
+});
 
 router.get("/quotes/:id/attachments/:index", adminAuth, async (req, res): Promise<void> => {
   const quoteId = Number(req.params.id);

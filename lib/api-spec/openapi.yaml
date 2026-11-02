@@ -1630,6 +1630,36 @@ paths:
           description: Reordered marketing publications
 
   # ── Quotes ─────────────────────────────────────────────────────────────────
+  /quotes/report:
+    get:
+      operationId: getQuoteReport
+      tags: [quotes]
+      summary: Build an administrative quote report for a date range
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+      responses:
+        "200":
+          description: Submitted quotes and abandoned drafts in the requested date range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteReportResponse"
+        "400":
+          description: Invalid or reversed date range
+        "401":
+          description: Administrator authentication required
+
   /quotes:
     get:
       operationId: listQuotes
@@ -5733,6 +5763,52 @@ components:
         createdAt:
           type: string
       required: [id, customerName, customerEmail, projectType, style, material, finish, finishColorHex, status, contactPreference, imageUrls, createdAt]
+
+    QuoteReportResponse:
+      type: object
+      properties:
+        from: { type: string }
+        to: { type: string }
+        generatedAt: { type: string, format: date-time }
+        submittedQuotes:
+          type: array
+          items: { $ref: "#/components/schemas/QuoteReportSubmittedItem" }
+        abandonedDrafts:
+          type: array
+          items: { $ref: "#/components/schemas/QuoteReportAbandonedItem" }
+      required: [from, to, generatedAt, submittedQuotes, abandonedDrafts]
+
+    QuoteReportSubmittedItem:
+      type: object
+      properties:
+        id: { type: number }
+        customerName: { type: string }
+        customerEmail: { type: ["string", "null"] }
+        customerPhone: { type: ["string", "null"] }
+        contactPreference: { type: string }
+        projectType: { type: string }
+        model: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        status: { type: string }
+        estimatedMin: { type: ["number", "null"] }
+        estimatedMax: { type: ["number", "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, customerName, customerEmail, customerPhone, contactPreference, projectType, model, city, status, estimatedMin, estimatedMax, createdAt]
+
+    QuoteReportAbandonedItem:
+      type: object
+      properties:
+        id: { type: number }
+        project: { type: string }
+        model: { type: ["string", "null"] }
+        customerName: { type: ["string", "null"] }
+        customerEmail: { type: ["string", "null"] }
+        customerPhone: { type: ["string", "null"] }
+        contactPreference: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        step: { type: number }
+        updatedAt: { type: string, format: date-time }
+      required: [id, project, model, customerName, customerEmail, customerPhone, contactPreference, city, step, updatedAt]
 
     QuoteFollowUpUpdate:
       type: object

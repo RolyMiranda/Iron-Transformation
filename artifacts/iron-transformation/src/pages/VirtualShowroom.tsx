@@ -288,6 +288,7 @@ export default function VirtualShowroom() {
         descriptionEs?: string;
         detailImageUrls?: string[];
         imageViews?: ShowroomProduct["imageViews"];
+        showroomSubcategory?: string;
         showroomPinId?: string;
       };
       const localizedName = spanish
@@ -312,7 +313,7 @@ export default function VirtualShowroom() {
         imageViews: source.imageViews,
         showroomFormat: presentation?.format,
         showroomSource: presentation?.source,
-        showroomSubcategory: presentation?.subcategory,
+        showroomSubcategory: source.showroomSubcategory || presentation?.subcategory,
         showroomPinId: source.showroomPinId,
       }] as const;
     }));

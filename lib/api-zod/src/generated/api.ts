@@ -2892,6 +2892,51 @@ export const ReorderMarketingPostsResponse = zod.unknown()
 
 
 /**
+ * @summary Build an administrative quote report for a date range
+ */
+export const getQuoteReportQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getQuoteReportQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetQuoteReportQueryParams = zod.object({
+  "from": zod.coerce.string().regex(getQuoteReportQueryFromRegExp),
+  "to": zod.coerce.string().regex(getQuoteReportQueryToRegExp)
+})
+
+export const GetQuoteReportResponse = zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "generatedAt": zod.coerce.date(),
+  "submittedQuotes": zod.array(zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "contactPreference": zod.string(),
+  "projectType": zod.string(),
+  "model": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "status": zod.string(),
+  "estimatedMin": zod.number().nullable(),
+  "estimatedMax": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "abandonedDrafts": zod.array(zod.object({
+  "id": zod.number(),
+  "project": zod.string(),
+  "model": zod.string().nullable(),
+  "customerName": zod.string().nullable(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "contactPreference": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "step": zod.number(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
  * @summary List quotes
  */
 export const ListQuotesQueryParams = zod.object({

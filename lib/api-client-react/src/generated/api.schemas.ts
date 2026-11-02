@@ -1952,6 +1952,54 @@ export interface Quote {
   createdAt: string;
 }
 
+export interface QuoteReportSubmittedItem {
+  id: number;
+  customerName: string;
+  /** @nullable */
+  customerEmail: string | null;
+  /** @nullable */
+  customerPhone: string | null;
+  contactPreference: string;
+  projectType: string;
+  /** @nullable */
+  model: string | null;
+  /** @nullable */
+  city: string | null;
+  status: string;
+  /** @nullable */
+  estimatedMin: number | null;
+  /** @nullable */
+  estimatedMax: number | null;
+  createdAt: string;
+}
+
+export interface QuoteReportAbandonedItem {
+  id: number;
+  project: string;
+  /** @nullable */
+  model: string | null;
+  /** @nullable */
+  customerName: string | null;
+  /** @nullable */
+  customerEmail: string | null;
+  /** @nullable */
+  customerPhone: string | null;
+  /** @nullable */
+  contactPreference: string | null;
+  /** @nullable */
+  city: string | null;
+  step: number;
+  updatedAt: string;
+}
+
+export interface QuoteReportResponse {
+  from: string;
+  to: string;
+  generatedAt: string;
+  submittedQuotes: QuoteReportSubmittedItem[];
+  abandonedDrafts: QuoteReportAbandonedItem[];
+}
+
 export type QuoteFollowUpUpdateFollowUpStatus = typeof QuoteFollowUpUpdateFollowUpStatus[keyof typeof QuoteFollowUpUpdateFollowUpStatus];
 
 
@@ -4233,6 +4281,17 @@ export type ListGoogleBusinessProfilePosts200 = {
 
 export type ListSeoContentDraftsParams = {
 pageSlug?: string;
+};
+
+export type GetQuoteReportParams = {
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to: string;
 };
 
 export type ListQuotesParams = {

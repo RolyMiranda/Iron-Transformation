@@ -70,7 +70,7 @@ const PortfolioBodyObject = z.object({
   type: z.string().min(1, "Type is required"),
   style: z.string().min(1, "Style is required"),
   material: z.string().min(1, "Material is required"),
-  city: z.string().min(1, "City is required"),
+  city: z.string().trim().max(120),
   description: z.string().optional().nullable(),
   descriptionEn: z.string().trim().max(2000).optional().nullable(),
   descriptionEs: z.string().trim().max(2000).optional().nullable(),
@@ -109,6 +109,13 @@ const PortfolioBody = PortfolioBodyObject.superRefine((project, context) => {
       code: z.ZodIssueCode.custom,
       path: ["showroomHotspotId"],
       message: "A showroom assignment needs both a scene and a pin.",
+    });
+  }
+  if (!project.city.trim() && (project.installationStatus !== "planned" || project.mapPublished)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["city"],
+      message: "City is required for active installations and map entries.",
     });
   }
 });

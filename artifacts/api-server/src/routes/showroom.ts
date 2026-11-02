@@ -190,6 +190,7 @@ const AnalyzePortfolioWorkBody = z.object({
   imageLabels: z.array(z.string().trim().min(1).max(160)).min(1).max(20),
   sceneId: z.string().trim().min(1).max(80),
   hotspotId: z.string().trim().min(1).max(80),
+  catalogModelName: z.string().trim().min(1).max(160).optional(),
 });
 
 const DEFAULT_CONFIG: State["draft"] = {
@@ -383,6 +384,10 @@ ${JSON.stringify({
       subcategory: subcategory || null,
       room: scene.nameI18n?.en || scene.title,
     })}
+
+${body.data.catalogModelName
+    ? `Identidad del modelo, verificada por el catálogo: ${body.data.catalogModelName}. Conserva el código y el nombre en los títulos. Estas imágenes describen un diseño de catálogo; no afirmes que es una instalación real ni un trabajo completado.`
+    : ""}
 
 Archivos mostrados en la lámina:
 ${JSON.stringify(body.data.imageLabels.map((label, index) => ({ index: index + 1, label })))}

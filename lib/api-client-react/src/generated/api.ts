@@ -73,6 +73,7 @@ import type {
   GetAnalyticsSummary200,
   GetCatalogCrossReferencesParams,
   GetCustomerTimeline200,
+  GetQuoteReportParams,
   GetShowroom200,
   GoogleAdsCredentialsUpdate,
   GoogleAdsStatus,
@@ -155,6 +156,7 @@ import type {
   QuoteFollowUpUpdate,
   QuoteFollowUpUpdateInput,
   QuoteInput,
+  QuoteReportResponse,
   QuoteReviewEmail,
   QuoteSubmissionFiltered,
   QuoteUpdate,
@@ -6355,6 +6357,90 @@ export const useReorderMarketingPosts = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getReorderMarketingPostsMutationOptions(options));
     }
+
+export const getGetQuoteReportUrl = (params: GetQuoteReportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/quotes/report?${stringifiedParams}` : `/api/quotes/report`
+}
+
+/**
+ * @summary Build an administrative quote report for a date range
+ */
+export const getQuoteReport = async (params: GetQuoteReportParams, options?: Parameters<typeof customFetch>[1]): Promise<QuoteReportResponse> => {
+
+  return customFetch<QuoteReportResponse>(getGetQuoteReportUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuoteReportQueryKey = (params?: GetQuoteReportParams,) => {
+    return [
+    `/api/quotes/report`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetQuoteReportQueryOptions = <TData = Awaited<ReturnType<typeof getQuoteReport>>, TError = ErrorType<void>>(params: GetQuoteReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuoteReportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuoteReport>>> = ({ signal }) => getQuoteReport(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuoteReport>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetQuoteReportQueryResult = NonNullable<Awaited<ReturnType<typeof getQuoteReport>>>
+export type GetQuoteReportQueryError = ErrorType<void>
+
+
+/**
+ * @summary Build an administrative quote report for a date range
+ */
+
+export function useGetQuoteReport<TData = Awaited<ReturnType<typeof getQuoteReport>>, TError = ErrorType<void>>(
+ params: GetQuoteReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetQuoteReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListQuotesUrl = (params?: ListQuotesParams,) => {
   const normalizedParams = new URLSearchParams();

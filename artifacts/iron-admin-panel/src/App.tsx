@@ -45,6 +45,7 @@ import GateDesigner from "@/components/gate-designer";
 import SitePageManagement from "@/components/site-page-management";
 import SeoAutopilotManagement from "@/components/seo-autopilot-management";
 import AdminAssistant from "@/components/admin-assistant";
+import QuoteReport from "@/components/quote-report";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
@@ -71,6 +72,7 @@ const destinations: Record<Section, Destination[]> = {
   Comercial: [
     { title: "Dashboard", description: "Resumen del estudio", icon: LayoutDashboard },
     { title: "Cotizaciones", description: "Responde, da seguimiento y convierte", icon: ClipboardList, path: "/admin/quotes" },
+    { title: "Reporte de cotizaciones", description: "Resumen por fechas con contactos y borradores", icon: ClipboardList },
     { title: "Agenda de visitas", description: "Solicitudes, confirmaciones y horarios", icon: ClipboardList, path: "/admin/appointments" },
     { title: "Clientes", description: "Contactos y leads", icon: Users, path: "/admin/customers" },
     { title: "Órdenes", description: "Pedidos de tienda y proyectos", icon: ShoppingCart, path: "/admin/orders" },
@@ -565,6 +567,8 @@ function App() {
           </>
         ) : currentPage === "Secretaria IA" ? (
           <AdminAssistant onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Reporte de cotizaciones" ? (
+          <QuoteReport onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Productos" ? (
           <StoreManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Copias de seguridad" ? (
