@@ -5,12 +5,18 @@ export type CatalogShowroomModel = {
   name: string;
   category: string;
   files: File[];
+  imageViews: CatalogImageView[];
   proposedPinIds: string[];
 };
 
-export type CatalogPinProposal = {
+export type CatalogImageView = "product" | "assembly" | "installed";
+
+export type CatalogCsvProduct = {
+  id: string;
+  name: string;
   category: string;
   pinIds: string[];
+  imagePaths: Record<CatalogImageView, string[]>;
 };
 
 type CatalogManifest = {
@@ -24,11 +30,17 @@ type CatalogManifest = {
 
 const MAX_ARCHIVE_SIZE = 150 * 1024 * 1024;
 const MAX_EXTRACTED_SIZE = 180 * 1024 * 1024;
-const MAX_ARCHIVE_ENTRIES = 128;
+const MAX_ARCHIVE_ENTRIES = 2048;
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const MAX_METADATA_SIZE = 2 * 1024 * 1024;
 const PNG_SIGNATURE = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-const IMAGE_VIEWS = ["white", "exploded", "installed"] as const;
+const IMAGE_VIEWS = [
+  { source: "white", target: "product" },
+  { source: "exploded", target: "assembly" },
+  { source: "installed", target: "installed" },
+] as const;
+const CSV_IMAGE_VIEW_ORDER: CatalogImageView[] = ["product", "assembly", "installed"];
+const IMAGE_PATH_PATTERN = /\.(?:png|jpe?g|webp)$/i;
 
 class PinProposalCsvError extends Error {}
 
@@ -39,7 +51,7 @@ function safeArchivePath(path: string) {
     || /^[a-z]:/i.test(normalized)
     || normalized.split("/").some((part) => part === "..")
   ) return null;
-  return normalized.split("/").filter(Boolean).join("/");
+  return normalized.split("/").filter((part) => part && part !== ".").join("/");
 }
 
 function concatChunks(chunks: Uint8Array[], size: number) {
@@ -50,6 +62,27 @@ function concatChunks(chunks: Uint8Array[], size: number) {
     offset += chunk.length;
   }
   return result;
+}
+
+function imageMimeFromBytes(bytes: Uint8Array): "image/png" | "image/jpeg" | "image/webp" | null {
+  if (bytes.length >= PNG_SIGNATURE.length && PNG_SIGNATURE.every((value, index) => bytes[index] === value)) {
+    return "image/png";
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    bytes.length >= 12
+    && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF"
+    && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  return null;
+}
+
+function extensionForMime(mimeType: "image/png" | "image/jpeg" | "image/webp") {
+  return mimeType === "image/jpeg" ? "jpg" : mimeType === "image/webp" ? "webp" : "png";
 }
 
 function parseCsvRows(source: string): string[][] {
@@ -93,7 +126,24 @@ function parseCsvRows(source: string): string[][] {
   return rows;
 }
 
-export function parseShowroomPinProposalCsv(source: string): Map<string, CatalogPinProposal> | null {
+function imageViewFromCsv(type: string, view: string, path: string): CatalogImageView | null {
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase();
+  const typeValue = normalize(type);
+  if (typeValue === "product" || typeValue === "producto" || typeValue === "white") return "product";
+  if (typeValue === "assembly" || typeValue === "despiece" || typeValue === "exploded") return "assembly";
+  if (typeValue === "installed" || typeValue === "installation") return "installed";
+  const viewValue = normalize(view);
+  if (/montaje|instal|installed|install/.test(viewValue)) return "installed";
+  if (/assembly|exploded|despiece|component/.test(viewValue)) return "assembly";
+  if (/product|white|fondo blanco|producto/.test(viewValue)) return "product";
+  const fileValue = normalize(path.split("/").at(-1) ?? path);
+  if (/installed|install/.test(fileValue)) return "installed";
+  if (/exploded|assembly|despiece/.test(fileValue)) return "assembly";
+  if (/white|product|producto/.test(fileValue)) return "product";
+  return null;
+}
+
+export function parseShowroomPinProposalCsv(source: string): Map<string, CatalogCsvProduct> | null {
   const rows = parseCsvRows(source);
   if (!rows.length) return null;
   const normalizeHeader = (value: string) => value.trim().toLocaleLowerCase().replace(/[^a-z0-9]+/g, "_");
@@ -104,11 +154,23 @@ export function parseShowroomPinProposalCsv(source: string): Map<string, Catalog
   const additionalIndex = indexOf("pines_adicionales_ids");
   const allPinsIndex = indexOf("todos_los_pines_ids");
   const categoryIndex = indexOf("categoria_web");
-  const isProposal = productIndex >= 0
-    && (primaryIndex >= 0 || additionalIndex >= 0 || allPinsIndex >= 0);
+  const nameIndex = indexOf("nombre");
+  const imagePathIndex = indexOf("ruta_imagen");
+  const imageNameIndex = indexOf("archivo_imagen");
+  const imageTypeIndex = indexOf("tipo_imagen_web");
+  const imageViewIndex = indexOf("vista");
+  const hasPinColumns = primaryIndex >= 0 || additionalIndex >= 0 || allPinsIndex >= 0;
+  const hasImageColumns = imagePathIndex >= 0 || imageNameIndex >= 0;
+  const isProposal = productIndex >= 0 && (hasPinColumns || hasImageColumns);
   if (!isProposal) return null;
 
-  const proposals = new Map<string, { category: string; pinIds: Set<string> }>();
+  const products = new Map<string, {
+    id: string;
+    name: string;
+    category: string;
+    pinIds: Set<string>;
+    imagePaths: Record<CatalogImageView, Set<string>>;
+  }>();
   const normalizeProductId = (value: string) => value.trim().toLocaleUpperCase();
   const pinIdsFromCell = (value: string) => value
     .split(/[|;]/)
@@ -119,23 +181,49 @@ export function parseShowroomPinProposalCsv(source: string): Map<string, Catalog
     const productId = normalizeProductId(values[productIndex] ?? "");
     if (!productId) continue;
     const category = categoryIndex >= 0 ? values[categoryIndex]?.trim() ?? "" : "";
-    const proposal = proposals.get(productId) ?? { category: "", pinIds: new Set<string>() };
-    if (category && proposal.category && category.toLocaleLowerCase() !== proposal.category.toLocaleLowerCase()) {
+    const name = nameIndex >= 0 ? values[nameIndex]?.trim() ?? "" : "";
+    const product = products.get(productId) ?? {
+      id: values[productIndex]?.trim() ?? productId,
+      name: "",
+      category: "",
+      pinIds: new Set<string>(),
+      imagePaths: {
+        product: new Set<string>(),
+        assembly: new Set<string>(),
+        installed: new Set<string>(),
+      },
+    };
+    if (category && product.category && category.toLocaleLowerCase() !== product.category.toLocaleLowerCase()) {
       throw new PinProposalCsvError(`El producto ${productId} tiene categorías web distintas en el CSV.`);
     }
-    if (category) proposal.category = category;
+    if (category) product.category = category;
+    if (name && !product.name) product.name = name;
     for (const columnIndex of [allPinsIndex, primaryIndex, additionalIndex]) {
       if (columnIndex >= 0) {
-        for (const pinId of pinIdsFromCell(values[columnIndex] ?? "")) proposal.pinIds.add(pinId);
+        for (const pinId of pinIdsFromCell(values[columnIndex] ?? "")) product.pinIds.add(pinId);
       }
     }
-    proposals.set(productId, proposal);
+    const imagePath = (imagePathIndex >= 0 ? values[imagePathIndex] : "")
+      || (imageNameIndex >= 0 ? values[imageNameIndex] : "")
+      || "";
+    if (imagePath.trim()) {
+      const imageView = imageViewFromCsv(
+        imageTypeIndex >= 0 ? values[imageTypeIndex] ?? "" : "",
+        imageViewIndex >= 0 ? values[imageViewIndex] ?? "" : "",
+        imagePath,
+      );
+      if (imageView) product.imagePaths[imageView].add(imagePath.trim());
+    }
+    products.set(productId, product);
   }
 
-  if (!proposals.size) throw new PinProposalCsvError("El CSV de propuestas de pin no contiene productos.");
-  return new Map([...proposals].map(([id, proposal]) => [id, {
-    category: proposal.category,
-    pinIds: [...proposal.pinIds],
+  if (!products.size) throw new PinProposalCsvError("El CSV de propuestas de pin no contiene productos.");
+  return new Map([...products].map(([id, product]) => [id, {
+    id: product.id,
+    name: product.name,
+    category: product.category,
+    pinIds: [...product.pinIds],
+    imagePaths: Object.fromEntries(CSV_IMAGE_VIEW_ORDER.map((view) => [view, [...product.imagePaths[view]]])) as Record<CatalogImageView, string[]>,
   }]));
 }
 
@@ -166,8 +254,8 @@ export async function readShowroomCatalogArchive(
     const lowerPath = safePath?.toLowerCase() ?? "";
     const isCatalog = lowerPath.endsWith("/catalog.json") || lowerPath === "catalog.json";
     const isCsv = lowerPath.endsWith(".csv");
-    const isPng = lowerPath.endsWith(".png");
-    if (!safePath || (!isCatalog && !isCsv && !isPng)) {
+    const isImage = IMAGE_PATH_PATTERN.test(lowerPath);
+    if (!safePath || (!isCatalog && !isCsv && !isImage)) {
       entry.terminate();
       return;
     }
@@ -192,7 +280,7 @@ export async function readShowroomCatalogArchive(
       if (chunk?.length) {
         entryBytes += chunk.length;
         extractedBytes += chunk.length;
-        if (entryBytes > MAX_IMAGE_SIZE && isPng) {
+        if (entryBytes > MAX_IMAGE_SIZE && isImage) {
           extractionError ??= new Error(`"${safePath}" supera el límite de 8 MB.`);
           entry.terminate();
           return;
@@ -241,29 +329,33 @@ export async function readShowroomCatalogArchive(
     const lower = path.toLowerCase();
     return lower.endsWith("/catalog.json") || lower === "catalog.json";
   });
-  if (manifests.length !== 1) {
-    throw new Error("El ZIP debe incluir un único catalog.json.");
-  }
+  if (manifests.length > 1) throw new Error("El ZIP debe incluir como máximo un catalog.json.");
 
-  let manifest: CatalogManifest;
-  try {
-    manifest = JSON.parse(strFromU8(manifests[0][1])) as CatalogManifest;
-  } catch {
-    throw new Error("No se pudo leer catalog.json.");
-  }
-  if (!Array.isArray(manifest.models) || !manifest.models.length || manifest.models.length > 100) {
-    throw new Error("catalog.json no contiene una lista válida de modelos.");
+  let manifestModels: NonNullable<CatalogManifest["models"]> = [];
+  let rootPrefix = "";
+  if (manifests.length) {
+    let manifest: CatalogManifest;
+    try {
+      manifest = JSON.parse(strFromU8(manifests[0][1])) as CatalogManifest;
+    } catch {
+      throw new Error("No se pudo leer catalog.json.");
+    }
+    if (!Array.isArray(manifest.models) || !manifest.models.length || manifest.models.length > 100) {
+      throw new Error("catalog.json no contiene una lista válida de modelos.");
+    }
+    manifestModels = manifest.models;
+    rootPrefix = manifests[0][0].slice(0, manifests[0][0].lastIndexOf("/") + 1);
   }
 
   const csvEntries = [...extracted.entries()].filter(([path]) => path.toLowerCase().endsWith(".csv"));
-  const pinProposalEntries: Array<[string, Map<string, CatalogPinProposal>]> = [];
+  const pinProposalEntries: Array<[string, Map<string, CatalogCsvProduct>]> = [];
   for (const [path, bytes] of csvEntries) {
     const filename = path.split("/").at(-1)?.toLocaleLowerCase() ?? "";
     const namedProposal = /pin|asign|assign/.test(filename);
     try {
       const proposals = parseShowroomPinProposalCsv(strFromU8(bytes));
       if (proposals) pinProposalEntries.push([path, proposals]);
-      else if (namedProposal) throw new Error("El CSV de propuestas debe incluir las columnas producto y pins.");
+      else if (namedProposal) throw new Error("El CSV debe incluir producto y datos de pins o imágenes.");
     } catch (error) {
       if (namedProposal || error instanceof PinProposalCsvError) {
         throw error instanceof Error ? error : new Error("No se pudo leer el CSV de propuestas de pin.");
@@ -273,57 +365,106 @@ export async function readShowroomCatalogArchive(
   if (pinProposalEntries.length > 1) {
     throw new Error("El ZIP debe incluir un solo CSV de propuestas de pin.");
   }
-  const pinProposals = pinProposalEntries[0]?.[1] ?? new Map<string, CatalogPinProposal>();
-  const catalogModelIds = new Set(manifest.models.flatMap((model) =>
-    typeof model.id === "string" && model.id.trim()
-      ? [model.id.trim().toLocaleUpperCase()]
-      : [],
-  ));
-  const unmatchedProposalIds = [...pinProposals.keys()].filter((id) => !catalogModelIds.has(id));
-  if (unmatchedProposalIds.length) {
-    throw new Error(`El CSV propone pins para productos que no están en catalog.json: ${unmatchedProposalIds.slice(0, 5).join(", ")}.`);
+  const pinProposals = pinProposalEntries[0]?.[1] ?? new Map<string, CatalogCsvProduct>();
+  if (!manifestModels.length && !pinProposals.size) {
+    throw new Error("El ZIP debe incluir catalog.json o un CSV con producto, rutas de imagen y pins.");
   }
 
-  const manifestPath = manifests[0][0];
-  const rootPrefix = manifestPath.slice(0, manifestPath.lastIndexOf("/") + 1);
-  const seenIds = new Set<string>();
-  const models: CatalogShowroomModel[] = [];
-
-  for (const [index, model] of manifest.models.entries()) {
+  const definitions = new Map<string, {
+    id: string;
+    name: string;
+    category: string;
+    images?: Record<string, unknown>;
+  }>();
+  for (const [index, model] of manifestModels.entries()) {
     const id = typeof model.id === "string" ? model.id.trim() : "";
-    const name = typeof model.name === "string" ? model.name.trim() : "";
-    const manifestCategory = typeof model.category === "string" ? model.category.trim() : "";
-    if (!/^[A-Z0-9][A-Z0-9_-]{0,30}$/i.test(id) || !name || !manifestCategory || !model.images) {
+    const normalizedId = id.toLocaleUpperCase();
+    const csvProduct = pinProposals.get(normalizedId);
+    const name = (typeof model.name === "string" ? model.name.trim() : "") || csvProduct?.name || "";
+    const category = (typeof model.category === "string" ? model.category.trim() : "") || csvProduct?.category || "";
+    const images = model.images && typeof model.images === "object" && !Array.isArray(model.images)
+      ? model.images as Record<string, unknown>
+      : undefined;
+    if (!/^[A-Z0-9][A-Z0-9_-]{0,30}$/i.test(id) || !name || (!images && !csvProduct)) {
       throw new Error(`El modelo ${index + 1} de catalog.json tiene datos incompletos.`);
     }
-    if (seenIds.has(id)) throw new Error(`catalog.json repite el identificador ${id}.`);
-    seenIds.add(id);
-
-    const files: File[] = [];
-    for (const view of IMAGE_VIEWS) {
-      const relativePath = typeof model.images[view] === "string"
-        ? safeArchivePath(model.images[view] as string)
-        : null;
-      if (!relativePath || relativePath.split("/").includes("..")) {
-        throw new Error(`Falta la ruta de la vista "${view}" del modelo ${id}.`);
+    if (definitions.has(normalizedId)) throw new Error(`catalog.json repite el identificador ${id}.`);
+    definitions.set(normalizedId, { id, name, category, images });
+  }
+  for (const [normalizedId, product] of pinProposals) {
+    if (!definitions.has(normalizedId)) {
+      if (!/^[A-Z0-9][A-Z0-9_-]{0,30}$/i.test(product.id) || !product.name) {
+        throw new Error(`El producto ${product.id || normalizedId} del CSV no tiene un ID o nombre válido.`);
       }
-      const bytes = extracted.get(`${rootPrefix}${relativePath}`);
-      if (!bytes) throw new Error(`No se encontró la imagen "${view}" del modelo ${id}.`);
-      if (
-        bytes.length < PNG_SIGNATURE.length
-        || PNG_SIGNATURE.some((value, signatureIndex) => bytes[signatureIndex] !== value)
-      ) {
-        throw new Error(`La imagen "${view}" del modelo ${id} no es un PNG válido.`);
-      }
-      files.push(new File([bytes.slice().buffer as ArrayBuffer], `${id}_${view}.png`, { type: "image/png" }));
+      definitions.set(normalizedId, {
+        id: product.id,
+        name: product.name,
+        category: product.category,
+      });
     }
-    const proposal = pinProposals.get(id.toLocaleUpperCase());
+  }
+  if (definitions.size > 100) throw new Error("El ZIP supera el máximo de 100 productos.");
+
+  const imagePathsByBasename = new Map<string, string[]>();
+  for (const path of extracted.keys()) {
+    if (!IMAGE_PATH_PATTERN.test(path)) continue;
+    const basename = path.split("/").at(-1)?.toLocaleLowerCase();
+    if (!basename) continue;
+    imagePathsByBasename.set(basename, [...(imagePathsByBasename.get(basename) ?? []), path]);
+  }
+  const resolveImage = (reference: string) => {
+    const safeReference = safeArchivePath(reference);
+    if (!safeReference) throw new Error(`La ruta de imagen "${reference}" no es válida.`);
+    const exactPaths = [...new Set([safeReference, `${rootPrefix}${safeReference}`])];
+    let resolvedPath = exactPaths.find((path) => extracted.has(path));
+    if (!resolvedPath) {
+      const basename = safeReference.split("/").at(-1)?.toLocaleLowerCase();
+      const matches = basename ? imagePathsByBasename.get(basename) ?? [] : [];
+      if (matches.length > 1) throw new Error(`El CSV no identifica de forma única la imagen "${reference}".`);
+      resolvedPath = matches[0];
+    }
+    if (!resolvedPath) throw new Error(`No se encontró dentro del ZIP la imagen "${reference}".`);
+    const bytes = extracted.get(resolvedPath)!;
+    const mimeType = imageMimeFromBytes(bytes);
+    if (!mimeType) throw new Error(`La imagen "${resolvedPath}" no es PNG, JPG o WebP válido.`);
+    return { path: resolvedPath, bytes, mimeType };
+  };
+
+  const models: CatalogShowroomModel[] = [];
+  for (const [normalizedId, model] of definitions) {
+    const csvProduct = pinProposals.get(normalizedId);
+    const files: File[] = [];
+    const imageViews: CatalogImageView[] = [];
+    const usedViews = new Set<CatalogImageView>();
+    const appendImage = (path: string, view: CatalogImageView) => {
+      if (files.length >= 20) throw new Error(`El producto ${model.id} supera el límite de 20 imágenes.`);
+      const image = resolveImage(path);
+      const roleIndex = imageViews.filter((existingView) => existingView === view).length;
+      const suffix = roleIndex > 0 ? `_${roleIndex + 1}` : "";
+      const filename = `${model.id}_${view}${suffix}.${extensionForMime(image.mimeType)}`;
+      files.push(new File([image.bytes.slice().buffer as ArrayBuffer], filename, { type: image.mimeType }));
+      imageViews.push(view);
+      usedViews.add(view);
+    };
+
+    for (const view of CSV_IMAGE_VIEW_ORDER) {
+      for (const path of csvProduct?.imagePaths[view] ?? []) appendImage(path, view);
+    }
+    if (model.images) {
+      for (const view of IMAGE_VIEWS) {
+        if (usedViews.has(view.target)) continue;
+        const reference = model.images[view.source];
+        if (typeof reference === "string" && reference.trim()) appendImage(reference, view.target);
+      }
+    }
+    if (!files.length) throw new Error(`El producto ${model.id} no tiene imágenes válidas para analizar.`);
     models.push({
-      id,
-      name,
-      category: proposal?.category || manifestCategory,
+      id: model.id,
+      name: model.name,
+      category: csvProduct?.category || model.category,
       files,
-      proposedPinIds: proposal?.pinIds ?? [],
+      imageViews,
+      proposedPinIds: csvProduct?.pinIds ?? [],
     });
   }
 
