@@ -6,7 +6,7 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { adminRequest, SessionExpiredError, uploadImage } from "./showroom-model";
-import { readModernRailingArchive } from "./showroom-portfolio-zip";
+import { readShowroomCatalogArchive } from "./showroom-portfolio-zip";
 
 type PinOption = {
   id: string;
@@ -30,13 +30,14 @@ type Analysis = {
   material: string;
   imageViews: ImageViewType[];
 };
-type PinAssignmentSource = "pending" | "ai" | "manual";
+type PinAssignmentSource = "pending" | "manifest" | "ai" | "manual";
 type WorkDraft = Analysis & {
   id: string;
   files: File[];
   sourceModelId?: string;
   sourceModelName?: string;
   pinIds: string[];
+  proposedPinIds: string[];
   pinAssignmentSource: PinAssignmentSource;
   pinConfidenceById: Record<string, number>;
   pinSuggestions: Array<{ id: string; label: string; confidence: number; eligible: boolean }>;
@@ -73,6 +74,7 @@ const newWork = (destination: Partial<WorkDestination> = {}): WorkDraft => ({
   id: crypto.randomUUID(),
   files: [],
   pinIds: [],
+  proposedPinIds: [],
   pinAssignmentSource: "pending",
   pinConfidenceById: {},
   pinSuggestions: [],
@@ -313,13 +315,13 @@ export function ShowroomPortfolioUploader({
     const selected = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!selected.length) return;
-    const preserveManualPins = row.pinAssignmentSource === "manual";
+    const preserveCurrentPins = row.pinAssignmentSource === "manual" || row.pinAssignmentSource === "manifest";
     patchRow(row.id, {
       files: [...row.files, ...selected].slice(0, 20),
       analysisComplete: false,
       error: "",
-      pinIds: preserveManualPins ? row.pinIds : [],
-      pinAssignmentSource: preserveManualPins ? "manual" : "pending",
+      pinIds: preserveCurrentPins ? row.pinIds : [],
+      pinAssignmentSource: preserveCurrentPins ? row.pinAssignmentSource : "pending",
       pinConfidenceById: {},
       pinSuggestions: [],
       pinCandidateCount: null,
@@ -338,6 +340,7 @@ export function ShowroomPortfolioUploader({
           body: JSON.stringify({
             ...image,
             collectionSlug: row.collectionSlug || undefined,
+            proposedPinIds: row.pinAssignmentSource === "manual" ? row.pinIds : row.proposedPinIds,
             catalogModelName: row.sourceModelId && row.sourceModelName
               ? `${row.sourceModelId} · ${row.sourceModelName}`
               : undefined,
@@ -355,12 +358,12 @@ export function ShowroomPortfolioUploader({
       };
       const catalogImageViews: ImageViewType[] = ["product", "assembly", "installed"];
       const confidentAssignments = analysis.assignments.filter((assignment) => pinsById.has(assignment.targetId));
-      const preserveManualPins = !confidentAssignments.length
-        && row.pinAssignmentSource === "manual"
+      const preserveProposedPins = !confidentAssignments.length
+        && (row.pinAssignmentSource === "manual" || row.pinAssignmentSource === "manifest")
         && row.pinIds.length > 0;
       const selectedPinIds = confidentAssignments.length
         ? confidentAssignments.map((assignment) => assignment.targetId)
-        : preserveManualPins ? row.pinIds : [];
+        : preserveProposedPins ? row.pinIds : [];
       const primaryPin = selectedPinIds.length ? pinsById.get(selectedPinIds[0]) : undefined;
       const suggestedCollection = primaryPin
         ? portfolioCollectionForPin(primaryPin, collections) || row.collectionSlug
@@ -375,7 +378,7 @@ export function ShowroomPortfolioUploader({
         titleEs: keepCatalogId(analysis.titleEs),
         imageViews: row.sourceModelId ? catalogImageViews : analysis.imageViews,
         pinIds: selectedPinIds,
-        pinAssignmentSource: confidentAssignments.length ? "ai" : preserveManualPins ? "manual" : "pending",
+        pinAssignmentSource: confidentAssignments.length ? "ai" : preserveProposedPins ? row.pinAssignmentSource : "pending",
         pinConfidenceById: Object.fromEntries(confidentAssignments.map(({ targetId, confidence }) => [targetId, confidence])),
         pinSuggestions: analysis.pinSuggestions.map((suggestion) => ({
           id: suggestion.targetId,
@@ -408,16 +411,26 @@ export function ShowroomPortfolioUploader({
     setArchiveProgress(0);
     setNotice("");
     try {
-      const models = await readModernRailingArchive(archive, (loaded, total) => {
+      const models = await readShowroomCatalogArchive(archive, (loaded, total) => {
         setArchiveProgress(Math.round((loaded / total) * 100));
       });
+      let unmatchedProposalCount = 0;
       const importedRows = models.map((model) => {
         const collectionSlug = portfolioCollectionForCategory(model.category, collections);
+        const proposedPinIds = model.proposedPinIds.filter((pinId) => {
+          const exists = pinsById.has(pinId);
+          if (!exists) unmatchedProposalCount += 1;
+          return exists;
+        });
         return {
           ...newWork({ collectionSlug }),
           files: model.files,
           sourceModelId: model.id,
           sourceModelName: model.name,
+          pinIds: proposedPinIds,
+          proposedPinIds,
+          pinAssignmentSource: proposedPinIds.length ? "manifest" as const : "pending" as const,
+          pinReason: proposedPinIds.length ? "Pins sugeridos por el CSV; la IA los verificará con las fotos." : "",
           type: model.category,
           style: "Modern",
           material: "",
@@ -431,7 +444,11 @@ export function ShowroomPortfolioUploader({
       ]);
       const missingCollections = importedRows.filter((row) => !row.collectionSlug).length;
       setNotice(
-        `ZIP leído: ${models.length} modelos y ${models.length * 3} imágenes. La IA asignará todos los pins compatibles de cada producto al analizar sus fotos.`
+        `ZIP leído: ${models.length} modelos y ${models.length * 3} imágenes. `
+        + (importedRows.some((row) => row.proposedPinIds.length)
+          ? `${importedRows.filter((row) => row.proposedPinIds.length).length} productos recibieron pins propuestos desde el CSV; la IA los verificará y podrá sumar otros compatibles.`
+          : "No se encontró propuesta CSV; la IA elegirá los pins compatibles al analizar las fotos.")
+        + (unmatchedProposalCount ? ` Se ignoraron ${unmatchedProposalCount} IDs de pin que no existen en este showroom.` : "")
         + (missingCollections ? ` Falta seleccionar el portfolio para ${missingCollections}.` : "")
         + " Los diseños quedan planificados y no se publican en el mapa.",
       );
@@ -561,7 +578,10 @@ export function ShowroomPortfolioUploader({
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">Portfolio + showroom</p>
           <h2 id="showroom-portfolio-uploader-title" className="mt-1 text-xl font-semibold">Carga de trabajos</h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            Sube trabajos individuales o importa un catálogo ZIP. La IA analiza las fotos, asigna automáticamente cada trabajo al pin compatible y propone los datos bilingües antes de guardarlos en sus portfolios.
+            Sube trabajos individuales o importa un catálogo ZIP. La IA analiza las fotos, asigna cada trabajo a todos sus pins compatibles y propone los datos bilingües antes de guardarlos en sus portfolios.
+          </p>
+          <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+            Si el ZIP incluye un CSV con `producto`, `categoria_web` y `todos_los_pines_ids` —o con `pin_principal_id` y `pines_adicionales_ids`—, esos pins se proponen primero; la IA los comprueba con las fotos.
           </p>
           <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
             {pinSourceIsPublished
@@ -690,6 +710,7 @@ export function ShowroomPortfolioUploader({
                               setLastDestination({ collectionSlug });
                               patchRow(row.id, {
                                 pinIds: nextPinIds,
+                                proposedPinIds: nextPinIds,
                                 collectionSlug,
                                 pinAssignmentSource: nextPinIds.length ? "manual" : "pending",
                                 pinConfidenceById: {},
@@ -715,7 +736,11 @@ export function ShowroomPortfolioUploader({
                   </div>
                   {assignedPins.length > 0 && (
                     <p id={`showroom-pin-status-${row.id}`} role="status" className="text-xs text-muted-foreground">
-                      {row.pinAssignmentSource === "ai" ? "Asignación automática de IA" : "Selección manual"}: {assignedPins.length} {assignedPins.length === 1 ? "pin" : "pins"} ·{" "}
+                      {row.pinAssignmentSource === "ai"
+                        ? "Asignación automática de IA"
+                        : row.pinAssignmentSource === "manifest"
+                          ? "Propuesta del CSV"
+                          : "Selección manual"}: {assignedPins.length} {assignedPins.length === 1 ? "pin" : "pins"} ·{" "}
                       {assignedPins.map((selectedPin) => {
                         const confidence = row.pinConfidenceById[selectedPin.id];
                         return `${selectedPin.subcategory || selectedPin.pinLabel}${confidence !== undefined ? ` (${Math.round(confidence * 100)}%)` : ""}${selectedPin.visible ? "" : " · oculto"}`;
@@ -811,7 +836,7 @@ export function ShowroomPortfolioUploader({
                         <ImagePreview file={file} onRemove={() => patchRow(row.id, {
                           files: row.files.filter((_, index_) => index_ !== fileIndex),
                           analysisComplete: false,
-                          ...(row.pinAssignmentSource === "manual" ? {} : {
+                          ...(row.pinAssignmentSource === "manual" || row.pinAssignmentSource === "manifest" ? {} : {
                             pinIds: [],
                             pinAssignmentSource: "pending",
                             pinConfidenceById: {},

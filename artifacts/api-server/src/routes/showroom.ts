@@ -191,6 +191,7 @@ const AnalyzePortfolioWorkBody = z.object({
   sceneId: z.string().trim().min(1).max(80).optional(),
   hotspotId: z.string().trim().min(1).max(80).optional(),
   collectionSlug: z.string().trim().max(80).optional(),
+  proposedPinIds: z.array(z.string().trim().min(1).max(160)).max(40).optional().default([]),
   catalogModelName: z.string().trim().min(1).max(160).optional(),
 }).superRefine((body, context) => {
   if (Boolean(body.sceneId) !== Boolean(body.hotspotId)) {
@@ -413,26 +414,36 @@ router.post("/admin/showroom/analyze-portfolio-work", adminAuth, async (req, res
     const categoryPattern = body.data.collectionSlug
       ? portfolioPinCategoryPatterns[body.data.collectionSlug]
       : undefined;
-    const candidates = config.scenes.flatMap((scene) => scene.hotspots.flatMap((hotspot) => {
+    const proposedPinIds = new Set(body.data.proposedPinIds);
+    const allCandidates = config.scenes.flatMap((scene) => scene.hotspots.flatMap((hotspot) => {
       if (!hotspot.visible) return [];
       const subcategory = inferShowroomPinSubcategory(scene, hotspot);
-      if (!subcategory) return [];
-      const searchablePinText = normalize([hotspot.category, subcategory, hotspot.label, scene.title].join(" "));
-      if (categoryPattern && !categoryPattern.test(searchablePinText)) return [];
+      const id = `${scene.id}:${hotspot.id}`;
+      if (!subcategory && !proposedPinIds.has(id)) return [];
       if (body.data.sceneId && body.data.hotspotId
         && (scene.id !== body.data.sceneId || hotspot.id !== body.data.hotspotId)) return [];
+      const label = hotspot.labelI18n?.en || hotspot.label;
       return [{
-        id: `${scene.id}:${hotspot.id}`,
+        id,
         sceneId: scene.id,
         hotspotId: hotspot.id,
         roomName: scene.nameI18n?.en || scene.title,
-        pinLabel: hotspot.labelI18n?.en || hotspot.label,
+        pinLabel: label,
         category: hotspot.category,
-        subcategory,
+        subcategory: subcategory || label,
         styleFilter: hotspot.styleFilter ?? "all",
         visible: hotspot.visible,
       }];
     }));
+    const categoryCandidates = categoryPattern
+      ? allCandidates.filter((candidate) =>
+        categoryPattern.test(normalize([candidate.category, candidate.subcategory, candidate.pinLabel, candidate.roomName].join(" "))),
+      )
+      : allCandidates;
+    const candidates = [...new Map([
+      ...categoryCandidates,
+      ...allCandidates.filter((candidate) => proposedPinIds.has(candidate.id)),
+    ].map((candidate) => [candidate.id, candidate])).values()];
     const candidateIds = candidates.map((candidate) => candidate.id);
     const pinCategories = body.data.collectionSlug
       ? (portfolioPinCategoryLabels[body.data.collectionSlug] ?? body.data.collectionSlug)
@@ -443,8 +454,11 @@ ${body.data.catalogModelName
     ? `Verified catalog identity: ${body.data.catalogModelName}. Preserve its code and name in both titles. These are catalog design images; do not claim they show a completed real installation.`
     : ""}
 ${body.data.collectionSlug
-    ? `The selected public portfolio is ${pinCategories}; use this as the top-level category constraint and choose a matching pin.`
+    ? `The selected public portfolio is ${pinCategories}; treat this as the primary product family. A ZIP may propose additional related pins in other categories; validate those proposals against the images rather than discarding them by category name alone.`
     : "No portfolio category was selected; infer the top-level category from the images and choose only a compatible pin."}
+
+ZIP pin proposal IDs (hints, not automatic truth):
+${JSON.stringify(body.data.proposedPinIds)}
 
 Image filenames and order:
 ${JSON.stringify(body.data.imageLabels.map((label, index) => ({ index: index + 1, label })))}
@@ -455,6 +469,7 @@ ${JSON.stringify(candidates.map(({ id, roomName, pinLabel, category, subcategory
 Pin-assignment rules:
 - Use the images as primary evidence; filenames and catalog identity are supporting context only.
 - Return every compatible pin as a separate pinAssignments entry. Assess confidence independently for each pin; a product may belong to more than one pin.
+- Check the ZIP-proposed pin IDs against the photos. Keep every compatible proposal, reject mismatches, and add other clearly compatible pins when appropriate.
 - Assign a pin only when the product clearly belongs to that exact visible subcategory and confidence is at least 0.70.
 - Use only an ID from the allowed pin list. Never invent a room, pin, category, or subcategory.
 - Respect the pin styleFilter. Never send a single-leaf gate to Single Gates if it is visibly double-leaf, or a double-leaf gate to Single Gates; apply the corresponding rule to Double Gates.
