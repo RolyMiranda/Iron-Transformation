@@ -47,6 +47,31 @@ test("maps portfolio work to its exact showroom pin and image roles", () => {
   assert.equal(product.showroomHref, "/portfolio/modern-single-gate");
 });
 
+test("maps a single portfolio work item to multiple showroom pins", () => {
+  const multiScenes = [
+    ...scenes,
+    {
+      id: "lighting-collection",
+      hotspots: [{ id: "entry-lighting", label: "Entry Lighting", category: "Lighting" }],
+    },
+  ];
+  const product = portfolioProjectToShowroomProduct({
+    ...project,
+    showroomPinIds: [
+      "gate-collection:single-gates",
+      "lighting-collection:entry-lighting",
+    ],
+  }, multiScenes);
+
+  assert.ok(product);
+  assert.equal(product.showroomPinId, "gate-collection:single-gates");
+  assert.deepEqual(product.showroomPinIds, [
+    "gate-collection:single-gates",
+    "lighting-collection:entry-lighting",
+  ]);
+  assert.equal(product.id, showroomPortfolioProductId(project.id));
+});
+
 test("does not expose a portfolio project when its selected pin no longer exists", () => {
   assert.equal(
     portfolioProjectToShowroomProduct({ ...project, showroomHotspotId: "removed-pin" }, scenes),

@@ -145,9 +145,17 @@ export function normalizeCategory(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
 }
 
-export function productMatchesHotspot(product: Product & { showroomSubcategory?: string; showroomPinId?: string }, hotspot: ShowroomHotspot) {
-  const explicitlyAssigned = hotspot.productIds.includes(product.id);
-  if (product.showroomPinId && product.showroomPinId !== hotspot.showroomPinId && !explicitlyAssigned) return false;
+export function productMatchesHotspot(product: Product & {
+  showroomSubcategory?: string;
+  showroomPinId?: string;
+  showroomPinIds?: string[];
+}, hotspot: ShowroomHotspot) {
+  const explicitlyAssigned = hotspot.productIds.includes(product.id)
+    || Boolean(hotspot.showroomPinId && product.showroomPinIds?.includes(hotspot.showroomPinId));
+  if (explicitlyAssigned) return true;
+  if (product.showroomPinIds?.length && hotspot.showroomPinId
+    && !product.showroomPinIds.includes(hotspot.showroomPinId)) return false;
+  if (product.showroomPinId && product.showroomPinId !== hotspot.showroomPinId) return false;
   if (!matchesShowroomPinMembership(product.id, hotspot.productIds, product.showroomSubcategory, hotspot.subcategory)) return false;
   const a = normalizeCategory(hotspot.category);
   const b = normalizeCategory(product.category);

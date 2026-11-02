@@ -18,6 +18,7 @@ export const portfolioTable = pgTable("portfolio_projects", {
   challenge: text("challenge"),
   showroomSceneId: text("showroom_scene_id"),
   showroomHotspotId: text("showroom_hotspot_id"),
+  showroomPinIds: jsonb("showroom_pin_ids").$type<string[]>().notNull().default([]),
   showroomImageViews: jsonb("showroom_image_views").$type<Array<{
     imageUrl: string;
     type: "product" | "installed" | "details" | "assembly" | "pattern" | "unknown";

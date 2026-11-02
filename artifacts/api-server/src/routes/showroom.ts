@@ -344,7 +344,21 @@ router.get("/showroom", async (_req, res): Promise<void> => {
     id: portfolioTable.id,
     sceneId: portfolioTable.showroomSceneId,
     hotspotId: portfolioTable.showroomHotspotId,
+    pinIds: portfolioTable.showroomPinIds,
   }).from(portfolioTable).where(isNotNull(portfolioTable.showroomSceneId));
+  const assignedProductIdsByPin = new Map<string, number[]>();
+  for (const project of assignedProjects) {
+    const pinIds = project.pinIds?.length
+      ? project.pinIds
+      : project.sceneId && project.hotspotId
+        ? [`${project.sceneId}:${project.hotspotId}`]
+        : [];
+    for (const pinId of pinIds) {
+      const ids = assignedProductIdsByPin.get(pinId) ?? [];
+      ids.push(showroomPortfolioProductId(project.id));
+      assignedProductIdsByPin.set(pinId, ids);
+    }
+  }
   res.json({
     ...state.published,
     scenes: state.published.scenes.map((scene) => ({
@@ -352,14 +366,10 @@ router.get("/showroom", async (_req, res): Promise<void> => {
       hotspots: scene.hotspots.map((point) => ({
         ...point,
         subcategory: inferShowroomPinSubcategory(scene, point) || undefined,
-        productIds: point.productIds.length
-          ? [...new Set([
-              ...point.productIds,
-              ...assignedProjects
-                .filter((project) => project.sceneId === scene.id && project.hotspotId === point.id)
-                .map((project) => showroomPortfolioProductId(project.id)),
-            ])]
-          : point.productIds,
+        productIds: [...new Set([
+          ...point.productIds,
+          ...(assignedProductIdsByPin.get(`${scene.id}:${point.id}`) ?? []),
+        ])],
       })),
     })),
   });
@@ -427,7 +437,7 @@ router.post("/admin/showroom/analyze-portfolio-work", adminAuth, async (req, res
     const pinCategories = body.data.collectionSlug
       ? (portfolioPinCategoryLabels[body.data.collectionSlug] ?? body.data.collectionSlug)
       : "not specified";
-    const prompt = `Analyze every image of the same iron/metal project in the contact sheet. Create its bilingual portfolio entry and select the best existing showroom pin from the allowed list.
+    const prompt = `Analyze every image of the same iron/metal project in the contact sheet. Create its bilingual portfolio entry and identify every existing showroom pin this same product genuinely belongs to.
 
 ${body.data.catalogModelName
     ? `Verified catalog identity: ${body.data.catalogModelName}. Preserve its code and name in both titles. These are catalog design images; do not claim they show a completed real installation.`
@@ -442,14 +452,15 @@ ${JSON.stringify(body.data.imageLabels.map((label, index) => ({ index: index + 1
 Existing allowed showroom pins:
 ${JSON.stringify(candidates.map(({ id, roomName, pinLabel, category, subcategory, styleFilter }) => ({ id, roomName, pinLabel, category, subcategory, styleFilter })))}
 
-Pin-selection rules:
+Pin-assignment rules:
 - Use the images as primary evidence; filenames and catalog identity are supporting context only.
-- Choose targetId only when the product clearly belongs to that exact visible subcategory and your confidence is at least 0.70.
+- Return every compatible pin as a separate pinAssignments entry. Assess confidence independently for each pin; a product may belong to more than one pin.
+- Assign a pin only when the product clearly belongs to that exact visible subcategory and confidence is at least 0.70.
 - Use only an ID from the allowed pin list. Never invent a room, pin, category, or subcategory.
 - Respect the pin styleFilter. Never send a single-leaf gate to Single Gates if it is visibly double-leaf, or a double-leaf gate to Single Gates; apply the corresponding rule to Double Gates.
-- If the category, style, or single/double format is unclear, return targetId null and confidence below 0.70. Do not guess.
-- Return pinStyle as modern, ornamental, or ranch when clear. Return pinFormat as simple, double-leaf, panel, luminaire, or staircase when clear; otherwise null.
-- Give a brief Spanish pinReason based on visible evidence.
+- Do not choose a pin merely because its name is similar. If the category, style, or single/double format is unclear, omit that pin instead of guessing.
+- For each assignment return pinStyle as modern, ornamental, or ranch when clear. Return pinFormat as simple, double-leaf, panel, luminaire, or staircase when clear; otherwise null.
+- Provide one brief Spanish pinReason for why the product matches the chosen pins or why no pins could be assigned.
 
 Portfolio copy:
 - titleEn and titleEs: concise, natural titles; no city, brand, measurements, or unsupported claims.
@@ -471,13 +482,24 @@ Do not invent city, dimensions, metal type, finish, hardware, or installation de
         style: { type: "string" },
         material: { type: "string" },
         imageViews: { type: "array", items: { type: "string", enum: ["product", "installed", "details", "assembly", "pattern", "unknown"] } },
-        targetId: { type: ["string", "null"], enum: [...candidateIds, null] },
-        pinStyle: { type: ["string", "null"], enum: ["modern", "ornamental", "ranch", null] },
-        pinFormat: { type: ["string", "null"], enum: ["simple", "double-leaf", "panel", "luminaire", "staircase", null] },
-        pinConfidence: { type: "number" },
+        pinAssignments: {
+          type: "array",
+          maxItems: 20,
+          items: {
+            type: "object",
+            properties: {
+              targetId: { type: "string", enum: candidateIds },
+              pinStyle: { type: ["string", "null"], enum: ["modern", "ornamental", "ranch", null] },
+              pinFormat: { type: ["string", "null"], enum: ["simple", "double-leaf", "panel", "luminaire", "staircase", null] },
+              confidence: { type: "number" },
+            },
+            required: ["targetId", "pinStyle", "pinFormat", "confidence"],
+            additionalProperties: false,
+          },
+        },
         pinReason: { type: "string" },
       },
-      required: ["titleEn", "titleEs", "descriptionEn", "descriptionEs", "type", "style", "material", "imageViews", "targetId", "pinStyle", "pinFormat", "pinConfidence", "pinReason"],
+      required: ["titleEn", "titleEs", "descriptionEn", "descriptionEs", "type", "style", "material", "imageViews", "pinAssignments", "pinReason"],
       additionalProperties: false,
     };
     const analysisSchema = z.object({
@@ -489,10 +511,12 @@ Do not invent city, dimensions, metal type, finish, hardware, or installation de
       style: z.string().trim().min(1).max(120),
       material: z.string().trim().min(1).max(120),
       imageViews: z.array(z.enum(["product", "installed", "details", "assembly", "pattern", "unknown"])).max(20),
-      targetId: z.string().nullable(),
-      pinStyle: z.enum(["modern", "ornamental", "ranch"]).nullable(),
-      pinFormat: z.enum(["simple", "double-leaf", "panel", "luminaire", "staircase"]).nullable(),
-      pinConfidence: z.number().min(0).max(1),
+      pinAssignments: z.array(z.object({
+        targetId: z.string(),
+        pinStyle: z.enum(["modern", "ornamental", "ranch"]).nullable(),
+        pinFormat: z.enum(["simple", "double-leaf", "panel", "luminaire", "staircase"]).nullable(),
+        confidence: z.number().min(0).max(1),
+      }).strict()).max(20),
       pinReason: z.string().trim().max(400),
     });
     const parseAnalysis = (responseText: string) => {
@@ -500,9 +524,9 @@ Do not invent city, dimensions, metal type, finish, hardware, or installation de
       try {
         const parsed = analysisSchema.safeParse(JSON.parse(match ? match[1] : responseText));
         if (!parsed.success) return parsed;
-        if (parsed.data.targetId && !candidateIds.includes(parsed.data.targetId)) {
-          return analysisSchema.safeParse(null);
-        }
+        const assignmentIds = parsed.data.pinAssignments.map((assignment) => assignment.targetId);
+        if (assignmentIds.some((targetId) => !candidateIds.includes(targetId))
+          || new Set(assignmentIds).size !== assignmentIds.length) return analysisSchema.safeParse(null);
         if (parsed.data.imageViews.length !== body.data.imageLabels.length) {
           return analysisSchema.safeParse(null);
         }
@@ -521,48 +545,51 @@ Do not invent city, dimensions, metal type, finish, hardware, or installation de
       res.status(502).json({ error: "El analizador devolvió una ficha inválida. Inténtalo de nuevo." });
       return;
     }
-    const suggestedPin = candidates.find((candidate) => candidate.id === parsed.data.targetId);
-    const pinStyleMatches = suggestedPin
-      ? showroomStyleMatchesPinFilter(parsed.data.pinStyle, suggestedPin.styleFilter)
-      : false;
-    const pinFormatMatches = suggestedPin
-      ? showroomFormatMatchesPin(parsed.data.pinFormat, suggestedPin.subcategory)
-      : false;
-    const assignedPin = suggestedPin
-      && pinStyleMatches
-      && pinFormatMatches
-      && parsed.data.pinConfidence >= SHOWROOM_AUTO_PUBLISH_CONFIDENCE
-      ? suggestedPin
-      : undefined;
+    const suggestedAssignments = parsed.data.pinAssignments.flatMap((assignment) => {
+      const pin = candidates.find((candidate) => candidate.id === assignment.targetId);
+      if (!pin) return [];
+      return [{
+        targetId: pin.id,
+        pinLabel: `${pin.roomName} · ${pin.pinLabel} — ${pin.subcategory}`,
+        confidence: assignment.confidence,
+        styleMatches: showroomStyleMatchesPinFilter(assignment.pinStyle, pin.styleFilter),
+        formatMatches: showroomFormatMatchesPin(assignment.pinFormat, pin.subcategory),
+      }];
+    });
+    const assignedPins = suggestedAssignments.filter((assignment) =>
+      assignment.confidence >= SHOWROOM_AUTO_PUBLISH_CONFIDENCE
+      && assignment.styleMatches
+      && assignment.formatMatches,
+    );
+    const assignedPinCandidates = assignedPins.flatMap((assignment) => {
+      const pin = candidates.find((candidate) => candidate.id === assignment.targetId);
+      return pin ? [pin] : [];
+    });
     const imageViews = body.data.imageLabels.map((_, index) => parsed.data.imageViews[index] ?? "unknown");
     res.json({
+      candidateCount: candidates.length,
       titleEn: parsed.data.titleEn,
       titleEs: parsed.data.titleEs,
       descriptionEn: parsed.data.descriptionEn,
       descriptionEs: parsed.data.descriptionEs,
-      type: assignedPin ? `${assignedPin.category} · ${assignedPin.subcategory}` : parsed.data.type,
+      type: assignedPinCandidates.length
+        ? [...new Set(assignedPinCandidates.map((pin) => pin.category))].join(" / ")
+        : parsed.data.type,
       style: parsed.data.style,
       material: parsed.data.material,
       imageViews,
-      targetId: assignedPin?.id ?? null,
-      sceneId: assignedPin?.sceneId ?? null,
-      hotspotId: assignedPin?.hotspotId ?? null,
-      roomName: assignedPin?.roomName ?? null,
-      pinLabel: assignedPin?.pinLabel ?? null,
-      category: assignedPin?.category ?? null,
-      subcategory: assignedPin?.subcategory ?? null,
-      visible: assignedPin?.visible ?? false,
-      pinConfidence: parsed.data.pinConfidence,
-      pinReason: assignedPin
-        ? parsed.data.pinReason
-        : suggestedPin && !pinStyleMatches
-          ? "El estilo analizado no coincide con el filtro del pin; no se asignó automáticamente."
-          : suggestedPin && !pinFormatMatches
-            ? "El formato analizado no coincide con Single/Double Gates; no se asignó automáticamente."
-            : suggestedPin && parsed.data.pinConfidence < SHOWROOM_AUTO_PUBLISH_CONFIDENCE
-              ? `La coincidencia con ${suggestedPin.roomName} · ${suggestedPin.subcategory} obtuvo ${Math.round(parsed.data.pinConfidence * 100)}% de confianza; se requiere 70% para asignar automáticamente.`
-              : parsed.data.pinReason || "No se encontró un pin compatible con suficiente confianza.",
-      suggestedPinLabel: suggestedPin ? `${suggestedPin.roomName} · ${suggestedPin.pinLabel} — ${suggestedPin.subcategory}` : null,
+      assignments: assignedPins.map(({ targetId, confidence }) => ({ targetId, confidence })),
+      pinSuggestions: suggestedAssignments.map(({ targetId, confidence, pinLabel, styleMatches, formatMatches }) => ({
+        targetId,
+        pinLabel,
+        confidence,
+        eligible: confidence >= SHOWROOM_AUTO_PUBLISH_CONFIDENCE && styleMatches && formatMatches,
+      })),
+      pinReason: assignedPins.length
+        ? `${assignedPins.length} pin(es) compatibles superaron el 70% de confianza. ${parsed.data.pinReason}`
+        : suggestedAssignments.length
+          ? "La IA encontró posibles pins, pero ninguna coincidencia cumplió el 70% de confianza y los filtros de estilo/formato."
+          : parsed.data.pinReason || "No se encontró un pin compatible con suficiente confianza.",
     });
   } catch (error) {
     if (error instanceof VisionProviderUnavailableError) {

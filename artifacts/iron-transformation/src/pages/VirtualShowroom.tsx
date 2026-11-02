@@ -290,6 +290,7 @@ export default function VirtualShowroom() {
         imageViews?: ShowroomProduct["imageViews"];
         showroomSubcategory?: string;
         showroomPinId?: string;
+        showroomPinIds?: string[];
       };
       const localizedName = spanish
         ? presentation?.nameI18n?.es || source.nameEs
@@ -315,6 +316,7 @@ export default function VirtualShowroom() {
         showroomSource: presentation?.source,
         showroomSubcategory: source.showroomSubcategory || presentation?.subcategory,
         showroomPinId: source.showroomPinId,
+        showroomPinIds: source.showroomPinIds,
       }] as const;
     }));
   }, [catalogQuery.data, showroom?.productPresentations, spanish]);

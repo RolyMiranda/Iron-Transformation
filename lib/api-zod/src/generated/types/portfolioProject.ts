@@ -31,6 +31,7 @@ export interface PortfolioProject {
   showroomSceneId?: string | null;
   /** @nullable */
   showroomHotspotId?: string | null;
+  showroomPinIds?: string[];
   showroomImageViews?: PortfolioProjectShowroomImageViewsItem[];
   galleryImages: string[];
   beforeImages: string[];

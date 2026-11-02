@@ -4933,6 +4933,10 @@ components:
           type: ["string", "null"]
         showroomHotspotId:
           type: ["string", "null"]
+        showroomPinIds:
+          type: array
+          items:
+            type: string
         showroomImageViews:
           type: array
           items:
@@ -5026,6 +5030,10 @@ components:
           type: ["string", "null"]
         showroomHotspotId:
           type: ["string", "null"]
+        showroomPinIds:
+          type: array
+          items:
+            type: string
         showroomImageViews:
           type: array
           items:

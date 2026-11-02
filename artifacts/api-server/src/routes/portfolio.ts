@@ -77,6 +77,7 @@ const PortfolioBodyObject = z.object({
   challenge: z.string().optional().nullable(),
   showroomSceneId: z.string().trim().max(80).optional().nullable(),
   showroomHotspotId: z.string().trim().max(80).optional().nullable(),
+  showroomPinIds: z.array(z.string().trim().min(1).max(160)).max(40).optional().default([]),
   showroomImageViews: z.array(z.object({
     imageUrl: z.string().max(2048),
     type: z.enum(["product", "installed", "details", "assembly", "pattern", "unknown"]),
@@ -111,6 +112,28 @@ const PortfolioBody = PortfolioBodyObject.superRefine((project, context) => {
       message: "A showroom assignment needs both a scene and a pin.",
     });
   }
+  if (project.showroomPinIds.length > 0) {
+    if (!project.showroomSceneId || !project.showroomHotspotId) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["showroomPinIds"],
+        message: "A multi-pin showroom assignment needs a primary scene and pin.",
+      });
+    } else if (!project.showroomPinIds.includes(`${project.showroomSceneId}:${project.showroomHotspotId}`)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["showroomPinIds"],
+        message: "The primary showroom pin must be included in the assigned pins.",
+      });
+    }
+    if (new Set(project.showroomPinIds).size !== project.showroomPinIds.length) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["showroomPinIds"],
+        message: "A showroom pin can only be assigned once per portfolio work item.",
+      });
+    }
+  }
   if (!project.city.trim() && (project.installationStatus !== "planned" || project.mapPublished)) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
@@ -134,6 +157,7 @@ const MapUpdateBody = z.object({
   challenge: z.string().optional().nullable(),
   showroomSceneId: z.string().trim().max(80).optional().nullable(),
   showroomHotspotId: z.string().trim().max(80).optional().nullable(),
+  showroomPinIds: z.array(z.string().trim().min(1).max(160)).max(40).optional(),
   showroomImageViews: z.array(z.object({
     imageUrl: z.string().max(2048),
     type: z.enum(["product", "installed", "details", "assembly", "pattern", "unknown"]),

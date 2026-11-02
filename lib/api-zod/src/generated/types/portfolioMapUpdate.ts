@@ -26,6 +26,7 @@ export interface PortfolioMapUpdate {
   showroomSceneId?: string | null;
   /** @nullable */
   showroomHotspotId?: string | null;
+  showroomPinIds?: string[];
   showroomImageViews?: PortfolioMapUpdateShowroomImageViewsItem[];
   galleryImages?: string[];
   beforeImages?: string[];

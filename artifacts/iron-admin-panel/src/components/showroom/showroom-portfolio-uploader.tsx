@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Archive, ImagePlus, LoaderCircle, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
@@ -29,17 +30,18 @@ type Analysis = {
   material: string;
   imageViews: ImageViewType[];
 };
-type PinAssignmentSource = "pending" | "ai" | "manual" | "manifest";
+type PinAssignmentSource = "pending" | "ai" | "manual";
 type WorkDraft = Analysis & {
   id: string;
   files: File[];
   sourceModelId?: string;
   sourceModelName?: string;
-  pinId: string;
+  pinIds: string[];
   pinAssignmentSource: PinAssignmentSource;
-  pinConfidence: number | null;
+  pinConfidenceById: Record<string, number>;
+  pinSuggestions: Array<{ id: string; label: string; confidence: number; eligible: boolean }>;
+  pinCandidateCount: number | null;
   pinReason: string;
-  suggestedPinLabel: string;
   collectionSlug: string;
   city: string;
   installationStatus: "planned" | "in_progress" | "completed";
@@ -48,10 +50,10 @@ type WorkDraft = Analysis & {
   error: string;
 };
 type PortfolioWorkAnalysis = Analysis & {
-  targetId: string | null;
-  pinConfidence: number;
+  assignments: Array<{ targetId: string; confidence: number }>;
+  pinSuggestions: Array<{ targetId: string; pinLabel: string; confidence: number; eligible: boolean }>;
+  candidateCount: number;
   pinReason: string;
-  suggestedPinLabel: string | null;
 };
 
 const labelClass = "block text-xs font-semibold text-foreground";
@@ -65,16 +67,17 @@ const emptyAnalysis = (): Analysis => ({
   material: "",
   imageViews: [],
 });
-type WorkDestination = Pick<WorkDraft, "pinId" | "collectionSlug">;
+type WorkDestination = Pick<WorkDraft, "collectionSlug">;
 const newWork = (destination: Partial<WorkDestination> = {}): WorkDraft => ({
   ...emptyAnalysis(),
   id: crypto.randomUUID(),
   files: [],
-  pinId: destination.pinId ?? "",
-  pinAssignmentSource: destination.pinId ? "manual" : "pending",
-  pinConfidence: null,
+  pinIds: [],
+  pinAssignmentSource: "pending",
+  pinConfidenceById: {},
+  pinSuggestions: [],
+  pinCandidateCount: null,
   pinReason: "",
-  suggestedPinLabel: "",
   collectionSlug: destination.collectionSlug ?? "",
   city: "",
   installationStatus: "completed",
@@ -86,6 +89,24 @@ const newWork = (destination: Partial<WorkDestination> = {}): WorkDraft => ({
 function portfolioCollectionForPin(pin: PinOption, collections: Collection[]) {
   const preset = portfolioPresetForPin(pin);
   return preset && collections.some((collection) => collection.slug === preset.slug) ? preset.slug : "";
+}
+
+function portfolioCollectionForCategory(category: string, collections: Collection[]) {
+  const normalized = normalizePinSearch(category);
+  const slug = /\blight|lumin|lamp|ilumin/.test(normalized)
+    ? "lighting"
+    : /\bgate|port[oó]n/.test(normalized)
+      ? "gates"
+      : /\bdoor|puerta/.test(normalized)
+        ? "iron-doors"
+        : /\bfenc|cerca|reja/.test(normalized)
+          ? "fencing"
+          : /\brail|barandal/.test(normalized)
+            ? "railings"
+            : /\bstair|escalera/.test(normalized)
+              ? "stairs"
+              : null;
+  return slug && collections.some((collection) => collection.slug === slug) ? slug : "";
 }
 
 function portfolioPresetForPin(pin: PinOption) {
@@ -126,17 +147,6 @@ function pinSearchText(pin: PinOption) {
     pin.subcategory,
     categoryTerms,
   ].join(" "));
-}
-
-function pinForCatalogCategory(category: string, pins: PinOption[]) {
-  const expected = normalizePinSearch(category);
-  const railingPins = pins.filter((pin) => /\brail|barandal/.test(normalizePinSearch(`${pin.category} ${pin.roomName}`)));
-  return railingPins.find((pin) =>
-    normalizePinSearch(pin.subcategory || pin.pinLabel).replace(/^explore\s+/, "") === expected,
-  ) ?? railingPins.find((pin) => {
-    const label = normalizePinSearch(pin.subcategory || pin.pinLabel).replace(/^explore\s+/, "");
-    return label.includes(expected) || expected.includes(label);
-  });
 }
 
 async function compressImages(files: File[]) {
@@ -242,7 +252,7 @@ export function ShowroomPortfolioUploader({
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [creatingCollectionSlug, setCreatingCollectionSlug] = useState("");
-  const [lastDestination, setLastDestination] = useState<WorkDestination>({ pinId: "", collectionSlug: "" });
+  const [lastDestination, setLastDestination] = useState<WorkDestination>({ collectionSlug: "" });
   const [pinSearchTerms, setPinSearchTerms] = useState<Record<string, string>>({});
   const [archiveProgress, setArchiveProgress] = useState<number | null>(null);
   const [analysisProgress, setAnalysisProgress] = useState<{ done: number; total: number } | null>(null);
@@ -275,7 +285,7 @@ export function ShowroomPortfolioUploader({
     const existing = collections.find((collection) => collection.slug === preset.slug);
     if (existing) {
       assignCollectionToRows(existing.slug);
-      setLastDestination({ pinId: pin.id, collectionSlug: existing.slug });
+      setLastDestination({ collectionSlug: existing.slug });
       return;
     }
     setCreatingCollectionSlug(preset.slug);
@@ -287,7 +297,7 @@ export function ShowroomPortfolioUploader({
       });
       setCollections((current) => [...current.filter((collection) => collection.slug !== created.slug), created]);
       assignCollectionToRows(created.slug);
-      setLastDestination({ pinId: pin.id, collectionSlug: created.slug });
+      setLastDestination({ collectionSlug: created.slug });
       setNotice(`Portfolio creado: ${created.nameEs} / ${created.nameEn}.`);
     } catch (cause) {
       if (cause instanceof SessionExpiredError) {
@@ -303,16 +313,17 @@ export function ShowroomPortfolioUploader({
     const selected = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!selected.length) return;
-    const preserveManualPin = row.pinAssignmentSource === "manual";
+    const preserveManualPins = row.pinAssignmentSource === "manual";
     patchRow(row.id, {
       files: [...row.files, ...selected].slice(0, 20),
       analysisComplete: false,
       error: "",
-      pinId: preserveManualPin ? row.pinId : "",
-      pinAssignmentSource: preserveManualPin ? "manual" : "pending",
-      pinConfidence: null,
+      pinIds: preserveManualPins ? row.pinIds : [],
+      pinAssignmentSource: preserveManualPins ? "manual" : "pending",
+      pinConfidenceById: {},
+      pinSuggestions: [],
+      pinCandidateCount: null,
       pinReason: "",
-      suggestedPinLabel: "",
     });
   };
 
@@ -343,12 +354,16 @@ export function ShowroomPortfolioUploader({
           : `${identity} — ${title}`;
       };
       const catalogImageViews: ImageViewType[] = ["product", "assembly", "installed"];
-      const suggestedPin = analysis.targetId ? pinsById.get(analysis.targetId) : undefined;
-      const preserveManualPin = !suggestedPin && row.pinAssignmentSource === "manual" && Boolean(row.pinId);
-      const selectedPin = suggestedPin ?? (preserveManualPin ? pinsById.get(row.pinId) : undefined);
-      const selectedPinId = selectedPin?.id ?? "";
-      const suggestedCollection = suggestedPin
-        ? portfolioCollectionForPin(suggestedPin, collections) || row.collectionSlug
+      const confidentAssignments = analysis.assignments.filter((assignment) => pinsById.has(assignment.targetId));
+      const preserveManualPins = !confidentAssignments.length
+        && row.pinAssignmentSource === "manual"
+        && row.pinIds.length > 0;
+      const selectedPinIds = confidentAssignments.length
+        ? confidentAssignments.map((assignment) => assignment.targetId)
+        : preserveManualPins ? row.pinIds : [];
+      const primaryPin = selectedPinIds.length ? pinsById.get(selectedPinIds[0]) : undefined;
+      const suggestedCollection = primaryPin
+        ? portfolioCollectionForPin(primaryPin, collections) || row.collectionSlug
         : row.collectionSlug;
       patchRow(row.id, {
         descriptionEn: analysis.descriptionEn,
@@ -359,11 +374,17 @@ export function ShowroomPortfolioUploader({
         titleEn: keepCatalogId(analysis.titleEn),
         titleEs: keepCatalogId(analysis.titleEs),
         imageViews: row.sourceModelId ? catalogImageViews : analysis.imageViews,
-        pinId: selectedPinId,
-        pinAssignmentSource: suggestedPin ? "ai" : preserveManualPin ? "manual" : "pending",
-        pinConfidence: analysis.pinConfidence,
+        pinIds: selectedPinIds,
+        pinAssignmentSource: confidentAssignments.length ? "ai" : preserveManualPins ? "manual" : "pending",
+        pinConfidenceById: Object.fromEntries(confidentAssignments.map(({ targetId, confidence }) => [targetId, confidence])),
+        pinSuggestions: analysis.pinSuggestions.map((suggestion) => ({
+          id: suggestion.targetId,
+          label: suggestion.pinLabel,
+          confidence: suggestion.confidence,
+          eligible: suggestion.eligible,
+        })),
+        pinCandidateCount: analysis.candidateCount,
         pinReason: analysis.pinReason,
-        suggestedPinLabel: analysis.suggestedPinLabel ?? "",
         collectionSlug: suggestedCollection,
         analysisComplete: true,
         analyzing: false,
@@ -390,19 +411,14 @@ export function ShowroomPortfolioUploader({
       const models = await readModernRailingArchive(archive, (loaded, total) => {
         setArchiveProgress(Math.round((loaded / total) * 100));
       });
-      const railingCollection = collections.find((collection) => collection.slug === "railings")?.slug ?? "";
       const importedRows = models.map((model) => {
-        const pin = pinForCatalogCategory(model.category, pins);
-        const collectionSlug = pin
-          ? portfolioCollectionForPin(pin, collections)
-          : railingCollection;
+        const collectionSlug = portfolioCollectionForCategory(model.category, collections);
         return {
-          ...newWork({ pinId: pin?.id ?? "", collectionSlug }),
+          ...newWork({ collectionSlug }),
           files: model.files,
           sourceModelId: model.id,
           sourceModelName: model.name,
-          pinAssignmentSource: pin ? "manifest" as const : "pending" as const,
-          type: pin ? `${pin.category} · ${model.category}` : `Railings · ${model.category}`,
+          type: model.category,
           style: "Modern",
           material: "",
           city: "",
@@ -413,11 +429,9 @@ export function ShowroomPortfolioUploader({
         ...current.filter((row) => row.files.length || row.titleEn.trim() || row.titleEs.trim()),
         ...importedRows,
       ]);
-      const assignedPins = importedRows.filter((row) => row.pinId).length;
       const missingCollections = importedRows.filter((row) => !row.collectionSlug).length;
       setNotice(
-        `ZIP leído: ${models.length} modelos y ${models.length * 3} imágenes. ${assignedPins} tienen una sugerencia inicial de pin del manifiesto; la IA la verificará con las fotos al analizarlas.`
-        + (assignedPins < models.length ? ` ${models.length - assignedPins} quedan pendientes de asignación automática por IA.` : "")
+        `ZIP leído: ${models.length} modelos y ${models.length * 3} imágenes. La IA asignará todos los pins compatibles de cada producto al analizar sus fotos.`
         + (missingCollections ? ` Falta seleccionar el portfolio para ${missingCollections}.` : "")
         + " Los diseños quedan planificados y no se publican en el mapa.",
       );
@@ -458,7 +472,7 @@ export function ShowroomPortfolioUploader({
 
   const readyRows = rows.filter((row) =>
     row.files.length > 0
-    && row.pinId
+    && row.pinIds.length > 0
     && row.collectionSlug
     && (row.installationStatus === "planned" || row.city.trim())
     && row.titleEn.trim()
@@ -479,8 +493,14 @@ export function ShowroomPortfolioUploader({
     try {
       for (let index = 0; index < readyRows.length; index += 1) {
         const row = readyRows[index];
-        const pin = pinsById.get(row.pinId);
-        if (!pin) throw new Error("Un pin seleccionado ya no existe. Recarga el showroom.");
+        const assignedPins = row.pinIds.flatMap((pinId) => {
+          const pin = pinsById.get(pinId);
+          return pin ? [pin] : [];
+        });
+        if (!assignedPins.length || assignedPins.length !== row.pinIds.length) {
+          throw new Error("Uno de los pins seleccionados ya no existe. Recarga el showroom.");
+        }
+        const primaryPin = assignedPins[0];
         const imageUrls: string[] = [];
         for (const file of row.files) imageUrls.push(await uploadImage(file));
         const imageViews = imageUrls.map((imageUrl, imageIndex) => ({
@@ -507,8 +527,9 @@ export function ShowroomPortfolioUploader({
             pageSlugs: [],
             installationStatus: row.installationStatus,
             mapPublished: false,
-            showroomSceneId: pin.sceneId,
-            showroomHotspotId: pin.hotspotId,
+            showroomSceneId: primaryPin.sceneId,
+            showroomHotspotId: primaryPin.hotspotId,
+            showroomPinIds: assignedPins.map((pin) => pin.id),
             showroomImageViews: imageViews,
           }),
         });
@@ -517,7 +538,7 @@ export function ShowroomPortfolioUploader({
         setSaveProgress({ done: index + 1, total: readyRows.length });
       }
       await onProjectsCreated();
-      setNotice(`${savedIds.size} ${savedIds.size === 1 ? "trabajo guardado" : "trabajos guardados"} en sus portfolios y vinculados a los pines seleccionados del showroom.`);
+       setNotice(`${savedIds.size} ${savedIds.size === 1 ? "trabajo guardado" : "trabajos guardados"} en sus portfolios y vinculado(s) a todos los pins seleccionados del showroom.`);
       if (!rows.some((row) => !savedIds.has(row.id))) setRows([newWork(lastDestination)]);
     } catch (cause) {
       if (cause instanceof SessionExpiredError) onSessionExpired();
@@ -599,7 +620,11 @@ export function ShowroomPortfolioUploader({
 
       <div className="space-y-4">
         {rows.map((row, index) => {
-          const pin = pinsById.get(row.pinId);
+          const assignedPins = row.pinIds.flatMap((pinId) => {
+            const match = pinsById.get(pinId);
+            return match ? [match] : [];
+          });
+          const pin = assignedPins[0];
           const collection = collections.find((entry) => entry.slug === row.collectionSlug);
           const collectionLabel = collection ? `${collection.nameEs} / ${collection.nameEn}` : "Selecciona portfolio";
           const pinPortfolioPreset = pin ? portfolioPresetForPin(pin) : null;
@@ -631,7 +656,7 @@ export function ShowroomPortfolioUploader({
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                 <div className="min-w-0 space-y-1">
-                  <label className={labelClass} htmlFor={`showroom-pin-${row.id}`}>Pin asignado por IA · editable</label>
+                  <label className={labelClass} htmlFor={`showroom-pin-search-${row.id}`}>Pins del showroom · asignación múltiple</label>
                   <Input
                     id={`showroom-pin-search-${row.id}`}
                     type="search"
@@ -645,59 +670,68 @@ export function ShowroomPortfolioUploader({
                       ? `${visiblePins.length} ${visiblePins.length === 1 ? "destino encontrado" : "destinos encontrados"}`
                       : `${pins.length} destinos · escribe “luces” para ver los pines de iluminación`}
                   </p>
-                  <Select value={row.pinId} onValueChange={(pinId) => {
-                    const nextPin = pinsById.get(pinId);
-                    const collectionSlug = nextPin ? portfolioCollectionForPin(nextPin, collections) : "";
-                    setLastDestination({ pinId, collectionSlug });
-                    patchRow(row.id, {
-                      pinId,
-                      collectionSlug,
-                      pinAssignmentSource: "manual",
-                      pinConfidence: null,
-                      pinReason: "",
-                      suggestedPinLabel: "",
-                      ...(nextPin ? { type: `${nextPin.category} · ${nextPin.subcategory || nextPin.pinLabel}` } : {}),
-                    });
-                  }}>
-                    <SelectTrigger id={`showroom-pin-${row.id}`} aria-label={`Corregir pin del showroom para trabajo ${index + 1}`} aria-describedby={pin ? `showroom-pin-status-${row.id}` : undefined}><SelectValue placeholder="La IA asignará un pin al analizar las fotos" /></SelectTrigger>
-                    <SelectContent>
-                      {visiblePins.map((option) => (
-                        <SelectItem key={option.id} value={option.id}>
-                          {option.roomName} · {option.subcategory || option.pinLabel} ({option.category}){option.visible ? "" : " · Oculto"}
-                        </SelectItem>
-                      ))}
-                      {!visiblePins.length && (
-                        <p className="px-2 py-3 text-xs text-muted-foreground">No hay pines que coincidan. Prueba con el nombre de la sala, la categoría o la subcategoría.</p>
-                      )}
-                    </SelectContent>
-                  </Select>
-                  {pin && (
+                  <div className="max-h-60 space-y-1 overflow-y-auto border border-border p-2" role="group" aria-label={`Seleccionar uno o varios pins para trabajo ${index + 1}`}>
+                    {visiblePins.map((option) => {
+                      const selected = row.pinIds.includes(option.id);
+                      const confidence = row.pinConfidenceById[option.id];
+                      return (
+                        <label key={option.id} className="flex cursor-pointer items-start gap-2 border-b border-border/60 px-2 py-2 last:border-b-0">
+                          <Checkbox
+                            checked={selected}
+                            disabled={saving || row.analyzing}
+                            onCheckedChange={(checked) => {
+                              const nextPinIds = checked === true
+                                ? [...new Set([...row.pinIds, option.id])]
+                                : row.pinIds.filter((id) => id !== option.id);
+                              const nextPrimary = nextPinIds.length ? pinsById.get(nextPinIds[0]) : undefined;
+                              const collectionSlug = nextPrimary
+                                ? portfolioCollectionForPin(nextPrimary, collections) || row.collectionSlug
+                                : row.collectionSlug;
+                              setLastDestination({ collectionSlug });
+                              patchRow(row.id, {
+                                pinIds: nextPinIds,
+                                collectionSlug,
+                                pinAssignmentSource: nextPinIds.length ? "manual" : "pending",
+                                pinConfidenceById: {},
+                                pinSuggestions: [],
+                                pinCandidateCount: null,
+                                pinReason: nextPinIds.length ? "Pins seleccionados manualmente." : "",
+                                ...(nextPrimary ? { type: `${nextPrimary.category} · ${nextPrimary.subcategory || nextPrimary.pinLabel}` } : {}),
+                              });
+                            }}
+                          />
+                          <span className="min-w-0 text-xs">
+                            <span className="block font-medium">{option.roomName} · {option.subcategory || option.pinLabel}</span>
+                            <span className="block text-muted-foreground">
+                              {option.category}{option.visible ? "" : " · Oculto"}{confidence !== undefined ? ` · IA ${Math.round(confidence * 100)}%` : ""}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                    {!visiblePins.length && (
+                      <p className="px-2 py-3 text-xs text-muted-foreground">No hay pins que coincidan. Prueba con el nombre de la sala, la categoría o la subcategoría.</p>
+                    )}
+                  </div>
+                  {assignedPins.length > 0 && (
                     <p id={`showroom-pin-status-${row.id}`} role="status" className="text-xs text-muted-foreground">
-                      {row.pinAssignmentSource === "ai"
-                        ? `Asignado por IA · ${Math.round((row.pinConfidence ?? 0) * 100)}% · ${row.pinReason}`
-                        : row.pinAssignmentSource === "manifest"
-                          ? "Destino sugerido por el manifiesto; se confirmará al analizar las fotos"
-                          : row.pinAssignmentSource === "manual"
-                            ? "Destino corregido manualmente"
-                            : "Destino pendiente de análisis"}
-                      {" · "}
-                      {pin.visible ? "Pin visible" : "Pin oculto: el trabajo no aparecerá hasta mostrarlo"}
-                      {" · Portfolio: "}
-                      {collectionLabel}
+                      {row.pinAssignmentSource === "ai" ? "Asignación automática de IA" : "Selección manual"}: {assignedPins.length} {assignedPins.length === 1 ? "pin" : "pins"} ·{" "}
+                      {assignedPins.map((selectedPin) => {
+                        const confidence = row.pinConfidenceById[selectedPin.id];
+                        return `${selectedPin.subcategory || selectedPin.pinLabel}${confidence !== undefined ? ` (${Math.round(confidence * 100)}%)` : ""}${selectedPin.visible ? "" : " · oculto"}`;
+                      }).join("; ")}
+                      {" · Portfolio: "}{collectionLabel}
                     </p>
                   )}
-                  {row.analysisComplete && row.pinAssignmentSource === "manual" && row.suggestedPinLabel && (
+                  {row.analysisComplete && row.pinSuggestions.some((suggestion) => !suggestion.eligible) && (
                     <p role="status" className="text-xs text-muted-foreground">
-                      La IA sugiere {row.suggestedPinLabel} ({Math.round((row.pinConfidence ?? 0) * 100)}%), pero se conservó tu selección manual. {row.pinReason}
+                      Posibles pins por debajo de confianza o incompatibles: {row.pinSuggestions.filter((suggestion) => !suggestion.eligible).map((suggestion) => `${suggestion.label} (${Math.round(suggestion.confidence * 100)}%)`).join("; ")}
                     </p>
                   )}
-                  {row.analysisComplete && !pin && (
+                  {row.analysisComplete && !row.pinIds.length && (
                     <p id={`showroom-pin-status-${row.id}`} role="status" className="text-xs text-muted-foreground">
-                      {row.suggestedPinLabel
-                        ? `La IA sugiere ${row.suggestedPinLabel} (${Math.round((row.pinConfidence ?? 0) * 100)}%), pero no alcanzó el 70% necesario para asignarlo automáticamente.`
-                        : "La IA no encontró un pin compatible con suficiente confianza."}
-                      {" "}
-                      {row.pinReason}
+                      {row.pinReason || "La IA no encontró pins compatibles. Puedes seleccionarlos manualmente en la lista."}
+                      {row.pinCandidateCount !== null ? ` La IA revisó ${row.pinCandidateCount} pins disponibles para esta categoría.` : ""}
                     </p>
                   )}
                 </div>
@@ -705,16 +739,17 @@ export function ShowroomPortfolioUploader({
                   <label className={labelClass} htmlFor={`showroom-collection-${row.id}`}>Portfolio público</label>
                   <Select value={row.collectionSlug} onValueChange={(collectionSlug) => {
                     const updateCollection = (item: WorkDraft): WorkDraft => {
-                      const clearAutoPin = item.pinAssignmentSource === "ai" || item.pinAssignmentSource === "manifest";
+                      const clearPreviousAnalysis = item.collectionSlug !== collectionSlug;
                       return {
                         ...item,
                         collectionSlug,
-                        ...(clearAutoPin ? {
-                          pinId: "",
+                        ...(clearPreviousAnalysis ? {
+                          pinIds: [],
                           pinAssignmentSource: "pending" as const,
-                          pinConfidence: null,
+                          pinConfidenceById: {},
+                          pinSuggestions: [],
+                          pinCandidateCount: null,
                           pinReason: "",
-                          suggestedPinLabel: "",
                           analysisComplete: false,
                         } : {}),
                       };
@@ -723,7 +758,7 @@ export function ShowroomPortfolioUploader({
                       row.sourceModelId ? (item.sourceModelId ? updateCollection(item) : item)
                         : item.id === row.id ? updateCollection(item) : item,
                     ));
-                    if (row.pinAssignmentSource === "manual" && row.pinId) setLastDestination({ pinId: row.pinId, collectionSlug });
+                    setLastDestination({ collectionSlug });
                   }}>
                     <SelectTrigger id={`showroom-collection-${row.id}`} aria-label={`Seleccionar portfolio de destino para trabajo ${index + 1}`}><SelectValue placeholder="Selecciona la colección relacionada" /></SelectTrigger>
                     <SelectContent>
@@ -777,11 +812,12 @@ export function ShowroomPortfolioUploader({
                           files: row.files.filter((_, index_) => index_ !== fileIndex),
                           analysisComplete: false,
                           ...(row.pinAssignmentSource === "manual" ? {} : {
-                            pinId: "",
+                            pinIds: [],
                             pinAssignmentSource: "pending",
-                            pinConfidence: null,
+                            pinConfidenceById: {},
+                            pinSuggestions: [],
+                            pinCandidateCount: null,
                             pinReason: "",
-                            suggestedPinLabel: "",
                           }),
                         })} />
                       </div>
@@ -800,10 +836,10 @@ export function ShowroomPortfolioUploader({
                   {row.analyzing ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
                   {row.analyzing ? "Analizando fotos y asignando pin…" : row.analysisComplete ? "Volver a analizar y asignar pin" : "Analizar fotos y asignar pin con IA"}
                 </Button>
-                {row.files.length > 0 && row.pinAssignmentSource === "pending" && !row.analysisComplete && (
-                  <p className="text-xs text-muted-foreground">No necesitas elegir el pin: la IA revisará las imágenes y seleccionará uno existente si la coincidencia es clara.</p>
+                  {row.files.length > 0 && row.pinAssignmentSource === "pending" && !row.analysisComplete && (
+                    <p className="text-xs text-muted-foreground">No necesitas elegir los pins: la IA analizará las fotos y asignará todos los pins compatibles que superen el umbral de confianza.</p>
                 )}
-                {row.analysisComplete && <p role="status" className="text-xs font-semibold text-primary">Propuesta bilingüe lista. {row.pinAssignmentSource === "ai" ? "La IA asignó un pin." : "Revisa la asignación del pin antes de guardar."}</p>}
+                {row.analysisComplete && <p role="status" className="text-xs font-semibold text-primary">Propuesta bilingüe lista. {row.pinAssignmentSource === "ai" ? `La IA asignó ${row.pinIds.length} ${row.pinIds.length === 1 ? "pin" : "pins"}.` : "Revisa la asignación de pins antes de guardar."}</p>}
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
@@ -862,15 +898,15 @@ export function ShowroomPortfolioUploader({
               <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                 <span className="font-semibold">{row.sourceModelId} · {row.sourceModelName}</span>
                 <span className={row.error ? "text-destructive" : "text-muted-foreground"}>
-                  {row.pinAssignmentSource === "ai" && pin
-                    ? `IA: ${pin.subcategory || pin.pinLabel} · ${Math.round((row.pinConfidence ?? 0) * 100)}% · `
-                    : row.pinAssignmentSource === "manual" && pin
-                      ? `Manual: ${pin.subcategory || pin.pinLabel} · `
-                      : pin
-                        ? `${pin.subcategory || pin.pinLabel} · sugerencia del ZIP · `
-                        : "Pin pendiente · "}
+                  {row.pinAssignmentSource === "ai" && assignedPins.length
+                    ? `IA: ${assignedPins.length} pins · `
+                    : row.pinAssignmentSource === "manual" && assignedPins.length
+                      ? `Manual: ${assignedPins.length} pins · `
+                      : assignedPins.length
+                        ? `${assignedPins.length} pins · `
+                        : "Pins pendientes · "}
                   {row.error ? "Revisar error" : row.analysisComplete
-                    ? row.pinAssignmentSource === "ai" ? "IA lista" : "IA lista · revisa pin"
+                    ? row.pinAssignmentSource === "ai" ? "IA lista" : "IA lista · revisa pins"
                     : `${row.files.length} imágenes · pendiente de IA`}
                 </span>
               </summary>
@@ -888,9 +924,9 @@ export function ShowroomPortfolioUploader({
       {notice && <p role="status" aria-live="polite" className="border border-primary/30 bg-primary/5 p-3 text-sm text-primary">{notice}</p>}
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
         <Button type="button" variant="outline" disabled={saving || archiveProgress !== null || Boolean(analysisProgress)} onClick={() => setRows((current) => {
-          const previousDestination = [...current].reverse().find((row) => row.pinId && row.pinAssignmentSource === "manual");
+          const previousDestination = [...current].reverse().find((row) => row.collectionSlug);
           const destination = previousDestination
-            ? { pinId: previousDestination.pinId, collectionSlug: previousDestination.collectionSlug }
+            ? { collectionSlug: previousDestination.collectionSlug }
             : lastDestination;
           return [...current, newWork(destination)];
         })}>

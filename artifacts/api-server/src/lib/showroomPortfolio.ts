@@ -27,6 +27,7 @@ type PortfolioShowroomProject = {
   }>;
   showroomSceneId: string | null;
   showroomHotspotId: string | null;
+  showroomPinIds?: string[] | null;
 };
 type PortfolioShowroomScene = {
   id: string;
@@ -44,11 +45,23 @@ export function portfolioProjectToShowroomProduct(
   project: PortfolioShowroomProject,
   scenes: PortfolioShowroomScene[],
 ) {
-  if (!project.showroomSceneId || !project.showroomHotspotId) return null;
-  const scene = scenes.find((entry) => entry.id === project.showroomSceneId);
-  const pin = scene?.hotspots.find((entry) => entry.id === project.showroomHotspotId);
+  const primaryPinId = project.showroomSceneId && project.showroomHotspotId
+    ? `${project.showroomSceneId}:${project.showroomHotspotId}`
+    : null;
+  const requestedPinIds = [...new Set(
+    project.showroomPinIds?.filter((pinId) => typeof pinId === "string" && pinId.trim()) ?? [],
+  )];
+  const targetPinIds = requestedPinIds.length ? requestedPinIds : primaryPinId ? [primaryPinId] : [];
+  const pinTargets = targetPinIds.flatMap((pinId) => {
+    for (const scene of scenes) {
+      const pin = scene.hotspots.find((entry) => `${scene.id}:${entry.id}` === pinId);
+      if (pin) return [{ scene, pin, pinId }];
+    }
+    return [];
+  });
+  const primaryTarget = pinTargets.find((target) => target.pinId === primaryPinId) ?? pinTargets[0];
   const galleryImages = project.galleryImages.filter(Boolean);
-  if (!scene || !pin || !galleryImages.length) return null;
+  if (!primaryTarget || !galleryImages.length) return null;
 
   const imageViews = project.showroomImageViews ?? [];
   const primaryImage = imageViews.find((entry) =>
@@ -70,7 +83,7 @@ export function portfolioProjectToShowroomProduct(
     nameEn,
     nameEs: project.titleEs?.trim() || nameEn,
     slug: project.slug,
-    category: pin.category,
+    category: primaryTarget.pin.category,
     style: project.style,
     material: project.material,
     finish: "",
@@ -90,9 +103,10 @@ export function portfolioProjectToShowroomProduct(
     condition: "new",
     availability: "in_stock",
     showroomHref: `/portfolio/${project.slug ?? project.id}`,
-    showroomSubcategory: inferShowroomPinSubcategory(scene, pin) || undefined,
-    showroomSceneId: scene.id,
-    showroomHotspotId: pin.id,
-    showroomPinId: `${scene.id}:${pin.id}`,
+    showroomSubcategory: inferShowroomPinSubcategory(primaryTarget.scene, primaryTarget.pin) || undefined,
+    showroomSceneId: primaryTarget.scene.id,
+    showroomHotspotId: primaryTarget.pin.id,
+    showroomPinId: primaryTarget.pinId,
+    showroomPinIds: pinTargets.map((target) => target.pinId),
   };
 }

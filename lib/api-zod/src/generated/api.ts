@@ -1765,6 +1765,7 @@ export const ListPortfolioResponseItem = zod.object({
   "challenge": zod.string().nullish(),
   "showroomSceneId": zod.string().nullish(),
   "showroomHotspotId": zod.string().nullish(),
+  "showroomPinIds": zod.array(zod.string()).optional(),
   "showroomImageViews": zod.array(zod.object({
   "imageUrl": zod.string(),
   "type": zod.enum(['product', 'installed', 'details', 'assembly', 'pattern', 'unknown'])
@@ -1814,6 +1815,7 @@ export const ListPortfolioAdminResponseItem = zod.object({
   "challenge": zod.string().nullish(),
   "showroomSceneId": zod.string().nullish(),
   "showroomHotspotId": zod.string().nullish(),
+  "showroomPinIds": zod.array(zod.string()).optional(),
   "showroomImageViews": zod.array(zod.object({
   "imageUrl": zod.string(),
   "type": zod.enum(['product', 'installed', 'details', 'assembly', 'pattern', 'unknown'])
@@ -1867,6 +1869,7 @@ export const GetPortfolioProjectResponse = zod.object({
   "challenge": zod.string().nullish(),
   "showroomSceneId": zod.string().nullish(),
   "showroomHotspotId": zod.string().nullish(),
+  "showroomPinIds": zod.array(zod.string()).optional(),
   "showroomImageViews": zod.array(zod.object({
   "imageUrl": zod.string(),
   "type": zod.enum(['product', 'installed', 'details', 'assembly', 'pattern', 'unknown'])
@@ -1915,6 +1918,7 @@ export const ListPublishedMapProjectsResponseItem = zod.object({
   "challenge": zod.string().nullish(),
   "showroomSceneId": zod.string().nullish(),
   "showroomHotspotId": zod.string().nullish(),
+  "showroomPinIds": zod.array(zod.string()).optional(),
   "showroomImageViews": zod.array(zod.object({
   "imageUrl": zod.string(),
   "type": zod.enum(['product', 'installed', 'details', 'assembly', 'pattern', 'unknown'])
@@ -1964,6 +1968,7 @@ export const ListMapProjectsAdminResponseItem = zod.object({
   "challenge": zod.string().nullish(),
   "showroomSceneId": zod.string().nullish(),
   "showroomHotspotId": zod.string().nullish(),
+  "showroomPinIds": zod.array(zod.string()).optional(),
   "showroomImageViews": zod.array(zod.object({
   "imageUrl": zod.string(),
   "type": zod.enum(['product', 'installed', 'details', 'assembly', 'pattern', 'unknown'])
@@ -2038,6 +2043,7 @@ export const UpdateMapProjectBody = zod.object({
   "challenge": zod.string().nullish(),
   "showroomSceneId": zod.string().nullish(),
   "showroomHotspotId": zod.string().nullish(),
+  "showroomPinIds": zod.array(zod.string()).optional(),
   "showroomImageViews": zod.array(zod.object({
   "imageUrl": zod.string(),
   "type": zod.enum(['product', 'installed', 'details', 'assembly', 'pattern', 'unknown'])
@@ -2079,6 +2085,7 @@ export const UpdateMapProjectResponse = zod.object({
   "challenge": zod.string().nullish(),
   "showroomSceneId": zod.string().nullish(),
   "showroomHotspotId": zod.string().nullish(),
+  "showroomPinIds": zod.array(zod.string()).optional(),
   "showroomImageViews": zod.array(zod.object({
   "imageUrl": zod.string(),
   "type": zod.enum(['product', 'installed', 'details', 'assembly', 'pattern', 'unknown'])
