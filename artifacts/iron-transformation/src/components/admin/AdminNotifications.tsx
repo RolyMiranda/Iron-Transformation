@@ -39,9 +39,9 @@ const CATEGORY_META: Record<NotificationCategory, {
   icon: LucideIcon;
 }> = {
   general: { label: "Generales", description: "Actividad general del taller", icon: Bell },
-  calls: { label: "Llamadas", description: "Llamadas nuevas de Laura", icon: PhoneCall },
+  calls: { label: "Llamadas", description: "Llamadas nuevas de Mía", icon: PhoneCall },
   quotes: { label: "Cotizaciones", description: "Nuevas solicitudes y cotizaciones", icon: ClipboardList },
-  laura: { label: "Laura", description: "Conversaciones y solicitudes humanas", icon: MessageCircle },
+  laura: { label: "Mía", description: "Conversaciones y solicitudes humanas", icon: MessageCircle },
   email: { label: "Campañas por correo", description: "Campañas y actividad de email", icon: Mail },
 };
 
@@ -62,13 +62,13 @@ function getNotificationKind(notification: AdminNotification): {
 } | null {
   const source = notification.metadata?.source;
   if (notification.type === "voice_call_lead" || (notification.type === "chat_lead" && source === "laura-vapi-call")) {
-    return { label: "LEAD DE LLAMADA", icon: PhoneCall, tone: "border-primary/30 bg-primary/10 text-primary" };
+    return { label: "COTIZACIÓN POR LLAMADA", icon: PhoneCall, tone: "border-primary/30 bg-primary/10 text-primary" };
   }
   if (notification.type === "voice_call_new") {
-    return { label: "LLAMADA ENTRANTE", icon: PhoneCall, tone: "border-primary/30 bg-primary/10 text-primary" };
+    return { label: "LLAMADA NUEVA · MÍA", icon: PhoneCall, tone: "border-primary/30 bg-primary/10 text-primary" };
   }
   if (notification.type === "quote_created") {
-    return { label: "FORMULARIO ENVIADO", icon: ClipboardList, tone: "border-border bg-secondary text-foreground" };
+    return { label: "COTIZACIÓN RECIBIDA", icon: ClipboardList, tone: "border-border bg-secondary text-foreground" };
   }
   if (notification.type === "quote_abandoned") {
     return { label: "INTENTO SIN ENVIAR", icon: FileText, tone: "border-destructive/30 bg-destructive/5 text-destructive" };
@@ -448,7 +448,7 @@ export default function AdminNotifications() {
               <Inbox className="mx-auto h-8 w-8 text-muted-foreground/50" />
               <p className="mt-3 text-sm font-semibold">{activeCategory === "calls" ? "Sin llamadas nuevas" : "Sin actividad nueva"}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {activeCategory === "calls" ? "Las llamadas nuevas de Laura aparecerán aquí, separadas de las cotizaciones." : "Aquí aparecerán nuevos contactos, pedidos y alertas."}
+                {activeCategory === "calls" ? "Las llamadas nuevas de Mía aparecerán aquí, separadas de las cotizaciones." : "Aquí aparecerán nuevos contactos, pedidos y alertas."}
               </p>
             </div>
           ) : (

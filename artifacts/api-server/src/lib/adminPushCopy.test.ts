@@ -9,10 +9,12 @@ test("admin push distinguishes new calls from new quotes without exposing custom
 
   assert.notEqual(call.title, quote.title);
   assert.match(call.title, /Llamada/);
+  assert.match(call.title, /Mía/);
   assert.match(call.body, /Llamadas/);
-  assert.match(phoneLead.title, /Lead de llamada/);
-  assert.match(phoneLead.body, /seguimiento tras una llamada/);
-  assert.match(quote.title, /Cotización/);
+  assert.match(phoneLead.title, /Cotización por llamada/);
+  assert.match(phoneLead.title, /Mía/);
+  assert.match(phoneLead.body, /durante una llamada/);
+  assert.match(quote.title, /Cotización recibida/);
   assert.match(quote.body, /Cotizaciones/);
   assert.doesNotMatch(`${call.title} ${call.body} ${phoneLead.title} ${phoneLead.body} ${quote.title} ${quote.body}`, /(?:email|phone|teléfono|@)/i);
 });
@@ -29,4 +31,11 @@ test("other quote events remain visibly identified as quotes", () => {
 
   assert.match(copy.title, /cotización/i);
   assert.match(copy.body, /Cotizaciones/);
+});
+
+test("an abandoned quote is clearly labeled as an unsubmitted attempt", () => {
+  const copy = getAdminPushCopy("quote_abandoned");
+  assert.match(copy.title, /Intento de cotización/);
+  assert.match(copy.title, /sin enviar/);
+  assert.match(copy.body, /no completó el envío/);
 });

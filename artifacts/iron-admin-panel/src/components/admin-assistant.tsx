@@ -40,7 +40,7 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Soy Laura, la secretaria del panel. Puedo resumir cotizaciones, clientes, conversaciones y citas usando los datos actuales. También preparo borradores y propuestas; no envío ni guardo cambios.",
+      content: "Soy Mía, la secretaria del panel. Puedo resumir cotizaciones, clientes, conversaciones y citas usando los datos actuales. También preparo borradores y propuestas; no envío ni guardo cambios.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -75,10 +75,10 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
         throw new Error("La sesión administrativa expiró. Inicia sesión nuevamente.");
       }
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error ?? "Laura no está disponible en este momento.");
+      if (!response.ok) throw new Error(payload.error ?? "Mía no está disponible en este momento.");
       const result = payload as AdminAssistantResult;
       if (typeof result.reply !== "string" || !result.reply.trim()) {
-        throw new Error("La respuesta de Laura llegó incompleta. Inténtalo de nuevo.");
+        throw new Error("La respuesta de Mía llegó incompleta. Inténtalo de nuevo.");
       }
       setMessages((current) => [...current, { role: "assistant", content: result.reply, result }]);
     } catch (sendError) {
@@ -104,10 +104,10 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
       <div className="flex items-start gap-4 border border-[#38342e] bg-[#242321] p-5 sm:p-6">
         <SecretaryAvatar />
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Laura · Asistente administrativa</p>
+          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Mía · Asistente administrativa</p>
           <h2 className="mt-2 text-lg font-semibold text-[#f4ede3]">Resúmenes, citas y seguimiento</h2>
           <p className="mt-2 max-w-2xl text-xs leading-5 text-[#a79b89]">
-            Consulta datos recientes y totales actuales. Los borradores y cambios sugeridos quedan para tu revisión; Laura no envía mensajes ni modifica registros.
+            Consulta datos recientes y totales actuales. Los borradores y cambios sugeridos quedan para tu revisión; Mía no envía mensajes ni modifica registros.
           </p>
         </div>
       </div>
@@ -138,7 +138,7 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
               }`}>
                 {message.role === "assistant" && (
                   <div className="mb-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[#c9a66b]">
-                    <Bot className="h-3.5 w-3.5" strokeWidth={1.7} /> Laura
+                    <Bot className="h-3.5 w-3.5" strokeWidth={1.7} /> Mía
                   </div>
                 )}
                 <p className="whitespace-pre-wrap text-[13px] leading-6">{message.content}</p>
@@ -178,7 +178,7 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
           ))}
           {loading && (
             <div className="flex items-center gap-2 text-[11px] text-[#a79b89]" role="status">
-              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-[#c9a66b]" /> Laura está revisando los datos…
+              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-[#c9a66b]" /> Mía está revisando los datos…
             </div>
           )}
         </div>
@@ -191,7 +191,7 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
             void sendMessage();
           }}
         >
-          <label className="sr-only" htmlFor="admin-assistant-message">Mensaje para Laura</label>
+          <label className="sr-only" htmlFor="admin-assistant-message">Mensaje para Mía</label>
           <textarea
             id="admin-assistant-message"
             value={input}

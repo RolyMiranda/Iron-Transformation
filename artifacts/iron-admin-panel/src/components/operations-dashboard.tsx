@@ -124,7 +124,7 @@ function formatQuoteAge(createdAt: string) {
 }
 
 function sourceLabel(source?: string | null) {
-  if (source === "sofia-chat") return "Laura IA";
+  if (source === "sofia-chat") return "Mía IA";
   if (source === "home-studio") return "Home";
   if (source === "mobile-fixed-bar") return "Barra móvil";
   return source ? source.replace(/[-_]/g, " ") : "Formulario";
@@ -308,7 +308,7 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
 
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" aria-label="Resumen comercial">
         <MetricCard label="Cotizaciones pendientes" value={loading ? "—" : String(data?.stats.pendingQuotes ?? 0)} detail="Solicitudes esperando respuesta" icon={FileText} />
-        <MetricCard label="Leads de Laura" value={loading ? "—" : String(data?.stats.chatLeads ?? 0)} detail="Conversaciones listas para seguir" icon={Users} />
+        <MetricCard label="Leads de Mía" value={loading ? "—" : String(data?.stats.chatLeads ?? 0)} detail="Conversaciones listas para seguir" icon={Users} />
         <MetricCard label="Proyectos activos" value={loading ? "—" : String(data?.stats.activeProjects ?? 0)} detail="Trabajos antes de instalación" icon={Hammer} />
         <MetricCard label="Clientes" value={loading ? "—" : String(data?.stats.totalCustomers ?? 0)} detail="Contactos registrados" icon={Users} />
         <MetricCard label="Proyectos completados" value={loading ? "—" : String(data?.stats.completedProjects ?? 0)} detail="Trabajos finalizados" icon={CheckCircle2} />

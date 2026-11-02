@@ -46,6 +46,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const brand = useBrandSettings();
   const [location, setLocation] = useLocation();
   const [authState, setAuthState] = useState<AuthState>("loading");
+  const [adminAccountName, setAdminAccountName] = useState("Administrador");
   const [isMasterAdmin, setIsMasterAdmin] = useState(false);
   const [isFullAdmin, setIsFullAdmin] = useState(false);
   const [isInstaller, setIsInstaller] = useState(false);
@@ -74,9 +75,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           setLocation(`/admin/login${returnTo}`);
         } else {
           const payload = await res.json().catch(() => null) as { account?: unknown } | null;
-          const account = payload?.account as "master" | { role?: string } | undefined;
+          const account = payload?.account as "master" | { name?: string; role?: string } | undefined;
           const fullAdmin = account === "master" || account?.role === "admin";
           const installer = account !== "master" && account?.role === "installer";
+          setAdminAccountName(account === "master" ? "Administrador" : account?.name?.trim() || "Administrador");
           setIsMasterAdmin(account === "master");
           setIsFullAdmin(fullAdmin);
           setIsInstaller(installer);
@@ -420,7 +422,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <PendingQuotesAlert embedded />
         </div>
       )}
-      {!isInstaller && <AdminAssistant />}
+      {!isInstaller && <AdminAssistant accountName={adminAccountName} />}
       {!isInstaller && <AdminGlobalSearch
         open={adminSearchOpen}
         onOpenChange={setAdminSearchOpen}

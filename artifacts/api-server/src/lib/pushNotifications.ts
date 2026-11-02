@@ -165,7 +165,7 @@ export async function sendAdminPushForNotification(input: { type: string; href?:
 export async function sendVisitorReplyPush(conversationPublicId: string) {
   return sendPushToAudience("visitor", {
     title: "Iron Transformation",
-    body: "El equipo respondió en tu conversación con Laura.",
+    body: "El equipo respondió en tu conversación con Mía.",
     url: "/",
     tag: `chat-reply-${conversationPublicId}`,
   }, conversationPublicId);

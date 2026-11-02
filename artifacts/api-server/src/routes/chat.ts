@@ -540,7 +540,7 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
 
     await notifyAdmin({
       type: "chat_lead",
-      title: "Nuevo lead capturado por Laura",
+      title: "Nuevo lead capturado por Mía",
       body: `${cleanName} pidió seguimiento para ${cleanProjectType}${cleanCity ? ` en ${cleanCity}` : ""}.`,
       severity: "success",
       href: typeof conversationId === "string" && publicConversationId.safeParse(conversationId).success

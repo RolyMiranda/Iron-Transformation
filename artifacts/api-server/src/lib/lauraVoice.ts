@@ -369,8 +369,8 @@ async function upsertProviderCall(message: JsonRecord) {
     try {
       await notifyAdmin({
         type: "voice_call_new",
-        title: "Nueva llamada de Laura",
-        body: "Revisa el resumen, los datos disponibles y cualquier horario propuesto en el panel de Llamadas.",
+        title: "Llamada nueva · Mía",
+        body: "Mía atendió una llamada. Revisa el resumen y los datos disponibles en Llamadas.",
         severity: "info",
         href: "/admin#dashboard-laura-calls",
         entityType: "voice_call",
@@ -613,8 +613,8 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
   if (result.created) {
     await notifyAdmin({
       type: "voice_call_lead",
-      title: "Nuevo lead de llamada",
-      body: `${result.quote.customerName} pidió seguimiento para ${result.quote.projectType}${result.quote.city ? ` en ${result.quote.city}` : ""}.`,
+      title: "Cotización por llamada · Mía",
+      body: `Mía registró una cotización para ${result.quote.projectType}${result.quote.city ? ` en ${result.quote.city}` : ""}. Revisa Cotizaciones.`,
       severity: "success",
       href: "/admin/quotes",
       entityType: "quote",

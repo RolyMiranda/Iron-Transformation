@@ -11,7 +11,7 @@ import {
   quotesTable,
 } from "@workspace/db";
 import { GenerateAdminAssistantSpeechBody } from "@workspace/api-zod";
-import { adminAuth } from "../middleware/adminAuth";
+import { adminAuth, getAdminSession } from "../middleware/adminAuth";
 import { callCompletion, generateAssistantSpeech } from "../lib/aiProvider";
 import { listConversationMessages } from "../lib/chatConversations";
 import { listQuickCallbackLauraVoiceCalls } from "../lib/lauraVoice";
@@ -22,7 +22,7 @@ const router: IRouter = Router();
 const destinations = [
   { path: "/admin", label: "Dashboard", description: "resumen general y próximo paso recomendado" },
   { path: "/admin/quotes", label: "Cotizaciones", description: "solicitudes de clientes, respuestas y correos de cotización" },
-  { path: "/admin/laura", label: "Laura IA", description: "conversaciones y leads que necesitan seguimiento" },
+  { path: "/admin/laura", label: "Mía IA", description: "conversaciones y leads que necesitan seguimiento" },
   { path: "/admin/appointments", label: "Agenda", description: "visitas confirmadas y solicitudes de cita" },
   { path: "/admin/orders", label: "Órdenes", description: "producción, fabricación y entregas" },
   { path: "/admin/customers", label: "Clientes", description: "contactos e historial de clientes" },
@@ -85,7 +85,7 @@ function inferDestination(message: string) {
   const matches: Array<{ terms: string[]; path: string }> = [
     { terms: ["cita", "visita", "agenda", "horario"], path: "/admin/appointments" },
     { terms: ["cotización", "cotizacion", "quote", "presupuesto", "cliente nuevo", "solicitud"], path: "/admin/quotes" },
-    { terms: ["laura", "conversación", "conversacion", "lead", "chat"], path: "/admin/laura" },
+    { terms: ["mía", "mia", "laura", "conversación", "conversacion", "lead", "chat"], path: "/admin/laura" },
     { terms: ["orden", "producción", "produccion", "fabricación", "fabricacion", "entrega"], path: "/admin/orders" },
     { terms: ["cliente", "contacto"], path: "/admin/customers" },
     { terms: ["producto", "tienda", "catálogo", "catalogo"], path: "/admin/products" },
@@ -422,13 +422,18 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
     .join("\n");
 
   try {
+    const session = await getAdminSession(req);
+    const accountName = (session?.kind === "admin" ? session.account.name : "Administrador")
+      .replace(/[^\p{L}\p{M} .'-]/gu, "")
+      .trim()
+      .slice(0, 80) || "Administrador";
     const context = await loadAssistantContext();
     const recentHistory = (parsedRequest.data.history ?? []).slice(-8);
     const rawResponse = await callCompletion([
       {
         role: "system",
         content: [
-          "Eres Laura, la secretaria interna de Iron Transformation, y ayudas al equipo administrativo.",
+          `Eres Mía, la secretaria interna de Iron Transformation. La cuenta administrativa conectada se llama ${accountName}; usa ese nombre cuando la saludes.`,
           "Puedes resumir los registros entregados, organizar pendientes y preparar borradores de respuestas o cambios.",
           "No envíes mensajes, no escribas ni borres datos, no cambies citas ni crees recordatorios. Todo cambio es solo una propuesta para que una persona lo revise en la vista existente.",
           "No inventes clientes, estados, horarios, decisiones ni contenido. Si la lista reciente no contiene el registro solicitado, indícalo y enlaza a la vista para buscarlo.",
@@ -437,7 +442,7 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
           "Cuando prepares una respuesta para un cliente, redacta solo el texto del borrador en draftReply; nunca lo envíes.",
           "Cuando pidan un cambio administrativo, explica en proposedChange qué se propone y que aún no se aplicó. No afirmes que se guardó.",
           "Al resumir agenda o pendientes, distingue los contadores totales de las listas recientes limitadas.",
-          "Sé breve por defecto: de una a tres frases cortas. Solo usa hasta cinco viñetas si te piden expresamente una lista o detalle.",
+          "Sé breve por defecto: de una a tres frases cortas. Solo usa hasta cinco viñetas si te piden expresamente una lista o detalle. Cierra cada respuesta con una frase completa y no dejes listas ni ideas a medias.",
           "En un saludo diario no enumeres registros: usa los conteos exactos, menciona como máximo la cotización abierta más antigua y no excedas tres frases ni 55 palabras.",
           "Usa todayAppointments solo para las citas de hoy; no presentes upcomingAppointments como si fueran de hoy.",
           "Usa missedCallCount como el total de llamadas cortas sin detalles; missedCallsWithoutDetails solo contiene ejemplos recientes y nunca es un total.",
@@ -464,10 +469,11 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
         content: JSON.stringify({
           request: redactContactDetails(parsedRequest.data.message, 600),
           currentPath: parsedRequest.data.currentPath ?? "/admin",
+          signedInAccountName: accountName,
           adminDataContext: context,
         }),
       },
-      ], { max_tokens: 600 });
+      ], { max_tokens: 1000 });
 
     const parsedResponse = parseJsonResponse(rawResponse);
     const inferred = inferDestination(parsedRequest.data.message);
@@ -491,7 +497,7 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
     res.json({
       reply: recoveredReply
         ? limitAssistantReply(recoveredReply)
-        : "No pude organizar la respuesta. Pregúntame de nuevo en una frase, por favor.",
+        : "No pude completar el resumen. Inténtalo otra vez o escribe una pregunta más concreta.",
       suggestedPath: inferred?.path ?? null,
       suggestedLabel: inferred?.label ?? null,
       confidence: inferred ? "low" : "low",

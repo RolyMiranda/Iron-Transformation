@@ -9,6 +9,6 @@ test("distinguishes phone leads from form quotes and anonymous quote attempts", 
   assert.equal(getAdminNotificationCategory("quote_abandoned"), "quotes");
 });
 
-test("keeps web chat leads with Laura conversations", () => {
+test("keeps web chat leads with Mía conversations", () => {
   assert.equal(getAdminNotificationCategory("chat_lead", { source: "sofia-chat" }), "laura");
 });

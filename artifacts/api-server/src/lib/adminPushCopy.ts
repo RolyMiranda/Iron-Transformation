@@ -6,29 +6,29 @@ export type AdminPushCopy = {
 export function getAdminPushCopy(type: string): AdminPushCopy {
   if (type === "voice_call_lead") {
     return {
-      title: "Lead de llamada · Laura",
-      body: "Un cliente pidió seguimiento tras una llamada. Abre la sección Llamadas.",
+      title: "Cotización por llamada · Mía",
+      body: "Mía registró una cotización durante una llamada. Abre Cotizaciones.",
     };
   }
 
   if (type.startsWith("voice_call_")) {
     return {
-      title: "Llamada nueva · Laura",
+      title: "Llamada nueva · Mía",
       body: "Hay una llamada nueva para revisar. Abre la sección Llamadas.",
     };
   }
 
   if (type === "quote_created") {
     return {
-      title: "Cotización nueva",
-      body: "Llegó una solicitud de proyecto. Abre la sección Cotizaciones para revisarla.",
+      title: "Cotización recibida",
+      body: "El cliente envió una solicitud de proyecto. Abre Cotizaciones para revisarla.",
     };
   }
 
   if (type === "quote_abandoned") {
     return {
-      title: "Seguimiento de cotización",
-      body: "Hay una solicitud pendiente de seguimiento. Abre la sección Cotizaciones.",
+      title: "Intento de cotización · sin enviar",
+      body: "El cliente empezó el formulario, pero no completó el envío. Abre Cotizaciones.",
     };
   }
 
@@ -42,7 +42,7 @@ export function getAdminPushCopy(type: string): AdminPushCopy {
   if (type === "chat_lead") {
     return {
       title: "Prospecto nuevo",
-      body: "Laura identificó un prospecto para revisar en el panel.",
+      body: "Mía identificó un prospecto para revisar en el panel.",
     };
   }
 
