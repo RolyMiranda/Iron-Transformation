@@ -89,12 +89,12 @@ const newWork = (destination: Partial<WorkDestination> = {}): WorkDraft => ({
   error: "",
 });
 
-function portfolioCollectionForPin(pin: PinOption, collections: Collection[]) {
+function portfolioCollectionForPin(pin: PinOption) {
   const preset = portfolioPresetForPin(pin);
-  return preset && collections.some((collection) => collection.slug === preset.slug) ? preset.slug : "";
+  return preset?.slug ?? "";
 }
 
-function portfolioCollectionForCategory(category: string, collections: Collection[]) {
+function portfolioCollectionForCategory(category: string) {
   const normalized = normalizePinSearch(category);
   const slug = /\blight|lumin|lamp|ilumin/.test(normalized)
     ? "lighting"
@@ -109,7 +109,7 @@ function portfolioCollectionForCategory(category: string, collections: Collectio
             : /\bstair|escalera/.test(normalized)
               ? "stairs"
               : null;
-  return slug && collections.some((collection) => collection.slug === slug) ? slug : "";
+  return slug ?? "";
 }
 
 function portfolioPresetForPin(pin: PinOption) {
@@ -282,7 +282,8 @@ export function ShowroomPortfolioUploader({
     if (!preset || creatingCollectionSlug || saving) return;
     const assignCollectionToRows = (collectionSlug: string) => {
       setRows((current) => current.map((item) =>
-        item.id === row.id || (row.sourceModelId && item.sourceModelId)
+        item.id === row.id || (row.sourceModelId && item.sourceModelId
+          && portfolioCollectionForCategory(item.type) === collectionSlug)
           ? { ...item, collectionSlug }
           : item,
       ));
@@ -368,7 +369,7 @@ export function ShowroomPortfolioUploader({
         : preserveManualPins ? row.pinIds : [];
       const primaryPin = selectedPinIds.length ? pinsById.get(selectedPinIds[0]) : undefined;
       const suggestedCollection = primaryPin
-        ? portfolioCollectionForPin(primaryPin, collections) || row.collectionSlug
+        ? portfolioCollectionForPin(primaryPin) || row.collectionSlug
         : row.collectionSlug;
       patchRow(row.id, {
         descriptionEn: analysis.descriptionEn,
@@ -440,9 +441,35 @@ export function ShowroomPortfolioUploader({
       const models = await readShowroomCatalogArchive(archive, (loaded, total) => {
         setArchiveProgress(Math.round((loaded / total) * 100));
       });
+      // A mixed package can introduce a family (for example Lighting) whose
+      // portfolio does not exist yet. Create only its collection, never move
+      // the other imported families into that same portfolio.
+      const availableCollections = await adminRequest<Collection[]>("/portfolio/collections/admin");
+      for (const category of new Set(models.map((model) => model.category))) {
+        const slug = portfolioCollectionForCategory(category);
+        if (!slug || availableCollections.some((collection) => collection.slug === slug)) continue;
+        const pin = pins.find((candidate) => portfolioCollectionForCategory(candidate.category) === slug);
+        const preset = pin && portfolioPresetForPin(pin);
+        if (!preset) throw new Error(`No hay un portfolio compatible con la categoría ${category}.`);
+        try {
+          const created = await adminRequest<Collection>("/portfolio/collections", {
+            method: "POST",
+            body: JSON.stringify({ ...preset, sortOrder: availableCollections.length, isActive: true }),
+          });
+          availableCollections.push(created);
+        } catch (cause) {
+          if (cause instanceof SessionExpiredError) throw cause;
+          // Another admin/import may have created this same family meanwhile.
+          const refreshed = await adminRequest<Collection[]>("/portfolio/collections/admin");
+          const existing = refreshed.find((collection) => collection.slug === slug);
+          if (!existing) throw cause;
+          availableCollections.push(existing);
+        }
+      }
+      setCollections(availableCollections);
       let unmatchedProposalCount = 0;
       const importedRows = models.map((model) => {
-        const collectionSlug = portfolioCollectionForCategory(model.category, collections);
+        const collectionSlug = portfolioCollectionForCategory(model.category);
         const proposedPinIds = model.proposedPinIds.filter((pinId) => {
           const destination = pinsById.get(pinId);
           const available = Boolean(destination?.visible);
@@ -767,7 +794,7 @@ export function ShowroomPortfolioUploader({
                                     : row.pinIds.filter((id) => id !== option.id);
                                   const nextPrimary = nextPinIds.length ? pinsById.get(nextPinIds[0]) : undefined;
                                   const collectionSlug = nextPrimary
-                                    ? portfolioCollectionForPin(nextPrimary, collections) || row.collectionSlug
+                                    ? portfolioCollectionForPin(nextPrimary) || row.collectionSlug
                                     : row.collectionSlug;
                                   setLastDestination({ collectionSlug });
                                   patchRow(row.id, {

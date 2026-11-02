@@ -331,29 +331,29 @@ export async function readShowroomCatalogArchive(
     const lower = path.toLowerCase();
     return lower.endsWith("/catalog.json") || lower === "catalog.json";
   });
-  if (manifests.length > 1) throw new Error("El ZIP debe incluir como máximo un catalog.json.");
-
-  let manifestModels: NonNullable<CatalogManifest["models"]> = [];
-  let rootPrefix = "";
-  if (manifests.length) {
+  const manifestModels: Array<NonNullable<CatalogManifest["models"]>[number] & { rootPrefix: string }> = [];
+  for (const [manifestPath, bytes] of manifests) {
     let manifest: CatalogManifest;
     try {
-      manifest = JSON.parse(strFromU8(manifests[0][1])) as CatalogManifest;
+      manifest = JSON.parse(strFromU8(bytes)) as CatalogManifest;
     } catch {
-      throw new Error("No se pudo leer catalog.json.");
+      throw new Error(`No se pudo leer ${manifestPath}.`);
     }
     if (!Array.isArray(manifest.models) || !manifest.models.length || manifest.models.length > 100) {
-      throw new Error("catalog.json no contiene una lista válida de modelos.");
+      throw new Error(`${manifestPath} no contiene una lista válida de modelos.`);
     }
-    manifestModels = manifest.models;
-    rootPrefix = manifests[0][0].slice(0, manifests[0][0].lastIndexOf("/") + 1);
+    const rootPrefix = manifestPath.slice(0, manifestPath.lastIndexOf("/") + 1);
+    manifestModels.push(...manifest.models.map((model) => ({ ...model, rootPrefix })));
+    if (manifestModels.length > 100) throw new Error("El ZIP supera el máximo de 100 productos.");
   }
 
   const csvEntries = [...extracted.entries()].filter(([path]) => path.toLowerCase().endsWith(".csv"));
   const pinProposalEntries: Array<[string, Map<string, CatalogCsvProduct>]> = [];
   for (const [path, bytes] of csvEntries) {
     const filename = path.split("/").at(-1)?.toLocaleLowerCase() ?? "";
-    const namedProposal = /pin|asign|assign/.test(filename);
+    // Pin inventories and product↔pin relation tables are supporting metadata,
+    // not malformed product/image proposal CSVs.
+    const namedProposal = /asign|assign/.test(filename);
     try {
       const proposals = parseShowroomPinProposalCsv(strFromU8(bytes));
       if (proposals) pinProposalEntries.push([path, proposals]);
@@ -364,10 +364,26 @@ export async function readShowroomCatalogArchive(
       }
     }
   }
-  if (pinProposalEntries.length > 1) {
-    throw new Error("El ZIP debe incluir un solo CSV de propuestas de pin.");
+  const pinProposals = new Map<string, CatalogCsvProduct>();
+  for (const [, proposals] of pinProposalEntries) {
+    for (const [id, proposal] of proposals) {
+      const existing = pinProposals.get(id);
+      if (!existing) {
+        pinProposals.set(id, proposal);
+        continue;
+      }
+      if (existing.category && proposal.category
+        && existing.category.toLocaleLowerCase() !== proposal.category.toLocaleLowerCase()) {
+        throw new PinProposalCsvError(`El producto ${id} tiene categorías web distintas entre los CSV.`);
+      }
+      existing.name ||= proposal.name;
+      existing.category ||= proposal.category;
+      existing.pinIds = [...new Set([...existing.pinIds, ...proposal.pinIds])];
+      for (const view of CSV_IMAGE_VIEW_ORDER) {
+        existing.imagePaths[view] = [...new Set([...existing.imagePaths[view], ...proposal.imagePaths[view]])];
+      }
+    }
   }
-  const pinProposals = pinProposalEntries[0]?.[1] ?? new Map<string, CatalogCsvProduct>();
   if (!manifestModels.length && !pinProposals.size) {
     throw new Error("El ZIP debe incluir catalog.json o un CSV con producto, rutas de imagen y pins.");
   }
@@ -377,6 +393,7 @@ export async function readShowroomCatalogArchive(
     name: string;
     category: string;
     images?: Record<string, unknown>;
+    rootPrefix?: string;
   }>();
   for (const [index, model] of manifestModels.entries()) {
     const id = typeof model.id === "string" ? model.id.trim() : "";
@@ -391,7 +408,7 @@ export async function readShowroomCatalogArchive(
       throw new Error(`El modelo ${index + 1} de catalog.json tiene datos incompletos.`);
     }
     if (definitions.has(normalizedId)) throw new Error(`catalog.json repite el identificador ${id}.`);
-    definitions.set(normalizedId, { id, name, category, images });
+    definitions.set(normalizedId, { id, name, category, images, rootPrefix: model.rootPrefix });
   }
   for (const [normalizedId, product] of pinProposals) {
     if (!definitions.has(normalizedId)) {
@@ -414,7 +431,7 @@ export async function readShowroomCatalogArchive(
     if (!basename) continue;
     imagePathsByBasename.set(basename, [...(imagePathsByBasename.get(basename) ?? []), path]);
   }
-  const resolveImage = (reference: string) => {
+  const resolveImage = (reference: string, rootPrefix = "") => {
     const safeReference = safeArchivePath(reference);
     if (!safeReference) throw new Error(`La ruta de imagen "${reference}" no es válida.`);
     const exactPaths = [...new Set([safeReference, `${rootPrefix}${safeReference}`])];
@@ -438,15 +455,18 @@ export async function readShowroomCatalogArchive(
     const files: File[] = [];
     const imageViews: CatalogImageView[] = [];
     const usedViews = new Set<CatalogImageView>();
+    const usedImagePaths = new Set<string>();
     const appendImage = (path: string, view: CatalogImageView) => {
+      const image = resolveImage(path, model.rootPrefix);
+      if (usedImagePaths.has(image.path)) return;
       if (files.length >= 20) throw new Error(`El producto ${model.id} supera el límite de 20 imágenes.`);
-      const image = resolveImage(path);
       const roleIndex = imageViews.filter((existingView) => existingView === view).length;
       const suffix = roleIndex > 0 ? `_${roleIndex + 1}` : "";
       const filename = `${model.id}_${view}${suffix}.${extensionForMime(image.mimeType)}`;
       files.push(new File([image.bytes.slice().buffer as ArrayBuffer], filename, { type: image.mimeType }));
       imageViews.push(view);
       usedViews.add(view);
+      usedImagePaths.add(image.path);
     };
 
     for (const view of CSV_IMAGE_VIEW_ORDER) {

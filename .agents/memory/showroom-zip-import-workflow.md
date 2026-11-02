@@ -14,3 +14,9 @@ Los errores de lectura o validación deben verse junto al control de importació
 **Why:** un rechazo cuyo mensaje estaba al final del formulario parecía una carga que no hacía nada, y las pruebas con archivos pequeños no mostraban esa experiencia.
 
 **How to apply:** verificar la carga con archivos reales y un navegador autenticado; no declarar resuelto un caso concreto basándose únicamente en ZIPs sintéticos.
+
+Los paquetes del usuario pueden combinar varias colecciones originales: varios `catalog.json`, CSV complementarios por imagen y por producto, inventarios de pins y tablas de relaciones. La identidad del producto y su carpeta de origen deben conservarse al combinar los índices.
+
+**Why:** el paquete real de familias mixtas incluye iluminación junto con cercas, portones, puertas y barandales; exigir un único catálogo o CSV impedía importar todo el paquete, no solo las luces.
+
+**How to apply:** aceptar metadatos complementarios sin duplicar productos o fotos, conservar el contexto de cada carpeta para imágenes con nombres iguales y no mezclar los portfolios de familias distintas al crear una colección faltante.
