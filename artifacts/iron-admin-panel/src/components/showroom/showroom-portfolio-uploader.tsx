@@ -3,10 +3,11 @@ import { Archive, ImagePlus, LoaderCircle, Plus, Sparkles, Trash2, Upload } from
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Progress } from "@workspace/iron-transformation-design-system/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { adminRequest, SessionExpiredError, uploadImage } from "./showroom-model";
-import { readShowroomCatalogArchive } from "./showroom-portfolio-zip";
+import { readShowroomCatalogArchive, SHOWROOM_ARCHIVE_LIMIT_MB } from "./showroom-portfolio-zip";
 
 type PinOption = {
   id: string;
@@ -252,6 +253,8 @@ export function ShowroomPortfolioUploader({
   const [collectionsError, setCollectionsError] = useState("");
   const [saveProgress, setSaveProgress] = useState<{ done: number; total: number } | null>(null);
   const [notice, setNotice] = useState("");
+  const [archiveError, setArchiveError] = useState("");
+  const [selectedArchive, setSelectedArchive] = useState<{ name: string; size: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const [creatingCollectionSlug, setCreatingCollectionSlug] = useState("");
   const [lastDestination, setLastDestination] = useState<WorkDestination>({ collectionSlug: "" });
@@ -426,11 +429,13 @@ export function ShowroomPortfolioUploader({
   };
 
   const importArchive = async (event: ChangeEvent<HTMLInputElement>) => {
-    const archive = event.target.files?.[0];
-    event.target.value = "";
-    if (!archive || saving || archiveProgress !== null) return;
+    const input = event.currentTarget;
+    const archive = input.files?.[0];
+    if (!archive || saving || archiveProgress !== null || analysisProgress) return;
+    setSelectedArchive({ name: archive.name, size: archive.size });
+    setArchiveError("");
     setArchiveProgress(0);
-    setNotice("");
+    setNotice(`Abriendo ${archive.name} (${(archive.size / 1024 / 1024).toFixed(1)} MB)…`);
     try {
       const models = await readShowroomCatalogArchive(archive, (loaded, total) => {
         setArchiveProgress(Math.round((loaded / total) * 100));
@@ -482,9 +487,11 @@ export function ShowroomPortfolioUploader({
         + (result.total - result.succeeded ? ` ${result.total - result.succeeded} fallaron; revisa el error del modelo y vuelve a analizarlos.` : ""),
       );
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "No se pudo importar el ZIP.");
+      setNotice("");
+      setArchiveError(cause instanceof Error ? cause.message : "No se pudo importar el ZIP.");
     } finally {
       setArchiveProgress(null);
+      input.value = "";
     }
   };
 
@@ -611,6 +618,7 @@ export function ShowroomPortfolioUploader({
           </span>
           <input
             ref={archiveInputRef}
+            data-testid="input-showroom-catalog-zip"
             type="file"
             accept=".zip,application/zip"
             className="sr-only"
@@ -624,6 +632,7 @@ export function ShowroomPortfolioUploader({
             disabled={archiveProgress !== null || saving || Boolean(analysisProgress)}
             onClick={() => archiveInputRef.current?.click()}
             aria-busy={archiveProgress !== null}
+            data-testid="button-import-showroom-catalog"
           >
             {archiveProgress !== null
               ? <LoaderCircle className="animate-spin" aria-hidden="true" />
@@ -650,6 +659,32 @@ export function ShowroomPortfolioUploader({
           </Button>
         </div>
       </header>
+      <div className="space-y-2" data-testid="showroom-import-feedback">
+        <p className="text-xs text-muted-foreground">
+          ZIP de hasta {SHOWROOM_ARCHIVE_LIMIT_MB} MB · hasta 100 productos · PNG, JPG o WebP de hasta 8 MB por imagen.
+        </p>
+        {selectedArchive && (
+          <p className="break-words text-sm font-medium" data-testid="showroom-selected-archive">
+            Archivo seleccionado: {selectedArchive.name} · {(selectedArchive.size / 1024 / 1024).toFixed(1)} MB
+          </p>
+        )}
+        {archiveProgress !== null && (
+          <div role="status" aria-live="polite" className="border border-border bg-background p-3 text-sm" data-testid="showroom-archive-progress">
+            Leyendo el ZIP: {archiveProgress}%.
+            <Progress className="mt-2" value={archiveProgress} aria-valuenow={archiveProgress} aria-label="Progreso de lectura del ZIP" />
+          </div>
+        )}
+        {archiveError && (
+          <p role="alert" className="border border-destructive bg-destructive/5 p-3 text-sm text-destructive" data-testid="showroom-archive-error">
+            No se pudo cargar el ZIP: {archiveError} No se guardó ningún producto.
+          </p>
+        )}
+        {notice && (
+          <p role="status" aria-live="polite" className="border border-primary/30 bg-primary/5 p-3 text-sm text-primary" data-testid="showroom-uploader-notice">
+            {notice}
+          </p>
+        )}
+      </div>
       <p className="border border-border bg-background p-3 text-xs leading-relaxed text-muted-foreground">
         Los diseños importados desde un catálogo se guardan como planificados, sin inventar ciudad ni marcarlos como instalaciones reales; tampoco se publican en el mapa.
       </p>
@@ -973,7 +1008,6 @@ export function ShowroomPortfolioUploader({
           Subiendo y guardando {saveProgress.done} de {saveProgress.total} trabajos…
         </p>
       )}
-      {notice && <p role="status" aria-live="polite" className="border border-primary/30 bg-primary/5 p-3 text-sm text-primary">{notice}</p>}
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
         <Button type="button" variant="outline" disabled={saving || archiveProgress !== null || Boolean(analysisProgress)} onClick={() => setRows((current) => {
           const previousDestination = [...current].reverse().find((row) => row.collectionSlug);

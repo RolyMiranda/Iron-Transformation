@@ -28,8 +28,9 @@ type CatalogManifest = {
   }>;
 };
 
-const MAX_ARCHIVE_SIZE = 150 * 1024 * 1024;
-const MAX_EXTRACTED_SIZE = 180 * 1024 * 1024;
+export const SHOWROOM_ARCHIVE_LIMIT_MB = 512;
+const MAX_ARCHIVE_SIZE = SHOWROOM_ARCHIVE_LIMIT_MB * 1024 * 1024;
+const MAX_EXTRACTED_SIZE = 512 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES = 2048;
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const MAX_METADATA_SIZE = 2 * 1024 * 1024;
@@ -234,8 +235,9 @@ export async function readShowroomCatalogArchive(
   if (!archive.name.toLowerCase().endsWith(".zip")) {
     throw new Error("Selecciona un archivo ZIP de catálogo.");
   }
-  if (!archive.size || archive.size > MAX_ARCHIVE_SIZE) {
-    throw new Error("El ZIP debe pesar menos de 150 MB.");
+  if (!archive.size) throw new Error("El archivo ZIP está vacío.");
+  if (archive.size > MAX_ARCHIVE_SIZE) {
+    throw new Error(`El ZIP pesa ${(archive.size / 1024 / 1024).toFixed(1)} MB. El máximo permitido es ${SHOWROOM_ARCHIVE_LIMIT_MB} MB.`);
   }
 
   const extracted = new Map<string, Uint8Array>();
@@ -291,7 +293,7 @@ export async function readShowroomCatalogArchive(
           return;
         }
         if (extractedBytes > MAX_EXTRACTED_SIZE) {
-          extractionError ??= new Error("El contenido descomprimido del ZIP supera el límite permitido.");
+          extractionError ??= new Error("El contenido descomprimido del ZIP supera el máximo de 512 MB.");
           entry.terminate();
           return;
         }

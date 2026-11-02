@@ -21,6 +21,7 @@ import {
   AutoPublishShowroomImageAssignmentsResponse,
 } from "@workspace/api-zod";
 import { generateVisionTextWithFallback, VisionProviderUnavailableError } from "../lib/visionAnalysis";
+import { showroomPortfolioAnalysisSchema } from "../lib/showroomPortfolioAnalysisSchema";
 import { portfolioProjectToShowroomProduct, showroomPortfolioProductId } from "../lib/showroomPortfolio";
 
 const router: IRouter = Router();
@@ -474,7 +475,7 @@ Pin-assignment rules:
 - Use only an ID from the allowed pin list. Never invent a room, pin, category, or subcategory.
 - Respect the pin styleFilter. Never send a single-leaf gate to Single Gates if it is visibly double-leaf, or a double-leaf gate to Single Gates; apply the corresponding rule to Double Gates.
 - Do not choose a pin merely because its name is similar. If the category, style, or single/double format is unclear, omit that pin instead of guessing.
-- For each assignment return pinStyle as modern, ornamental, or ranch when clear. Return pinFormat as simple, double-leaf, panel, luminaire, or staircase when clear; otherwise null.
+- For each assignment return pinStyle as modern, ornamental, or ranch when clear; otherwise unknown. Return pinFormat as simple, double-leaf, panel, luminaire, or staircase when clear; otherwise unknown.
 - Provide one brief Spanish pinReason for why the product matches the chosen pins or why no pins could be assigned.
 
 Portfolio copy:
@@ -486,37 +487,7 @@ Portfolio copy:
 - imageViews: one value per numbered image, in order; use product, installed, details, assembly, pattern, or unknown.
 
 Do not invent city, dimensions, metal type, finish, hardware, or installation details. Return only JSON matching the schema.`;
-    const schema = {
-      type: "object" as const,
-      properties: {
-        titleEn: { type: "string" },
-        titleEs: { type: "string" },
-        descriptionEn: { type: "string" },
-        descriptionEs: { type: "string" },
-        type: { type: "string" },
-        style: { type: "string" },
-        material: { type: "string" },
-        imageViews: { type: "array", items: { type: "string", enum: ["product", "installed", "details", "assembly", "pattern", "unknown"] } },
-        pinAssignments: {
-          type: "array",
-          maxItems: 20,
-          items: {
-            type: "object",
-            properties: {
-              targetId: { type: "string", enum: candidateIds },
-              pinStyle: { type: ["string", "null"], enum: ["modern", "ornamental", "ranch", null] },
-              pinFormat: { type: ["string", "null"], enum: ["simple", "double-leaf", "panel", "luminaire", "staircase", null] },
-              confidence: { type: "number" },
-            },
-            required: ["targetId", "pinStyle", "pinFormat", "confidence"],
-            additionalProperties: false,
-          },
-        },
-        pinReason: { type: "string" },
-      },
-      required: ["titleEn", "titleEs", "descriptionEn", "descriptionEs", "type", "style", "material", "imageViews", "pinAssignments", "pinReason"],
-      additionalProperties: false,
-    };
+    const schema = showroomPortfolioAnalysisSchema;
     const analysisSchema = z.object({
       titleEn: z.string().trim().min(1).max(160),
       titleEs: z.string().trim().min(1).max(160),
@@ -528,8 +499,8 @@ Do not invent city, dimensions, metal type, finish, hardware, or installation de
       imageViews: z.array(z.enum(["product", "installed", "details", "assembly", "pattern", "unknown"])).max(20),
       pinAssignments: z.array(z.object({
         targetId: z.string(),
-        pinStyle: z.enum(["modern", "ornamental", "ranch"]).nullable(),
-        pinFormat: z.enum(["simple", "double-leaf", "panel", "luminaire", "staircase"]).nullable(),
+        pinStyle: z.preprocess((value) => value === "unknown" ? null : value, z.enum(["modern", "ornamental", "ranch"]).nullable()),
+        pinFormat: z.preprocess((value) => value === "unknown" ? null : value, z.enum(["simple", "double-leaf", "panel", "luminaire", "staircase"]).nullable()),
         confidence: z.number().min(0).max(1),
       }).strict()).max(20),
       pinReason: z.string().trim().max(400),

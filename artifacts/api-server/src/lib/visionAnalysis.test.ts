@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { runVisionProvidersInOrder } from "./visionAnalysis.ts";
+import { buildVisionJsonPrompt, runVisionProvidersInOrder } from "./visionAnalysis.ts";
+import { showroomPortfolioAnalysisSchema } from "./showroomPortfolioAnalysisSchema.ts";
+
+test("vision fallbacks receive the same explicit JSON structure as schema-capable providers", () => {
+  const prompt = buildVisionJsonPrompt("Analyze this project.", showroomPortfolioAnalysisSchema);
+  assert.ok(prompt.includes(JSON.stringify(showroomPortfolioAnalysisSchema)));
+  assert.match(prompt, /pinAssignments/);
+  assert.match(prompt, /titleEs/);
+});
+
+test("portfolio provider schema avoids dynamic pin enums and bounded nested arrays", () => {
+  const schema = showroomPortfolioAnalysisSchema;
+  assert.deepEqual(schema.properties.pinAssignments.items.properties.targetId, { type: "string" });
+  assert.equal("maxItems" in schema.properties.pinAssignments, false);
+  assert.equal(schema.properties.pinAssignments.items.properties.pinStyle.type, "string");
+  assert.ok(schema.properties.pinAssignments.items.properties.pinStyle.enum.includes("unknown"));
+});
 
 test("image analysis tries the next configured provider after a provider error", async () => {
   const attempts: string[] = [];

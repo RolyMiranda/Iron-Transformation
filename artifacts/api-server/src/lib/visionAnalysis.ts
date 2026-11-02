@@ -15,6 +15,10 @@ type JsonObjectSchema = {
   additionalProperties?: boolean;
 };
 
+export function buildVisionJsonPrompt(prompt: string, schema: JsonObjectSchema): string {
+  return `${prompt}\n\nRequired output JSON schema (apply it exactly, without markdown or extra text):\n${JSON.stringify(schema)}`;
+}
+
 export class VisionProviderUnavailableError extends Error {
   constructor() {
     super("No hay proveedores de análisis visual configurados.");
@@ -76,7 +80,7 @@ async function generateGeminiVisionText(
           mime_type: "application/json",
           schema,
         },
-        generation_config: { max_output_tokens: 2048 },
+        generation_config: { max_output_tokens: 8192 },
       }),
       signal: controller.signal,
     });
@@ -130,7 +134,7 @@ async function generateGroqVisionText(apiKey: string, prompt: string, image: Inl
     try {
       const response = await client.chat.completions.create({
         model: "qwen/qwen3.8-27b",
-        max_tokens: 2048,
+        max_tokens: 8192,
         messages: [{
           role: "user",
           content: [
@@ -155,7 +159,7 @@ async function generateGroqVisionText(apiKey: string, prompt: string, image: Inl
 async function generateAnthropicVisionText(apiKey: string, prompt: string, image: InlineVisionImage): Promise<string> {
   const response = await new Anthropic({ apiKey, timeout: 12_000 }).messages.create({
     model: "claude-haiku-4-5",
-    max_tokens: 2048,
+    max_tokens: 8192,
     messages: [{
       role: "user",
       content: [
@@ -218,11 +222,12 @@ export async function generateVisionTextWithFallback(
   if (!managedGeminiReady && !geminiKey && !groqKey && !anthropicKey) {
     throw new VisionProviderUnavailableError();
   }
+  const structuredPrompt = buildVisionJsonPrompt(prompt, schema);
   const providers: VisionProviderAttempt[] = [];
   if (managedGeminiReady) {
     providers.push({
       name: "Gemini administrado",
-      generate: () => generateManagedGeminiVisionText(prompt, image, schema),
+      generate: () => generateManagedGeminiVisionText(structuredPrompt, image, schema),
     });
   }
 
@@ -234,7 +239,7 @@ export async function generateVisionTextWithFallback(
           throw new Error("Gemini está temporalmente en espera tras alcanzar un límite.");
         }
         try {
-          return await generateGeminiVisionText(geminiKey, prompt, image, schema);
+          return await generateGeminiVisionText(geminiKey, structuredPrompt, image, schema);
         } catch (error) {
           const summary = errorSummary(error);
           if (/\b429\b|RESOURCE_EXHAUSTED/i.test(summary)) {
@@ -251,14 +256,14 @@ export async function generateVisionTextWithFallback(
   if (COMMON_VISION_MIME_TYPES.has(image.mimeType) && groqKey) {
     providers.push({
       name: "Groq",
-      generate: () => generateGroqVisionText(groqKey, prompt, image),
+      generate: () => generateGroqVisionText(groqKey, structuredPrompt, image),
     });
   }
 
   if (COMMON_VISION_MIME_TYPES.has(image.mimeType) && anthropicKey) {
     providers.push({
       name: "Anthropic",
-      generate: () => generateAnthropicVisionText(anthropicKey, prompt, image),
+      generate: () => generateAnthropicVisionText(anthropicKey, structuredPrompt, image),
     });
   }
 

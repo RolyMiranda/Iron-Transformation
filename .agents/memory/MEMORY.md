@@ -121,3 +121,5 @@
 - [Conversión de referencias DWG](libredwg-review.md) — revisar el DXF convertido contra el DWG original; LibreDWG puede omitir entidades y no certifica geometría.
 - [Alcance del showroom virtual](virtual-showroom-scope.md) — usar productos reales, preservar salas editables y mantener un cotizador horizontal translúcido con llamada.
 - [Destino de datos de pruebas](test-database-target.md) — verificar que las cuentas temporales se creen mediante la conexión real del API antes de diagnosticar fallos de login.
+- [Importación masiva del showroom](showroom-zip-import-workflow.md) — ZIP con imágenes y CSV debe iniciar IA y asignar varios pins sin exigir selección manual; errores visibles junto a la carga.
+- [Contratos de salida de visión](vision-output-contracts.md) — esquemas Gemini simples; validación estricta en servidor y esquema explícito en el prompt de proveedores alternos.

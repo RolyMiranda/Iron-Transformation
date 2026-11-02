@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { File as NodeFile } from "node:buffer";
 import test from "node:test";
 import { strToU8, zipSync } from "fflate";
-import { parseShowroomPinProposalCsv, readShowroomCatalogArchive } from "./showroom-portfolio-zip.ts";
+import { parseShowroomPinProposalCsv, readShowroomCatalogArchive, SHOWROOM_ARCHIVE_LIMIT_MB } from "./showroom-portfolio-zip.ts";
 
 test("parses repeated image rows into one product with all proposed pins", () => {
   const csv = [
@@ -37,6 +37,13 @@ test("ignores unrelated CSVs and rejects conflicting product categories", () => 
     ].join("\n")),
     /categorías web distintas/,
   );
+});
+
+test("supports catalog-sized archives and gives the actual size when rejecting an oversized ZIP", async () => {
+  assert.equal(SHOWROOM_ARCHIVE_LIMIT_MB, 512);
+  const oversized = { name: "all-products.zip", size: 513 * 1024 * 1024 } as File;
+  await assert.rejects(readShowroomCatalogArchive(oversized), /513\.0 MB.*512 MB/);
+  await assert.rejects(readShowroomCatalogArchive(new NodeFile([], "empty.zip") as unknown as File), /está vacío/);
 });
 
 test("imports and groups an image-only ZIP directly from its CSV without catalog.json", async () => {
