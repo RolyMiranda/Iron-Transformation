@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getMissingQuoteLocationFields,
+  getQuoteContactChannel,
   isValidQuoteContactEmail,
+  isValidQuoteContactSelection,
   isValidQuoteEmail,
   isValidQuotePhone,
   normalizeQuoteEmail,
@@ -30,6 +32,21 @@ test("requires a valid email only when email reply is selected", () => {
   assert.equal(isValidQuoteContactEmail("not-an-email", false), false);
   assert.equal(isValidQuoteContactEmail("", true), false);
   assert.equal(isValidQuoteContactEmail("customer@example.com", true), true);
+});
+
+test("uses the selected quote contact channel and infers email for legacy email-only requests", () => {
+  assert.equal(getQuoteContactChannel({ contactPreference: "email", customerPhone: "(813) 555-0100" }), "email");
+  assert.equal(getQuoteContactChannel({ contactPreference: "call", customerEmail: "customer@example.com" }), "phone");
+  assert.equal(getQuoteContactChannel({ customerEmail: "customer@example.com" }), "email");
+  assert.equal(getQuoteContactChannel({ customerPhone: "(813) 555-0100", customerEmail: "customer@example.com" }), "phone");
+});
+
+test("requires the selected contact method to be valid", () => {
+  assert.equal(isValidQuoteContactSelection({ contactPreference: "email", customerEmail: "customer@example.com" }), true);
+  assert.equal(isValidQuoteContactSelection({ contactPreference: "email", customerEmail: "" }), false);
+  assert.equal(isValidQuoteContactSelection({ contactPreference: "call", customerEmail: "customer@example.com" }), false);
+  assert.equal(isValidQuoteContactSelection({ customerEmail: "customer@example.com" }), true);
+  assert.equal(isValidQuoteContactSelection({ contactPreference: "phone", customerPhone: "(813) 555-0100" }), true);
 });
 
 test("allows the home quick-quote form to omit a full site address", () => {

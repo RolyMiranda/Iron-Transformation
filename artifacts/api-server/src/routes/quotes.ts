@@ -37,7 +37,9 @@ import { createOrderNumber } from "../lib/orderNumber";
 import { classifyQuoteSubmission } from "../lib/quoteSubmissionFilter";
 import {
   getMissingQuoteLocationFields,
+  getQuoteContactChannel,
   isValidQuoteContactEmail,
+  isValidQuoteContactSelection,
   isValidQuotePhone,
   normalizeQuoteEmail,
   type QuoteLocationField,
@@ -288,8 +290,15 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
   if (data.customerName.trim().length < 2) {
     context.addIssue({ code: z.ZodIssueCode.too_small, minimum: 2, type: "string", inclusive: true, path: ["customerName"], message: "Name is required." });
   }
-  if (!isValidQuotePhone(data.customerPhone)) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["customerPhone"], message: "A valid phone number is required." });
+  const contactChannel = getQuoteContactChannel(data);
+  if (!isValidQuoteContactSelection(data)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [contactChannel === "email" ? "customerEmail" : "customerPhone"],
+      message: contactChannel === "email"
+        ? "A valid email address is required when email contact is selected."
+        : "A valid phone number is required when phone contact is selected.",
+    });
   }
   if (data.projectType.trim().length < 2) {
     context.addIssue({ code: z.ZodIssueCode.too_small, minimum: 2, type: "string", inclusive: true, path: ["projectType"], message: "Project type is required." });
@@ -329,14 +338,11 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
   if (data.fulfillmentOption !== undefined && !["installation", "fabrication_delivery", "fabrication_pickup"].includes(data.fulfillmentOption)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["fulfillmentOption"], message: "Choose installation, fabrication and delivery, or fabrication and workshop pickup." });
   }
-  const emailRequired = data.contactPreference === "email";
-  if (!isValidQuoteContactEmail(data.customerEmail, emailRequired)) {
+  if (contactChannel !== "email" && !isValidQuoteContactEmail(data.customerEmail, false)) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["customerEmail"],
-      message: emailRequired
-        ? "A valid email address is required when email reply is selected."
-        : "Enter a valid email address or leave it blank.",
+      message: "Enter a valid email address or leave it blank.",
     });
   }
 });
@@ -697,7 +703,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     ...quoteInput,
     customerName: input.customerName.trim(),
     customerEmail,
-    customerPhone: input.customerPhone.trim(),
+    customerPhone: input.customerPhone?.trim() || null,
     siteAddress: input.siteAddress?.trim() || null,
     city: typeof input.city === "string" && input.city.trim() ? input.city.trim() : null,
     siteState: input.siteState?.trim() || null,

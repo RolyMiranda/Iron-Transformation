@@ -28,6 +28,35 @@ export function isValidQuoteContactEmail(value: unknown, required: boolean): boo
   return isValidQuoteEmail(email);
 }
 
+export type QuoteContactChannel = "phone" | "email";
+
+export function getQuoteContactChannel(input: {
+  contactPreference?: unknown;
+  customerPhone?: unknown;
+  customerEmail?: unknown;
+}): QuoteContactChannel {
+  const preference = typeof input.contactPreference === "string"
+    ? input.contactPreference.trim().toLowerCase()
+    : "";
+  if (preference === "email") return "email";
+  if (preference === "phone" || preference === "call") return "phone";
+
+  const phone = typeof input.customerPhone === "string" ? input.customerPhone : "";
+  const email = normalizeQuoteEmail(input.customerEmail);
+  return !isValidQuotePhone(phone) && email ? "email" : "phone";
+}
+
+export function isValidQuoteContactSelection(input: {
+  contactPreference?: unknown;
+  customerPhone?: unknown;
+  customerEmail?: unknown;
+}): boolean {
+  const channel = getQuoteContactChannel(input);
+  if (channel === "email") return isValidQuoteContactEmail(input.customerEmail, true);
+  const phone = typeof input.customerPhone === "string" ? input.customerPhone : "";
+  return isValidQuotePhone(phone);
+}
+
 export type QuoteLocationField = "city";
 
 export function getMissingQuoteLocationFields(

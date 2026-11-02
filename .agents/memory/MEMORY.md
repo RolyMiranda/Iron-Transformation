@@ -27,7 +27,7 @@
 - [Catálogo SEO dinámico](dynamic-seo-catalog.md) — el panel SEO descubre rutas estáticas, ciudades, productos y proyectos automáticamente desde el catálogo del sitio.
 - [Administradores individuales](admin-user-auth.md) — las cuentas adicionales usan contraseñas cifradas; la contraseña maestra queda como acceso de emergencia.
 - [Consentimiento y movimiento](cookie-consent-and-motion.md) — la analítica opcional requiere consentimiento y el loader/transiciones respetan reduced motion.
-- [Borradores de cotización y analítica](quote-abandonment-report.md) — campos de contacto al inicio, sin avisos extra, consentimiento SMS ni llamadas automáticas en formularios públicos.
+- [Borradores de cotización y analítica](quote-abandonment-report.md) — capturar nombre y teléfono o correo al inicio; mantener borradores separados de analítica y sin contacto automático.
 - [Posicionamiento del banner de cookies](cookie-consent-positioning.md) — evitar mezclar `inset-x` lógico con transforms responsive en banners fijos; usar offsets físicos y ancho máximo centrado.
 - [Overlays fijos y transiciones](fixed-overlays-route-transitions.md) — los docks fijos dentro de páginas animadas deben montarse fuera del ancestro transformado.
 - [Conversiones Google Ads](google-ads-conversions.md) — los snippets de leads deben dispararse tras un envío exitoso y con consentimiento, nunca al cargar cada página.

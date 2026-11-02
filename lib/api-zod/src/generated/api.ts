@@ -3022,7 +3022,7 @@ export const createQuoteBodyAppointmentStartTimeRegExp = new RegExp('^\\d{2}:[0-
 export const CreateQuoteBody = zod.object({
   "customerName": zod.string().min(createQuoteBodyCustomerNameMin).max(createQuoteBodyCustomerNameMax),
   "customerEmail": zod.string().max(createQuoteBodyCustomerEmailMax).optional(),
-  "customerPhone": zod.string().min(createQuoteBodyCustomerPhoneMin).max(createQuoteBodyCustomerPhoneMax).regex(createQuoteBodyCustomerPhoneRegExp),
+  "customerPhone": zod.string().min(createQuoteBodyCustomerPhoneMin).max(createQuoteBodyCustomerPhoneMax).regex(createQuoteBodyCustomerPhoneRegExp).optional(),
   "siteAddress": zod.string().min(createQuoteBodySiteAddressMin).max(createQuoteBodySiteAddressMax).optional(),
   "city": zod.string().min(1).max(createQuoteBodyCityMax).nullish(),
   "siteState": zod.string().min(createQuoteBodySiteStateMin).max(createQuoteBodySiteStateMax).optional(),
@@ -3053,7 +3053,7 @@ export const CreateQuoteBody = zod.object({
   "appointmentDate": zod.string().regex(createQuoteBodyAppointmentDateRegExp).optional(),
   "appointmentStartTime": zod.string().regex(createQuoteBodyAppointmentStartTimeRegExp).optional(),
   "appointmentPreference": zod.enum(['book', 'coordinate', 'not_required']).optional()
-}).describe('A standard short quote requires customerName, customerPhone, city, and projectType. customerEmail is required only when contactPreference is email; it is optional for phone or call contact. siteAddress, siteState, and zipCode are optional. A valid ZIP enables service-area and travel calculations. City may be omitted for home-studio submissions. Unattributed legacy full quote requests without pageSource may also omit city when they provide style, material, and finish. Captcha fields remain supported for spam protection. Automated call and SMS consents are separate, optional, and never implied by contact preference.')
+}).describe('A standard short quote requires customerName, projectType, and one valid contact method: customerPhone for phone or call contact, or customerEmail for email contact. The contact method is captured at the start of the quote form. siteAddress, siteState, and zipCode are optional. A valid ZIP enables service-area and travel calculations. City may be omitted for home-studio submissions. Unattributed legacy full quote requests without pageSource may also omit city when they provide style, material, and finish. Captcha fields remain supported for spam protection. Automated call and SMS consents are separate, optional, and never implied by contact preference.')
 
 export const createQuoteResponseGateCatalogCodeMax = 40;
 

@@ -475,7 +475,7 @@ function QuoteDetails({
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex items-start gap-3">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <div className="min-w-0"><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Teléfono</dt><dd className="mt-1 break-words">{quote.customerPhone ? <a href={`tel:${quote.customerPhone}`} className="break-all font-semibold hover:text-primary">{quote.customerPhone}</a> : <span className="font-semibold text-destructive">Falta teléfono</span>}</dd></div>
+                <div className="min-w-0"><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Teléfono</dt><dd className="mt-1 break-words">{quote.customerPhone ? <a href={`tel:${quote.customerPhone}`} className="break-all font-semibold hover:text-primary">{quote.customerPhone}</a> : <span className={quote.customerEmail ? "font-semibold" : "font-semibold text-destructive"}>{quote.customerEmail ? "Prefiere correo electrónico" : "Falta teléfono o correo"}</span>}</dd></div>
               </div>
               <div className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -820,7 +820,7 @@ export default function AdminQuotes() {
   const selectedMobileHistory = selectedMobileQuote?.chatHistory ?? [];
   const awaitingReviewCount = allQuotes.filter((quote) => quote.status === "pending" || quote.status === "chat-lead").length;
   const reviewedCount = allQuotes.filter((quote) => Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status)).length;
-  const incompleteCount = allQuotes.filter((quote) => !quote.customerPhone).length;
+  const incompleteCount = allQuotes.filter((quote) => !quote.customerPhone && !quote.customerEmail).length;
 
   return (
     <div className="min-w-0 space-y-8">
@@ -865,9 +865,11 @@ export default function AdminQuotes() {
               const form = draft.formData;
               const name = typeof form.customerName === "string" ? form.customerName.trim() : "";
               const phone = typeof form.customerPhone === "string" ? form.customerPhone.trim() : "";
+              const email = typeof form.customerEmail === "string" ? form.customerEmail.trim() : "";
               const city = typeof form.city === "string" ? form.city.trim() : "";
               const project = typeof form.projectType === "string" ? form.projectType.trim() : draft.projectId;
               const draftName = name || "Nombre pendiente";
+              const contact = [phone, email].filter(Boolean).join(" · ");
               return (
                 <button
                   key={draft.id}
@@ -879,8 +881,8 @@ export default function AdminQuotes() {
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{draftName} · {project || "Proyecto pendiente"}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {[phone, city].filter(Boolean).join(" · ") || "Contacto pendiente"}
+                    <span className="mt-1 block break-words text-xs text-muted-foreground">
+                      {[contact, city].filter(Boolean).join(" · ") || "Contacto pendiente"}
                     </span>
                   </span>
                   <span className="flex items-center justify-between gap-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:justify-end">
@@ -983,7 +985,7 @@ export default function AdminQuotes() {
                           <div className="font-bold">{quote.customerName}</div>
                           <div className="text-xs text-muted-foreground">{quote.customerEmail || "Sin correo electrónico"}</div>
                           {quote.customerPhone && <div className="text-xs text-muted-foreground">{quote.customerPhone}</div>}
-                           {!quote.customerPhone && <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-destructive">Ficha incompleta · falta teléfono</div>}
+                           {!quote.customerPhone && !quote.customerEmail && <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-destructive">Ficha incompleta · falta contacto</div>}
                            {(quote.siteAddress || quote.city || quote.zipCode) && (
                             <a
                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", "))}`}

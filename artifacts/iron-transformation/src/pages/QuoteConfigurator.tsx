@@ -795,14 +795,12 @@ export default function QuoteConfigurator() {
   const showContactStep = true;
   const showAppointmentStep = false;
 
+  const preferredContactIsValid = formData.contactPreference === "email"
+    ? Boolean(formData.customerEmail.trim()) && isValidQuoteContactEmail(formData.customerEmail)
+    : isValidQuoteContactPhone(formData.customerPhone);
   const contactReady =
     formData.customerName.trim().length >= 2 &&
-    isValidQuoteContactPhone(formData.customerPhone) &&
-    (isQuickRequest
-      ? (!formData.customerEmail.trim() || isValidQuoteContactEmail(formData.customerEmail))
-      : formData.contactPreference === "email"
-      ? isValidQuoteContactEmail(formData.customerEmail)
-      : !formData.customerEmail.trim() || isValidQuoteContactEmail(formData.customerEmail)) &&
+    preferredContactIsValid &&
     (isQuickRequest
       ? /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim())
       : Boolean(formData.city.trim())) &&
@@ -989,8 +987,8 @@ export default function QuoteConfigurator() {
           height: Number(formData.height) || undefined,
           sections: Number(formData.sections) || 1,
           customerName: formData.customerName,
-          customerEmail: isQuickRequest || formData.contactPreference === "email" ? formData.customerEmail.trim() || undefined : undefined,
-          customerPhone: formData.customerPhone,
+          customerEmail: formData.contactPreference === "email" ? formData.customerEmail.trim() || undefined : undefined,
+          customerPhone: formData.contactPreference === "call" ? formData.customerPhone.trim() || undefined : undefined,
           siteAddress: formData.siteAddress.trim() || undefined,
           imageUrls: uploadedPhotos.map((photo) => photo.url),
           pageSource: isQuickRequest ? "quote-quick" : pageSource ?? "quote-configurator",
@@ -1311,8 +1309,8 @@ export default function QuoteConfigurator() {
             <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
               {isEs ? "Datos de contacto" : "Contact information"}
             </h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-4">
-              <label className="block">
+            <div className="mt-3 grid gap-4 sm:grid-cols-2 sm:gap-4">
+              <label className="block sm:col-span-2">
                 <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                   {t("quote.contact_req_name")} *
                 </span>
@@ -1329,23 +1327,78 @@ export default function QuoteConfigurator() {
                   data-testid="input-quote-start-name"
                 />
               </label>
-              <label className="block">
+              <div className="block">
                 <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
-                  {t("quote.contact_req_phone")} *
+                  {t("quote.s5_pref")} *
                 </span>
-                <Input
-                  required
-                  type="tel"
-                  maxLength={40}
-                  autoComplete="tel"
-                  aria-invalid={contactValidation && !isValidQuoteContactPhone(formData.customerPhone)}
-                  value={formData.customerPhone}
-                  onChange={(event) => updateForm("customerPhone", event.target.value)}
-                  placeholder="(813) 000-0000"
-                  className="h-11 rounded-none sm:h-12"
-                  data-testid="input-quote-start-phone"
-                />
-              </label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={formData.contactPreference === "call"}
+                    onClick={() => updateForm("contactPreference", "call")}
+                    className={`flex min-h-10 flex-1 items-center justify-center gap-2 border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${formData.contactPreference === "call" ? "border-primary bg-secondary text-primary" : "border-border text-muted-foreground hover:border-primary"}`}
+                    data-testid="button-quote-contact-phone"
+                  >
+                    <Phone className="h-3.5 w-3.5" /> {t("quote.contact_call")}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={formData.contactPreference === "email"}
+                    onClick={() => updateForm("contactPreference", "email")}
+                    className={`flex min-h-10 flex-1 items-center justify-center gap-2 border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${formData.contactPreference === "email" ? "border-primary bg-secondary text-primary" : "border-border text-muted-foreground hover:border-primary"}`}
+                    data-testid="button-quote-contact-email"
+                  >
+                    <Mail className="h-3.5 w-3.5" /> {t("quote.contact_email_opt")}
+                  </button>
+                </div>
+              </div>
+              {formData.contactPreference === "email" ? (
+                <label className="block sm:col-start-2">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                    {t("quote.contact_req_email")} *
+                  </span>
+                  <Input
+                    required
+                    type="email"
+                    maxLength={254}
+                    autoComplete="email"
+                    aria-invalid={contactValidation && (!formData.customerEmail.trim() || !isValidQuoteContactEmail(formData.customerEmail))}
+                    value={formData.customerEmail}
+                    onChange={(event) => updateForm("customerEmail", event.target.value)}
+                    placeholder={t("quote.contact_email")}
+                    className="h-11 rounded-none sm:h-12"
+                    data-testid="input-quote-start-email"
+                  />
+                  {contactValidation && (!formData.customerEmail.trim() || !isValidQuoteContactEmail(formData.customerEmail)) && (
+                    <p className="mt-1 text-xs text-destructive" role="alert">
+                      {isEs ? "Ingresa un correo válido para recibir la cotización." : "Enter a valid email to receive the quote."}
+                    </p>
+                  )}
+                </label>
+              ) : (
+                <label className="block sm:col-start-2">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                    {t("quote.contact_req_phone")} *
+                  </span>
+                  <Input
+                    required
+                    type="tel"
+                    maxLength={40}
+                    autoComplete="tel"
+                    aria-invalid={contactValidation && !isValidQuoteContactPhone(formData.customerPhone)}
+                    value={formData.customerPhone}
+                    onChange={(event) => updateForm("customerPhone", event.target.value)}
+                    placeholder="(813) 000-0000"
+                    className="h-11 rounded-none sm:h-12"
+                    data-testid="input-quote-start-phone"
+                  />
+                  {contactValidation && !isValidQuoteContactPhone(formData.customerPhone) && (
+                    <p className="mt-1 text-xs text-destructive" role="alert">
+                      {isEs ? "Ingresa un teléfono válido o selecciona correo." : "Enter a valid phone number or choose email."}
+                    </p>
+                  )}
+                </label>
+              )}
             </div>
           </section>
 
@@ -1807,27 +1860,6 @@ export default function QuoteConfigurator() {
                    </AccordionContent>
                  </AccordionItem>
                </Accordion>}
-
-                {!isQuickRequest && <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
-                 <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s5_pref")}</span>
-                 <div className="flex items-center gap-4">
-                   <button type="button" aria-pressed={formData.contactPreference === "call"} onClick={() => { updateForm("contactPreference", "call"); updateForm("customerEmail", ""); }} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "call" ? "border-primary bg-secondary text-primary" : "border-border text-muted-foreground hover:border-primary"}`}><Phone className="h-3.5 w-3.5" /> {t("quote.contact_call")}</button>
-                   <button type="button" aria-pressed={formData.contactPreference === "email"} onClick={() => updateForm("contactPreference", "email")} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "email" ? "border-primary bg-secondary text-primary" : "border-border text-muted-foreground hover:border-primary"}`}><Mail className="h-3.5 w-3.5" /> {t("quote.contact_email_opt")}</button>
-                 </div>
-                </div>}
-                {isQuickRequest ? (
-                  <label className="mt-4 block max-w-xl">
-                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.quick_request_email_optional")}</span>
-                    <Input type="email" maxLength={254} aria-invalid={contactValidation && Boolean(formData.customerEmail.trim()) && !isValidQuoteContactEmail(formData.customerEmail)} value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} autoComplete="email" className="h-12 rounded-none" data-testid="input-quick-quote-email" />
-                  </label>
-                ) : formData.contactPreference === "email" ? (
-                 <label className="mt-4 block max-w-xl">
-                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
-                   <Input id="quote-customer-email" required type="email" maxLength={254} aria-invalid={contactValidation && !isValidQuoteContactEmail(formData.customerEmail)} value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} autoComplete="email" className="h-12 rounded-none" />
-                 </label>
-               ) : (
-                 <p className="mt-2 text-xs leading-5 text-muted-foreground">{t("quote.contact_call_desc")}</p>
-               )}
 
                 {isQuickRequest && (
                   <div className="mt-7 border-t border-border pt-6">
