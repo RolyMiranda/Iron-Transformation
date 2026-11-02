@@ -29,13 +29,6 @@ function formatDate(value: string): string {
   return new Intl.DateTimeFormat("es-US", { dateStyle: "long" }).format(date);
 }
 
-function contactLabel(phone: string | null, email: string | null): string {
-  if (phone && email) return "Teléfono y correo";
-  if (phone) return "Teléfono";
-  if (email) return "Correo";
-  return "Sin datos de contacto";
-}
-
 function quoteStatusLabel(status: string): string {
   const labels: Record<string, string> = {
     "chat-lead": "Lead de chat",
@@ -93,6 +86,14 @@ export default function QuoteReport({ onSessionExpired }: QuoteReportProps) {
   const [report, setReport] = useState<QuoteReportResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const submittedQuotes = useMemo(
+    () => (report?.submittedQuotes ?? []).filter((quote) => Boolean(quote.customerPhone?.trim() || quote.customerEmail?.trim())),
+    [report],
+  );
+  const abandonedDrafts = useMemo(
+    () => (report?.abandonedDrafts ?? []).filter((draft) => Boolean(draft.customerPhone?.trim() || draft.customerEmail?.trim())),
+    [report],
+  );
 
   useEffect(() => {
     if (!from || !to || from > to) {
@@ -216,54 +217,66 @@ export default function QuoteReport({ onSessionExpired }: QuoteReportProps) {
                 <Card className="rounded-none border-border bg-background shadow-none">
                   <CardContent className="p-4">
                     <p className="text-sm font-semibold text-muted-foreground">Cotizaciones recibidas</p>
-                    <p className="mt-2 font-mono text-3xl font-bold text-foreground">{report.submittedQuotes.length}</p>
+                  <p className="mt-2 font-mono text-3xl font-bold text-foreground">{submittedQuotes.length}</p>
                   </CardContent>
                 </Card>
                 <Card className="rounded-none border-border bg-background shadow-none">
                   <CardContent className="p-4">
                     <p className="text-sm font-semibold text-muted-foreground">Borradores abandonados</p>
-                    <p className="mt-2 font-mono text-3xl font-bold text-foreground">{report.abandonedDrafts.length}</p>
+                  <p className="mt-2 font-mono text-3xl font-bold text-foreground">{abandonedDrafts.length}</p>
                   </CardContent>
                 </Card>
               </section>
 
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
                 <span><strong className="text-foreground">Periodo:</strong> {formatDate(report.from)} – {formatDate(report.to)}</span>
-                <span><strong className="text-foreground">Cotizaciones con teléfono:</strong> {report.submittedQuotes.filter((item) => item.customerPhone).length}</span>
-                <span><strong className="text-foreground">Cotizaciones con correo:</strong> {report.submittedQuotes.filter((item) => item.customerEmail).length}</span>
+                <span><strong className="text-foreground">Con teléfono:</strong> {submittedQuotes.filter((item) => item.customerPhone?.trim()).length}</span>
+                <span><strong className="text-foreground">Con correo:</strong> {submittedQuotes.filter((item) => item.customerEmail?.trim()).length}</span>
               </div>
 
               <section className="space-y-3" aria-labelledby="quote-report-submitted-heading">
                 <div className="flex items-end justify-between gap-3 border-b border-border pb-2">
                   <h3 id="quote-report-submitted-heading" className="text-lg font-bold text-foreground">Cotizaciones enviadas</h3>
-                  <span className="font-mono text-sm text-muted-foreground">{report.submittedQuotes.length}</span>
+                  <span className="font-mono text-sm text-muted-foreground">{submittedQuotes.length}</span>
                 </div>
-                {report.submittedQuotes.length === 0 ? (
-                  <p className="border border-border p-4 text-sm text-muted-foreground">No hay cotizaciones enviadas en este periodo.</p>
+                {submittedQuotes.length === 0 ? (
+                  <p className="border border-border p-4 text-sm text-muted-foreground">No hay cotizaciones enviadas con teléfono o correo en este periodo.</p>
                 ) : (
-                  <div className="space-y-3">
-                    {report.submittedQuotes.map((quote) => (
-                      <article key={quote.id} className="quote-report-entry border border-border p-4">
-                        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(240px,0.9fr)]">
-                          <div>
-                            <p className="font-mono text-xs font-bold text-primary">Cotización #{quote.id}</p>
-                            <h4 className="mt-1 text-base font-bold text-foreground">{quote.customerName}</h4>
-                            <p className="mt-1 text-sm text-foreground">{quote.projectType}{quote.model ? ` · ${quote.model}` : ""}</p>
-                            {quote.city && <p className="mt-1 text-sm text-muted-foreground">{quote.city}</p>}
-                            <p className="mt-2 text-sm text-muted-foreground">{formatDateTime(quote.createdAt)} · {quoteStatusLabel(quote.status)}</p>
-                            {formatEstimate(quote.estimatedMin, quote.estimatedMax) && (
-                              <p className="mt-1 text-sm font-semibold text-foreground">
-                                Estimado: {formatEstimate(quote.estimatedMin, quote.estimatedMax)}
-                              </p>
-                            )}
-                          </div>
-                          <div>
-                            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">{contactLabel(quote.customerPhone, quote.customerEmail)}</p>
-                            <ContactDetails phone={quote.customerPhone} email={quote.customerEmail} />
-                          </div>
-                        </div>
-                      </article>
-                    ))}
+                  <div className="overflow-x-auto border border-border">
+                    <table className="quote-report-table w-full min-w-[760px] border-collapse text-left text-sm" data-testid="table-submitted-quotes">
+                      <thead className="bg-muted/50 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                        <tr>
+                          <th scope="col" className="border-b border-border p-3">Cotización</th>
+                          <th scope="col" className="border-b border-border p-3">Cliente y contacto</th>
+                          <th scope="col" className="border-b border-border p-3">Proyecto</th>
+                          <th scope="col" className="border-b border-border p-3">Estado</th>
+                          <th scope="col" className="border-b border-border p-3 text-right">Estimado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {submittedQuotes.map((quote) => (
+                          <tr key={quote.id} className="border-b border-border last:border-b-0" data-testid={`row-submitted-quote-${quote.id}`}>
+                            <td className="p-3 align-top">
+                              <span className="block font-mono font-bold text-primary">#{quote.id}</span>
+                              <span className="mt-1 block whitespace-nowrap text-xs text-muted-foreground">{formatDateTime(quote.createdAt)}</span>
+                            </td>
+                            <td className="p-3 align-top">
+                              <span className="mb-2 block font-semibold text-foreground">{quote.customerName}</span>
+                              <ContactDetails phone={quote.customerPhone} email={quote.customerEmail} />
+                            </td>
+                            <td className="p-3 align-top">
+                              <span className="block font-medium text-foreground">{quote.projectType}</span>
+                              {quote.model && <span className="mt-1 block text-muted-foreground">{quote.model}</span>}
+                              {quote.city && <span className="mt-1 block text-xs text-muted-foreground">{quote.city}</span>}
+                            </td>
+                            <td className="p-3 align-top text-foreground">{quoteStatusLabel(quote.status)}</td>
+                            <td className="p-3 align-top text-right font-semibold text-foreground">
+                              {formatEstimate(quote.estimatedMin, quote.estimatedMax) ?? "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </section>
@@ -271,35 +284,48 @@ export default function QuoteReport({ onSessionExpired }: QuoteReportProps) {
               <section className="space-y-3" aria-labelledby="quote-report-abandoned-heading">
                 <div className="flex items-end justify-between gap-3 border-b border-border pb-2">
                   <h3 id="quote-report-abandoned-heading" className="text-lg font-bold text-foreground">Borradores abandonados</h3>
-                  <span className="font-mono text-sm text-muted-foreground">{report.abandonedDrafts.length}</span>
+                  <span className="font-mono text-sm text-muted-foreground">{abandonedDrafts.length}</span>
                 </div>
-                {report.abandonedDrafts.length === 0 ? (
-                  <p className="border border-border p-4 text-sm text-muted-foreground">No hay borradores abandonados en este periodo.</p>
+                {abandonedDrafts.length === 0 ? (
+                  <p className="border border-border p-4 text-sm text-muted-foreground">No hay borradores abandonados con teléfono o correo en este periodo.</p>
                 ) : (
-                  <div className="space-y-3">
-                    {report.abandonedDrafts.map((draft) => (
-                      <article key={draft.id} className="quote-report-entry border border-border p-4">
-                        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(240px,0.9fr)]">
-                          <div>
-                            <p className="font-mono text-xs font-bold text-primary">Borrador #{draft.id} · Paso {draft.step} de 3</p>
-                            <h4 className="mt-1 text-base font-bold text-foreground">{draft.customerName || "Nombre no proporcionado"}</h4>
-                            <p className="mt-1 text-sm text-foreground">{draft.project}{draft.model ? ` · ${draft.model}` : ""}</p>
-                            {draft.city && <p className="mt-1 text-sm text-muted-foreground">{draft.city}</p>}
-                            <p className="mt-2 text-sm text-muted-foreground">Última actividad: {formatDateTime(draft.updatedAt)}</p>
-                          </div>
-                          <div>
-                            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">{contactLabel(draft.customerPhone, draft.customerEmail)}</p>
-                            <ContactDetails phone={draft.customerPhone} email={draft.customerEmail} />
-                          </div>
-                        </div>
-                      </article>
-                    ))}
+                  <div className="overflow-x-auto border border-border">
+                    <table className="quote-report-table w-full min-w-[680px] border-collapse text-left text-sm" data-testid="table-abandoned-drafts">
+                      <thead className="bg-muted/50 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                        <tr>
+                          <th scope="col" className="border-b border-border p-3">Borrador</th>
+                          <th scope="col" className="border-b border-border p-3">Cliente y contacto</th>
+                          <th scope="col" className="border-b border-border p-3">Proyecto</th>
+                          <th scope="col" className="border-b border-border p-3">Avance</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {abandonedDrafts.map((draft) => (
+                          <tr key={draft.id} className="border-b border-border last:border-b-0" data-testid={`row-abandoned-draft-${draft.id}`}>
+                            <td className="p-3 align-top">
+                              <span className="block font-mono font-bold text-primary">#{draft.id}</span>
+                              <span className="mt-1 block whitespace-nowrap text-xs text-muted-foreground">{formatDateTime(draft.updatedAt)}</span>
+                            </td>
+                            <td className="p-3 align-top">
+                              <span className="mb-2 block font-semibold text-foreground">{draft.customerName || "Nombre no proporcionado"}</span>
+                              <ContactDetails phone={draft.customerPhone} email={draft.customerEmail} />
+                            </td>
+                            <td className="p-3 align-top">
+                              <span className="block font-medium text-foreground">{draft.project}</span>
+                              {draft.model && <span className="mt-1 block text-muted-foreground">{draft.model}</span>}
+                              {draft.city && <span className="mt-1 block text-xs text-muted-foreground">{draft.city}</span>}
+                            </td>
+                            <td className="p-3 align-top text-foreground">Paso {draft.step} de 3</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </section>
 
               <footer className="border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-                Los borradores se consideran abandonados después de 30 minutos sin cambios. La información de contacto se incluye solo cuando fue proporcionada.
+                Los borradores se consideran abandonados después de 30 minutos sin cambios. Solo se muestran registros con teléfono o correo para permitir seguimiento.
               </footer>
             </>
           )}

@@ -1113,11 +1113,9 @@ router.get("/quotes/report", adminAuth, async (req, res): Promise<void> => {
     ornament: "Ornamentos",
   };
 
-  const report = GetQuoteReportResponse.parse({
-    from: query.data.from,
-    to: query.data.to,
-    generatedAt: new Date().toISOString(),
-    submittedQuotes: submittedQuotes.map((quote) => ({
+  const reportSubmittedQuotes = submittedQuotes
+    .filter((quote) => Boolean(quote.customerPhone?.trim() || quote.customerEmail?.trim()))
+    .map((quote) => ({
       id: quote.id,
       customerName: quote.customerName,
       customerEmail: quote.customerEmail,
@@ -1130,8 +1128,9 @@ router.get("/quotes/report", adminAuth, async (req, res): Promise<void> => {
       estimatedMin: quote.estimatedMin,
       estimatedMax: quote.estimatedMax,
       createdAt: quote.createdAt.toISOString(),
-    })),
-    abandonedDrafts: drafts.map((draft) => ({
+    }));
+  const reportAbandonedDrafts = drafts
+    .map((draft) => ({
       id: draft.id,
       project: draftText(draft.formData, "quickProjectType", "projectType") || projectLabels[draft.projectId] || "Cotización",
       model: draftText(draft.formData, "gateCatalogName", "fenceCatalogName", "stairRailingCatalogName", "style"),
@@ -1142,7 +1141,15 @@ router.get("/quotes/report", adminAuth, async (req, res): Promise<void> => {
       city: draftText(draft.formData, "city"),
       step: draft.step,
       updatedAt: draft.updatedAt.toISOString(),
-    })),
+    }))
+    .filter((draft) => Boolean(draft.customerPhone?.trim() || draft.customerEmail?.trim()));
+
+  const report = GetQuoteReportResponse.parse({
+    from: query.data.from,
+    to: query.data.to,
+    generatedAt: new Date().toISOString(),
+    submittedQuotes: reportSubmittedQuotes,
+    abandonedDrafts: reportAbandonedDrafts,
   });
 
   res.json(report);
