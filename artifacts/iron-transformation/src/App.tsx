@@ -87,6 +87,7 @@ import AdminHiring from '@/pages/admin/AdminHiring';
 import AdminDirectWorkers from '@/pages/admin/AdminDirectWorkers';
 import InstallerModule from '../../iron-admin-panel/src/components/installer-module';
 import ShowroomManagement from '../../iron-admin-panel/src/components/showroom-management';
+import QuoteReportPanel from '../../iron-admin-panel/src/components/quote-report';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 import CallIntentModal from '@/components/CallIntentModal';
@@ -123,6 +124,15 @@ function AdminShowroom() {
       onSessionExpired={() => setLocation("/admin/login?returnTo=%2Fadmin%2Fshowroom")}
       onOpenProducts={() => setLocation("/admin/products")}
       onOpenQuotes={() => setLocation("/admin/quotes")}
+    />
+  );
+}
+
+function AdminQuoteReport() {
+  const [, setLocation] = useLocation();
+  return (
+    <QuoteReportPanel
+      onSessionExpired={() => setLocation("/admin/login?returnTo=%2Fadmin%2Fquote-report")}
     />
   );
 }
@@ -190,6 +200,9 @@ function Router() {
       </Route>
       <Route path="/admin/quotes">
         {() => <LayoutWrapper path="/admin"><AdminQuotes /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/quote-report">
+        {() => <LayoutWrapper path="/admin"><AdminQuoteReport /></LayoutWrapper>}
       </Route>
       <Route path="/admin/appointments">
         {() => <LayoutWrapper path="/admin"><AdminAppointments /></LayoutWrapper>}

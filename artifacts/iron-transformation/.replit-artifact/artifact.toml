@@ -777,6 +777,14 @@ from = "/admin/showroom/"
 to = "/index.html"
 
 [[services.production.rewrites]]
+from = "/admin/quote-report"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/admin/quote-report/"
+to = "/index.html"
+
+[[services.production.rewrites]]
 from = "/admin/gate-designer"
 to = "/index.html"
 
