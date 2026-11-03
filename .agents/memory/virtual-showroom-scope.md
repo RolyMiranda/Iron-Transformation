@@ -109,6 +109,12 @@ Las fotos de detalle siguen siendo imágenes reales agregadas desde el catálogo
 
 ## Fondos originales del ZIP
 
+Los nombres de pins deben identificarse sin mover el formulario de cotización. Cuando se solapan con los controles inferiores, elevar la etiqueta visual y conservar el punto del producto en la imagen.
+
+**Why:** el usuario pidió resolver las etiquetas ocultas de iluminación sin cambiar la posición del formulario.
+
+**How to apply:** revisar también pantallas de poca altura; separar etiquetas y overlays sin alterar los destinos ni las coordenadas persistidas de los pins.
+
 Los fondos del showroom entregados dentro del ZIP deben conservarse exactamente como archivos fuente; la transición puede animar las capas, pero no editar, reexportar ni sobrescribir las fotos.
 
 **Why:** el usuario corrigió varias veces que la foto debía verse exactamente como en el ZIP.

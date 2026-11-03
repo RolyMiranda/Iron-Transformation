@@ -303,6 +303,9 @@ export function SceneViewer({
             const screenX = (size.w - pw) / 2 + pan.x + pw * h.x / 100 + parallaxX;
             const screenY = imageCenterY - ph / 2 + pan.y + ph * h.y / 100 + parallaxY;
             const labelOnLeft = screenX > size.w - 150;
+            // Keep low-row names above their markers, out of the quote dock
+            // and category navigation. The marker stays on its saved image point.
+            const labelAbove = scene.id === "luminaires" || screenY > size.h - 320;
             return (
               <div
                 key={h.id}
@@ -325,14 +328,20 @@ export function SceneViewer({
                   transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
                   whileHover={reducedMotion ? undefined : { scale: 1.04 }}
                   whileFocus={reducedMotion ? undefined : { scale: 1.04 }}
-                  className="group flex items-center gap-0 rounded-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="group relative flex items-center gap-0 rounded-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
-                  {labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
+                  {labelAbove && (
+                    <span className={`absolute bottom-full left-1/2 flex -translate-x-1/2 flex-col items-center ${size.h < 650 ? "mb-16" : "mb-3"}`}>
+                      <span className="w-max max-w-28 whitespace-normal border border-border bg-background px-2 py-2 text-center text-xs font-bold leading-snug text-foreground shadow-md sm:max-w-32 sm:text-sm">{h.label}</span>
+                      <span className="h-3 w-px bg-primary" aria-hidden="true" />
+                    </span>
+                  )}
+                  {!labelAbove && labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
                   <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-lg transition-shadow sm:h-12 sm:w-12 ${activeCategory === h.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
                     <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                     {!reducedMotion && <span className="pointer-events-none absolute inset-0 rounded-full border border-primary motion-safe:animate-ping motion-safe:[animation-duration:1.8s] motion-safe:[animation-iteration-count:1]" aria-hidden="true" />}
                   </span>
-                  {!labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span></>}
+                  {!labelAbove && !labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span></>}
                 </motion.button>
               </div>
             );
