@@ -109,6 +109,12 @@ Las fotos de detalle siguen siendo imágenes reales agregadas desde el catálogo
 
 ## Fondos originales del ZIP
 
+La navegación “Explore [categoría]” representa toda la familia, no un pin concreto. Las asignaciones a pines individuales no deben excluir productos de ese resumen general.
+
+**Why:** iluminación mostraba cero aunque los productos estaban guardados y el API público los devolvía: se comparaba la identidad de un pin específico con un destino de categoría sin pin.
+
+**How to apply:** distinguir destino general de categoría y pin/subcategoría real; conservar la pertenencia estricta para estos últimos y probar ambos con productos de portfolio asignados a múltiples pines.
+
 Los nombres de pins deben identificarse sin mover el formulario de cotización. Cuando se solapan con los controles inferiores, elevar la etiqueta visual y conservar el punto del producto en la imagen.
 
 **Why:** el usuario pidió resolver las etiquetas ocultas de iluminación sin cambiar la posición del formulario.

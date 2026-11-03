@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import { motion, useReducedMotion } from "framer-motion";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { useGetShowroom, useListShowroomProducts, type Product } from "@workspace/api-client-react";
+import { useGetShowroom, useListShowroomProducts, getGetShowroomQueryKey, getListShowroomProductsQueryKey, type Product } from "@workspace/api-client-react";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformation-design-system/components/ui/alert";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
@@ -99,9 +99,9 @@ export default function VirtualShowroom() {
     language: spanish ? "es" : "en",
   });
   const reducedMotion = useReducedMotion();
-  const showroomQuery = useGetShowroom();
+  const showroomQuery = useGetShowroom({ query: { queryKey: getGetShowroomQueryKey(), refetchInterval: 60_000, refetchOnWindowFocus: true, staleTime: 30_000 } });
   const preview = usePreviewDraft();
-  const catalogQuery = useListShowroomProducts();
+  const catalogQuery = useListShowroomProducts({ query: { queryKey: getListShowroomProductsQueryKey(), refetchInterval: 60_000, refetchOnWindowFocus: true, staleTime: 30_000 } });
 
   const [sceneId, setSceneId] = useState("");
   const [hotspotId, setHotspotId] = useState("");

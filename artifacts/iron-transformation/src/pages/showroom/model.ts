@@ -1,7 +1,7 @@
 import type { Product } from "@workspace/api-client-react";
 import type { FamilyAnimation } from "@workspace/showroom-animations";
 import { productPath } from "@/lib/seoPaths";
-import { matchesShowroomPinMembership } from "./membership";
+export { normalizeCategory, productMatchesHotspot } from "./membership";
 
 type CatalogSource = Product & { sourceId?: number; sourceType?: string; showroomHref?: string };
 
@@ -139,30 +139,6 @@ export function saveFavorites(ids: number[]) {
   } catch {
     /* storage unavailable */
   }
-}
-
-export function normalizeCategory(value: string) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
-}
-
-export function productMatchesHotspot(product: Product & {
-  showroomSubcategory?: string;
-  showroomPinId?: string;
-  showroomPinIds?: string[];
-}, hotspot: ShowroomHotspot) {
-  const explicitlyAssigned = hotspot.productIds.includes(product.id)
-    || Boolean(hotspot.showroomPinId && product.showroomPinIds?.includes(hotspot.showroomPinId));
-  if (explicitlyAssigned) return true;
-  if (product.showroomPinIds?.length && hotspot.showroomPinId
-    && !product.showroomPinIds.includes(hotspot.showroomPinId)) return false;
-  if (product.showroomPinId && product.showroomPinId !== hotspot.showroomPinId) return false;
-  if (!matchesShowroomPinMembership(product.id, hotspot.productIds, product.showroomSubcategory, hotspot.subcategory)) return false;
-  const a = normalizeCategory(hotspot.category);
-  const b = normalizeCategory(product.category);
-  const category = (value: string) => value === "iron doors" || value === "entry doors" ? "doors" : value;
-  if ((hotspot.productIds.length === 0 || hotspot.subcategory?.trim()) && (!a || !b || category(a) !== category(b))) return false;
-  if (hotspot.subcategory?.trim()) return true;
-  return hotspot.productIds.length > 0 || (!!a && !!b && category(a) === category(b));
 }
 
 export function finishOptions(product: Product): string[] {

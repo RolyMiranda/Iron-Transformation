@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matchesShowroomPinMembership } from "./membership.ts";
+import { matchesShowroomPinMembership, productMatchesHotspot } from "./membership.ts";
 
 test("an explicit pin assignment overrides the product's legacy single subcategory", () => {
   assert.equal(matchesShowroomPinMembership(42, [42], "Single Gates", "Double Gates"), true);
@@ -13,4 +13,19 @@ test("an explicit pin list excludes products not assigned to that pin", () => {
 test("legacy subcategory matching remains available for pins without explicit product IDs", () => {
   assert.equal(matchesShowroomPinMembership(42, [], "Single Gates", "Single Gates"), true);
   assert.equal(matchesShowroomPinMembership(42, [], "Single Gates", "Double Gates"), false);
+});
+
+test("category browsing includes portfolio products assigned to specific pins across all families", () => {
+  for (const category of ["Lighting", "Gates", "Doors", "Railings", "Fencing", "Stairs"]) {
+    const product = { id: -2000000105, category, showroomPinId: "room:pin", showroomPinIds: ["room:pin"], showroomSubcategory: "Specific design" };
+    assert.equal(productMatchesHotspot(product, { category, productIds: [] }), true, category);
+    assert.equal(productMatchesHotspot(product, { category: "Unrelated", productIds: [] }), false);
+  }
+});
+
+test("category fix does not leak products into unassigned subcategory pins", () => {
+  const product = { id: -2000000105, category: "Lighting", showroomPinId: "luminaires:luminaire-01", showroomPinIds: ["luminaires:luminaire-01", "lobby:lobby-lights"], showroomSubcategory: "Linear Slots" };
+  assert.equal(productMatchesHotspot(product, { category: "Lighting", productIds: [], showroomPinId: "luminaires:luminaire-01", subcategory: "Linear Slots" }), true);
+  assert.equal(productMatchesHotspot(product, { category: "Lighting", productIds: [], showroomPinId: "luminaires:luminaire-02", subcategory: "Geometry" }), false);
+  assert.equal(productMatchesHotspot(product, { category: "Lighting", productIds: [], showroomPinId: "lobby:lobby-lights", subcategory: "Entry Lighting" }), true);
 });

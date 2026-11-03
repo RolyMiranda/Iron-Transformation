@@ -1,3 +1,45 @@
+type MembershipProduct = {
+  id: number;
+  category: string;
+  showroomSubcategory?: string;
+  showroomPinId?: string;
+  showroomPinIds?: string[];
+};
+type MembershipDestination = {
+  category: string;
+  productIds: number[];
+  subcategory?: string;
+  showroomPinId?: string;
+};
+
+export function normalizeCategory(value: string) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+}
+
+export function productMatchesHotspot(product: MembershipProduct, hotspot: MembershipDestination): boolean {
+  const category = (value: string) => {
+    const normalized = normalizeCategory(value);
+    return normalized === "iron doors" || normalized === "entry doors" ? "doors" : normalized;
+  };
+  // Synthetic category browsers have no pin identity. A product's primary pin
+  // must not exclude it from its own entire family.
+  if (!hotspot.showroomPinId && !hotspot.subcategory?.trim() && !hotspot.productIds.length) {
+    return Boolean(category(hotspot.category)) && category(hotspot.category) === category(product.category);
+  }
+  const explicitlyAssigned = hotspot.productIds.includes(product.id)
+    || Boolean(hotspot.showroomPinId && product.showroomPinIds?.includes(hotspot.showroomPinId));
+  if (explicitlyAssigned) return true;
+  if (product.showroomPinIds?.length && hotspot.showroomPinId
+    && !product.showroomPinIds.includes(hotspot.showroomPinId)) return false;
+  if (product.showroomPinId && product.showroomPinId !== hotspot.showroomPinId) return false;
+  if (!matchesShowroomPinMembership(product.id, hotspot.productIds, product.showroomSubcategory, hotspot.subcategory)) return false;
+  const a = category(hotspot.category);
+  const b = category(product.category);
+  if ((hotspot.productIds.length === 0 || hotspot.subcategory?.trim()) && (!a || !b || a !== b)) return false;
+  if (hotspot.subcategory?.trim()) return true;
+  return hotspot.productIds.length > 0 || (!!a && !!b && a === b);
+}
+
 export function matchesShowroomPinMembership(
   productId: number,
   explicitProductIds: number[],
