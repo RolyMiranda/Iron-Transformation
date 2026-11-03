@@ -15,21 +15,14 @@ import { createUploadGrant, verifyUploadGrant } from "../lib/uploadGrant";
 import { ConfirmAdminStorageUploadBody } from "@workspace/api-zod";
 import { createHash } from "node:crypto";
 import { requestSocketIpKey } from "../lib/requestIp";
+import { createAdminUploadLimiter } from "../lib/adminUploadPolicy";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
 const IMAGE_MAX_BYTES = 12 * 1024 * 1024;
 const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
 
-const adminUploadLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 120,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  keyGenerator: requestSocketIpKey,
-  validate: { xForwardedForHeader: false },
-  message: { error: "Too many media uploads. Please try again later." },
-});
+const adminUploadLimiter = createAdminUploadLimiter();
 
 const adminUploadTokenLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -118,7 +111,6 @@ router.post(
 router.post(
   "/admin/storage/uploads/confirm",
   adminAuth,
-  adminUploadLimiter,
   adminUploadTokenLimiter,
   async (req: Request, res: Response): Promise<void> => {
     const parsed = ConfirmAdminStorageUploadBody.safeParse(req.body);

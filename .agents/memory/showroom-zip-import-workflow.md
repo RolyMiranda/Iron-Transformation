@@ -26,3 +26,9 @@ La finalización de la IA y la preparación para guardar son estados distintos; 
 **Why:** el usuario encontraba todos los modelos con “IA lista” y el botón “Guardar 0”, sin explicación útil. Las categorías compuestas del catálogo pueden impedir resolver su portfolio; además, una búsqueda amplia de “lumin” confunde Aluminum con iluminación.
 
 **How to apply:** comprobar categorías compuestas de todas las familias con pruebas y mantener una sola validación que alimente tanto el botón como los motivos visibles. No inventar datos para eludir requisitos.
+
+El presupuesto de subidas administrativas debe admitir el tamaño máximo del lote y contar archivos, no cada fase del protocolo. Las confirmaciones mantienen su protección por token sin gastar otra autorización de subida.
+
+**Why:** compartir un límite de 120 solicitudes entre autorización y confirmación bloqueaba el guardado tras unas 60 fotos, aunque el ZIP y la IA hubieran terminado bien.
+
+**How to apply:** dimensionar el límite según productos por lote × fotos por producto, aislar cuotas por sesión autenticada y mantener intactos los límites públicos, de tamaño y de validación del contenido.

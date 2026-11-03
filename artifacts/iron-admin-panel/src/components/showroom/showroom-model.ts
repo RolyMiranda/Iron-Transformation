@@ -92,6 +92,13 @@ export async function adminRequest<T>(path: string, init?: RequestInit): Promise
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (response.status === 401) throw new SessionExpiredError("SESSION_EXPIRED");
+  if (response.status === 429) {
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    const wait = Number.isFinite(retryAfter) && retryAfter > 0
+      ? ` Espera aproximadamente ${Math.ceil(retryAfter / 60)} minuto(s).`
+      : "";
+    throw new Error(`El servidor pausó temporalmente las solicitudes por su límite de frecuencia.${wait} No cierres ni recargues esta pestaña; los trabajos aún no guardados siguen aquí para volver a intentarlo.`);
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error((payload as { error?: string }).error ?? "No se pudo completar la operación.");
   return payload as T;
