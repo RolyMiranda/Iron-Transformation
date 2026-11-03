@@ -20,3 +20,9 @@ Los paquetes del usuario pueden combinar varias colecciones originales: varios `
 **Why:** el paquete real de familias mixtas incluye iluminación junto con cercas, portones, puertas y barandales; exigir un único catálogo o CSV impedía importar todo el paquete, no solo las luces.
 
 **How to apply:** aceptar metadatos complementarios sin duplicar productos o fotos, conservar el contexto de cada carpeta para imágenes con nombres iguales y no mezclar los portfolios de familias distintas al crear una colección faltante.
+
+La finalización de la IA y la preparación para guardar son estados distintos; cualquier bloqueo de guardado debe indicar el campo faltante por producto, incluso si la fila está colapsada.
+
+**Why:** el usuario encontraba todos los modelos con “IA lista” y el botón “Guardar 0”, sin explicación útil. Las categorías compuestas del catálogo pueden impedir resolver su portfolio; además, una búsqueda amplia de “lumin” confunde Aluminum con iluminación.
+
+**How to apply:** comprobar categorías compuestas de todas las familias con pruebas y mantener una sola validación que alimente tanto el botón como los motivos visibles. No inventar datos para eludir requisitos.

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { adminRequest, SessionExpiredError, uploadImage } from "./showroom-model";
 import { readShowroomCatalogArchive, SHOWROOM_ARCHIVE_LIMIT_MB } from "./showroom-portfolio-zip";
+import { portfolioCollectionForCategory, workSaveBlockers } from "./showroom-work-validation";
 
 type PinOption = {
   id: string;
@@ -94,42 +95,26 @@ function portfolioCollectionForPin(pin: PinOption) {
   return preset?.slug ?? "";
 }
 
-function portfolioCollectionForCategory(category: string) {
-  const normalized = normalizePinSearch(category);
-  const slug = /\blight|lumin|lamp|ilumin/.test(normalized)
-    ? "lighting"
-    : /\bgate|port[oó]n/.test(normalized)
-      ? "gates"
-      : /\bdoor|puerta/.test(normalized)
-        ? "iron-doors"
-        : /\bfenc|cerca|reja/.test(normalized)
-          ? "fencing"
-          : /\brail|barandal/.test(normalized)
-            ? "railings"
-            : /\bstair|escalera/.test(normalized)
-              ? "stairs"
-              : null;
-  return slug ?? "";
-}
-
 function portfolioPresetForPin(pin: PinOption) {
-  const category = `${pin.roomName} ${pin.category} ${pin.subcategory} ${pin.pinLabel}`.toLowerCase();
-  if (/\bstair|escalera/.test(category)) {
+  // The pin's explicit family takes precedence over incidental room names.
+  const category = portfolioCollectionForCategory(pin.category)
+    || portfolioCollectionForCategory(`${pin.subcategory} ${pin.pinLabel} ${pin.roomName}`);
+  if (category === "stairs") {
     return { slug: "stairs", nameEn: "Iron Staircase Projects", nameEs: "Proyectos de escaleras de hierro" };
   }
-  if (/\bdoor|puerta/.test(category)) {
+  if (category === "iron-doors") {
     return { slug: "iron-doors", nameEn: "Iron Door Projects", nameEs: "Proyectos de puertas de hierro" };
   }
-  if (/\bgate|port[oó]n/.test(category)) {
+  if (category === "gates") {
     return { slug: "gates", nameEn: "Iron Gate Projects", nameEs: "Proyectos de portones de hierro" };
   }
-  if (/\bfenc|cerca|reja/.test(category)) {
+  if (category === "fencing") {
     return { slug: "fencing", nameEn: "Iron Fencing Projects", nameEs: "Proyectos de cercas de hierro" };
   }
-  if (/\blight|iluminaci[oó]n|luminaria/.test(category)) {
+  if (category === "lighting") {
     return { slug: "lighting", nameEn: "Iron Lighting Projects", nameEs: "Proyectos de iluminación en hierro" };
   }
-  if (/\brail|barandal/.test(category)) {
+  if (category === "railings") {
     return { slug: "railings", nameEn: "Iron Railing Projects", nameEs: "Proyectos de barandales de hierro" };
   }
   return null;
@@ -368,9 +353,10 @@ export function ShowroomPortfolioUploader({
         ? confidentAssignments.map((assignment) => assignment.targetId)
         : preserveManualPins ? row.pinIds : [];
       const primaryPin = selectedPinIds.length ? pinsById.get(selectedPinIds[0]) : undefined;
-      const suggestedCollection = primaryPin
-        ? portfolioCollectionForPin(primaryPin) || row.collectionSlug
-        : row.collectionSlug;
+      const suggestedCollection = row.collectionSlug
+        || portfolioCollectionForCategory(row.type)
+        || portfolioCollectionForCategory(analysis.type)
+        || (primaryPin ? portfolioCollectionForPin(primaryPin) : "");
       patchRow(row.id, {
         descriptionEn: analysis.descriptionEn,
         descriptionEs: analysis.descriptionEs,
@@ -535,19 +521,14 @@ export function ShowroomPortfolioUploader({
     );
   };
 
-  const readyRows = rows.filter((row) =>
-    row.files.length > 0
-    && row.pinIds.length > 0
-    && row.collectionSlug
-    && (row.installationStatus === "planned" || row.city.trim())
-    && row.titleEn.trim()
-    && row.titleEs.trim()
-    && row.descriptionEn.trim()
-    && row.descriptionEs.trim()
-    && row.type.trim()
-    && row.style.trim()
-    && row.material.trim(),
-  );
+  const availablePinIds = new Set(pinsById.keys());
+  const saveCandidates = rows.map((row) => ({
+    ...row,
+    collectionSlug: row.collectionSlug || portfolioCollectionForCategory(row.type)
+      || (row.pinIds[0] && pinsById.has(row.pinIds[0]) ? portfolioCollectionForPin(pinsById.get(row.pinIds[0])!) : ""),
+  }));
+  const readyRows = saveCandidates.filter((row) => !row.analyzing && !workSaveBlockers(row, availablePinIds).length);
+  const blockedRows = saveCandidates.filter((row) => row.files.length && workSaveBlockers(row, availablePinIds).length);
   const pendingAnalysisCount = rows.filter((row) => row.files.length && !row.analysisComplete).length;
   const photoWorkCount = rows.filter((row) => row.files.length > 0).length;
 
@@ -568,6 +549,17 @@ export function ShowroomPortfolioUploader({
           throw new Error("Uno de los pins seleccionados ya no existe. Recarga el showroom.");
         }
         const primaryPin = assignedPins[0];
+        if (!collections.some((collection) => collection.slug === row.collectionSlug)) {
+          const preset = assignedPins.map(portfolioPresetForPin).find((entry) => entry?.slug === row.collectionSlug);
+          if (!preset) throw new Error(`No se encontró el portfolio "${row.collectionSlug}". Selecciona un portfolio disponible.`);
+          const existing = await adminRequest<Collection[]>("/portfolio/collections/admin");
+          const collection = existing.find((entry) => entry.slug === row.collectionSlug)
+            ?? await adminRequest<Collection>("/portfolio/collections", {
+              method: "POST",
+              body: JSON.stringify({ ...preset, sortOrder: existing.length, isActive: true }),
+            });
+          setCollections((current) => [...current.filter((entry) => entry.slug !== collection.slug), collection]);
+        }
         const imageUrls: string[] = [];
         for (const file of row.files) imageUrls.push(await uploadImage(file));
         const imageViews = imageUrls.map((imageUrl, imageIndex) => ({
@@ -733,6 +725,7 @@ export function ShowroomPortfolioUploader({
           const pinPortfolioExists = Boolean(pinPortfolioPreset && collections.some((entry) => entry.slug === pinPortfolioPreset.slug));
           const pinSearchTerm = pinSearchTerms[row.id] ?? "";
           const visiblePins = pins.filter((option) => pinSearchText(option).includes(normalizePinSearch(pinSearchTerm)));
+          const blockers = workSaveBlockers(saveCandidates[index], availablePinIds);
           const rowCard = (
             <article key={row.id} className="space-y-6 border border-border bg-background p-4 sm:p-5" data-testid={`showroom-work-draft-${index + 1}`} aria-labelledby={`showroom-work-title-${row.id}`}>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -1020,7 +1013,7 @@ export function ShowroomPortfolioUploader({
                         ? `${assignedPins.length} pins · `
                         : "Pins pendientes · "}
                   {row.error ? "Revisar error" : row.analysisComplete
-                    ? row.pinAssignmentSource === "ai" ? "IA lista" : "IA lista · revisa pins"
+                    ? blockers.length ? `IA lista · falta: ${blockers.join(", ")}` : "Listo para guardar"
                     : `${row.files.length} imágenes · pendiente de IA`}
                 </span>
               </summary>
@@ -1035,6 +1028,16 @@ export function ShowroomPortfolioUploader({
           Subiendo y guardando {saveProgress.done} de {saveProgress.total} trabajos…
         </p>
       )}
+      {blockedRows.length > 0 && !analysisProgress && (
+        <div role="status" className="space-y-2 border border-border bg-background p-3 text-sm">
+          <p>{readyRows.length} trabajos listos para guardar. {blockedRows.length} requieren completar datos:</p>
+          <ul className="list-inside list-disc">
+            {blockedRows.map((row) => (
+              <li key={row.id}>{row.sourceModelId || row.titleEs || "Trabajo"}: falta {workSaveBlockers(row, availablePinIds).join(", ")}.</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
         <Button type="button" variant="outline" disabled={saving || archiveProgress !== null || Boolean(analysisProgress)} onClick={() => setRows((current) => {
           const previousDestination = [...current].reverse().find((row) => row.collectionSlug);
@@ -1045,7 +1048,7 @@ export function ShowroomPortfolioUploader({
         })}>
           <Plus aria-hidden="true" /> Añadir otro trabajo
         </Button>
-        <Button type="button" disabled={saving || archiveProgress !== null || Boolean(analysisProgress) || !readyRows.length || !collections.length} onClick={() => void saveAll()} aria-busy={saving}>
+        <Button type="button" disabled={saving || archiveProgress !== null || Boolean(analysisProgress) || !readyRows.length} onClick={() => void saveAll()} aria-busy={saving}>
           {saving ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Upload aria-hidden="true" />}
           {saving ? "Guardando…" : `Guardar ${readyRows.length} ${readyRows.length === 1 ? "trabajo" : "trabajos"}`}
         </Button>
