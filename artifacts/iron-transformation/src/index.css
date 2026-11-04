@@ -1288,3 +1288,8 @@
     animation: none !important;
   }
 }
+
+/* Keep the assistant available again as soon as the product catalog closes. */
+body[data-showroom-catalog-open] [data-mia-floating] { visibility: hidden; pointer-events: none; }
+[data-testid="panel-showroom-catalog"] .parts-compact { border: 0; background: hsl(var(--background)); }
+[data-testid="panel-showroom-catalog"] .parts-original { padding: 0; object-fit: contain; }

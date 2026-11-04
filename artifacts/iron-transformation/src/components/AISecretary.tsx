@@ -594,6 +594,7 @@ export default function AISecretary() {
     <>
       {/* ── Chat panel ─────────────────────────────────────────────────── */}
       <div
+        data-mia-floating
         data-session-replay-block="true"
         className={`fixed ${isShowroom ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[90] xl:bottom-48 xl:right-6" : "bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-6 z-50 xl:bottom-24"} w-[360px] max-w-[calc(100vw-2rem)] flex flex-col shadow-2xl border border-border transition-all duration-300 origin-bottom-right ${
           open ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none"
@@ -804,7 +805,7 @@ export default function AISecretary() {
       </div>
 
       {proactiveVisible && !open && (
-        <div className={`fixed ${isShowroom ? "bottom-[calc(9rem+env(safe-area-inset-bottom))] right-4 z-[90] xl:bottom-48 xl:right-6" : "bottom-[calc(8rem+env(safe-area-inset-bottom))] right-4 z-50 xl:bottom-24 xl:right-6"} w-[min(22rem,calc(100vw-2rem))] border border-border bg-card p-4 shadow-2xl`}>
+        <div data-mia-floating className={`fixed ${isShowroom ? "bottom-[calc(9rem+env(safe-area-inset-bottom))] right-4 z-[90] xl:bottom-48 xl:right-6" : "bottom-[calc(8rem+env(safe-area-inset-bottom))] right-4 z-50 xl:bottom-24 xl:right-6"} w-[min(22rem,calc(100vw-2rem))] border border-border bg-card p-4 shadow-2xl`}>
           <button
             type="button"
             onClick={dismissProactivePrompt}
@@ -825,6 +826,7 @@ export default function AISecretary() {
 
       {/* ── FAB (floating button) ───────────────────────────────────────── */}
       <button
+        data-mia-floating
         onClick={() => open ? setOpen(false) : openChat("button")}
         className={`fixed ${isShowroom ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[90] xl:bottom-48 xl:right-6" : "bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-6 z-50 xl:bottom-6"} flex h-14 w-14 items-center justify-center bg-primary text-primary-foreground shadow-2xl transition-all hover:scale-105 hover:bg-primary/90 group`}
         title={t("assistant.open")}

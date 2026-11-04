@@ -60,6 +60,15 @@ function localizedSceneName(scene: ShowroomScene | undefined, spanish: boolean) 
   return (spanish ? scene.nameI18n?.es : scene.nameI18n?.en) || localizedSceneTitle(scene, spanish);
 }
 
+function CatalogOpenMarker({ open }: { open: boolean }) {
+  useEffect(() => {
+    if (!open) return;
+    document.body.dataset.showroomCatalogOpen = "true";
+    return () => { delete document.body.dataset.showroomCatalogOpen; };
+  }, [open]);
+  return null;
+}
+
 function normalized(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
 }
@@ -592,10 +601,12 @@ export default function VirtualShowroom() {
     );
   }
 
+  const catalogOpen = !!activeHotspot;
   const editing = detail ? selection.find((i) => i.productId === detail.id) : undefined;
 
   return (
     <PublicLayout immersive>
+    <CatalogOpenMarker open={catalogOpen} />
     <div className="fixed inset-0 z-0 flex flex-col overflow-hidden bg-background">
       <div ref={journeyRef} tabIndex={0} aria-label="Showroom scenes and final links. Scroll, swipe, or use the arrow keys to explore." className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
         <div
@@ -631,7 +642,7 @@ export default function VirtualShowroom() {
                     cameraFocusId={cameraFocusId}
                     onHotspot={openHotspot}
                     interactive={isInteractive}
-                    controlsVisible={isInteractive}
+                    controlsVisible={isInteractive && !catalogOpen}
                     doorProduct={layerScene.id === "lobby" ? previewDoor : null}
                     doorSlot={showroom?.doorSlot}
                     visualSettings={visualSettings}
@@ -653,7 +664,7 @@ export default function VirtualShowroom() {
 
             {isPreview && <div className="absolute left-3 top-24 z-20 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">Draft preview</div>}
 
-            {scenes.length > 1 && (
+            {scenes.length > 1 && !catalogOpen && (
               <div className="absolute left-3 top-24 z-20 hidden flex-wrap items-center justify-start gap-2 sm:left-4 md:flex" data-showroom-no-scene-step>
                 <Button
                   type="button"
@@ -688,7 +699,7 @@ export default function VirtualShowroom() {
               </div>
             )}
 
-            {scenes.length > 1 && (
+            {scenes.length > 1 && !catalogOpen && (
               <nav
                 className="absolute left-3 top-1/2 z-20 hidden max-h-[64dvh] -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto rounded-full border border-border/80 bg-background/75 p-1 shadow-lg backdrop-blur-md sm:left-4 md:flex"
                 aria-label={spanish ? "Elegir sala" : "Choose a room"}
@@ -713,6 +724,7 @@ export default function VirtualShowroom() {
             )}
 
             <motion.nav
+              style={catalogOpen ? { display: "none" } : undefined}
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.1 }}
@@ -764,6 +776,7 @@ export default function VirtualShowroom() {
             </motion.nav>
 
             <motion.aside
+              style={catalogOpen ? { display: "none" } : undefined}
               initial={reducedMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               className="absolute bottom-[12rem] left-4 z-20 hidden w-72 items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/90 px-4 py-3 shadow-lg backdrop-blur-lg lg:flex"
@@ -823,23 +836,23 @@ export default function VirtualShowroom() {
       </div>
 
       <Sheet open={!!activeHotspot} onOpenChange={(o) => { if (!o) setHotspotId(""); }}>
-        <SheetContent side="right" className="flex w-full max-w-full flex-col gap-4 p-5 sm:max-w-sm">
-          <Button variant="ghost" className="min-h-12 self-start px-2 text-base" onClick={() => setHotspotId("")}><ChevronLeft aria-hidden="true" />{spanish ? "Volver" : "Back"}</Button>
-          <div>
+        <SheetContent side="right" overlayClassName="bg-foreground/30" className="flex w-full max-w-full flex-col gap-4 p-4 sm:max-w-sm" data-testid="panel-showroom-catalog">
+          <Button variant="ghost" className="min-h-12 shrink-0 self-start px-2 text-base" onClick={() => setHotspotId("")}><ChevronLeft aria-hidden="true" />{spanish ? "Volver" : "Back"}</Button>
+          <div className="shrink-0">
             <SheetTitle className="font-sans text-xl font-bold">{activeCategory}</SheetTitle>
             <SheetDescription className="text-base">{productsReady ? `${drawerProducts.length} ${spanish ? "diseños" : "designs"}` : (spanish ? "Cargando diseños" : "Loading designs")}</SheetDescription>
           </div>
-          <div className="relative">
+          <div className="relative shrink-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`${spanish ? "Buscar" : "Search"} ${activeCategory.toLowerCase()}...`} aria-label={spanish ? "Buscar productos" : "Search products"} className="h-12 pl-10 text-base" />
           </div>
           {availableStyles.length > 0 && (
-            <div className="flex flex-wrap gap-2" aria-label={spanish ? "Filtrar por estilo" : "Filter by style"}>
-              <Button type="button" variant={styleFilter ? "outline" : "default"} className="min-h-11" onClick={() => setStyleFilter("")}>{spanish ? "Todos" : "All styles"}</Button>
-              {availableStyles.map((style) => <Button key={style} type="button" variant={styleFilter === style ? "default" : "outline"} className="min-h-11" onClick={() => setStyleFilter(style)}>{style}</Button>)}
+            <div className="flex shrink-0 flex-wrap gap-2" aria-label={spanish ? "Filtrar por estilo" : "Filter by style"}>
+              <Button type="button" variant="outline" aria-pressed={!styleFilter} className={`min-h-11 ${!styleFilter ? "border-primary text-primary" : "text-muted-foreground"}`} onClick={() => setStyleFilter("")}>{spanish ? "Todos" : "All styles"}</Button>
+              {availableStyles.map((style) => <Button key={style} type="button" variant="outline" aria-pressed={styleFilter === style} className={`min-h-11 ${styleFilter === style ? "border-primary text-primary" : "text-muted-foreground"}`} onClick={() => setStyleFilter(style)}>{style}</Button>)}
             </div>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-4 pt-1">
             {productsFailed ? (
               <Alert variant="destructive">
                 <AlertTitle>{spanish ? "No se pudieron cargar los productos" : "Products could not be loaded"}</AlertTitle>
@@ -862,14 +875,25 @@ export default function VirtualShowroom() {
                 {drawerProducts.map((p, index) => (
                   <motion.div key={p.id} initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(index * 0.025, 0.15) }} whileHover={reducedMotion ? undefined : { y: -3 }} className="flex min-w-0 flex-col rounded-md border border-border bg-background p-2">
                     <div className="relative">
-                      <button type="button" className="aspect-[3/4] w-full overflow-hidden rounded-sm bg-card p-2" onClick={() => setDetail(p)} aria-label={`${spanish ? "Ver" : "View"} ${p.name}`}>
+                      <button type="button" className="aspect-[3/4] w-full overflow-hidden rounded-sm bg-card" onClick={() => setDetail(p)} aria-label={`${spanish ? "Ver" : "View"} ${p.name}`}>
                         <ProductPartsExplorer product={p} technicalDetails={showroom?.productTechnicalDetails?.find((entry) => entry.productId === p.id)} locale={spanish ? "es" : "en"} compact />
                       </button>
                       <Button type="button" size="icon" variant="outline" className="absolute right-2 top-2 h-11 w-11 bg-background/95" aria-label={favorites.includes(p.id) ? (spanish ? `Quitar ${p.name} de favoritos` : `Remove ${p.name} from saved designs`) : (spanish ? `Guardar ${p.name}` : `Save ${p.name}`)} aria-pressed={favorites.includes(p.id)} onClick={() => toggleFavorite(p.id)}>
                         <Heart className={`h-5 w-5 ${favorites.includes(p.id) ? "fill-primary text-primary" : ""}`} aria-hidden="true" />
                       </Button>
                     </div>
-                    <p className="mt-2 truncate text-center text-base font-semibold">{p.name}</p>
+                    {(() => {
+                      const match = p.name.match(/^([A-Z]{1,4}-?\d{1,4})\s*[·\-–:]\s*(.+)$/);
+                      return match ? (
+                        <div className="mt-2 text-center" data-testid={`text-product-name-${p.id}`}>
+                          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{match[1]}</p>
+                          <p className="break-words text-sm font-semibold leading-snug">{match[2]}</p>
+                        </div>
+                      ) : (
+                        <p className="mt-2 break-words text-center text-sm font-semibold leading-snug" data-testid={`text-product-name-${p.id}`}>{p.name}</p>
+                      );
+                    })()}
+                    {p.style?.trim() && <p className="mt-1 text-center text-xs capitalize text-muted-foreground">{p.style}</p>}
                     <Button className="mt-2 min-h-11 text-sm" onClick={() => setDetail(p)}>{spanish ? "Ver detalles" : "View details"}</Button>
                     {p.category.toLowerCase().includes("door") && p.imageUrls?.some(Boolean) && (
                       <Button type="button" variant="outline" className="mt-2 min-h-11 whitespace-normal text-sm" onClick={() => previewDoorInShowroom(p)}>
