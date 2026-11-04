@@ -1,3 +1,4 @@
+import { useLeadDraft } from "@/hooks/useLeadDraft";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -318,6 +319,10 @@ export default function ServiceLandingPage({
     transactionalSmsConsent: false,
   });
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  useLeadDraft({
+    name: formState.name, phone: formState.phone, email: formState.email,
+    city: formState.city, project: config.title, source: sourceSlug, notes: formState.projectDetails,
+  }, formStatus === "success");
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
   const localizedServiceNames: Record<string, { en: string; es: string }> = {
     gates: { en: "Custom gates", es: "Portones personalizados" },

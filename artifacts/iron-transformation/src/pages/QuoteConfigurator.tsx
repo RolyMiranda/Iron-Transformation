@@ -1385,6 +1385,12 @@ export default function QuoteConfigurator() {
             </div>
           </section>
 
+          {!preferredContactIsValid && (
+            <p id="quote-contact-first-hint" className="mt-4 text-sm font-semibold text-primary" role="status">
+              {isEs ? "Escribe un teléfono o correo válido arriba para configurar tu cotización." : "Enter a valid phone number or email above to configure your quote."}
+            </p>
+          )}
+          <fieldset disabled={!preferredContactIsValid} aria-describedby={!preferredContactIsValid ? "quote-contact-first-hint" : undefined} className="min-w-0 border-0 p-0 disabled:opacity-50" data-testid="quote-project-fields">
           {isDirectDoorQuote && (
             <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">
@@ -2144,6 +2150,7 @@ export default function QuoteConfigurator() {
               </section>
             )}
 
+          </fieldset>
         </section>
 
          <aside className="hidden border-l border-[#d8d0c2] bg-[#e7e1d6] px-7 py-10 xl:block">

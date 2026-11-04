@@ -17,6 +17,12 @@ The business owner decides whether to manually follow up using the contact detai
 
 **How to apply:** When changing quote funnel capture or reporting, place name and the selected phone-or-email field first in the normal form, validate that channel on the server, preserve anonymous per-flow grouping, and never join analytics to quote drafts or customers. Contact-inclusive reports are a distinct admin-only operational tool; limit fields to what staff need to follow up. Keep server-side draft storage, admin visibility for both phone and email, 30-minute generic alert, and 30-day expiry. Never trigger automated calls or SMS from public quote requests; do not initiate manual outreach for the owner.
 
+La captura debe abarcar todos los formularios públicos de cotización, no solo el configurador: showroom, Home cuando esté disponible, servicios, páginas locales, productos y ornamentos. En el configurador, activar las opciones del proyecto solo después de un teléfono o correo válido, en el mismo formulario y sin pantalla ni botón de continuación adicional. Conservar temporalmente los contactos pendientes de sincronizar y reintentarlos al regresar al sitio; una solicitud enviada no debe reaparecer como abandonada.
+
+**Why:** El usuario insistió en hacer lo necesario para capturar leads operables después de recibir borradores sin datos de contacto.
+
+**How to apply:** No considerar resuelta la captura por corregir una sola ruta. Comprobar teléfono y correo, interrupciones de conexión, regreso al sitio y limpieza al completar. No bloquear la navegación general del catálogo ni prometer capturar datos que el visitante no escribió.
+
 For abandonment capture, verify persistence after navigation, not just the browser's request status. A failed request may be followed by a successful automatic retry; an aborted page-exit response does not prove that the server failed to store the contact.
 
 **Why:** Browser testing initially misidentified a recovered network failure as lost data. Scoped database checks established that immediate navigation and navigation during a pending save preserved the latest entered contact.

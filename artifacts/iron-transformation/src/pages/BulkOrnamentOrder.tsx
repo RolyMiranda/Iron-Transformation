@@ -1,3 +1,4 @@
+import { useLeadDraft } from "@/hooks/useLeadDraft";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useCreateQuote, useListProducts } from "@workspace/api-client-react";
@@ -253,6 +254,10 @@ export default function BulkOrnamentOrder() {
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
   const [automatedVoiceCallConsent, setAutomatedVoiceCallConsent] = useState(false);
   const [transactionalSmsConsent, setTransactionalSmsConsent] = useState(false);
+  useLeadDraft({
+    name: customerName, phone: customerPhone, email: customerEmail, city,
+    project: "Bulk ornament order", source: "ornament-bulk-order", notes,
+  }, submitted);
 
   const calculatedQuantity = useMemo(() => {
     const length = Number(fenceLength);

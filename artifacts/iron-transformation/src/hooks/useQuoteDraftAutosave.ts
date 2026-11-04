@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { acknowledgeContactDraft, activeDraftFlows, stageContactDraft } from "@/lib/quoteDraftOutbox";
 
 type DraftPayload = {
   flowId: string;
@@ -36,12 +37,14 @@ export function useQuoteDraftAutosave(payload: DraftPayload, enabled: boolean) {
       });
       if (!response.ok) throw new Error("Draft save failed");
       saved.current = body;
+      acknowledgeContactDraft(payload.flowId, body);
       ok = true;
       updateStatus("saved");
     } catch {
       updateStatus("error");
     } finally {
       inFlight.current = false;
+      if (!mounted.current) activeDraftFlows.delete(payload.flowId);
       if (completed.current) {
         void fetch(`${url}/${encodeURIComponent(payload.flowId)}`, {
           method: "DELETE", credentials: "include", keepalive: true,
@@ -53,12 +56,14 @@ export function useQuoteDraftAutosave(payload: DraftPayload, enabled: boolean) {
   }
 
   useEffect(() => {
+    if (latest.current && !completed.current) stageContactDraft(payload.flowId, latest.current);
     const timer = window.setTimeout(() => void flush(), 350);
     return () => window.clearTimeout(timer);
   }, [enabled, JSON.stringify(payload)]);
 
   useEffect(() => {
     mounted.current = true;
+    activeDraftFlows.add(payload.flowId);
     const save = () => void flush();
     const saveOnExit = () => {
       const body = latest.current;
@@ -78,6 +83,7 @@ export function useQuoteDraftAutosave(payload: DraftPayload, enabled: boolean) {
     return () => {
       saveOnExit();
       mounted.current = false;
+      if (!inFlight.current) activeDraftFlows.delete(payload.flowId);
       window.clearInterval(interval);
       document.removeEventListener("focusout", save);
       document.removeEventListener("visibilitychange", hidden);
@@ -88,6 +94,7 @@ export function useQuoteDraftAutosave(payload: DraftPayload, enabled: boolean) {
 
   function complete() {
     completed.current = true;
+    acknowledgeContactDraft(payload.flowId);
     latest.current = "";
     void fetch(`${url}/${encodeURIComponent(payload.flowId)}`, {
       method: "DELETE", credentials: "include", keepalive: true,

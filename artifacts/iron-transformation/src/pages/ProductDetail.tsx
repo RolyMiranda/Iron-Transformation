@@ -1,3 +1,4 @@
+import { useLeadDraft } from "@/hooks/useLeadDraft";
 import { useEffect, useState } from "react";
 import { useParams, Link, useLocation } from "wouter";
 import { useGetProduct, useCreateQuote, getGetProductQueryKey } from "@workspace/api-client-react";
@@ -95,6 +96,10 @@ export default function ProductDetail() {
   const [quoteError, setQuoteError] = useState("");
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
   const createQuote = useCreateQuote();
+  useLeadDraft({
+    name: qName, phone: qPhone, email: qEmail,
+    project: product?.name || "Product inquiry", source: "product-detail",
+  }, quoteSubmitted);
 
   useEffect(() => {
     if (product?.slug && product.slug !== slug) setLocation(`/catalog/${product.slug}`);

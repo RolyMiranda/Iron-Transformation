@@ -1,3 +1,4 @@
+import { replayContactDrafts } from "@/lib/quoteDraftOutbox";
 import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
 
 import { Link, useLocation } from "wouter";
@@ -103,6 +104,16 @@ function LangSwitcher() {
 }
 
 export default function PublicLayout({ children, immersive = false }: { children: React.ReactNode; immersive?: boolean }) {
+  useEffect(() => {
+    void replayContactDrafts();
+    const retry = () => void replayContactDrafts();
+    window.addEventListener("online", retry);
+    const timer = window.setInterval(retry, 30_000);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.clearInterval(timer);
+    };
+  }, []);
   const navbarRef = useRef<HTMLElement>(null);
   const [navbarHeight, setNavbarHeight] = useState(92);
   useLayoutEffect(() => {

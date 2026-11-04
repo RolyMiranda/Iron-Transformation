@@ -1,3 +1,4 @@
+import { useLeadDraft } from "@/hooks/useLeadDraft";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useParams } from "wouter";
 import {
@@ -115,6 +116,10 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
     transactionalSmsConsent: false,
   });
   const createQuote = useCreateQuote();
+  useLeadDraft({
+    name: brief.name, phone: brief.phone, email: brief.email, city: brief.city,
+    project: brief.projectType, source: `regional-landing/${config.slug}`, notes: brief.notes,
+  }, submitted);
   const { uploadFile } = useUpload({ basePath: `${BASE}/api/storage` });
   const { data: portfolio = [] } = useListPortfolio();
   const { data: mapProjects = [] } = useListPublishedMapProjects();

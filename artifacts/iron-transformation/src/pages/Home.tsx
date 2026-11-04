@@ -1,3 +1,4 @@
+import { useLeadDraft } from "@/hooks/useLeadDraft";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -227,6 +228,10 @@ export default function Home() {
     transactionalSmsConsent: false,
   });
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
+  useLeadDraft({
+    name: quickQuote.name, phone: quickQuote.phone, email: quickQuote.email,
+    city: quickQuote.city, project: quickQuote.project, source: "home",
+  }, quickQuoteSent);
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const appointmentSelection: QuoteAppointmentSelection = DEFAULT_QUOTE_APPOINTMENT_SELECTION;
   const createQuote = useCreateQuote();

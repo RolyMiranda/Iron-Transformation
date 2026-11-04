@@ -34,6 +34,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [contactChannel, setContactChannel] = useState<"call" | "email">("call");
   const [zip, setZip] = useState("");
   const [notes, setNotes] = useState("");
   const [interest, setInterest] = useState(categoryInterest);
@@ -53,7 +54,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
     formData: {
       customerName: name, customerPhone: phone, customerEmail: email,
       zipCode: zip, notes, projectType: interest || "Virtual showroom selection",
-      contactPreference: phone.trim() ? "call" : "email",
+      contactPreference: contactChannel,
     },
     uploadedPhotos: photos.map(({ name, url }) => ({ name, url })),
   }, !reference && Boolean(name.trim() || phone.trim() || email.trim() || zip.trim() || notes.trim()));
@@ -77,8 +78,11 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (submitting.current || isUploading || (items.length === 0 && !interest.trim())) return;
-    if (!name.trim() || !phone.trim() || !zip.trim()) {
-      setError(spanish ? "Escribe tu nombre, teléfono y código postal." : "Please enter your name, phone and ZIP code.");
+    const validContact = contactChannel === "email"
+      ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && email.trim().length <= 254
+      : /^[+\d().\-\s]+$/.test(phone.trim()) && phone.replace(/\D/g, "").length >= 7 && phone.replace(/\D/g, "").length <= 15;
+    if (!name.trim() || !validContact || !zip.trim()) {
+      setError(spanish ? "Escribe tu nombre, teléfono o correo válido y código postal." : "Please enter your name, a valid phone or email, and ZIP code.");
       return;
     }
     submitting.current = true;
@@ -90,8 +94,9 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
       const quote = await createQuote.mutateAsync({
         data: {
           customerName: name.trim(),
-          customerPhone: phone.trim(),
+          ...(phone.trim() ? { customerPhone: phone.trim() } : {}),
           ...(email.trim() ? { customerEmail: email.trim() } : {}),
+          contactPreference: contactChannel === "email" ? "email" : "phone",
           zipCode: zip.trim(),
           projectType: items.length > 0 ? "Virtual showroom selection" : "Virtual showroom category inquiry",
           pageSource: "virtual-showroom",
@@ -221,10 +226,15 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
             {spanish ? "Nombre" : "Name"} <span className="font-bold text-foreground">*</span>
             <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-12 bg-background text-base" required />
           </label>
-          <label htmlFor="showroom-quote-phone" className="block min-w-0 text-sm font-semibold leading-5">
-            {spanish ? "Teléfono" : "Phone"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-phone" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-12 bg-background text-base" required />
-          </label>
+          <div className="min-w-0 text-sm font-semibold leading-5">
+            <div className="flex gap-3">
+              <button type="button" aria-pressed={contactChannel === "call"} onClick={() => setContactChannel("call")} className={contactChannel === "call" ? "text-primary underline" : "text-muted-foreground"}>{spanish ? "Teléfono" : "Phone"}</button>
+              <button type="button" aria-pressed={contactChannel === "email"} onClick={() => setContactChannel("email")} className={contactChannel === "email" ? "text-primary underline" : "text-muted-foreground"}>{spanish ? "Correo" : "Email"}</button>
+            </div>
+            {contactChannel === "call"
+              ? <Input id="showroom-quote-phone" aria-label={spanish ? "Teléfono" : "Phone"} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-12 bg-background text-base" required />
+              : <Input id="showroom-quote-email" aria-label={spanish ? "Correo" : "Email"} value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-12 bg-background text-base" required />}
+          </div>
           <label htmlFor="showroom-quote-zip" className="block min-w-0 text-sm font-semibold leading-5">
             {spanish ? "Código postal" : "ZIP code"} <span className="font-bold text-foreground">*</span>
             <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-12 bg-background text-base" required />
@@ -285,10 +295,10 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
                   className="overflow-hidden"
                 >
                   <div className="grid gap-3 border-t border-border/70 bg-background/30 pt-3 md:grid-cols-2">
-                    <label htmlFor="showroom-quote-email" className="block text-sm font-semibold leading-5">
+                    {contactChannel === "call" && <label htmlFor="showroom-quote-email" className="block text-sm font-semibold leading-5">
                       {spanish ? "Correo electrónico (opcional)" : "Email (optional)"}
                       <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-12 bg-background text-base" />
-                    </label>
+                    </label>}
                     <div>
                       <p className="text-sm font-semibold leading-5">{spanish ? "Agrega una foto o PDF (opcional)" : "Add a photo or PDF (optional)"}</p>
                       <button type="button" disabled={isUploading || photos.length >= 6} onClick={() => fileRef.current?.click()} className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 border border-dashed border-border bg-background px-3 text-center text-base font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
