@@ -49,6 +49,7 @@ import { requestMiaChatOpen, type MiaQuoteHelpProject, type MiaQuoteHelpStep } f
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
+import { useQuoteDraftAutosave } from "@/hooks/useQuoteDraftAutosave";
 import { StairRailingQuoteSuggestions, type StairRailingQuoteDesign } from "@/components/StairRailingQuoteSuggestions";
 
 const quoteProjectImages = {
@@ -621,43 +622,15 @@ export default function QuoteConfigurator() {
   }, [draftReady, step, projectId, contextId, formData, uploadedPhotos, initialProjectId]);
 
   const quoteFlowId = useMemo(() => readQuoteDraft()?.flowId || createAnalyticsFlowId(), []);
-  const serverDraftUrl = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/quotes/drafts`;
-  useEffect(() => {
-    const hasProgress =
+  const hasDraftProgress =
       step > 1 ||
       projectId !== initialProjectId ||
       Boolean(formData.style || formData.width || formData.height || formData.customerName || formData.customerEmail || formData.customerPhone || formData.city || formData.zipCode || formData.notes || uploadedPhotos.length);
-    if (!draftReady || step === 4 || !hasProgress) return;
-
-    const timer = window.setTimeout(() => {
-      void fetch(serverDraftUrl, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          flowId: quoteFlowId,
-          projectId,
-          contextId,
-          step: 1,
-          formData,
-          uploadedPhotos: uploadedPhotos.map(({ name, url }) => ({ name, url })),
-        }),
-      })
-        .then((response) => {
-          if (!response.ok) throw new Error("Draft save failed");
-        })
-        .catch(() => undefined);
-    }, 350);
-
-    return () => window.clearTimeout(timer);
-  }, [contextId, draftReady, formData, initialProjectId, projectId, quoteFlowId, serverDraftUrl, step, uploadedPhotos]);
-
-  const removeServerQuoteDraft = () => {
-    void fetch(`${serverDraftUrl}/${encodeURIComponent(quoteFlowId)}`, {
-      method: "DELETE",
-      credentials: "include",
-    }).catch(() => undefined);
-  };
+  const draftAutosave = useQuoteDraftAutosave({
+    flowId: quoteFlowId, projectId, contextId, step: 1, formData,
+    uploadedPhotos: uploadedPhotos.map(({ name, url }) => ({ name, url })),
+  }, draftReady && step !== 4 && hasDraftProgress);
+  const removeServerQuoteDraft = draftAutosave.complete;
   const lastQuoteActivityAt = useRef(0);
   const quoteStartedTracked = useRef(false);
 
@@ -1309,6 +1282,16 @@ export default function QuoteConfigurator() {
             <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
               {isEs ? "Datos de contacto" : "Contact information"}
             </h2>
+            <p className="mt-2 text-xs text-muted-foreground" role="status" data-testid="quote-draft-save-status">
+              {draftAutosave.status === "error"
+                ? (isEs ? "No se pudo guardar tu progreso." : "Your progress could not be saved.")
+                : draftAutosave.status === "saving"
+                  ? (isEs ? "Guardando…" : "Saving…")
+                  : draftAutosave.status === "saved"
+                    ? (isEs ? "Progreso guardado." : "Progress saved.")
+                    : (isEs ? "Teléfono o correo para responder a tu solicitud." : "Phone or email so we can respond to your request.")}
+              {draftAutosave.status === "error" && <button type="button" className="ml-2 underline text-primary" onClick={() => void draftAutosave.retry()}>{isEs ? "Reintentar" : "Retry"}</button>}
+            </p>
             <div className="mt-3 grid gap-4 sm:grid-cols-2 sm:gap-4">
               <label className="block sm:col-span-2">
                 <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">

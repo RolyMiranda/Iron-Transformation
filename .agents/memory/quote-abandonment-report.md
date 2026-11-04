@@ -16,3 +16,9 @@ The business owner decides whether to manually follow up using the contact detai
 **Why:** The user wants ordinary contact fields at the beginning of the quote form, accepts either phone or email as the contact method, and does not want automated follow-up calls. The owner decides whether to contact people manually. They also need a contact-inclusive PDF report for their secretary, while analytics remains anonymous.
 
 **How to apply:** When changing quote funnel capture or reporting, place name and the selected phone-or-email field first in the normal form, validate that channel on the server, preserve anonymous per-flow grouping, and never join analytics to quote drafts or customers. Contact-inclusive reports are a distinct admin-only operational tool; limit fields to what staff need to follow up. Keep server-side draft storage, admin visibility for both phone and email, 30-minute generic alert, and 30-day expiry. Never trigger automated calls or SMS from public quote requests; do not initiate manual outreach for the owner.
+
+For abandonment capture, verify persistence after navigation, not just the browser's request status. A failed request may be followed by a successful automatic retry; an aborted page-exit response does not prove that the server failed to store the contact.
+
+**Why:** Browser testing initially misidentified a recovered network failure as lost data. Scoped database checks established that immediate navigation and navigation during a pending save preserved the latest entered contact.
+
+**How to apply:** Test both ordinary forms and embedded showroom forms. Use synthetic contacts and exact test-flow queries to confirm stored values after leaving, then remove only the test drafts. Do not claim that contact details can be recovered if the visitor never entered them.

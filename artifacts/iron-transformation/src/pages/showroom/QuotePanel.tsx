@@ -1,3 +1,4 @@
+import { useQuoteDraftAutosave } from "@/hooks/useQuoteDraftAutosave";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useUpload } from "@workspace/object-storage-web";
@@ -43,6 +44,19 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
   const fileRef = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<{ name: string; url: string; previewUrl: string; isPdf: boolean }[]>([]);
   const [reference, setReference] = useState<string | null>(null);
+  const [draftFlowId] = useState(() => crypto.randomUUID());
+  const draftAutosave = useQuoteDraftAutosave({
+    flowId: draftFlowId,
+    projectId: /door/i.test(interest) ? "door" : /fenc/i.test(interest) ? "fence" : /rail/i.test(interest) ? "rail" : /light|lumin/i.test(interest) ? "ornament" : "gate",
+    contextId: "home",
+    step: 1,
+    formData: {
+      customerName: name, customerPhone: phone, customerEmail: email,
+      zipCode: zip, notes, projectType: interest || "Virtual showroom selection",
+      contactPreference: phone.trim() ? "call" : "email",
+    },
+    uploadedPhotos: photos.map(({ name, url }) => ({ name, url })),
+  }, !reference && Boolean(name.trim() || phone.trim() || email.trim() || zip.trim() || notes.trim()));
   const phoneHref = businessPhone.replace(/[^\d+]/g, "");
 
   useEffect(() => setInterest(categoryInterest), [categoryInterest]);
@@ -90,6 +104,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
         },
       });
       const q = quote as unknown as { id?: number; orderNumber?: string | null };
+      draftAutosave.complete();
       setReference(q.orderNumber || (q.id != null ? `#${q.id}` : "received"));
       onMobileExpandedChange(true);
       onClear();
@@ -298,6 +313,16 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
               )}
             </AnimatePresence>
           </div>
+          {draftAutosave.status !== "idle" && (
+            <p role="status" data-testid="showroom-draft-save-status" className="text-xs text-muted-foreground md:col-span-2 lg:col-span-5">
+              {draftAutosave.status === "error"
+                ? (spanish ? "No se pudo guardar tu progreso." : "Your progress could not be saved.")
+                : draftAutosave.status === "saving"
+                  ? (spanish ? "Guardando…" : "Saving…")
+                  : (spanish ? "Progreso guardado." : "Progress saved.")}
+              {draftAutosave.status === "error" && <button type="button" className="ml-2 underline text-primary" onClick={() => void draftAutosave.retry()}>{spanish ? "Reintentar" : "Retry"}</button>}
+            </p>
+          )}
           {error && <Alert variant="destructive" role="alert" className="md:col-span-2 lg:col-span-5"><AlertTitle className="text-base">{spanish ? "No pudimos enviar la solicitud" : "We couldn’t send your request"}</AlertTitle><AlertDescription className="mt-1 text-sm">{error}</AlertDescription></Alert>}
         </form>
       </div>

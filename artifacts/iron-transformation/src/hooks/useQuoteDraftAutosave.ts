@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from "react";
+
+type DraftPayload = {
+  flowId: string;
+  projectId: string;
+  contextId: string;
+  step: number;
+  formData: Record<string, string | boolean>;
+  uploadedPhotos: { name: string; url: string }[];
+};
+
+// Serialize writes so a slower, older response cannot erase newly entered contact.
+// Flush on blur/navigation as well as the debounce: mobile visitors often leave
+// immediately after entering a number.
+export function useQuoteDraftAutosave(payload: DraftPayload, enabled: boolean) {
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const latest = useRef("");
+  const saved = useRef("");
+  const inFlight = useRef(false);
+  const completed = useRef(false);
+  const mounted = useRef(true);
+  const url = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/quotes/drafts`;
+  latest.current = enabled ? JSON.stringify(payload) : "";
+  const updateStatus = (value: typeof status) => { if (mounted.current) setStatus(value); };
+
+  async function flush() {
+    const body = latest.current;
+    if (completed.current || !body || body === saved.current || inFlight.current) return;
+    inFlight.current = true;
+    updateStatus("saving");
+    let ok = false;
+    try {
+      const response = await fetch(url, {
+        method: "POST", credentials: "include", keepalive: true,
+        headers: { "Content-Type": "application/json" }, body,
+      });
+      if (!response.ok) throw new Error("Draft save failed");
+      saved.current = body;
+      ok = true;
+      updateStatus("saved");
+    } catch {
+      updateStatus("error");
+    } finally {
+      inFlight.current = false;
+      if (completed.current) {
+        void fetch(`${url}/${encodeURIComponent(payload.flowId)}`, {
+          method: "DELETE", credentials: "include", keepalive: true,
+        }).catch(() => undefined);
+      } else if (ok && latest.current !== body) {
+        void flush();
+      }
+    }
+  }
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void flush(), 350);
+    return () => window.clearTimeout(timer);
+  }, [enabled, JSON.stringify(payload)]);
+
+  useEffect(() => {
+    mounted.current = true;
+    const save = () => void flush();
+    const saveOnExit = () => {
+      const body = latest.current;
+      // Beacon is queued by the browser independently of the page lifetime.
+      // Do not send concurrently with an older write: its completion will flush
+      // the newer payload through the serialized keepalive path.
+      if (!completed.current && !inFlight.current && body && body !== saved.current
+        && navigator.sendBeacon(url, new Blob([body], { type: "application/json" }))) return;
+      save();
+    };
+    const hidden = () => { if (document.visibilityState === "hidden") saveOnExit(); };
+    const interval = window.setInterval(save, 15_000);
+    document.addEventListener("focusout", save);
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", saveOnExit);
+    window.addEventListener("online", save);
+    return () => {
+      saveOnExit();
+      mounted.current = false;
+      window.clearInterval(interval);
+      document.removeEventListener("focusout", save);
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", saveOnExit);
+      window.removeEventListener("online", save);
+    };
+  }, []);
+
+  function complete() {
+    completed.current = true;
+    latest.current = "";
+    void fetch(`${url}/${encodeURIComponent(payload.flowId)}`, {
+      method: "DELETE", credentials: "include", keepalive: true,
+    }).catch(() => undefined);
+  }
+
+  return { status, retry: flush, complete };
+}
