@@ -1,6 +1,11 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_CHARACTERS_PATTERN = /^\+?[0-9().\-\s]+$/;
 
+export function hasUsableQuoteDraftContact(formData: Record<string, unknown>): boolean {
+  return (typeof formData.customerPhone === "string" && isValidQuotePhone(formData.customerPhone))
+    || (typeof formData.customerEmail === "string" && isValidQuoteEmail(formData.customerEmail));
+}
+
 /**
  * Quote phone numbers accept common international formatting while requiring a
  * plausible number of digits. This deliberately avoids assuming a US area

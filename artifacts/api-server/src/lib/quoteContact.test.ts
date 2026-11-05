@@ -1,4 +1,16 @@
 import assert from "node:assert/strict";
+import { hasUsableQuoteDraftContact } from "./quoteContact.ts";
+
+test("abandoned leads require at least one usable contact regardless of preference", () => {
+  for (const form of [{}, { customerName: "Test" }, { contactPreference: "call" },
+    { customerPhone: "123", customerEmail: "not-an-email" },
+    { customerPhone: "phone pending" }, { customerEmail: true }]) {
+    assert.equal(hasUsableQuoteDraftContact(form), false);
+  }
+  assert.equal(hasUsableQuoteDraftContact({ customerPhone: "(813) 555-0100" }), true);
+  assert.equal(hasUsableQuoteDraftContact({ customerEmail: " qa@example.com " }), true);
+  assert.equal(hasUsableQuoteDraftContact({ contactPreference: "call", customerEmail: "qa@example.com" }), true);
+});
 import test from "node:test";
 import {
   getMissingQuoteLocationFields,

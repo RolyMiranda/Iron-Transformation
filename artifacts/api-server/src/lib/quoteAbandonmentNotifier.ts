@@ -7,6 +7,8 @@ import {
 } from "./quoteAbandonmentNotification";
 import { notifyAdmin } from "./adminNotifications";
 import { logger } from "./logger";
+import { usableQuoteDraftContactSql } from "./quoteDraftContact";
+import { hasUsableQuoteDraftContact } from "./quoteContact";
 
 const POLL_INTERVAL_MS = 60 * 1000;
 let lastDraftCleanupDay = "";
@@ -22,12 +24,14 @@ export async function scanQuoteAbandonmentNotifications(now = Date.now()): Promi
   const idleDrafts = await db.select().from(quoteDraftsTable)
     .where(and(
       isNull(quoteDraftsTable.notifiedAt),
+      usableQuoteDraftContactSql(),
       lt(quoteDraftsTable.updatedAt, new Date(now - QUOTE_DRAFT_IDLE_MS)),
     ))
     .orderBy(asc(quoteDraftsTable.updatedAt))
     .limit(100);
 
   for (const draft of idleDrafts) {
+    if (!hasUsableQuoteDraftContact(draft.formData)) continue;
     try {
       await notifyAdmin(buildQuoteDraftAbandonmentNotification(draft.id));
       await db.update(quoteDraftsTable)

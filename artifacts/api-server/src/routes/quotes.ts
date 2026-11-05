@@ -1,4 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
+import { usableQuoteDraftContactSql } from "../lib/quoteDraftContact";
+import { hasUsableQuoteDraftContact } from "../lib/quoteContact";
 import { Readable } from "node:stream";
 import { and, asc, desc, eq, gte, inArray, isNotNull, lt, lte, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
@@ -659,7 +661,7 @@ router.delete("/quotes/drafts/:flowId", publicQuoteLimiter, async (req, res): Pr
 router.get("/quotes/drafts", adminAuth, async (_req, res): Promise<void> => {
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const drafts = await db.select().from(quoteDraftsTable)
-    .where(gte(quoteDraftsTable.updatedAt, cutoff))
+    .where(and(gte(quoteDraftsTable.updatedAt, cutoff), usableQuoteDraftContactSql()))
     .orderBy(desc(quoteDraftsTable.updatedAt))
     .limit(100);
   res.json({ drafts });
@@ -1130,6 +1132,7 @@ router.get("/quotes/report", adminAuth, async (req, res): Promise<void> => {
       createdAt: quote.createdAt.toISOString(),
     }));
   const reportAbandonedDrafts = drafts
+    .filter((draft) => hasUsableQuoteDraftContact(draft.formData))
     .map((draft) => ({
       id: draft.id,
       project: draftText(draft.formData, "quickProjectType", "projectType") || projectLabels[draft.projectId] || "Cotización",
@@ -1225,7 +1228,7 @@ router.get("/quotes/:id/attachments/:index", adminAuth, async (req, res): Promis
 router.get("/quotes/drafts", adminAuth, async (_req, res): Promise<void> => {
   const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
   const drafts = await db.select().from(quoteDraftsTable)
-    .where(gte(quoteDraftsTable.updatedAt, cutoff))
+    .where(and(gte(quoteDraftsTable.updatedAt, cutoff), usableQuoteDraftContactSql()))
     .orderBy(desc(quoteDraftsTable.updatedAt))
     .limit(100);
   res.json({ drafts });

@@ -23,6 +23,12 @@ La captura debe abarcar todos los formularios públicos de cotización, no solo 
 
 **How to apply:** No considerar resuelta la captura por corregir una sola ruta. Comprobar teléfono y correo, interrupciones de conexión, regreso al sitio y limpieza al completar. No bloquear la navegación general del catálogo ni prometer capturar datos que el visitante no escribió.
 
+El progreso sin contacto válido no es un lead operativo: no debe aparecer en la bandeja de borradores para seguimiento, disparar avisos de abandono ni entrar al reporte de contactos. La regla también aplica al histórico, sin borrar el progreso recuperable.
+
+**Why:** El usuario volvió a recibir borradores sin forma de contacto después de mejorar el frontend; capturar mejor no basta si el servidor sigue notificando todo el progreso.
+
+**How to apply:** Exigir al menos un teléfono o correo válido en la selección del servidor antes de limitar resultados y volver a validarlo al notificar. Una preferencia de llamada o email, un nombre o un contacto parcial no son datos utilizables.
+
 For abandonment capture, verify persistence after navigation, not just the browser's request status. A failed request may be followed by a successful automatic retry; an aborted page-exit response does not prove that the server failed to store the contact.
 
 **Why:** Browser testing initially misidentified a recovered network failure as lost data. Scoped database checks established that immediate navigation and navigation during a pending save preserved the latest entered contact.
