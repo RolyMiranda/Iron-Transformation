@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useGetShowroom, useListShowroomProducts, getGetShowroomQueryKey, getListShowroomProductsQueryKey, type Product } from "@workspace/api-client-react";
@@ -9,7 +9,7 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/iron-transformation-design-system/components/ui/popover";
-import { ArrowRight, BookOpen, ChevronDown, Heart, LayoutGrid, Link2, MessageCircle, RefreshCw, Search, X } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown, Heart, LayoutGrid, Link2, MessageCircle, PanelRightClose, PanelRightOpen, RefreshCw, Search, X } from "lucide-react";
 
 import { useSEO } from "@/hooks/useSEO";
 import PublicLayout from "@/components/layout/PublicLayout";
@@ -21,7 +21,6 @@ import { PhotoVisualizerDialog } from "./showroom/PhotoVisualizerDialog";
 import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomProduct, type ShowroomScene, type ShowroomVisualSettings } from "./showroom/model";
 import { VisualStudioDialog } from "./showroom/VisualStudioDialog";
 import { ShowroomEndSection } from "./showroom/ShowroomEndSection";
-import { ShowroomHeader } from "./showroom/ShowroomHeader";
 import { referenceDoorSlot, withReferenceMainImage } from "./showroom/referenceScene";
 import { PublicFooterContext } from "@/components/layout/PublicLayout";
 import type { QuotePanelProps } from "./showroom/QuotePanel";
@@ -60,7 +59,7 @@ function QuotePanelWithBusinessPhone(props: Omit<QuotePanelProps, "businessPhone
   return <QuotePanel {...props} businessPhone={footer?.profile.businessPhone ?? ""} />;
 }
 
-/** Fixed showroom shell that starts right below the measured showroom header. */
+/** Fixed showroom shell that starts right below the measured shared navbar. */
 function ShowroomShell({ children }: { children: ReactNode }) {
   const footer = useContext(PublicFooterContext);
   const style = { "--srx-top": `${footer?.navbarHeight ?? 94}px` } as CSSProperties;
@@ -70,6 +69,11 @@ function ShowroomShell({ children }: { children: ReactNode }) {
 function localizedSceneName(scene: ShowroomScene | undefined, spanish: boolean) {
   if (!scene) return "";
   return (spanish ? scene.nameI18n?.es : scene.nameI18n?.en) || localizedSceneTitle(scene, spanish);
+}
+
+function smoothStep(start: number, end: number, value: number) {
+  const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
+  return t * t * (3 - 2 * t);
 }
 
 function stripExplore(label: string) {
@@ -149,14 +153,99 @@ export default function VirtualShowroom() {
   const initialHashHandled = useRef(false);
   const defaultLocaleApplied = useRef(false);
   const catalogRef = useRef<HTMLElement>(null);
-  const [endOpen, setEndOpen] = useState(false);
+  // Scroll-driven room journey (restored from the pre-mirror showroom), now scoped to the scene column.
+  const journeyRef = useRef<HTMLDivElement>(null);
+  const scrollFrame = useRef<number | null>(null);
+  const [journeyHeight, setJourneyHeight] = useState(0);
+  const [journeyProgress, setJourneyProgress] = useState(0);
   const [catalogClosed, setCatalogClosed] = useState(false);
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);
 
   const showroom = (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
   const scenes = showroom?.scenes ?? [];
   const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
-  const activeSceneIndex = Math.max(0, scenes.findIndex((s) => s.id === scene?.id));
+  const scenePosition = Math.min(Math.max(0, scenes.length - 1), journeyProgress * scenes.length);
+  const layerBaseIndex = scenes.length > 1 ? Math.min(scenes.length - 2, Math.floor(scenePosition)) : 0;
+  const layerProgress = scenes.length > 1 ? Math.max(0, Math.min(1, scenePosition - layerBaseIndex)) : 0;
+  const activeSceneIndex = scenes.length > 1
+    ? Math.min(scenes.length - 1, layerBaseIndex + (layerProgress > 0.42 ? 1 : 0))
+    : 0;
+  const sceneLayers = scenes.length > 1
+    ? [
+        {
+          scene: scenes[layerBaseIndex],
+          index: layerBaseIndex,
+          opacity: reducedMotion ? (layerProgress > 0.42 ? 0 : 1) : 1 - smoothStep(0.20, 0.62, layerProgress),
+          scale: 1,
+          transformOrigin: "65% 51%",
+        },
+        {
+          scene: scenes[layerBaseIndex + 1],
+          index: layerBaseIndex + 1,
+          opacity: reducedMotion ? (layerProgress > 0.42 ? 1 : 0) : smoothStep(0.22, 0.57, layerProgress),
+          scale: 1,
+          transformOrigin: "50% 50%",
+        },
+      ]
+    : scenes.map((item, index) => ({ scene: item, index, opacity: 1, scale: 1, transformOrigin: "50% 50%" }));
+  const finalSectionStart = scenes.length > 0 ? (scenes.length - 1) / scenes.length : 1;
+  const finalSectionOpacity = smoothStep(finalSectionStart, 1, journeyProgress);
+  const finalSectionActive = finalSectionOpacity >= 0.55;
+  const endOpen = finalSectionActive;
+
+  useEffect(() => {
+    const viewport = journeyRef.current;
+    if (!viewport) return;
+    const measure = () => {
+      setJourneyHeight(viewport.clientHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [scenes.length]);
+
+  useEffect(() => {
+    const viewport = journeyRef.current;
+    if (!viewport) return;
+    const syncProgress = () => {
+      if (scrollFrame.current !== null) return;
+      scrollFrame.current = requestAnimationFrame(() => {
+        scrollFrame.current = null;
+        const range = Math.max(1, viewport.scrollHeight - viewport.clientHeight);
+        const progress = Math.max(0, Math.min(1, viewport.scrollTop / range));
+        setJourneyProgress(progress);
+        const position = Math.min(Math.max(0, scenes.length - 1), progress * scenes.length);
+        const baseIndex = scenes.length > 1 ? Math.min(scenes.length - 2, Math.floor(position)) : 0;
+        const localProgress = scenes.length > 1 ? Math.max(0, Math.min(1, position - baseIndex)) : 0;
+        const nextIndex = scenes.length > 1
+          ? Math.min(scenes.length - 1, baseIndex + (localProgress > 0.42 ? 1 : 0))
+          : 0;
+        const nextId = scenes[nextIndex]?.id;
+        if (nextId) {
+          setSceneId((current) => current === nextId ? current : nextId);
+          if (initialHashHandled.current) {
+            const reveal = smoothStep((scenes.length - 1) / scenes.length, 1, progress);
+            const anchor = reveal >= 0.55
+              ? "showroom-links"
+              : (scenes[nextIndex]?.anchor || nextId);
+            if (window.location.hash !== `#${anchor}`) {
+              const url = new URL(window.location.href);
+              url.hash = anchor;
+              window.history.replaceState(null, "", url);
+            }
+          }
+        }
+      });
+    };
+    viewport.addEventListener("scroll", syncProgress, { passive: true });
+    syncProgress();
+    return () => {
+      viewport.removeEventListener("scroll", syncProgress);
+      if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+      scrollFrame.current = null;
+    };
+  }, [scenes.map((item) => item.id).join("|"), journeyHeight]);
 
   useEffect(() => {
     if (!showroom?.defaultLocale || defaultLocaleApplied.current) return;
@@ -367,25 +456,43 @@ export default function VirtualShowroom() {
   const navigateToScene = useCallback((id: string, historyMode: "push" | "none" = "push") => {
     const index = scenes.findIndex((item) => item.id === id);
     if (index < 0) return;
-    setEndOpen(false);
-    setRoomMenuOpen(false);
     setHotspotId("");
     setCameraFocusId("");
+    setRoomMenuOpen(false);
+    const viewport = journeyRef.current;
+    const maxScroll = viewport ? viewport.scrollHeight - viewport.clientHeight : 0;
+    const targetProgress = scenes.length > 0 ? index / scenes.length : 0;
     if (historyMode === "push") {
       const url = new URL(window.location.href);
       url.hash = scenes[index].anchor || scenes[index].id;
       window.history.pushState(null, "", url);
     }
-    setSceneId(id);
-  }, [scenes]);
+    if (viewport && maxScroll > 0) {
+      viewport.scrollTo({
+        top: targetProgress * maxScroll,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+    } else {
+      setJourneyProgress(targetProgress);
+      setSceneId(id);
+    }
+  }, [scenes, reducedMotion]);
   const navigateToEndSection = useCallback((historyMode: "push" | "none" = "push") => {
+    setRoomMenuOpen(false);
+    const viewport = journeyRef.current;
     const url = new URL(window.location.href);
     url.hash = "showroom-links";
     if (historyMode === "push") window.history.pushState(null, "", url);
     else window.history.replaceState(null, "", url);
-    setRoomMenuOpen(false);
-    setEndOpen(true);
-  }, []);
+    if (!viewport) {
+      setJourneyProgress(1);
+      return;
+    }
+    viewport.scrollTo({
+      top: viewport.scrollHeight - viewport.clientHeight,
+      behavior: historyMode === "none" || reducedMotion ? "auto" : "smooth",
+    });
+  }, [reducedMotion]);
   const stepScene = useCallback((direction: -1 | 1) => {
     if (scenes.length === 0) return;
     if (direction > 0 && activeSceneIndex === scenes.length - 1) {
@@ -400,21 +507,8 @@ export default function VirtualShowroom() {
     setDetail(null);
     navigateToScene(scenes.find((item) => item.id === "lobby")?.id ?? scenes[0]?.id ?? "");
   };
-  const focusQuote = () => {
-    setQuoteMobileExpanded(true);
-    window.setTimeout(() => document.getElementById("showroom-quote-name")?.focus(), 80);
-  };
-  const focusSearch = () => {
-    setCatalogClosed(false);
-    window.setTimeout(() => {
-      const input = document.getElementById("showroom-catalog-search");
-      input?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
-      input?.focus({ preventScroll: true });
-    }, 60);
-  };
-
   useEffect(() => {
-    if (!scenes.length || initialHashHandled.current) return;
+    if (!scenes.length || journeyHeight <= 0 || initialHashHandled.current) return;
     initialHashHandled.current = true;
     const anchor = window.location.hash.slice(1);
     if (anchor === "showroom-links") {
@@ -423,18 +517,17 @@ export default function VirtualShowroom() {
     }
     const target = scenes.find((item) => item.anchor === anchor || item.id === anchor);
     navigateToScene(target?.id ?? scenes[0].id, "none");
-  }, [scenes, navigateToScene, navigateToEndSection]);
+  }, [scenes, journeyHeight, navigateToScene, navigateToEndSection]);
 
   useEffect(() => {
     const followAddress = () => {
       const anchor = window.location.hash.slice(1);
       if (anchor === "showroom-links") {
-        setEndOpen(true);
+        navigateToEndSection("none");
         return;
       }
       const target = scenes.find((item) => item.anchor === anchor || item.id === anchor);
       if (target) navigateToScene(target.id, "none");
-      else setEndOpen(false);
     };
     window.addEventListener("popstate", followAddress);
     window.addEventListener("hashchange", followAddress);
@@ -442,7 +535,8 @@ export default function VirtualShowroom() {
       window.removeEventListener("popstate", followAddress);
       window.removeEventListener("hashchange", followAddress);
     };
-  }, [scenes, navigateToScene]);
+  }, [scenes, navigateToScene, navigateToEndSection]);
+
 
   const motionSupported = typeof window !== "undefined" && "DeviceOrientationEvent" in window;
   const enableDeviceMotion = async () => {
@@ -513,21 +607,8 @@ export default function VirtualShowroom() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [scenes, navigateToScene, stepScene, categoryDestinations, openCategory]);
 
-  const headerCategories = categoryDestinations.map((item) => ({ id: item.id, label: item.displayLabel }));
-  const header = (
-    <ShowroomHeader
-      spanish={spanish}
-      categories={headerCategories}
-      favoritesCount={favoriteProducts.length}
-      onCategory={openCategory}
-      onSearch={focusSearch}
-      onFavorites={() => setFavoritesOpen(true)}
-      onQuote={focusQuote}
-      onLanguage={(language) => void i18n.changeLanguage(language)}
-    />
-  );
   const shell = (children: ReactNode) => (
-    <PublicLayout immersive showroomHeader={header}><ShowroomShell><div className="flex items-center justify-center p-4">{children}</div></ShowroomShell></PublicLayout>
+    <PublicLayout immersive><ShowroomShell><div className="flex items-center justify-center p-4">{children}</div></ShowroomShell></PublicLayout>
   );
 
   if (isPreview ? preview.loading : showroomQuery.isLoading) {
@@ -555,40 +636,68 @@ export default function VirtualShowroom() {
   }
   const editing = detail ? selection.find((i) => i.productId === detail.id) : undefined;
   const sceneNumber = (index: number) => String(index + 1).padStart(2, "0");
-  const viewScene = localizedScene(scene, spanish);
   const catalogPinId = catalogClosed ? "" : (catalogHotspot && hotspots.some((item) => item.id === catalogHotspot.id) ? catalogHotspot.id : hotspotId);
 
   return (
-    <PublicLayout immersive showroomHeader={header}>
+    <PublicLayout immersive>
       <ShowroomShell>
         <div className="srx-layout" data-catalog={catalogClosed ? "closed" : "open"}>
           <section className="srx-scene" data-showroom-scene aria-label={localizedSceneName(scene, spanish)}>
-            <AnimatePresence initial={false}>
-              <motion.div
-                key={scene.id}
-                className="absolute inset-0"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.45, ease: "easeOut" }}
+            <div
+              ref={journeyRef}
+              tabIndex={0}
+              className="srx-journey"
+              aria-label={spanish ? "Salas del showroom. Desplázate, desliza o usa las flechas para recorrerlas." : "Showroom rooms. Scroll, swipe, or use the arrow keys to explore."}
+              data-testid="showroom-journey"
+            >
+              <div
+                className="relative w-full"
+                style={{ height: journeyHeight > 0 ? journeyHeight * Math.max(1, scenes.length + 1) : `${Math.max(1, scenes.length + 1) * 100}%` }}
               >
-                <SceneViewer
-                  scene={viewScene}
-                  activeCategory={catalogPinId}
-                  cameraFocusId={cameraFocusId}
-                  onHotspot={openHotspot}
-                  interactive
-                  controlsVisible
-                  doorProduct={scene.id === "lobby" ? previewDoor : null}
-                  doorSlot={referenceDoorSlot(scene, showroom?.doorSlot)}
-                  visualSettings={visualSettings}
-                  motionEnabled={motionEnabled}
-                  studioLabel={spanish ? "Abrir estudio visual" : "Open visual studio"}
-                  onOpenStudio={() => setStudioOpen(true)}
-                  onSwipeScene={(direction) => stepScene(direction > 0 ? 1 : -1)}
-                />
-              </motion.div>
-            </AnimatePresence>
+                <div className="sticky top-0 w-full overflow-hidden" style={{ height: journeyHeight > 0 ? journeyHeight : "100%" }}>
+                  {sceneLayers.map(({ scene: layerScene, index, opacity, scale, transformOrigin }) => {
+                    const isInteractive = index === activeSceneIndex;
+                    return (
+                      <div
+                        key={layerScene.id}
+                        className="absolute inset-0"
+                        style={{
+                          opacity,
+                          pointerEvents: isInteractive ? "auto" : "none",
+                          transform: `scale(${scale})`,
+                          transformOrigin,
+                          willChange: reducedMotion ? undefined : "transform, opacity",
+                        }}
+                        aria-hidden={!isInteractive}
+                      >
+                        <SceneViewer
+                          scene={localizedScene(layerScene, spanish)}
+                          activeCategory={isInteractive ? catalogPinId : ""}
+                          cameraFocusId={isInteractive ? cameraFocusId : ""}
+                          onHotspot={openHotspot}
+                          interactive={isInteractive}
+                          controlsVisible={isInteractive}
+                          doorProduct={layerScene.id === "lobby" ? previewDoor : null}
+                          doorSlot={referenceDoorSlot(layerScene, showroom?.doorSlot)}
+                          visualSettings={visualSettings}
+                          motionEnabled={isInteractive && motionEnabled}
+                          studioLabel={spanish ? "Abrir estudio visual" : "Open visual studio"}
+                          onOpenStudio={() => setStudioOpen(true)}
+                          onSwipeScene={(direction) => {
+                            if (direction > 0 && index === scenes.length - 1) {
+                              navigateToEndSection();
+                            } else {
+                              const nextIndex = (index + direction + scenes.length) % scenes.length;
+                              if (scenes[nextIndex]) navigateToScene(scenes[nextIndex].id);
+                            }
+                          }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
 
             <div className="srx-room-picker">
               <Popover open={roomMenuOpen} onOpenChange={setRoomMenuOpen}>
@@ -638,12 +747,24 @@ export default function VirtualShowroom() {
 
             {isPreview && <div className="srx-draft-badge">Draft preview</div>}
 
+            <button
+              type="button"
+              className="srx-catalog-toggle"
+              aria-expanded={!catalogClosed}
+              aria-controls="showroom-catalog"
+              data-testid="button-showroom-catalog-toggle"
+              onClick={() => (catalogClosed ? revealCatalog() : setCatalogClosed(true))}
+            >
+              {catalogClosed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
+              <span>{catalogClosed ? (spanish ? "Mostrar catálogo" : "Show catalog") : (spanish ? "Ocultar catálogo" : "Hide catalog")}</span>
+            </button>
+
             <button type="button" className="srx-chat-trigger" data-testid="button-showroom-mia" aria-label={spanish ? "Hablar con Mía" : "Chat with Mía"} onClick={() => requestMiaChatOpen()}>
               <MessageCircle aria-hidden="true" />Mía
             </button>
           </section>
 
-          <aside ref={catalogRef} className="srx-catalog" aria-labelledby="showroom-catalog-title" data-testid="panel-showroom-catalog">
+          <aside ref={catalogRef} id="showroom-catalog" className="srx-catalog" aria-labelledby="showroom-catalog-title" data-testid="panel-showroom-catalog">
             <div className="srx-catalog-heading">
               <div className="min-w-0">
                 <h1 id="showroom-catalog-title" className="srx-catalog-title">{catalogTitle}</h1>
@@ -761,19 +882,16 @@ export default function VirtualShowroom() {
         />
       </ShowroomShell>
 
-      {endOpen && (
-        <div className="fixed inset-0 z-[60]">
-          <ShowroomEndSection
-            opacity={1}
-            active
-            onBack={() => {
-              const lastScene = scenes[scenes.length - 1];
-              if (lastScene) navigateToScene(lastScene.id);
-              else setEndOpen(false);
-            }}
-          />
-        </div>
-      )}
+      <div className="pointer-events-none fixed inset-0 z-[60]" style={{ visibility: finalSectionOpacity > 0.01 ? "visible" : "hidden" }}>
+        <ShowroomEndSection
+          opacity={finalSectionOpacity}
+          active={finalSectionActive}
+          onBack={() => {
+            const lastScene = scenes[scenes.length - 1];
+            if (lastScene) navigateToScene(lastScene.id);
+          }}
+        />
+      </div>
 
       <ProductDialog
         product={detail}
@@ -835,8 +953,8 @@ export default function VirtualShowroom() {
           </div>
           <ol className="mt-2 space-y-4 text-base">
             {(spanish
-              ? ["Usa el menú de salas, las flechas o desliza para cambiar de sala.", "Toca un pin o una categoría para abrir el catálogo real.", "Busca por nombre y filtra por estilo cuando el catálogo lo tenga.", "Abre una ficha para ver imágenes, detalles y animaciones disponibles.", "Cotiza directamente; agrega medidas, notas o fotos si lo deseas."]
-              : ["Use the room menu, arrow keys, or swipe to move between rooms.", "Tap a room pin or category to open its real catalog.", "Search by name and filter by style when the catalog provides it.", "Open a product for photos, specifications, and available animations.", "Request a quote directly; add measurements, notes, or photos if helpful."]).map((step, index) => (
+              ? ["Desplázate sobre la foto, usa el menú de salas, las flechas o desliza para cambiar de sala.", "Toca un pin o una categoría para abrir el catálogo real.", "Busca por nombre y filtra por estilo cuando el catálogo lo tenga.", "Abre una ficha para ver imágenes, detalles y animaciones disponibles.", "Cotiza directamente; agrega medidas, notas o fotos si lo deseas."]
+              : ["Scroll over the room photo, use the room menu, arrow keys, or swipe to move between rooms.", "Tap a room pin or category to open its real catalog.", "Search by name and filter by style when the catalog provides it.", "Open a product for photos, specifications, and available animations.", "Request a quote directly; add measurements, notes, or photos if helpful."]).map((step, index) => (
               <li key={step} className="flex gap-3">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-primary font-mono text-sm font-bold text-primary-foreground">{index + 1}</span>
                 <span className="pt-0.5 text-base leading-relaxed text-muted-foreground">{step}</span>

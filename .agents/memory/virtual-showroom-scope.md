@@ -29,11 +29,11 @@ La administración del showroom pertenece al panel principal del sitio bajo `/ad
 
 ## Pantalla completa y referencia
 
-La referencia visual vigente es el ZIP de código del showroom entregado el 5 de noviembre de 2026: reproducir su composición de sala y catálogo lateral simultáneos, encabezado compacto y barra inferior de cotización, no el anterior catálogo modal oscurecido.
+La referencia visual vigente es el ZIP de código del showroom entregado el 5 de noviembre de 2026: reproducir su composición de sala y catálogo lateral simultáneos y barra inferior de cotización, no el anterior catálogo modal oscurecido. Mantener el navbar y la tipografía originales del sitio, las animaciones por scroll entre salas y una opción explícita de ocultar y mostrar el catálogo lateral.
 
-**Why:** el usuario pidió que este showroom quede como espejo visual del código que entregó, no una reinterpretación.
+**Why:** el usuario pidió el espejo visual del ZIP, pero corrigió expresamente que deben conservarse el navbar, la tipografía y el recorrido animado por scroll anteriores, además del control de la barra lateral.
 
-**How to apply:** usar el ZIP como referencia de presentación, conservando los catálogos, pines, portfolios, IA real, administración y captura de contactos existentes. No importar su catálogo de ejemplo ni su backend o chat simulado. Aislar el encabezado y estilos al showroom; conservar los tokens y componentes del sistema visual. La acción de cotizar continúa usando el diseño real y su proceso existente.
+**How to apply:** usar el ZIP como referencia de presentación, conservando los catálogos, pines, portfolios, IA real, administración y captura de contactos existentes. No importar su catálogo de ejemplo ni su backend o chat simulado. Reutilizar el navbar público compartido, la tipografía y los componentes del sistema visual. El scroll continuo de la escena conserva las transiciones entre salas; el catálogo y el formulario no deben cambiar de sala al desplazarse. Cerrar el catálogo siempre debe dejar un control accesible para reabrirlo.
 
 ## Cotizador horizontal flotante
 
