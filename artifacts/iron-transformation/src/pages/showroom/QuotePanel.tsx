@@ -341,13 +341,13 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
               )}
             </AnimatePresence>
           </div>
-          {(!draftAutosave.contactSaved || draftAutosave.status !== "idle") && (
+          {(draftAutosave.contactSaved || draftAutosave.status === "error" || draftAutosave.status === "saving") && (
             <p role="status" data-testid="showroom-draft-save-status" className="text-xs text-muted-foreground md:col-span-2 lg:col-span-5">
               {draftAutosave.status === "error"
                 ? (spanish ? "No se pudo guardar tu contacto. Reintenta para continuar." : "Your contact could not be saved. Retry to continue.")
                 : draftAutosave.contactSaved
                   ? (spanish ? "Contacto guardado. Puedes continuar con tu cotización." : "Contact saved. You can continue your quote.")
-                  : (spanish ? "Para comenzar, escribe tu teléfono o correo. Lo guardamos para poder contactarte sobre este proyecto." : "To start, enter your phone or email. We save it so we can contact you about this project.")}
+                  : (spanish ? "Guardando…" : "Saving…")}
               {draftAutosave.status === "error" && <button type="button" className="ml-2 underline text-primary" onClick={() => void draftAutosave.retry()}>{spanish ? "Reintentar" : "Retry"}</button>}
             </p>
           )}
