@@ -24,9 +24,12 @@ export type QuotePanelProps = {
   onQuantity: (productId: number, quantity: number) => void;
   onRemove: (productId: number) => void;
   onClear: () => void;
+  onContactSaved?: (saved: boolean) => void;
+  contactRequested?: boolean;
+  pendingProductName?: string;
 };
 
-export function QuotePanel({ items, products, categoryInterest, locale, businessPhone, mobileExpanded, onMobileExpandedChange, onHelp, onEdit, onQuantity, onRemove, onClear }: QuotePanelProps) {
+export function QuotePanel({ items, products, categoryInterest, locale, businessPhone, mobileExpanded, onMobileExpandedChange, onHelp, onEdit, onQuantity, onRemove, onClear, onContactSaved, contactRequested, pendingProductName }: QuotePanelProps) {
   const spanish = locale === "es";
   const reducedMotion = useReducedMotion();
   const createQuote = useCreateQuote({});
@@ -55,10 +58,20 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
       customerName: name, customerPhone: phone, customerEmail: email,
       zipCode: zip, notes, projectType: interest || "Virtual showroom selection",
       contactPreference: contactChannel,
+      requestedModel: pendingProductName || items.map((item) => products.get(item.productId)?.name || "").filter(Boolean).join(", "),
     },
     uploadedPhotos: photos.map(({ name, url }) => ({ name, url })),
   }, !reference && Boolean(name.trim() || phone.trim() || email.trim() || zip.trim() || notes.trim()));
   const phoneHref = businessPhone.replace(/[^\d+]/g, "");
+
+  useEffect(() => { onContactSaved?.(draftAutosave.contactSaved); }, [draftAutosave.contactSaved, onContactSaved]);
+  useEffect(() => {
+    if (!contactRequested) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById(contactChannel === "email" ? "showroom-quote-email" : "showroom-quote-phone")?.focus();
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [contactRequested, contactChannel]);
 
   useEffect(() => setInterest(categoryInterest), [categoryInterest]);
 
@@ -77,6 +90,10 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!draftAutosave.contactSaved) {
+      setError(spanish ? "Primero escribe tu teléfono o correo y espera a que se guarde." : "First enter your phone or email and wait for it to be saved.");
+      return;
+    }
     if (submitting.current || isUploading || (items.length === 0 && !interest.trim())) return;
     const validContact = contactChannel === "email"
       ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && email.trim().length <= 254
@@ -237,7 +254,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
           </div>
           <label htmlFor="showroom-quote-zip" className="block min-w-0 text-sm font-semibold leading-5">
             {spanish ? "Código postal" : "ZIP code"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-zip" value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-12 bg-background text-base" required />
+            <Input id="showroom-quote-zip" disabled={!draftAutosave.contactSaved} value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-12 bg-background text-base" required />
           </label>
           {phoneHref && (
             <Button asChild type="button" variant="outline" className="min-h-12 gap-2 px-4 text-base">
@@ -246,7 +263,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
               </a>
             </Button>
           )}
-          <Button type="submit" className="min-h-12 gap-2 px-4 text-base font-bold" disabled={createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
+          <Button type="submit" className="min-h-12 gap-2 px-4 text-base font-bold" disabled={!draftAutosave.contactSaved || createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
             {createQuote.isPending ? (spanish ? "Enviando…" : "Sending…") : <>{spanish ? "Cotizar" : "Request quote"} <ArrowRight aria-hidden="true" /></>}
           </Button>
 
@@ -277,6 +294,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
               className="flex min-h-11 items-center gap-2 bg-transparent px-1 text-left text-sm font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               aria-expanded={detailsOpen}
               aria-controls="showroom-quote-details"
+              disabled={!draftAutosave.contactSaved}
               onClick={() => setDetailsOpen((open) => !open)}
             >
               <span>{detailsOpen ? (spanish ? "Ocultar detalles" : "Hide details") : (spanish ? "Más detalles / correo (opcional)" : "More details / email (optional)")}</span>
@@ -323,13 +341,13 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
               )}
             </AnimatePresence>
           </div>
-          {draftAutosave.status !== "idle" && (
+          {(!draftAutosave.contactSaved || draftAutosave.status !== "idle") && (
             <p role="status" data-testid="showroom-draft-save-status" className="text-xs text-muted-foreground md:col-span-2 lg:col-span-5">
               {draftAutosave.status === "error"
-                ? (spanish ? "No se pudo guardar tu progreso." : "Your progress could not be saved.")
-                : draftAutosave.status === "saving"
-                  ? (spanish ? "Guardando…" : "Saving…")
-                  : (spanish ? "Progreso guardado." : "Progress saved.")}
+                ? (spanish ? "No se pudo guardar tu contacto. Reintenta para continuar." : "Your contact could not be saved. Retry to continue.")
+                : draftAutosave.contactSaved
+                  ? (spanish ? "Contacto guardado. Puedes continuar con tu cotización." : "Contact saved. You can continue your quote.")
+                  : (spanish ? "Para comenzar, escribe tu teléfono o correo. Lo guardamos para poder contactarte sobre este proyecto." : "To start, enter your phone or email. We save it so we can contact you about this project.")}
               {draftAutosave.status === "error" && <button type="button" className="ml-2 underline text-primary" onClick={() => void draftAutosave.retry()}>{spanish ? "Reintentar" : "Retry"}</button>}
             </p>
           )}

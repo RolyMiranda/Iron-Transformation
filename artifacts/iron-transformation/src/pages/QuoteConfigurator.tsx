@@ -774,6 +774,7 @@ export default function QuoteConfigurator() {
   const contactReady =
     formData.customerName.trim().length >= 2 &&
     preferredContactIsValid &&
+    draftAutosave.contactSaved &&
     (isQuickRequest
       ? /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim())
       : Boolean(formData.city.trim())) &&
@@ -1287,8 +1288,8 @@ export default function QuoteConfigurator() {
                 ? (isEs ? "No se pudo guardar tu progreso." : "Your progress could not be saved.")
                 : draftAutosave.status === "saving"
                   ? (isEs ? "Guardando…" : "Saving…")
-                  : draftAutosave.status === "saved"
-                    ? (isEs ? "Progreso guardado." : "Progress saved.")
+                  : draftAutosave.status === "saved" && draftAutosave.contactSaved
+                    ? (isEs ? "Contacto guardado." : "Contact saved.")
                     : (isEs ? "Teléfono o correo para responder a tu solicitud." : "Phone or email so we can respond to your request.")}
               {draftAutosave.status === "error" && <button type="button" className="ml-2 underline text-primary" onClick={() => void draftAutosave.retry()}>{isEs ? "Reintentar" : "Retry"}</button>}
             </p>
@@ -1385,12 +1386,16 @@ export default function QuoteConfigurator() {
             </div>
           </section>
 
-          {!preferredContactIsValid && (
+          {(!preferredContactIsValid || !draftAutosave.contactSaved) && (
             <p id="quote-contact-first-hint" className="mt-4 text-sm font-semibold text-primary" role="status">
-              {isEs ? "Escribe un teléfono o correo válido arriba para configurar tu cotización." : "Enter a valid phone number or email above to configure your quote."}
+              {!preferredContactIsValid
+                ? (isEs ? "Primero escribe tu teléfono o correo para que podamos contactarte sobre este proyecto." : "First enter your phone or email so we can contact you about this project.")
+                : draftAutosave.status === "error"
+                  ? (isEs ? "Tu contacto todavía no se ha guardado. Reintenta arriba antes de continuar." : "Your contact has not been saved yet. Retry above before continuing.")
+                  : (isEs ? "Guardando tu contacto antes de continuar…" : "Saving your contact before continuing…")}
             </p>
           )}
-          <fieldset disabled={!preferredContactIsValid} aria-describedby={!preferredContactIsValid ? "quote-contact-first-hint" : undefined} className="min-w-0 border-0 p-0 disabled:opacity-50" data-testid="quote-project-fields">
+          <fieldset disabled={!preferredContactIsValid || !draftAutosave.contactSaved} aria-describedby={!preferredContactIsValid || !draftAutosave.contactSaved ? "quote-contact-first-hint" : undefined} className="min-w-0 border-0 p-0 disabled:opacity-50" data-testid="quote-project-fields">
           {isDirectDoorQuote && (
             <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">

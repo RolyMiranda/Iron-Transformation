@@ -134,6 +134,8 @@ export default function VirtualShowroom() {
   const [quoteCategory, setQuoteCategory] = useState("Gates");
   const [activeCategoryLabel, setActiveCategoryLabel] = useState("Gates");
   const [quoteMobileExpanded, setQuoteMobileExpanded] = useState(false);
+  const [quoteContactSaved, setQuoteContactSaved] = useState(false);
+  const [pendingQuoteItem, setPendingQuoteItem] = useState<SelectionItem | null>(null);
   const [selection, setSelection] = useState<SelectionItem[]>(() => loadSelection());
   const journeyRef = useRef<HTMLDivElement>(null);
   const scrollFrame = useRef<number | null>(null);
@@ -379,13 +381,23 @@ export default function VirtualShowroom() {
   const toggleFavorite = (id: number) => setFavorites((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
 
   const quoteItem = useCallback((item: SelectionItem) => {
-    setSelection([item]);
     const product = allProducts.get(item.productId);
     setQuoteCategory(product?.category ?? "");
     setQuoteMobileExpanded(true);
     setDetail(null);
     setHotspotId("");
-  }, [allProducts]);
+    if (!quoteContactSaved) {
+      setPendingQuoteItem(item);
+      return;
+    }
+    setSelection([item]);
+  }, [allProducts, quoteContactSaved]);
+  useEffect(() => {
+    if (quoteContactSaved && pendingQuoteItem) {
+      setSelection([pendingQuoteItem]);
+      setPendingQuoteItem(null);
+    }
+  }, [quoteContactSaved, pendingQuoteItem]);
   const openHotspot = (id: string) => {
     setCameraFocusId("");
     setHotspotId(id);
@@ -809,6 +821,9 @@ export default function VirtualShowroom() {
               data-testid="showroom-quote-widget"
             >
               <QuotePanelWithBusinessPhone
+                onContactSaved={setQuoteContactSaved}
+                contactRequested={!!pendingQuoteItem}
+                pendingProductName={pendingQuoteItem ? allProducts.get(pendingQuoteItem.productId)?.name : undefined}
                 items={validSelection}
                 products={allProducts}
                 categoryInterest={quoteCategory || activeCategory}

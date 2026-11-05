@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { acknowledgeContactDraft, activeDraftFlows, stageContactDraft } from "@/lib/quoteDraftOutbox";
+import { leadContactKey } from "@/lib/leadContact";
 
 type DraftPayload = {
   flowId: string;
@@ -15,6 +16,7 @@ type DraftPayload = {
 // immediately after entering a number.
 export function useQuoteDraftAutosave(payload: DraftPayload, enabled: boolean) {
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [savedContactKey, setSavedContactKey] = useState("");
   const latest = useRef("");
   const saved = useRef("");
   const inFlight = useRef(false);
@@ -36,7 +38,10 @@ export function useQuoteDraftAutosave(payload: DraftPayload, enabled: boolean) {
         headers: { "Content-Type": "application/json" }, body,
       });
       if (!response.ok) throw new Error("Draft save failed");
+      const result = await response.json();
+      if (result.saved !== true) throw new Error("Draft was not persisted");
       saved.current = body;
+      if (mounted.current) setSavedContactKey(leadContactKey(JSON.parse(body).formData));
       acknowledgeContactDraft(payload.flowId, body);
       ok = true;
       updateStatus("saved");
@@ -101,5 +106,6 @@ export function useQuoteDraftAutosave(payload: DraftPayload, enabled: boolean) {
     }).catch(() => undefined);
   }
 
-  return { status, retry: flush, complete };
+  const currentContactKey = leadContactKey(payload.formData);
+  return { status, retry: flush, complete, contactSaved: Boolean(enabled && currentContactKey && currentContactKey === savedContactKey) };
 }

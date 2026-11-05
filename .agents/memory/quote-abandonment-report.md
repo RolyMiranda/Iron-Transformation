@@ -29,6 +29,12 @@ El progreso sin contacto válido no es un lead operativo: no debe aparecer en la
 
 **How to apply:** Exigir al menos un teléfono o correo válido en la selección del servidor antes de limitar resultados y volver a validarlo al notificar. Una preferencia de llamada o email, un nombre o un contacto parcial no son datos utilizables.
 
+El objetivo prioritario es obtener contacto al empezar a cotizar, no simplemente ocultar los intentos vacíos. El configurador y la acción de cotizar un producto del showroom deben esperar confirmación del servidor de que el contacto actual quedó guardado antes de continuar. La navegación del catálogo sigue libre.
+
+**Why:** El usuario corrigió explícitamente que quiere poder contactar a quienes comienzan a cotizar; filtrar los borradores vacíos no resuelve por sí solo ese objetivo.
+
+**How to apply:** Pedir teléfono o email en el formulario existente y mostrar confirmación solo tras persistencia real. Mantener pendiente el producto elegido mientras se captura contacto, y desbloquear al guardar; un contacto válido solo en el navegador o un HTTP 200 sin confirmación de guardado no basta. Si cambia el contacto, confirmar el nuevo antes de continuar.
+
 For abandonment capture, verify persistence after navigation, not just the browser's request status. A failed request may be followed by a successful automatic retry; an aborted page-exit response does not prove that the server failed to store the contact.
 
 **Why:** Browser testing initially misidentified a recovered network failure as lost data. Scoped database checks established that immediate navigation and navigation during a pending save preserved the latest entered contact.
