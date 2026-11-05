@@ -103,7 +103,12 @@ function LangSwitcher() {
   );
 }
 
-export default function PublicLayout({ children, immersive = false }: { children: React.ReactNode; immersive?: boolean }) {
+export default function PublicLayout({ children, immersive = false, showroomHeader }: {
+  children: React.ReactNode;
+  immersive?: boolean;
+  /** Narrow immersive-showroom variant: replaces the shared navbar with the showroom reference header. */
+  showroomHeader?: React.ReactNode;
+}) {
   useEffect(() => {
     void replayContactDrafts();
     const retry = () => void replayContactDrafts();
@@ -364,9 +369,14 @@ export default function PublicLayout({ children, immersive = false }: { children
   };
 
   return (
-    <div className={`flex flex-col bg-background text-foreground selection:bg-primary selection:text-white ${immersive ? "h-[100dvh] overflow-visible" : `min-h-screen ${isQuotePage ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0"}`}`}>
+    <div className={`flex flex-col bg-background text-foreground selection:bg-primary selection:text-white ${immersive ? (showroomHeader ? "min-h-[100dvh]" : "h-[100dvh] overflow-visible") : `min-h-screen ${isQuotePage ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0"}`}`}>
       <SessionReplayRecorder consented={analyticsConsent} path={location} />
       {/* Navbar */}
+      {showroomHeader ? (
+        <header ref={navbarRef} className="srx fixed top-0 z-[100] w-full" data-testid="header-showroom">
+          {showroomHeader}
+        </header>
+      ) : (
       <header
         ref={navbarRef}
         className={`fixed top-0 z-[100] isolate w-full border-b border-border/80 ${immersive ? "bg-background/78" : "bg-background/95"} py-4 backdrop-blur-md transition-all duration-300`}
@@ -602,6 +612,7 @@ export default function PublicLayout({ children, immersive = false }: { children
           </div>
         </div>
       </header>
+      )}
 
       <PublicFooterContext.Provider value={{
         profile,

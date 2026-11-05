@@ -1,16 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
-import { DoorOpen, Fence, Lamp, LayoutGrid, Maximize2, Minus, Plus, RotateCcw, Scan, SlidersHorizontal, TrendingUp } from "lucide-react";
-import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Maximize, Minus, Plus, SlidersHorizontal } from "lucide-react";
 import { DEFAULT_DOOR_SLOT, type ShowroomDoorSlot, type ShowroomProduct, type ShowroomScene, type ShowroomVisualSettings } from "./model";
 
-function pinIcon(label: string) {
-  const l = label.toLowerCase();
-  if (l.includes("rail") || l.includes("stair")) return TrendingUp;
-  if (l.includes("door")) return DoorOpen;
-  if (l.includes("gate") || l.includes("fence")) return Fence;
-  if (l.includes("light")) return Lamp;
-  return LayoutGrid;
+/** "Explore railings" -> "Railings": the source showroom labels pins with the bare category name. */
+function hotspotDisplayLabel(label: string) {
+  const stripped = label.replace(/^\s*(explore|explorar)\s+/i, "").trim();
+  if (!stripped) return label;
+  return stripped.charAt(0).toUpperCase() + stripped.slice(1);
 }
 
 type Props = {
@@ -40,7 +37,7 @@ export function SceneViewer({
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [natural, setNatural] = useState({ w: 16, h: 9 });
   const [zoom, setZoom] = useState(1);
-  const [fitImage, setFitImage] = useState(false);
+  const fitImage = false;
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [pointer, setPointer] = useState<{ x: number; y: number; inside: boolean }>({ x: 0, y: 0, inside: false });
   const [sensorOffset, setSensorOffset] = useState({ x: 0, y: 0 });
@@ -158,6 +155,15 @@ export function SceneViewer({
     setPan(clamp({ x: targetX, y: targetY }));
   }, [scene.id, scene.mobileFocus?.x, scene.mobileFocus?.y, cameraFocusId, size.w, size.h, pw, ph, imageCenterY, fitImage]);
 
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+      return;
+    }
+    const target = box.current?.closest<HTMLElement>("[data-showroom-scene]") ?? document.documentElement;
+    void target.requestFullscreen?.().catch(() => undefined);
+  };
+
   const resetView = () => {
     setZoom(1);
     if (size.w < 768) {
@@ -183,10 +189,7 @@ export function SceneViewer({
       if (command === "zoom-in") setZ(zoom + 0.4);
       if (command === "zoom-out") setZ(zoom - 0.4);
       if (command === "reset-view") resetView();
-      if (command === "fullscreen") {
-        if (document.fullscreenElement) void document.exitFullscreen();
-        else void document.documentElement.requestFullscreen?.().catch(() => undefined);
-      }
+      if (command === "fullscreen") toggleFullscreen();
     };
     window.addEventListener("showroom:scene-command", onCommand);
     return () => window.removeEventListener("showroom:scene-command", onCommand);
@@ -250,7 +253,7 @@ export function SceneViewer({
   return (
     <div
       ref={box}
-      className="absolute inset-0 touch-pan-y select-none overflow-hidden bg-secondary"
+      className="absolute inset-0 touch-pan-y select-none overflow-hidden bg-muted"
       aria-hidden={!interactive}
       onPointerDown={down}
       onPointerMove={move}
@@ -287,8 +290,8 @@ export function SceneViewer({
                 height: `${doorSlot.height * 100}%`,
               }}
             >
-              <svg className="absolute inset-0 h-full w-full" viewBox={`${doorSlot.x * 1672} ${doorSlot.y * 941} ${doorSlot.width * 1672} ${doorSlot.height * 941}`} preserveAspectRatio="none" style={{ filter: sceneFilter }} aria-hidden="true">
-                <image href={scene.imageUrl} width="1672" height="941" preserveAspectRatio="none" />
+              <svg className="absolute inset-0 h-full w-full" viewBox={`${doorSlot.x * natural.w} ${doorSlot.y * natural.h} ${doorSlot.width * natural.w} ${doorSlot.height * natural.h}`} preserveAspectRatio="none" style={{ filter: sceneFilter }} aria-hidden="true">
+                <image href={scene.imageUrl} width={natural.w} height={natural.h} preserveAspectRatio="none" />
               </svg>
               <img
                 src={doorImage}
@@ -299,50 +302,38 @@ export function SceneViewer({
             </div>
           )}
           {scene.hotspots.filter((h) => h.visible).map((h, index) => {
-            const Icon = pinIcon(h.label);
             const screenX = (size.w - pw) / 2 + pan.x + pw * h.x / 100 + parallaxX;
             const screenY = imageCenterY - ph / 2 + pan.y + ph * h.y / 100 + parallaxY;
-            const labelOnLeft = screenX > size.w - 150;
-            // Keep low-row names above their markers, out of the quote dock
-            // and category navigation. The marker stays on its saved image point.
-            const labelAbove = scene.id === "luminaires" || screenY > size.h - 320;
+            const label = hotspotDisplayLabel(h.label);
+            const labelOnLeft = screenX > size.w - Math.min(220, 40 + label.length * 9);
+            // Dense rows (luminaires) stack their names above the marker so they never overlap.
+            const labelAbove = scene.id === "luminaires" || screenY > size.h - 70;
+            const active = activeCategory === h.id;
             return (
               <div
                 key={h.id}
-                className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+                className="absolute z-10"
                 style={{
                   left: `${Math.max(0, Math.min(100, h.x))}%`,
                   top: `${Math.max(0, Math.min(100, h.y))}%`,
-                  visibility: screenX < 24 || screenX > size.w - 24 || screenY < 24 || screenY > size.h - 24 ? "hidden" : "visible",
+                  visibility: screenX < 14 || screenX > size.w - 14 || screenY < 14 || screenY > size.h - 14 ? "hidden" : "visible",
                 }}
               >
-                <motion.button
+                <button
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => onHotspot(h.id)}
-                  aria-label={`Explore ${h.label}`}
-                  aria-pressed={activeCategory === h.id}
+                  aria-label={`Explore ${label}`}
+                  aria-pressed={active}
                   tabIndex={interactive ? 0 : -1}
-                  initial={reducedMotion ? false : { opacity: 0, scale: 0.78 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
-                  whileHover={reducedMotion ? undefined : { scale: 1.04 }}
-                  whileFocus={reducedMotion ? undefined : { scale: 1.04 }}
-                  className="group relative flex items-center gap-0 rounded-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  data-testid={`button-showroom-hotspot-${h.id}`}
+                  data-place={labelAbove ? "above" : labelOnLeft ? "left" : "right"}
+                  className="srx-hotspot"
+                  style={reducedMotion ? undefined : { animationDelay: `${Math.min(index * 40, 160)}ms` }}
                 >
-                  {labelAbove && (
-                    <span className={`absolute bottom-full left-1/2 flex -translate-x-1/2 flex-col items-center ${size.h < 650 ? "mb-16" : "mb-3"}`}>
-                      <span className="w-max max-w-28 whitespace-normal border border-border bg-background px-2 py-2 text-center text-xs font-bold leading-snug text-foreground shadow-md sm:max-w-32 sm:text-sm">{h.label}</span>
-                      <span className="h-3 w-px bg-primary" aria-hidden="true" />
-                    </span>
-                  )}
-                  {!labelAbove && labelOnLeft && <><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span><span className="h-px w-3 bg-primary" aria-hidden="true" /></>}
-                  <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-lg transition-shadow sm:h-12 sm:w-12 ${activeCategory === h.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
-                    <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-                    {!reducedMotion && <span className="pointer-events-none absolute inset-0 rounded-full border border-primary motion-safe:animate-ping motion-safe:[animation-duration:1.8s] motion-safe:[animation-iteration-count:1]" aria-hidden="true" />}
-                  </span>
-                  {!labelAbove && !labelOnLeft && <><span className="h-px w-3 bg-primary" aria-hidden="true" /><span className="whitespace-nowrap border border-border bg-background/95 px-2 py-1.5 text-xs font-bold text-foreground shadow-md backdrop-blur-sm sm:px-4 sm:py-2.5 sm:text-sm">{h.label}</span></>}
-                </motion.button>
+                  <span className="srx-hotspot-dot" aria-hidden="true" />
+                  <span className={`srx-hotspot-label ${labelAbove ? "srx-hotspot-label--stacked" : ""}`}>{label}</span>
+                </button>
               </div>
             );
           })}
@@ -376,33 +367,14 @@ export function SceneViewer({
           aria-hidden="true"
         />
       )}
-      {controlsVisible && !failed && size.w > 0 && (
-        <div className="absolute right-20 top-3 z-20 hidden h-16 w-28 overflow-hidden rounded-md border border-border bg-background shadow-md md:block" aria-hidden="true" data-showroom-no-scene-step>
-          <img src={scene.imageUrl} alt="" className="h-full w-full object-cover opacity-70" />
-          {scene.hotspots.filter((h) => h.visible).map((h) => (
-            <span key={h.id} className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 bg-primary" style={{ left: `${h.x}%`, top: `${h.y}%` }} />
-          ))}
-          <span
-            className="absolute border border-primary"
-            style={{
-              width: `${Math.min(100, (size.w / pw) * 100)}%`,
-              height: `${Math.min(100, (size.h / ph) * 100)}%`,
-              left: `${50 - (size.w / pw) * 50 - (pan.x / pw) * 100}%`,
-              top: `${50 - (size.h / ph) * 50 - (pan.y / ph) * 100}%`,
-            }}
-          />
+      {controlsVisible && (
+        <div className="srx-scene-controls" role="group" aria-label="View controls" onPointerDown={(e) => e.stopPropagation()}>
+          <button type="button" aria-label="Zoom out" data-testid="button-showroom-zoom-out" onClick={() => setZ(zoom - 0.4)}><Minus aria-hidden="true" /></button>
+          <button type="button" aria-label="Zoom in" data-testid="button-showroom-zoom-in" onClick={() => setZ(zoom + 0.4)}><Plus aria-hidden="true" /></button>
+          {canFullscreen && <button type="button" aria-label="Full screen" data-testid="button-showroom-fullscreen" onClick={toggleFullscreen}><Maximize aria-hidden="true" /></button>}
+          {onOpenStudio && <button type="button" aria-label={studioLabel} title={studioLabel} data-testid="button-showroom-studio" onClick={onOpenStudio}><SlidersHorizontal aria-hidden="true" /></button>}
         </div>
       )}
-      {controlsVisible && <div className="absolute right-3 top-3 z-20 hidden flex-row gap-1.5 md:flex md:bottom-64 md:top-auto md:flex-col" onPointerDown={(e) => e.stopPropagation()} data-showroom-no-scene-step>
-        {onOpenStudio && <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label={studioLabel} title={studioLabel} onClick={onOpenStudio}><SlidersHorizontal className="h-5 w-5" /></Button>}
-        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label={fitImage ? "Fill screen" : "Show entire image"} title={fitImage ? "Fill screen" : "Show entire image"} aria-pressed={fitImage} onClick={() => { setFitImage((value) => !value); setZoom(1); setPan({ x: 0, y: 0 }); }}><Scan className="h-5 w-5" /></Button>
-        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom in" onClick={() => setZ(zoom + 0.4)}><Plus className="h-5 w-5" /></Button>
-        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Zoom out" onClick={() => setZ(zoom - 0.4)}><Minus className="h-5 w-5" /></Button>
-        <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Reset view" onClick={resetView}><RotateCcw className="h-5 w-5" /></Button>
-        {canFullscreen && (
-          <Button size="icon" variant="outline" className="h-12 w-12 border-border bg-background/95 shadow-md backdrop-blur-sm" aria-label="Toggle full screen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }}><Maximize2 className="h-5 w-5" /></Button>
-        )}
-      </div>}
     </div>
   );
 }

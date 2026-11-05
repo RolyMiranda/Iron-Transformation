@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@workspace/iron-transformat
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
-import { ArrowRight, ChevronDown, ChevronUp, CircleHelp, ImagePlus, Minus, Phone, Plus, Trash2, Upload, X } from "lucide-react";
+import { ArrowRight, Check, ChevronUp, CircleHelp, ImagePlus, Phone, Trash2, Upload, X } from "lucide-react";
 import { buildQuoteNotes, type SelectionItem } from "./model";
 import { trackEvent } from "@/lib/analytics";
 
@@ -29,15 +29,21 @@ export type QuotePanelProps = {
   pendingProductName?: string;
 };
 
+const FALLBACK_PHONE_DISPLAY = "813 797 2316";
+
+/** Full-width compact quote strip, laid out like the supplied showroom ZIP. */
 export function QuotePanel({ items, products, categoryInterest, locale, businessPhone, mobileExpanded, onMobileExpandedChange, onHelp, onEdit, onQuantity, onRemove, onClear, onContactSaved, contactRequested, pendingProductName }: QuotePanelProps) {
   const spanish = locale === "es";
   const reducedMotion = useReducedMotion();
   const createQuote = useCreateQuote({});
   const submitting = useRef(false);
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [contactChannel, setContactChannel] = useState<"call" | "email">("call");
+  // One "Phone or email" field like the source; the channel follows what the visitor types.
+  const [contact, setContact] = useState("");
+  const [extraEmail, setExtraEmail] = useState("");
+  const contactChannel: "call" | "email" = contact.includes("@") ? "email" : "call";
+  const phone = contactChannel === "call" ? contact : "";
+  const email = contactChannel === "email" ? contact : extraEmail;
   const [zip, setZip] = useState("");
   const [notes, setNotes] = useState("");
   const [interest, setInterest] = useState(categoryInterest);
@@ -63,15 +69,17 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
     uploadedPhotos: photos.map(({ name, url }) => ({ name, url })),
   }, !reference && Boolean(name.trim() || phone.trim() || email.trim() || zip.trim() || notes.trim()));
   const phoneHref = businessPhone.replace(/[^\d+]/g, "");
+  const phoneDisplay = businessPhone || FALLBACK_PHONE_DISPLAY;
+  const phoneLink = phoneHref || "+18137972316";
 
   useEffect(() => { onContactSaved?.(draftAutosave.contactSaved); }, [draftAutosave.contactSaved, onContactSaved]);
   useEffect(() => {
     if (!contactRequested) return;
     const timer = window.setTimeout(() => {
-      document.getElementById(contactChannel === "email" ? "showroom-quote-email" : "showroom-quote-phone")?.focus();
+      document.getElementById("showroom-quote-contact")?.focus();
     }, 150);
     return () => window.clearTimeout(timer);
-  }, [contactRequested, contactChannel]);
+  }, [contactRequested]);
 
   useEffect(() => setInterest(categoryInterest), [categoryInterest]);
 
@@ -128,6 +136,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
       const q = quote as unknown as { id?: number; orderNumber?: string | null };
       draftAutosave.complete();
       setReference(q.orderNumber || (q.id != null ? `#${q.id}` : "received"));
+      setDetailsOpen(false);
       onMobileExpandedChange(true);
       onClear();
     } catch (cause) {
@@ -137,223 +146,194 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
     }
   };
 
+  const selectedNames = items.map((item) => {
+    const product = products.get(item.productId);
+    return product ? `${product.name}${item.quantity > 1 ? ` ×${item.quantity}` : ""}` : "";
+  }).filter(Boolean);
+  const selectionText = selectedNames.length > 0
+    ? `${spanish ? "Seleccionado" : "Selected"}: ${selectedNames.join(", ")}`
+    : pendingProductName
+      ? `${spanish ? "Seleccionado" : "Selected"}: ${pendingProductName}`
+      : "";
+
+  const intro = (
+    <div className="srx-quote-intro" data-selected={selectionText ? "true" : undefined}>
+      <strong>{spanish ? "Construyamos tu proyecto" : "Let’s build your project"}</strong>
+      <a href={`tel:${phoneLink}`} data-testid="link-showroom-quote-phone" onClick={() => trackEvent("phone_click", { page_source: "virtual-showroom", placement: "showroom_quote_panel" })}>{phoneDisplay}</a>
+      {selectionText && <span className="srx-quote-selection" data-testid="text-showroom-quote-selection">{selectionText}</span>}
+    </div>
+  );
+
   if (reference) {
     return (
-      <div className="pointer-events-auto grid w-full max-w-[96rem] grid-cols-1 items-center gap-3 rounded-xl border-2 border-border bg-background/78 px-4 py-3 text-foreground shadow-2xl backdrop-blur-md md:grid-cols-[minmax(0,1fr)_auto_auto]">
-        <Alert className="min-w-0 border-0 bg-transparent p-0 text-base shadow-none" role="status" aria-live="polite">
-          <AlertTitle className="text-base">{spanish ? "Solicitud enviada" : "Quote request sent"}</AlertTitle>
-          <AlertDescription className="mt-1 text-sm">{spanish ? "Referencia:" : "Reference:"} <span className="font-mono font-semibold">{reference}</span>.</AlertDescription>
-        </Alert>
-        {phoneHref && (
-          <Button asChild type="button" variant="outline" className="min-h-12 w-full gap-2 text-base md:w-auto">
-            <a href={`tel:${phoneHref}`} onClick={() => trackEvent("phone_click", { page_source: "virtual-showroom", placement: "showroom_quote_panel_success" })}>
+      <footer className="srx-quote" data-expanded="true" aria-label={spanish ? "Solicitud enviada" : "Quote request sent"}>
+        {intro}
+        <div className="srx-quote-success">
+          <Alert className="mr-auto w-auto min-w-0 border-0 bg-transparent p-0 shadow-none" role="status" aria-live="polite">
+            <AlertTitle className="text-base">{spanish ? "Solicitud enviada" : "Quote request sent"}</AlertTitle>
+            <AlertDescription className="mt-1 text-sm">{spanish ? "Referencia:" : "Reference:"} <span className="font-mono font-semibold" data-testid="text-showroom-quote-reference">{reference}</span>.</AlertDescription>
+          </Alert>
+          <Button asChild type="button" className="srx-btn srx-btn-dark min-h-11 text-sm">
+            <a href={`tel:${phoneLink}`} onClick={() => trackEvent("phone_click", { page_source: "virtual-showroom", placement: "showroom_quote_panel_success" })}>
               <Phone aria-hidden="true" />{spanish ? "Llamar" : "Call us"}
             </a>
           </Button>
-        )}
-        <Button type="button" variant="outline" className="min-h-11 shrink-0 px-3 text-sm" onClick={() => onMobileExpandedChange(false)}>{spanish ? "Seguir explorando" : "Continue exploring"}</Button>
-      </div>
+          <Button type="button" variant="outline" className="srx-btn min-h-11 text-sm" data-testid="button-showroom-quote-continue" onClick={() => onMobileExpandedChange(false)}>{spanish ? "Seguir explorando" : "Continue exploring"}</Button>
+        </div>
+      </footer>
     );
   }
 
+  const statusTone = error || draftAutosave.status === "error" ? "error" : "info";
+  const showStatus = Boolean(error) || draftAutosave.status === "error" || (draftAutosave.status === "saving" && !draftAutosave.contactSaved);
+
   return (
-    <section className="pointer-events-auto max-h-[min(60dvh,36rem)] w-full max-w-[96rem] overflow-y-auto rounded-xl border-2 border-border bg-background/78 text-foreground shadow-2xl backdrop-blur-md">
-      <div className="grid gap-3 p-3 sm:p-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
-        <header className="flex min-w-0 items-center justify-between gap-3 lg:block lg:border-r lg:border-border lg:pr-4">
-          <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="font-sans text-lg font-bold leading-tight sm:text-xl">{spanish ? "Solicitar cotización" : "Request a quote"}</h2>
-              <p className="mt-1 text-sm font-medium leading-5 text-muted-foreground">
-                {items.length > 0
-                  ? `${items.length} ${spanish ? (items.length === 1 ? "diseño seleccionado" : "diseños seleccionados") : (items.length === 1 ? "design selected" : "designs selected")} · ${interest || (spanish ? "Showroom" : "Showroom")}`
-                  : `${spanish ? "Interesado en" : "Interested in"} ${interest || (spanish ? "una categoría" : "a showroom category")}`}
-              </p>
-              {businessPhone && <p className="mt-1 hidden text-sm font-semibold text-foreground lg:block">{businessPhone}</p>}
-            </div>
-            {detailsOpen && (
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                className="hidden h-11 w-11 shrink-0 md:inline-flex"
-                aria-label={spanish ? "Contraer formulario" : "Collapse quote form"}
-                aria-expanded={detailsOpen}
-                aria-controls="showroom-quote-details"
-                title={spanish ? "Contraer formulario" : "Collapse form"}
-                onClick={() => setDetailsOpen(false)}
-              >
-                <ChevronUp aria-hidden="true" />
-              </Button>
-            )}
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              className="mt-2 hidden h-11 w-11 lg:inline-flex"
-              aria-label={spanish ? "Ayuda del showroom" : "Showroom help"}
-              onClick={onHelp}
-            >
-              <CircleHelp aria-hidden="true" />
-            </Button>
-          </div>
-          <div className="flex shrink-0 items-center gap-2 md:hidden">
-            {phoneHref && (
-              <Button asChild type="button" variant="outline" className="min-h-12 gap-2 px-3 text-base">
-                <a href={`tel:${phoneHref}`} aria-label={`${spanish ? "Llamar a" : "Call"} ${businessPhone}`} onClick={() => trackEvent("phone_click", { page_source: "virtual-showroom", placement: "showroom_quote_panel_mobile" })}>
-                  <Phone aria-hidden="true" />{spanish ? "Llamar" : "Call"}
-                </a>
-              </Button>
-            )}
-            {mobileExpanded && (
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                className="h-12 w-12"
-                aria-label={spanish ? "Ayuda del showroom" : "Showroom help"}
-                onClick={onHelp}
-              >
-                <CircleHelp aria-hidden="true" />
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant={mobileExpanded ? "outline" : "default"}
-              className="min-h-12 gap-2 px-3 text-base font-bold"
-              aria-expanded={mobileExpanded}
-              aria-label={mobileExpanded ? (spanish ? "Contraer formulario" : "Collapse quote form") : (spanish ? "Abrir formulario" : "Open quote form")}
-              aria-controls="showroom-quote-form"
-              onClick={() => {
-                const nextExpanded = !mobileExpanded;
-                if (!nextExpanded) setDetailsOpen(false);
-                onMobileExpandedChange(nextExpanded);
-              }}
-            >
-              {mobileExpanded ? <Minus aria-hidden="true" /> : <>{spanish ? "Cotizar" : "Quote"} <Plus aria-hidden="true" /></>}
-            </Button>
-          </div>
-        </header>
+    <footer className="srx-quote" id="showroom-quote" data-expanded={mobileExpanded ? "true" : undefined} aria-label={spanish ? "Solicitar cotización" : "Request a quote"}>
+      {intro}
+      <Button
+        type="button"
+        className="srx-btn srx-btn-gold srx-quote-toggle"
+        aria-expanded={mobileExpanded}
+        aria-controls="showroom-quote-form"
+        data-testid="button-showroom-quote-toggle"
+        onClick={() => {
+          const nextExpanded = !mobileExpanded;
+          if (!nextExpanded) setDetailsOpen(false);
+          onMobileExpandedChange(nextExpanded);
+        }}
+      >
+        {mobileExpanded ? (spanish ? "Cerrar" : "Close") : (spanish ? "Solicitar cotización" : "Request a quote")}
+        {mobileExpanded ? <X aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+      </Button>
 
-        <form
-          id="showroom-quote-form"
-          onSubmit={submit}
-          className={`${mobileExpanded ? "grid" : "hidden"} min-w-0 gap-3 md:grid md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(7rem,0.52fr)_auto_auto] lg:items-end`}
+      <form id="showroom-quote-form" className="srx-quote-form" onSubmit={submit} noValidate>
+        <label htmlFor="showroom-quote-name">
+          <span className="sr-only">{spanish ? "Tu nombre" : "Your name"}</span>
+          <Input id="showroom-quote-name" data-testid="input-showroom-quote-name" className="srx-field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} placeholder={spanish ? "Tu nombre" : "Your name"} required />
+        </label>
+        <label htmlFor="showroom-quote-contact">
+          <span className="sr-only">{spanish ? "Teléfono o correo" : "Phone or email"}</span>
+          <Input
+            id="showroom-quote-contact"
+            data-testid="input-showroom-quote-contact"
+            className="srx-field"
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+            type={contactChannel === "email" ? "email" : "text"}
+            inputMode={contactChannel === "email" ? "email" : "tel"}
+            autoComplete={contactChannel === "email" ? "email" : "tel"}
+            maxLength={180}
+            placeholder={spanish ? "Teléfono o correo" : "Phone or email"}
+            required
+          />
+          {draftAutosave.contactSaved && <Check className="srx-field-check" aria-hidden="true" />}
+        </label>
+        <label htmlFor="showroom-quote-zip">
+          <span className="sr-only">{spanish ? "Código postal" : "ZIP code"}</span>
+          <Input id="showroom-quote-zip" data-testid="input-showroom-quote-zip" className="srx-field" disabled={!draftAutosave.contactSaved} value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" maxLength={10} placeholder={spanish ? "Código postal" : "ZIP code"} required />
+        </label>
+        <Button type="submit" className="srx-btn srx-btn-gold srx-quote-submit" data-testid="button-showroom-quote-submit" disabled={!draftAutosave.contactSaved || createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
+          {createQuote.isPending ? (spanish ? "Enviando…" : "Sending…") : <>{spanish ? "Solicitar cotización" : "Request a quote"}<ArrowRight aria-hidden="true" /></>}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="srx-details-toggle"
+          aria-expanded={detailsOpen}
+          aria-controls="showroom-quote-details"
+          aria-label={detailsOpen ? (spanish ? "Ocultar detalles" : "Hide details") : (spanish ? "Más detalles / correo (opcional)" : "More details / email (optional)")}
+          title={spanish ? "Más detalles (opcional)" : "More details (optional)"}
+          data-testid="button-showroom-quote-details"
+          disabled={!draftAutosave.contactSaved}
+          onClick={() => setDetailsOpen((open) => !open)}
         >
-          <label htmlFor="showroom-quote-name" className="block min-w-0 text-sm font-semibold leading-5">
-            {spanish ? "Nombre" : "Name"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="mt-1 h-12 bg-background text-base" required />
-          </label>
-          <div className="min-w-0 text-sm font-semibold leading-5">
-            <div className="flex gap-3">
-              <button type="button" aria-pressed={contactChannel === "call"} onClick={() => setContactChannel("call")} className={contactChannel === "call" ? "text-primary underline" : "text-muted-foreground"}>{spanish ? "Teléfono" : "Phone"}</button>
-              <button type="button" aria-pressed={contactChannel === "email"} onClick={() => setContactChannel("email")} className={contactChannel === "email" ? "text-primary underline" : "text-muted-foreground"}>{spanish ? "Correo" : "Email"}</button>
-            </div>
-            {contactChannel === "call"
-              ? <Input id="showroom-quote-phone" aria-label={spanish ? "Teléfono" : "Phone"} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" className="mt-1 h-12 bg-background text-base" required />
-              : <Input id="showroom-quote-email" aria-label={spanish ? "Correo" : "Email"} value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-12 bg-background text-base" required />}
-          </div>
-          <label htmlFor="showroom-quote-zip" className="block min-w-0 text-sm font-semibold leading-5">
-            {spanish ? "Código postal" : "ZIP code"} <span className="font-bold text-foreground">*</span>
-            <Input id="showroom-quote-zip" disabled={!draftAutosave.contactSaved} value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" className="mt-1 h-12 bg-background text-base" required />
-          </label>
-          {phoneHref && (
-            <Button asChild type="button" variant="outline" className="min-h-12 gap-2 px-4 text-base">
-              <a href={`tel:${phoneHref}`} aria-label={`${spanish ? "Llamar a" : "Call"} ${businessPhone}`} onClick={() => trackEvent("phone_click", { page_source: "virtual-showroom", placement: "showroom_quote_panel" })}>
-                <Phone aria-hidden="true" />{spanish ? "Llamar" : "Call"}
-              </a>
-            </Button>
-          )}
-          <Button type="submit" className="min-h-12 gap-2 px-4 text-base font-bold" disabled={!draftAutosave.contactSaved || createQuote.isPending || isUploading || (items.length === 0 && !interest.trim())}>
-            {createQuote.isPending ? (spanish ? "Enviando…" : "Sending…") : <>{spanish ? "Cotizar" : "Request quote"} <ArrowRight aria-hidden="true" /></>}
-          </Button>
+          <ChevronUp aria-hidden="true" />
+        </Button>
 
-          {items.length > 0 && (
-            <section aria-label={spanish ? "Diseños seleccionados" : "Selected designs"} className="flex max-h-24 flex-wrap items-center gap-2 overflow-y-auto border-t border-border/70 pt-2 md:col-span-2 lg:col-span-5">
-              <h3 className="mr-1 text-sm font-bold">{spanish ? "Diseños:" : "Selected:"}</h3>
-              {items.map((item) => {
-                const p = products.get(item.productId);
-                if (!p) return null;
-                return (
-                  <div key={item.productId} className="flex items-center gap-1.5 border border-border/70 bg-background/70 px-2 py-1">
-                    <span className="max-w-36 truncate text-sm font-semibold">{p.name}</span>
-                    <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={`Decrease ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.max(1, item.quantity - 1))}>−</Button>
-                    <span className="min-w-6 text-center text-base font-semibold" aria-label={`Quantity ${item.quantity}`}>{item.quantity}</span>
-                    <Button type="button" size="icon" variant="outline" className="h-11 w-11" aria-label={`Increase ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.min(99, item.quantity + 1))}>+</Button>
-                    <Button type="button" variant="ghost" className="h-11 px-2 text-sm" onClick={() => onEdit(item)}>{spanish ? "Editar" : "Edit"}</Button>
-                    <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={`Remove ${p.name}`} onClick={() => onRemove(item.productId)}><Trash2 aria-hidden="true" /></Button>
-                  </div>
-                );
-              })}
-              <Button type="button" variant="outline" className="min-h-11 px-3 text-sm" onClick={onClear}>{spanish ? "Quitar todo" : "Clear all"}</Button>
-            </section>
-          )}
-
-          <div className="md:col-span-2 lg:col-span-5">
-            <button
-              type="button"
-              className="flex min-h-11 items-center gap-2 bg-transparent px-1 text-left text-sm font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              aria-expanded={detailsOpen}
-              aria-controls="showroom-quote-details"
-              disabled={!draftAutosave.contactSaved}
-              onClick={() => setDetailsOpen((open) => !open)}
-            >
-              <span>{detailsOpen ? (spanish ? "Ocultar detalles" : "Hide details") : (spanish ? "Más detalles / correo (opcional)" : "More details / email (optional)")}</span>
-              <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${detailsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-            </button>
-
-            <AnimatePresence initial={false}>
-              {detailsOpen && (
-                <motion.div
-                  key="quote-details"
-                  id="showroom-quote-details"
-                  initial={reducedMotion ? false : { height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={reducedMotion ? undefined : { height: 0, opacity: 0 }}
-                  transition={{ duration: reducedMotion ? 0 : 0.24 }}
-                  className="overflow-hidden"
-                >
-                  <div className="grid gap-3 border-t border-border/70 bg-background/30 pt-3 md:grid-cols-2">
-                    {contactChannel === "call" && <label htmlFor="showroom-quote-email" className="block text-sm font-semibold leading-5">
-                      {spanish ? "Correo electrónico (opcional)" : "Email (optional)"}
-                      <Input id="showroom-quote-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="mt-1 h-12 bg-background text-base" />
-                    </label>}
-                    <div>
-                      <p className="text-sm font-semibold leading-5">{spanish ? "Agrega una foto o PDF (opcional)" : "Add a photo or PDF (optional)"}</p>
-                      <button type="button" disabled={isUploading || photos.length >= 6} onClick={() => fileRef.current?.click()} className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 border border-dashed border-border bg-background px-3 text-center text-base font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
-                        {isUploading ? <Upload className="h-5 w-5 animate-pulse text-primary" aria-hidden="true" /> : <ImagePlus className="h-5 w-5" aria-hidden="true" />}
-                        {isUploading ? (spanish ? "Subiendo…" : "Uploading…") : (spanish ? "Elegir archivo" : "Choose a file")}
-                      </button>
-                      <p className="mt-1 text-xs text-muted-foreground">{spanish ? "Hasta 6 archivos. Imágenes o PDF." : "Up to 6 files. Images or PDF."}</p>
-                      <input ref={fileRef} type="file" multiple accept="image/*,.pdf" className="sr-only" onChange={(e) => void onPhotos(e)} />
-                      {photos.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{photos.map((ph, i) => (
-                        <div key={ph.url} className="relative h-14 w-14 overflow-hidden border border-border bg-secondary">
-                          {ph.isPdf ? <span className="flex h-full items-center justify-center text-sm font-semibold">PDF</span> : <img src={ph.previewUrl} alt={ph.name} className="h-full w-full object-cover" />}
-                          <Button type="button" size="icon" variant="outline" className="absolute right-0 top-0 h-11 w-11" aria-label={`Remove ${ph.name}`} onClick={() => { URL.revokeObjectURL(ph.previewUrl); setPhotos((prev) => prev.filter((_, idx) => idx !== i)); }}><X aria-hidden="true" /></Button>
-                        </div>
-                      ))}</div>}
-                    </div>
-                    <label htmlFor="showroom-quote-notes" className="block text-sm font-semibold leading-5 md:col-span-2">
-                      {spanish ? "Notas del proyecto (opcional)" : "Project notes (optional)"}
-                      <Textarea id="showroom-quote-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 min-h-24 resize-y bg-background text-base" />
-                    </label>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-          {(draftAutosave.contactSaved || draftAutosave.status === "error" || draftAutosave.status === "saving") && (
-            <p role="status" data-testid="showroom-draft-save-status" className="text-xs text-muted-foreground md:col-span-2 lg:col-span-5">
-              {draftAutosave.status === "error"
+        {showStatus && (
+          <p className="srx-form-status" data-tone={statusTone} role={error ? "alert" : "status"} data-testid="showroom-draft-save-status">
+            {error
+              || (draftAutosave.status === "error"
                 ? (spanish ? "No se pudo guardar tu contacto. Reintenta para continuar." : "Your contact could not be saved. Retry to continue.")
-                : draftAutosave.contactSaved
-                  ? (spanish ? "Contacto guardado. Puedes continuar con tu cotización." : "Contact saved. You can continue your quote.")
-                  : (spanish ? "Guardando…" : "Saving…")}
-              {draftAutosave.status === "error" && <button type="button" className="ml-2 underline text-primary" onClick={() => void draftAutosave.retry()}>{spanish ? "Reintentar" : "Retry"}</button>}
-            </p>
-          )}
-          {error && <Alert variant="destructive" role="alert" className="md:col-span-2 lg:col-span-5"><AlertTitle className="text-base">{spanish ? "No pudimos enviar la solicitud" : "We couldn’t send your request"}</AlertTitle><AlertDescription className="mt-1 text-sm">{error}</AlertDescription></Alert>}
-        </form>
-      </div>
-    </section>
+                : (spanish ? "Guardando tu contacto…" : "Saving your contact…"))}
+            {draftAutosave.status === "error" && !error && <button type="button" onClick={() => void draftAutosave.retry()}>{spanish ? "Reintentar" : "Retry"}</button>}
+            {error && <button type="button" onClick={() => setError("")}>{spanish ? "Cerrar" : "Dismiss"}</button>}
+          </p>
+        )}
+        {!showStatus && draftAutosave.contactSaved && (
+          <span className="sr-only" role="status" data-testid="showroom-draft-save-status">{spanish ? "Contacto guardado. Puedes continuar con tu cotización." : "Contact saved. You can continue your quote."}</span>
+        )}
+      </form>
+
+      <AnimatePresence initial={false}>
+        {detailsOpen && (
+          <motion.section
+            key="quote-details"
+            id="showroom-quote-details"
+            className="srx-details"
+            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: 12 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2 }}
+            aria-label={spanish ? "Detalles de la cotización" : "Quote details"}
+          >
+            <div className="srx-details-head">
+              <h3>{spanish ? "Más detalles (opcional)" : "More details (optional)"}</h3>
+              <div className="flex items-center gap-1">
+                <Button type="button" size="icon" variant="ghost" aria-label={spanish ? "Guía del showroom" : "Showroom guide"} onClick={onHelp}><CircleHelp aria-hidden="true" /></Button>
+                <Button type="button" size="icon" variant="ghost" aria-label={spanish ? "Ocultar detalles" : "Hide details"} onClick={() => setDetailsOpen(false)}><X aria-hidden="true" /></Button>
+              </div>
+            </div>
+            <div className="srx-details-grid">
+              {items.length > 0 && (
+                <section aria-label={spanish ? "Diseños seleccionados" : "Selected designs"} className="srx-span flex flex-col gap-2">
+                  <span className="srx-details-label">{spanish ? "Diseños seleccionados" : "Selected designs"}</span>
+                  {items.map((item) => {
+                    const p = products.get(item.productId);
+                    if (!p) return null;
+                    return (
+                      <div key={item.productId} className="srx-selected-item" data-testid={`row-showroom-quote-item-${item.productId}`}>
+                        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p.name}</span>
+                        <Button type="button" size="icon" variant="outline" aria-label={`Decrease ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.max(1, item.quantity - 1))}>−</Button>
+                        <span className="min-w-6 text-center text-sm font-semibold" aria-label={`Quantity ${item.quantity}`}>{item.quantity}</span>
+                        <Button type="button" size="icon" variant="outline" aria-label={`Increase ${p.name} quantity`} onClick={() => onQuantity(item.productId, Math.min(99, item.quantity + 1))}>+</Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => onEdit(item)}>{spanish ? "Editar" : "Edit"}</Button>
+                        <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${p.name}`} onClick={() => onRemove(item.productId)}><Trash2 aria-hidden="true" /></Button>
+                      </div>
+                    );
+                  })}
+                  <Button type="button" variant="outline" size="sm" className="self-start" onClick={onClear}>{spanish ? "Quitar todo" : "Clear all"}</Button>
+                </section>
+              )}
+              {contactChannel === "call" && (
+                <label htmlFor="showroom-quote-email">
+                  <span>{spanish ? "Correo electrónico (opcional)" : "Email (optional)"}</span>
+                  <Input id="showroom-quote-email" data-testid="input-showroom-quote-email" value={extraEmail} onChange={(e) => setExtraEmail(e.target.value)} type="email" autoComplete="email" className="h-11 bg-background text-base" />
+                </label>
+              )}
+              <div>
+                <span className="srx-details-label">{spanish ? "Agrega una foto o PDF (opcional)" : "Add a photo or PDF (optional)"}</span>
+                <Button type="button" variant="outline" className="h-11 w-full border-dashed" disabled={isUploading || photos.length >= 6} onClick={() => fileRef.current?.click()} data-testid="button-showroom-quote-upload">
+                  {isUploading ? <Upload className="animate-pulse text-primary" aria-hidden="true" /> : <ImagePlus aria-hidden="true" />}
+                  {isUploading ? (spanish ? "Subiendo…" : "Uploading…") : (spanish ? "Elegir archivo" : "Choose a file")}
+                </Button>
+                <p className="mt-1 text-xs text-muted-foreground">{spanish ? "Hasta 6 archivos. Imágenes o PDF." : "Up to 6 files. Images or PDF."}</p>
+                <input ref={fileRef} type="file" multiple accept="image/*,.pdf" className="sr-only" onChange={(e) => void onPhotos(e)} />
+                {photos.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{photos.map((ph, i) => (
+                  <div key={ph.url} className="relative h-14 w-14 overflow-hidden border border-border bg-secondary">
+                    {ph.isPdf ? <span className="flex h-full items-center justify-center text-sm font-semibold">PDF</span> : <img src={ph.previewUrl} alt={ph.name} className="h-full w-full object-cover" />}
+                    <Button type="button" size="icon" variant="outline" className="absolute right-0 top-0 h-6 w-6 bg-background" aria-label={`Remove ${ph.name}`} onClick={() => { URL.revokeObjectURL(ph.previewUrl); setPhotos((prev) => prev.filter((_, idx) => idx !== i)); }}><X aria-hidden="true" /></Button>
+                  </div>
+                ))}</div>}
+              </div>
+              <label htmlFor="showroom-quote-notes" className="srx-span">
+                <span>{spanish ? "Notas del proyecto (opcional)" : "Project notes (optional)"}</span>
+                <Textarea id="showroom-quote-notes" data-testid="input-showroom-quote-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="min-h-20 resize-y bg-background text-base" />
+              </label>
+            </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
+    </footer>
   );
 }

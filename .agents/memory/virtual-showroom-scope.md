@@ -29,19 +29,19 @@ La administración del showroom pertenece al panel principal del sitio bajo `/ad
 
 ## Pantalla completa y referencia
 
-El salón usa la experiencia completa del ZIP en un escenario a pantalla completa, sin márgenes laterales, con una sala por pantalla y la foto bajo el navbar público existente. No crear un navbar independiente.
+La referencia visual vigente es el ZIP de código del showroom entregado el 5 de noviembre de 2026: reproducir su composición de sala y catálogo lateral simultáneos, encabezado compacto y barra inferior de cotización, no el anterior catálogo modal oscurecido.
 
-**Why:** el usuario corrigió explícitamente la primera implementación porque no se parecía a sus referencias y sus visitantes llegan apurados, sin tiempo para recorridos complicados.
+**Why:** el usuario pidió que este showroom quede como espejo visual del código que entregó, no una reinterpretación.
 
-**How to apply:** mantener la imagen a 100vw × 100dvh detrás del navbar público translúcido; conservar el encuadre/aspecto de la fuente y evitar bordes o márgenes beige. Omitir footer y overlays generales. Usar los colores de Iron Transformation. El botón de la ficha abre la cotización directamente con ese diseño y sus opciones, sin el paso “Añadir a mi selección”, conservando el proceso existente de cotizaciones.
+**How to apply:** usar el ZIP como referencia de presentación, conservando los catálogos, pines, portfolios, IA real, administración y captura de contactos existentes. No importar su catálogo de ejemplo ni su backend o chat simulado. Aislar el encabezado y estilos al showroom; conservar los tokens y componentes del sistema visual. La acción de cotizar continúa usando el diseño real y su proceso existente.
 
 ## Cotizador horizontal flotante
 
-El formulario de cotización es una barra horizontal flotante en la parte inferior de cada sala: resumen del interés a la izquierda, nombre, teléfono, ZIP, botón de llamada y botón para solicitar cotización. Los detalles adicionales permanecen desplegables.
+El formulario de cotización usa la barra horizontal inferior de la referencia vigente: resumen a la izquierda, nombre, teléfono o correo, ZIP y solicitud de cotización. Los detalles adicionales permanecen desplegables y el contacto debe guardarse antes de continuar.
 
 **Why:** el usuario pidió el formato horizontal de su referencia, con llamada directa, sin perder la vista completa de la sala.
 
-**How to apply:** usar los colores del sistema Iron Transformation y una superficie translúcida que permita distinguir la imagen debajo; mantener campos legibles y botones amplios. En móvil iniciar contraído, dejando visibles Llamar y Abrir formulario. Obtener el teléfono del perfil público administrable, registrar los clics como intención y conservar el flujo real de cotización sin consentimiento adicional para llamadas manuales. Mantener el formulario por encima del fondo, pero los controles importantes de escena fuera de su área.
+**How to apply:** conservar la distribución del ZIP con campos legibles y controles táctiles; en móvil iniciar contraído. Obtener el teléfono del perfil público administrable y conservar el flujo real de cotización sin consentimiento adicional para llamadas manuales. No volver a introducir el texto inicial “To start, enter your phone or email. We save it so we can contact you about this project.” que el usuario pidió eliminar.
 
 ## Zonas visibles protegidas
 
@@ -49,7 +49,7 @@ Los productos exhibidos y sus pines no deben quedar tapados por formularios, con
 
 **Why:** el usuario señaló explícitamente que hay zonas del salón —incluidas las barandas— que no se pueden tapar.
 
-**How to apply:** comprobar cada overlay frente a los productos y hotspots de la escena, tanto en escritorio como en móvil. En escritorio, colocar el dock de categorías, bienvenida y controles de zoom por encima de la barra de cotización, sin que se tapen. En móvil, conservar solo los pines y el formulario; ocultar selectores de sala, carrusel de categorías, mini-mapa, controles de zoom/estudio y otros controles flotantes. Mantener transiciones por scroll/gesto, el navbar compartido y su menú hamburguesa completamente táctil por encima de la escena. Usar fondos con transparencia visible y poco desenfoque, manteniendo contraste suficiente en campos y etiquetas. No asumir que una esquina está libre sin revisar el encuadre.
+**How to apply:** comprobar cada overlay frente a productos y hotspots tanto en escritorio como en móvil. La referencia vigente separa sala, catálogo y barra inferior; mantener el selector de salas y los controles compactos accesibles según su diseño responsive. Los avisos proactivos de Mía no deben interceptar el formulario; conservar el acceso manual a su chat real. No asumir que una esquina está libre sin revisar el encuadre.
 
 ## Selector de categorías
 
