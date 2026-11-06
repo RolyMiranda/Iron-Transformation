@@ -134,6 +134,12 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
         },
       });
       const q = quote as unknown as { id?: number; orderNumber?: string | null };
+      // A filtered response is deliberately not an accepted lead.
+      if (q.id != null) {
+        trackEvent("quote_submitted", { page_source: "virtual-showroom" }, {
+          email, phone, transactionId: q.id,
+        });
+      }
       draftAutosave.complete();
       setReference(q.orderNumber || (q.id != null ? `#${q.id}` : "received"));
       setDetailsOpen(false);

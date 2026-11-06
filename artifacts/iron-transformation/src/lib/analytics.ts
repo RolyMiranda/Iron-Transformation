@@ -29,6 +29,7 @@ export type AnalyticsEventName =
   | "laura_chat_opened";
 
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
+import { GOOGLE_ADS_ID, GOOGLE_ADS_LEAD_LABEL, GOOGLE_ADS_CALL_LABEL, sendAdsLeadConversion, type LeadConversionData } from "./googleAds";
 import type { ProductCatalogDownloadId } from "@/lib/productCatalogDownload";
 
 type AnalyticsValue = string | number | boolean;
@@ -191,13 +192,6 @@ export interface GoogleAdsTrackingConfig {
   leadConversionLabel?: string | null;
 }
 
-const GOOGLE_ADS_FORM_CONVERSIONS = [
-  { label: "caRjCKeP9osZEJfM47UC" },
-  { label: "HV12CNLe384aEJfM47UC" },
-  { label: "S02CCNKIu7kcEJfM47UC", value: 1.0, currency: "USD" },
-  { label: "se1ZCOulr-McEJfM47UC" },
-] as const;
-
 let googleAdsTrackingConfig: GoogleAdsTrackingConfig = {};
 
 export function configureGoogleAdsTracking(config: GoogleAdsTrackingConfig) {
@@ -234,8 +228,8 @@ function getCampaignAttribution(): Record<string, string> {
   return current;
 }
 
-function fireGoogleAdsConversion(eventName: AnalyticsEventName) {
-  const conversionId = googleAdsTrackingConfig.conversionId?.match(/^AW-\d+$/i)?.[0];
+function fireGoogleAdsConversion(eventName: AnalyticsEventName, contact?: LeadConversionData) {
+  const conversionId = googleAdsTrackingConfig.conversionId?.match(/^AW-\d+$/i)?.[0] || GOOGLE_ADS_ID;
   if (!conversionId) return;
 
   const analyticsWindow = window as Window & {
@@ -243,7 +237,9 @@ function fireGoogleAdsConversion(eventName: AnalyticsEventName) {
   };
   if (eventName === "phone_click") {
     const label = googleAdsTrackingConfig.phoneConversionLabel;
-    if (!label) return;
+    // Website-call actions measure actual calls through Google's forwarding
+    // number, not clicks on a tel: link.
+    if (!label || label === GOOGLE_ADS_CALL_LABEL) return;
     analyticsWindow.gtag?.("event", "conversion", {
       send_to: `${conversionId}/${label}`,
       value: 1,
@@ -254,23 +250,10 @@ function fireGoogleAdsConversion(eventName: AnalyticsEventName) {
 
   if (eventName !== "quote_submitted") return;
 
-  const configuredLeadLabel = googleAdsTrackingConfig.leadConversionLabel;
-  const conversions = [
-    ...GOOGLE_ADS_FORM_CONVERSIONS,
-    ...(configuredLeadLabel && !GOOGLE_ADS_FORM_CONVERSIONS.some(({ label }) => label === configuredLeadLabel)
-      ? [{ label: configuredLeadLabel }]
-      : []),
-  ];
-
-  for (const conversion of conversions) {
-    const payload: Record<string, string | number> = {
-      send_to: `${conversionId}/${conversion.label}`,
-    };
-    if ("value" in conversion && conversion.value !== undefined) {
-      payload.value = conversion.value;
-      payload.currency = conversion.currency;
-    }
-    analyticsWindow.gtag?.("event", "conversion", payload);
+  const label = conversionId === GOOGLE_ADS_ID ? GOOGLE_ADS_LEAD_LABEL : googleAdsTrackingConfig.leadConversionLabel;
+  if (label && analyticsWindow.gtag) {
+    void sendAdsLeadConversion(analyticsWindow.gtag, hasAnalyticsConsent, `${conversionId}/${label}`, contact)
+      .catch(() => undefined);
   }
 }
 
@@ -284,6 +267,7 @@ function toUmamiMetadata(metadata?: AnalyticsMetadata): Record<string, Analytics
 export function trackEvent(
   eventName: AnalyticsEventName,
   metadata?: AnalyticsMetadata,
+  conversionContact?: LeadConversionData,
 ) {
   // Analytics is optional and must never be sent before consent.
   if (!hasAnalyticsConsent()) return;
@@ -303,7 +287,9 @@ export function trackEvent(
       // Analytics must never break a customer interaction.
     }
   }
-  fireGoogleAdsConversion(eventName);
+  // Contacts go only to Google's enhanced-conversion hashing path, never
+  // Umami, operational analytics metadata, URLs, or logs.
+  fireGoogleAdsConversion(eventName, conversionContact);
   void fetch(`${BASE}/api/analytics/events`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

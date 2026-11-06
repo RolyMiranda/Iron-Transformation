@@ -234,7 +234,8 @@ export default function PublicLayout({ children, immersive = false }: { children
     };
     if (!analyticsWindow.gtag) return;
     if (validAnalyticsId) analyticsWindow.gtag("config", analyticsId);
-    if (validGoogleAdsId) analyticsWindow.gtag("config", googleAdsId);
+    // The installation brief's base tag is already configured once in head.
+    if (validGoogleAdsId && googleAdsId !== "AW-649651735") analyticsWindow.gtag("config", googleAdsId);
     const consentState = analyticsConsent === true ? "granted" : "denied";
     analyticsWindow.gtag("consent", "update", {
       ad_storage: consentState,

@@ -568,8 +568,13 @@ export default function AISecretary() {
           body: JSON.stringify({ ...lead, chatHistory, conversationId }),
       });
       if (!response.ok) throw new Error("Unable to save lead");
+      const result = await response.json() as { quoteId?: number };
       setLeadSaved(true);
-       trackEvent("quote_submitted", { page_source: "sofia-chat", project_type: lead.projectType });
+      if (result.quoteId != null) {
+        trackEvent("quote_submitted", { page_source: "sofia-chat", project_type: lead.projectType }, {
+          email: lead.customerEmail, phone: lead.customerPhone, transactionId: result.quoteId,
+        });
+      }
       setMessages((prev) => [
         ...prev,
         {

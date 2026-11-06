@@ -697,7 +697,7 @@ export default function QuoteConfigurator() {
   const quoteFlowType = isQuickRequest ? "quick_quote" : isDirectQuote ? "direct" : "standard";
   const firstResponseTracked = useRef(false);
   const trackQuoteEvent = useMemo(
-    () => (eventName: AnalyticsEventName, metadata: Record<string, string | number | boolean> = {}) => {
+    () => (eventName: AnalyticsEventName, metadata: Record<string, string | number | boolean> = {}, conversionContact?: Parameters<typeof trackEvent>[2]) => {
       const eventMetadata = {
         quote_flow_id: quoteFlowId,
         flow_type: quoteFlowType,
@@ -712,7 +712,7 @@ export default function QuoteConfigurator() {
           stage: typeof metadata.stage === "string" ? metadata.stage : "unknown",
         });
       }
-      trackEvent(eventName, eventMetadata);
+      trackEvent(eventName, eventMetadata, conversionContact);
     },
     [quoteFlowId, quoteFlowType],
   );
@@ -1054,6 +1054,10 @@ export default function QuoteConfigurator() {
               step,
               project_type: projectId,
               appointment_booked: shouldBookVisit && Boolean(selectedVisitSlot),
+            }, {
+              email: formData.contactPreference === "email" ? formData.customerEmail : undefined,
+              phone: formData.contactPreference === "call" ? formData.customerPhone : undefined,
+              transactionId: "id" in response ? response.id : undefined,
             });
             setRequestedVisit(
               shouldBookVisit && selectedVisitSlot && appointmentAvailability.data

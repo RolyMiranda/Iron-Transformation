@@ -228,7 +228,9 @@ export default function ProductDetail() {
     }, {
       onSuccess: (response) => {
         if (!wasQuoteSubmissionFiltered(response)) {
-          trackEvent("quote_submitted", { page_source: "product-detail", product: product.name });
+          trackEvent("quote_submitted", { page_source: "product-detail", product: product.name }, {
+            email: qEmail, phone: qPhone, transactionId: "id" in response ? response.id : undefined,
+          });
         }
         setQuoteSubmitted(true);
       },

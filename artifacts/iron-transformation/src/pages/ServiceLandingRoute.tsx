@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 import ServiceLandingPage, {
   type ServiceLandingConfig,
   type ServiceQuoteLead,
@@ -452,7 +453,7 @@ function ServiceLandingRoute() {
   });
 
   const submitLead = async (lead: ServiceQuoteLead) => {
-    await createQuote.mutateAsync({
+    const response = await createQuote.mutateAsync({
       data: {
         customerName: lead.name,
         customerEmail: lead.email,
@@ -472,6 +473,11 @@ function ServiceLandingRoute() {
         appointmentStartTime: lead.appointmentStartTime,
       },
     });
+    if ("id" in response) {
+      trackEvent("quote_submitted", { page_source: lead.source, service: config.slug }, {
+        email: lead.email, phone: lead.phone, transactionId: response.id,
+      });
+    }
   };
 
   const [businessProfile, setBusinessProfile] = useState<any>({

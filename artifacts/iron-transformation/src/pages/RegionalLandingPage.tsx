@@ -239,8 +239,10 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
         ].filter(Boolean).join("\n\n"),
       },
     }, {
-      onSuccess: () => {
-        trackEvent("quote_submitted", { page_source: `regional-landing/${config.slug}`, photos: photos.length });
+      onSuccess: (response) => {
+        if ("id" in response) trackEvent("quote_submitted", { page_source: `regional-landing/${config.slug}`, photos: photos.length }, {
+          email: brief.email, phone: brief.phone, transactionId: response.id,
+        });
         setSubmitted(true);
       },
       onError: () => setError("We could not send the brief. Please try again or call the studio directly."),

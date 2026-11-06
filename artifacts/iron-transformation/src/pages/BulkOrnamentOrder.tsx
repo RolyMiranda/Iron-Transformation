@@ -408,7 +408,7 @@ export default function BulkOrnamentOrder() {
               project_type: "bulk-ornament",
               quantity,
               page_source: "ornament-bulk-order",
-            });
+            }, { email: customerEmail, phone: customerPhone, transactionId: "id" in response ? response.id : undefined });
           }
           setSubmitted(true);
         },

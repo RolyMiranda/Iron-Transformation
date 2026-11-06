@@ -477,7 +477,6 @@ export default function ServiceLandingPage({
     };
     try {
       await onSubmit?.(lead);
-      trackEvent("quote_submitted", { page_source: sourceSlug, service: config.slug });
       setFormStatus("success");
     } catch {
       setFormStatus("error");

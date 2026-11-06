@@ -495,6 +495,7 @@ export default function Home() {
   const trackQuickQuoteEvent = (
     eventName: AnalyticsEventName,
     metadata: Record<string, string | number | boolean> = {},
+    conversionContact?: Parameters<typeof trackEvent>[2],
   ) => {
     const eventMetadata = {
       quote_flow_id: quoteFlowId,
@@ -512,7 +513,7 @@ export default function Home() {
         stage: typeof metadata.stage === "string" ? metadata.stage : "contact",
       });
     }
-    trackEvent(eventName, eventMetadata);
+    trackEvent(eventName, eventMetadata, conversionContact);
   };
   const handleFormInteraction = () => {
     if (formInteracted.current) return;
@@ -566,7 +567,10 @@ export default function Home() {
           if (wasQuoteSubmissionFiltered(response)) {
             trackQuickQuoteEvent("quote_submission_filtered", { stage: "submission", step: 1 });
           } else {
-            trackQuickQuoteEvent("quote_submitted", { stage: "submission", step: 1, quick_form: true });
+            trackQuickQuoteEvent("quote_submitted", { stage: "submission", step: 1, quick_form: true }, {
+              email: quickQuote.contactPreference === "email" ? quickQuote.email : undefined,
+              phone: quickQuote.phone, transactionId: "id" in response ? response.id : undefined,
+            });
           }
           setQuickQuoteSent(true);
         },
