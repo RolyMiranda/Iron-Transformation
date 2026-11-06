@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assignedProductPins, replaceProductPins } from "./product-pin-membership.ts";
+import { assignedProductPins, replaceProductPins, removeProductBindings } from "./product-pin-membership.ts";
 
 const original = {
   title: "Showroom",
@@ -10,6 +10,26 @@ const original = {
     { id: "doors", title: "Doors", hotspots: [{ id: "entry", productIds: [3], visible: true }, { id: "double", productIds: [], visible: true }] },
   ],
 };
+
+test("deleting a work removes bindings from undo snapshots without losing unrelated drafts", () => {
+  const config = {
+    ...original, defaultDoorProductId: 1,
+    interactivePilot: { productId: 1 },
+    familyAnimations: [{ productId: 1 }, { productId: 2 }],
+    productTechnicalDetails: [{ productId: 1 }, { productId: 2 }],
+  };
+  const before = structuredClone(config);
+  const result = removeProductBindings(config, 1);
+  assert.equal(result.title, original.title);
+  assert.equal(result.defaultDoorProductId, null);
+  assert.equal(result.interactivePilot, undefined);
+  assert.deepEqual(result.familyAnimations, [{ productId: 2 }]);
+  assert.deepEqual(result.productTechnicalDetails, [{ productId: 2 }]);
+  assert.deepEqual(result.productPresentations, []);
+  assert.deepEqual(result.scenes[0].hotspots[0].productIds, [2]);
+  assert.deepEqual(result.scenes[1].hotspots[0].productIds, [3]);
+  assert.deepEqual(config, before);
+});
 
 test("manual reassignment replaces AI pins without losing other products or copy", () => {
   const next = replaceProductPins(original, 1, ["doors:entry", "doors:double", "doors:entry"]);

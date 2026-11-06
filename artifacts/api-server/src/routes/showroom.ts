@@ -1,10 +1,11 @@
 import { Router, type IRouter } from "express";
 import { eq, isNotNull, sql } from "drizzle-orm";
-import { db, portfolioTable, systemSettingsTable } from "@workspace/db";
+import { db, portfolioTable, systemSettingsTable, doorModelsTable, gateCatalogTable, stairRailingCatalogTable, fenceCatalogTable, productsTable } from "@workspace/db";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
 import { showroomCatalog } from "../lib/showroomCatalog";
+import { removeShowroomProduct, showroomProductSource } from "../lib/removeShowroomProduct";
 import { inferShowroomPinSubcategory } from "../lib/showroomPinSubcategory";
 import { SHOWROOM_V5_SCENES } from "../lib/showroomV5Scenes";
 import { FamilyAnimationSchema, animationPublicationErrors, reviseFamilyAnimations } from "@workspace/showroom-animations";
@@ -19,6 +20,7 @@ import {
   AnalyzeShowroomProductImageResponse,
   AutoPublishShowroomImageAssignmentsBody,
   AutoPublishShowroomImageAssignmentsResponse,
+  RemoveShowroomCatalogProductParams,
 } from "@workspace/api-zod";
 import { generateVisionTextWithFallback, VisionProviderUnavailableError } from "../lib/visionAnalysis";
 import { showroomPortfolioAnalysisSchema } from "../lib/showroomPortfolioAnalysisSchema";
@@ -320,6 +322,44 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
   }
   return errors;
 }
+
+router.delete("/admin/showroom/products/:id", adminAuth, fullAdminAuth, async (req, res): Promise<void> => {
+  const params = RemoveShowroomCatalogProductParams.safeParse(req.params);
+  const source = params.success ? showroomProductSource(params.data.id) : null;
+  if (!params.success || !source) {
+    res.status(400).json({ error: "Identificador de trabajo inválido." });
+    return;
+  }
+  const removed = await db.transaction(async (transaction) => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${SETTING_KEY}))`);
+    let rows: Array<{ id: number }>;
+    if (source.type === "portfolio") {
+      rows = await transaction.delete(portfolioTable).where(eq(portfolioTable.id, source.id)).returning({ id: portfolioTable.id });
+    } else {
+      // Retain originals for historical quotes/orders; remove them from every active catalog.
+      const table = source.type === "door" ? doorModelsTable
+        : source.type === "gate" ? gateCatalogTable
+        : source.type === "stair-railing" ? stairRailingCatalogTable
+        : source.type === "fence" ? fenceCatalogTable : productsTable;
+      rows = await transaction.update(table).set({ isActive: false, updatedAt: new Date() })
+        .where(eq(table.id, source.id)).returning({ id: table.id });
+    }
+    if (!rows.length) return false;
+    const state = await readState(transaction);
+    state.draft = removeShowroomProduct(state.draft, params.data.id);
+    if (state.published) state.published = removeShowroomProduct(state.published, params.data.id);
+    state.versions = state.versions.map((version) => ({
+      ...version, config: removeShowroomProduct(version.config, params.data.id),
+    }));
+    await writeState(state, transaction);
+    return true;
+  });
+  if (!removed) {
+    res.status(404).json({ error: "El trabajo ya no existe." });
+    return;
+  }
+  res.sendStatus(204);
+});
 
 router.get("/showroom/products", async (_req, res): Promise<void> => {
   res.setHeader("Cache-Control", "no-store");

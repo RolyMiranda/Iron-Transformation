@@ -1,15 +1,19 @@
 import { useMemo, useState, type ChangeEvent } from "react";
-import { ImagePlus, LoaderCircle, RotateCcw, Search, Sparkles } from "lucide-react";
+import { Expand, ImagePlus, LoaderCircle, RotateCcw, Search, Sparkles, Trash2 } from "lucide-react";
 import { batchProcess } from "@workspace/integrations-gemini-ai/batch";
 import type { ShowroomProductImageAnalysisSuggestion } from "@workspace/api-client-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@workspace/iron-transformation-design-system/components/ui/alert-dialog";
 import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { adminRequest, SessionExpiredError, uploadImage, type LocalizedText, type Product, type ProductImageView, type ProductImageViewType, type ProductPresentation, type ShowroomImageAssignment, type ShowroomImageAutoPublishResponse, type ShowroomPinAssignmentTarget } from "./showroom-model";
+import { ProductReviewDialog } from "./product-review-dialog";
 
-const label = "mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground";
+const label = "mb-1 block text-sm font-semibold uppercase tracking-wide text-muted-foreground";
 const presentationStyles = ["modern", "ornamental", "ranch"] as const;
 const presentationFormats = ["simple", "double-leaf", "panel", "luminaire", "staircase"] as const;
 const presentationSources = ["supplied", "reference", "concept"] as const;
@@ -24,6 +28,8 @@ type Props = {
   onAutoPublishImageAssignments: (assignments: ShowroomImageAssignment[]) => Promise<ShowroomImageAutoPublishResponse | null>;
   canAutoPublish: boolean;
   onSessionExpired: () => void;
+  onDeleteProduct: (product: Product) => Promise<void>;
+  canDelete: boolean;
 };
 
 type ProductImageAnalysisRow = ShowroomProductImageAnalysisSuggestion & {
@@ -125,7 +131,7 @@ async function compressCatalogImages(imageUrls: string[]): Promise<{ imageData: 
 }
 
 export function ProductPresentationEditor({
-  products, value, onChange, pinTargets, onAssignSelectedToPin, onChangeProductPins, onAutoPublishImageAssignments, canAutoPublish, onSessionExpired,
+  products, value, onChange, pinTargets, onAssignSelectedToPin, onChangeProductPins, onAutoPublishImageAssignments, canAutoPublish, onSessionExpired, onDeleteProduct, canDelete,
 }: Props) {
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -139,6 +145,11 @@ export function ProductPresentationEditor({
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [publishingResults, setPublishingResults] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState<{ completed: number; total: number } | null>(null);
+  const [review, setReview] = useState<{ productId: number; index: number } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const deletionBlocked = !canDelete || analysisBusy || publishingResults || uploadingId !== null || deletingId !== null;
   const activeProducts = useMemo(() => products.filter((product) => product.isActive), [products]);
   const categories = useMemo(() => Array.from(new Set(activeProducts.map((product) => product.category.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [activeProducts]);
   const filteredProducts = useMemo(() => {
@@ -327,6 +338,33 @@ export function ProductPresentationEditor({
     }
   };
 
+  const confirmDelete = async () => {
+    const product = deleteTarget;
+    if (!product || deletionBlocked) return;
+    setDeletingId(product.id);
+    setDeleteError("");
+    try {
+      await onDeleteProduct(product);
+      setSelectedProductIds((current) => current.filter((id) => id !== product.id));
+      setAnalysisResults((current) => current.filter((row) => row.productId !== product.id));
+      setActiveId((current) => current === product.id ? null : current);
+      setReview((current) => current?.productId === product.id ? null : current);
+      setDeleteTarget(null);
+      setAssignmentMessage(product.sourceType === "portfolio"
+        ? `Se eliminó “${product.name}” del portafolio y de todos los pines del showroom.`
+        : `Se retiró “${product.name}” del catálogo público y de todos los pines del showroom.`);
+    } catch (cause) {
+      if (cause instanceof SessionExpiredError) {
+        setDeleteTarget(null);
+        onSessionExpired();
+        return;
+      }
+      setDeleteError(cause instanceof Error ? cause.message : "No se pudo completar la acción. Inténtalo de nuevo.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const uploadProductImage = async (product: Product, event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -344,17 +382,33 @@ export function ProductPresentationEditor({
     }
   };
 
+  const deleteIsPortfolio = deleteTarget?.sourceType === "portfolio";
+  const reviewProduct = (() => {
+    if (!review) return null;
+    const product = activeProducts.find((item) => item.id === review.productId);
+    if (!product) return null;
+    const entry = findPresentation(product.id);
+    const pinIds = entry?.pinIds ?? pinTargets.filter((target) => target.assignedProductIds.includes(product.id)).map((target) => target.id);
+    const imageUrls = entry?.imageUrls?.length ? entry.imageUrls : [...(product.imageUrls ?? []), ...(product.detailImageUrls ?? [])].filter((url, index, all) => url && all.indexOf(url) === index);
+    return {
+      title: entry?.nameI18n?.es || entry?.nameI18n?.en || product.name,
+      subtitle: `${product.name} · ${product.category}`,
+      pinLabels: pinTargets.filter((target) => pinIds.includes(target.id)).map((target) => `${target.subcategory || target.pinLabel} (${target.roomName})`),
+      imageUrls,
+    };
+  })();
+
   return (
     <section className="space-y-4 border border-border bg-card p-4 sm:p-5" data-testid="showroom-product-presentation-editor">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Solo para el showroom</p>
-          <h2 className="mt-1 text-lg font-semibold">Presentación del catálogo</h2>
-          <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
+          <p className="text-sm font-bold uppercase tracking-widest text-primary">Solo para el showroom</p>
+          <h2 className="mt-1 text-2xl font-semibold">Presentación del catálogo</h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Elige productos activos que ya existen. Los nombres, descripciones, estilo, formato e imágenes configurados aquí no cambian el catálogo de la tienda.
           </p>
         </div>
-        <span className="font-mono text-xs text-muted-foreground">{activeProducts.length} productos activos</span>
+        <span className="font-mono text-sm text-muted-foreground">{activeProducts.length} productos activos</span>
       </header>
 
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_14rem]">
@@ -376,7 +430,7 @@ export function ProductPresentationEditor({
       <div className="flex flex-wrap items-center justify-between gap-3 border border-primary/30 bg-primary/5 p-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">Asignar automáticamente el catálogo existente</p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             Analiza todas las imágenes y asigna al pin compatible con categoría, estilo y formato (70% mínimo). Un producto puede conservarse en varios pines.
           </p>
         </div>
@@ -395,7 +449,7 @@ export function ProductPresentationEditor({
         </Button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {selectedProductIds.length
             ? `${selectedProductIds.length} ${selectedProductIds.length === 1 ? "producto seleccionado" : "productos seleccionados"}`
             : "Marca productos para asignarlos en lote a un pin del showroom."}
@@ -420,7 +474,7 @@ export function ProductPresentationEditor({
         </div>
       </div>
       {!canAutoPublish && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           El análisis automático publica en vivo y requiere acceso de administrador general.
         </p>
       )}
@@ -447,7 +501,7 @@ export function ProductPresentationEditor({
             </Button>
           </div>
           {!compatiblePinTargets.length && (
-            <p className="text-xs text-muted-foreground" role="status">
+            <p className="text-sm text-muted-foreground" role="status">
               {selectedCategoryCount > 1
                 ? "La selección mezcla categorías. Selecciona productos de una sola categoría para asignarlos a un pin."
                 : pinTargets.length
@@ -457,11 +511,11 @@ export function ProductPresentationEditor({
           )}
         </div>
       )}
-      {assignmentMessage && <p className="border border-primary/30 bg-primary/5 p-3 text-xs font-semibold text-primary" role="status">{assignmentMessage}</p>}
+      {assignmentMessage && <p className="border border-primary/30 bg-primary/5 p-3 text-sm font-semibold text-primary" role="status">{assignmentMessage}</p>}
       {error && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {analysisBusy && analysisProgress && (
         <div className="space-y-2 border border-border bg-card p-3" role="status" aria-live="polite">
-          <div className="flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center justify-between gap-3 text-sm">
             <span>Analizando imágenes de productos</span>
             <span className="font-mono">{analysisProgress.completed}/{analysisProgress.total}</span>
           </div>
@@ -475,7 +529,7 @@ export function ProductPresentationEditor({
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold">Resultado del análisis automático</h3>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Se revisan todas las vistas del producto; solo se publican coincidencias compatibles con 70% o más. Las ambiguas quedan sin asignar.
               </p>
             </div>
@@ -483,35 +537,35 @@ export function ProductPresentationEditor({
           <div className="space-y-2">
             {analysisResults.map((row) => {
               return (
-                <article key={row.productId} className="grid gap-3 border border-border p-3 sm:grid-cols-[3.5rem_minmax(10rem,1fr)_minmax(13rem,0.9fr)] sm:items-center">
-                  <span className="h-14 w-14 overflow-hidden border border-border bg-background">
+                <article key={row.productId} className="grid gap-3 border border-border p-3 sm:grid-cols-[8rem_minmax(10rem,1fr)_minmax(13rem,0.9fr)] sm:items-center">
+                  <span className="aspect-[4/3] w-full overflow-hidden border border-border bg-muted sm:w-32">
                     {row.imageUrl && <img src={row.imageUrl} alt="" className="h-full w-full object-contain" />}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{row.productName}</p>
-                    <p className="text-xs text-muted-foreground">{row.category}{row.visualType ? ` · ${row.visualType}` : ""}</p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="text-base font-semibold">{row.productName}</p>
+                    <p className="text-sm text-muted-foreground">{row.category}{row.visualType ? ` · ${row.visualType}` : ""}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {row.analysisError
                         ? `Análisis interrumpido · ${row.sourceImages.length} imágenes disponibles`
                         : `${row.style ? `Estilo: ${row.style}` : "Estilo: no concluyente"}${row.format ? ` · Formato: ${row.format}` : ""} · ${row.sourceImages.length} vistas analizadas`}
                     </p>
                     {!row.analysisError && (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         Vistas: {[...new Set(row.imageViews)].join(" · ")}
                       </p>
                     )}
-                    <p className={`mt-1 text-xs ${row.analysisError ? "text-destructive" : "text-muted-foreground"}`}>{row.reason}</p>
+                    <p className={`mt-1 text-sm ${row.analysisError ? "text-destructive" : "text-muted-foreground"}`}>{row.reason}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold">
+                    <p className="text-sm font-semibold">
                       {row.analysisError ? "Sin resultado: la IA no completó el análisis" : row.targetLabel ?? "Sin subcategoría confiable"}
                     </p>
                     {!row.analysisError && (
-                      <p className={`text-[11px] font-semibold ${row.confidence >= 0.7 ? "text-primary" : "text-muted-foreground"}`}>
+                      <p className={`text-sm font-semibold ${row.confidence >= 0.7 ? "text-primary" : "text-muted-foreground"}`}>
                         Confianza: {Math.round(row.confidence * 100)}%
                       </p>
                     )}
-                    <p className={`text-[11px] font-semibold ${row.autoPublished ? "text-primary" : row.analysisError || row.publishError ? "text-destructive" : "text-muted-foreground"}`}>
+                    <p className={`text-sm font-semibold ${row.autoPublished ? "text-primary" : row.analysisError || row.publishError ? "text-destructive" : "text-muted-foreground"}`}>
                       {row.autoPublished
                         ? "Publicado automáticamente"
                         : row.analysisError
@@ -529,7 +583,7 @@ export function ProductPresentationEditor({
       )}
       {filteredProducts.length === 0 && <p className="border border-border p-4 text-sm text-muted-foreground">No hay productos activos que coincidan con la búsqueda.</p>}
 
-      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filteredProducts.map((product) => {
           const entry = findPresentation(product.id);
           const isOpen = activeId === product.id;
@@ -548,35 +602,62 @@ export function ProductPresentationEditor({
             simple: "Simple", "double-leaf": "Doble hoja", panel: "Panel", luminaire: "Luminaria", staircase: "Escalera",
           };
           return (
-            <article key={product.id} className={`min-w-0 border bg-background ${isOpen || isSelected ? "border-primary" : "border-border"}`}>
-              <div className="flex items-center">
-                <div className="grid min-h-12 min-w-12 place-items-center">
+            <article key={product.id} className={`min-w-0 border bg-background ${isOpen ? "md:col-span-2 xl:col-span-3" : ""} ${isOpen || isSelected ? "border-primary" : "border-border"}`}>
+              <div className="relative">
+                <button
+                  type="button"
+                  className={`group block w-full overflow-hidden bg-muted ${isOpen ? "h-72 sm:h-96" : "aspect-[4/3]"}`}
+                  onClick={() => setReview({ productId: product.id, index: 0 })}
+                  aria-label={`Ampliar imágenes de ${product.name}`}
+                  data-testid={`button-review-product-${product.id}`}
+                >
+                  {imageUrls[0]
+                    ? <img src={imageUrls[0]} alt={product.name} className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                    : <span className="flex h-full items-center justify-center text-sm text-muted-foreground">Sin imagen</span>}
+                </button>
+                <div className="absolute left-2 top-2 grid h-10 w-10 place-items-center border border-border bg-background">
                   <Checkbox
                     checked={isSelected}
                     onCheckedChange={(checked) => toggleProductSelection(product.id, checked === true)}
                     aria-label={`Seleccionar ${product.name} para asignación al showroom`}
+                    data-testid={`checkbox-select-product-${product.id}`}
                   />
                 </div>
-                <button type="button" className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left" aria-expanded={isOpen} onClick={() => setActiveId(isOpen ? null : product.id)}>
-                  <span className="h-14 w-14 shrink-0 overflow-hidden border border-border bg-card">
-                    {imageUrls[0] && <img src={imageUrls[0]} alt="" className="h-full w-full object-contain" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{entry?.nameI18n?.en || entry?.nameI18n?.es || product.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{product.category} · {product.sourceType ?? "Catálogo"}</span>
-                    {assignedPinLabels.length > 0
-                      ? <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary" data-testid={`text-product-pins-${product.id}`}>Pines: {assignedPinLabels.join(", ")}</span>
-                      : <span className="mt-1 block text-[10px] text-muted-foreground">{entry?.pinIds !== undefined ? "Sin pines asignados" : entry?.subcategory?.trim() ? `Pin sugerido: ${entry.subcategory}` : "Sin pines asignados"}</span>}
-                    {entry?.format && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">{formatLabels[entry.format]}</span>}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{isOpen ? "Cerrar" : "Editar"}</span>
-                </button>
+                {imageUrls.length > 1 && <span className="pointer-events-none absolute bottom-2 right-2 border border-border bg-background px-2 py-1 text-sm font-semibold">{imageUrls.length} fotos</span>}
+              </div>
+              <div className="space-y-2 p-4">
+                <h3 className="text-lg font-semibold leading-snug" data-testid={`text-product-name-${product.id}`}>{entry?.nameI18n?.es || entry?.nameI18n?.en || product.name}</h3>
+                <p className="text-sm text-muted-foreground">{product.category} · {product.sourceType ?? "Catálogo"}{entry?.format ? ` · ${formatLabels[entry.format]}` : ""}</p>
+                {assignedPinLabels.length > 0
+                  ? <p className="text-sm font-semibold text-primary" data-testid={`text-product-pins-${product.id}`}>Pines: {assignedPinLabels.join(", ")}</p>
+                  : <p className="text-sm text-muted-foreground" data-testid={`text-product-pins-${product.id}`}>{entry?.pinIds !== undefined ? "Sin pines asignados" : entry?.subcategory?.trim() ? `Pin sugerido: ${entry.subcategory}` : "Sin pines asignados"}</p>}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setReview({ productId: product.id, index: 0 })} data-testid={`button-enlarge-product-${product.id}`}>
+                    <Expand />Ampliar
+                  </Button>
+                  <Button type="button" size="sm" variant={isOpen ? "default" : "outline"} aria-expanded={isOpen} onClick={() => setActiveId(isOpen ? null : product.id)} data-testid={`button-edit-product-${product.id}`}>
+                    {isOpen ? "Cerrar edición" : "Editar"}
+                  </Button>
+                  {canDelete && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="destructive"
+                      disabled={deletionBlocked}
+                      onClick={() => { setDeleteError(""); setDeleteTarget(product); }}
+                      aria-label={`${product.sourceType === "portfolio" ? "Eliminar trabajo" : "Retirar diseño"} ${product.name}`}
+                      data-testid={`button-delete-product-${product.id}`}
+                    >
+                      {deletingId === product.id ? <LoaderCircle className="animate-spin" /> : <Trash2 />}{product.sourceType === "portfolio" ? "Eliminar trabajo" : "Retirar diseño"}
+                    </Button>
+                  )}
+                </div>
               </div>
               {isOpen && (
                 <div className="space-y-4 border-t border-border p-3">
                   <fieldset className="space-y-2" disabled={analysisBusy}>
                     <legend className={label}>Pines del showroom · selección múltiple</legend>
-                    <p className="text-xs text-muted-foreground">Marca los destinos correctos y desmarca los incorrectos. Tu selección sustituye la asignación de la IA. Guarda y publica los cambios.</p>
+                    <p className="text-sm text-muted-foreground">Marca los destinos correctos y desmarca los incorrectos. Tu selección sustituye la asignación de la IA. Guarda y publica los cambios.</p>
                     {assignedPinIds.length > 0 && (
                       <Button type="button" size="sm" variant="outline" onClick={() => onChangeProductPins(product.id, [])}>
                         Quitar todos los pines
@@ -587,7 +668,7 @@ export function ProductPresentationEditor({
                         const checked = assignedPinIds.includes(target.id);
                         const compatible = target.eligibleProductIds.includes(product.id);
                         return (
-                          <label key={target.id} className="flex items-start gap-2 text-xs">
+                          <label key={target.id} className="flex items-start gap-2 text-sm">
                             <Checkbox
                               checked={checked}
                               disabled={!compatible && !checked}
@@ -604,7 +685,7 @@ export function ProductPresentationEditor({
                           </label>
                         );
                       })}
-                      {!editablePinTargets.length && <p className="text-xs text-muted-foreground">No hay pines para esta categoría en las salas actuales.</p>}
+                      {!editablePinTargets.length && <p className="text-sm text-muted-foreground">No hay pines para esta categoría en las salas actuales.</p>}
                     </div>
                   </fieldset>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -638,14 +719,23 @@ export function ProductPresentationEditor({
                   </div>
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div><span className={label}>Vistas del producto</span><p className="text-[11px] text-muted-foreground">Primera imagen = portada. JPG, PNG o WebP; máximo 8 MB por archivo.</p></div>
+                      <div><span className={label}>Vistas del producto</span><p className="text-sm text-muted-foreground">Primera imagen = portada. JPG, PNG o WebP; máximo 8 MB por archivo.</p></div>
                       <div>
                         <input id={`showroom-product-image-${product.id}`} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploadingId === product.id} onChange={(event) => void uploadProductImage(product, event)} />
-                        <label htmlFor={`showroom-product-image-${product.id}`} className={`flex cursor-pointer items-center gap-2 border border-border px-3 py-2 text-xs font-semibold hover:border-primary ${uploadingId === product.id ? "cursor-wait opacity-50" : ""}`}>
+                        <label htmlFor={`showroom-product-image-${product.id}`} className={`flex cursor-pointer items-center gap-2 border border-border px-3 py-2 text-sm font-semibold hover:border-primary ${uploadingId === product.id ? "cursor-wait opacity-50" : ""}`}>
                           <ImagePlus className="h-4 w-4" />{uploadingId === product.id ? "Subiendo…" : "Añadir imagen"}
                         </label>
                       </div>
                     </div>
+                    {imageUrls.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                        {imageUrls.map((url, imageIndex) => (
+                          <button key={`${url}-${imageIndex}`} type="button" className="aspect-square overflow-hidden border border-border bg-muted hover:border-primary" onClick={() => setReview({ productId: product.id, index: imageIndex })} aria-label={`Ampliar imagen ${imageIndex + 1} de ${product.name}`} data-testid={`button-review-image-${product.id}-${imageIndex}`}>
+                            <img src={url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <Textarea rows={4} aria-label={`Rutas de imágenes para ${product.name}`} value={imageUrls.join("\n")} onChange={(event) => patch(product.id, { imageUrls: event.target.value.split(/\r?\n/).map((url) => url.trim()).filter(Boolean).slice(0, 20) })} placeholder="Una ruta o URL por línea" />
                   </div>
                   {entry && <Button type="button" size="sm" variant="outline" onClick={() => removePresentation(product.id)}><RotateCcw />Restaurar presentación del catálogo</Button>}
@@ -655,6 +745,46 @@ export function ProductPresentationEditor({
           );
         })}
       </div>
+      {reviewProduct && (
+        <ProductReviewDialog
+          open
+          onOpenChange={(open) => { if (!open) setReview(null); }}
+          title={reviewProduct.title}
+          subtitle={reviewProduct.subtitle}
+          pinLabels={reviewProduct.pinLabels}
+          imageUrls={reviewProduct.imageUrls}
+          initialIndex={review?.index ?? 0}
+        />
+      )}
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open && deletingId === null) { setDeleteTarget(null); setDeleteError(""); } }}>
+        <AlertDialogContent data-testid="dialog-delete-product">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl">{deleteIsPortfolio ? "Eliminar trabajo" : "Retirar diseño"}: “{deleteTarget?.name}”</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-base">
+                {deleteIsPortfolio
+                  ? <p className="font-semibold">Se eliminará este trabajo de su portafolio y de todos los pines. No se puede deshacer desde esta pantalla.</p>
+                  : <p className="font-semibold">Se retirará este diseño del catálogo público y de todos los pines. El registro quedará inactivo para conservar el historial.</p>}
+                <p>El cambio se aplica de inmediato; no hace falta publicar.</p>
+                <p>Las imágenes y archivos guardados no se borran.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError && <p role="alert" className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{deleteError}</p>}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingId !== null} data-testid="button-cancel-delete">Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground"
+              disabled={deletingId !== null || analysisBusy || uploadingId !== null || !canDelete}
+              onClick={(event) => { event.preventDefault(); void confirmDelete(); }}
+              data-testid="button-confirm-delete"
+            >
+              {deletingId !== null ? <LoaderCircle className="animate-spin" /> : <Trash2 />}
+              {deletingId !== null ? (deleteIsPortfolio ? "Eliminando…" : "Retirando…") : (deleteIsPortfolio ? "Eliminar trabajo" : "Retirar diseño")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

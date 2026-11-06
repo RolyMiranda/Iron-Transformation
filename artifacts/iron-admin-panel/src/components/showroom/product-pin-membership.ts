@@ -5,6 +5,25 @@ type Config = {
   scenes: { id: string; hotspots: { id: string; productIds: number[] }[] }[];
 };
 
+export function removeProductBindings<T extends Config & {
+  defaultDoorProductId: number | null;
+  interactivePilot?: { productId: number };
+  familyAnimations?: { productId: number | null }[];
+  productTechnicalDetails?: { productId: number }[];
+}>(config: T, productId: number): T {
+  return {
+    ...config,
+    defaultDoorProductId: config.defaultDoorProductId === productId ? null : config.defaultDoorProductId,
+    interactivePilot: config.interactivePilot?.productId === productId ? undefined : config.interactivePilot,
+    familyAnimations: config.familyAnimations?.filter((item) => item.productId !== productId),
+    productTechnicalDetails: config.productTechnicalDetails?.filter((item) => item.productId !== productId),
+    productPresentations: config.productPresentations.filter((item) => item.productId !== productId),
+    scenes: config.scenes.map((scene) => ({
+      ...scene, hotspots: scene.hotspots.map((pin) => ({ ...pin, productIds: pin.productIds.filter((id) => id !== productId) })),
+    })),
+  };
+}
+
 export function assignedProductPins(config: Config, product: Product): string[] {
   const manual = config.productPresentations.find((entry) => entry.productId === product.id)?.pinIds;
   if (manual !== undefined) return [...manual];

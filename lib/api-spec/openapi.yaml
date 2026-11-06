@@ -425,6 +425,29 @@ paths:
           description: AI search is temporarily unavailable
 
   # ── Virtual showroom ──────────────────────────────────────────────────────
+  /admin/showroom/products/{id}:
+    delete:
+      operationId: removeShowroomCatalogProduct
+      tags: [showroom]
+      summary: Remove a portfolio work or deactivate an original catalog design and clear all showroom bindings
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Work deleted or catalog design deactivated; all showroom snapshots cleaned
+        "400":
+          description: Invalid product ID
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator access required
+        "404":
+          description: Active showroom product not found
+
   /showroom/products:
     get:
       operationId: listShowroomProducts

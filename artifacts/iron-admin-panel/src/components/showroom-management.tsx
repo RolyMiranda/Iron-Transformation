@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { SceneCanvas } from "./showroom/scene-canvas";
 import { ProductPresentationEditor } from "./showroom/product-presentation-editor";
-import { assignedProductPins, replaceProductPins } from "./showroom/product-pin-membership";
+import { assignedProductPins, replaceProductPins, removeProductBindings } from "./showroom/product-pin-membership";
 import { ShowroomPortfolioUploader } from "./showroom/showroom-portfolio-uploader";
 import { PilotEditor } from "./showroom/pilot-editor";
 import { FamilyAnimationEditor } from "./showroom/family-animation-editor";
@@ -136,6 +136,30 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     setState(result); setDirty(false);
   };
   const onSave = () => run(async () => { await saveDraft(); setNotice("Borrador guardado."); });
+  const deleteShowroomProduct = async (product: Product) => {
+    if (!canPublish) throw new Error("Se requiere acceso de administrador general.");
+    if (busy) throw new Error("Espera a que termine la operación actual antes de eliminar.");
+    setBusy(true);
+    try {
+      await adminRequest(`/admin/showroom/products/${product.id}`, { method: "DELETE" });
+      // Keep unrelated unsaved edits; never reload the entire draft after a deletion.
+      setProducts((current) => current.filter((item) => item.id !== product.id));
+      setState((current) => current ? {
+        ...current,
+        draft: removeProductBindings(current.draft, product.id),
+        published: current.published ? removeProductBindings(current.published, product.id) : null,
+        versions: current.versions.map((version) => ({ ...version, config: removeProductBindings(version.config, product.id) })),
+      } : current);
+      // Undo must never resurrect a deleted work or an inactive catalog design.
+      setHistory((current) => current.map((draft) => removeProductBindings(draft, product.id)));
+      setSelectedPinProductIds((current) => current.filter((id) => id !== product.id));
+      setNotice(product.sourceType === "portfolio"
+        ? "Trabajo eliminado del portafolio y de todos los pines."
+        : "Diseño retirado del catálogo público y de todos los pines. Se conserva inactivo para el historial.");
+    } finally {
+      setBusy(false);
+    }
+  };
   const onPreview = () => {
     const win = window.open("about:blank", "_blank");
     return run(async () => {
@@ -752,6 +776,8 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         pinTargets={pinAssignmentTargets}
         onAssignSelectedToPin={assignCatalogProductsToPin}
         onChangeProductPins={changeProductPins}
+        onDeleteProduct={deleteShowroomProduct}
+        canDelete={canPublish && !busy}
         onAutoPublishImageAssignments={autoPublishImageAssignments}
         canAutoPublish={canPublish}
         onSessionExpired={onSessionExpired}

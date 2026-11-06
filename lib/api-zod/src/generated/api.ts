@@ -699,6 +699,16 @@ export const AiSearchResponse = zod.object({
 
 
 /**
+ * @summary Remove a portfolio work or deactivate an original catalog design and clear all showroom bindings
+ */
+export const RemoveShowroomCatalogProductParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RemoveShowroomCatalogProductResponse = zod.void()
+
+
+/**
  * @summary Active showroom designs from the dedicated door, gate and railing catalogs
  */
 export const listShowroomProductsResponseOneIsUpcomingDefault = false;

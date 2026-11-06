@@ -1649,6 +1649,80 @@ export const useAiSearch = <TError = ErrorType<void>,
       return useMutation(getAiSearchMutationOptions(options));
     }
 
+export const getRemoveShowroomCatalogProductUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/showroom/products/${id}`
+}
+
+/**
+ * @summary Remove a portfolio work or deactivate an original catalog design and clear all showroom bindings
+ */
+export const removeShowroomCatalogProduct = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRemoveShowroomCatalogProductUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveShowroomCatalogProductMutationKey = () => ['removeShowroomCatalogProduct'] as const;
+
+export const getRemoveShowroomCatalogProductMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeShowroomCatalogProduct>>, TError,RemoveShowroomCatalogProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeShowroomCatalogProduct>>, TError,RemoveShowroomCatalogProductMutationVariables, TContext> => {
+
+const mutationKey = getRemoveShowroomCatalogProductMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeShowroomCatalogProduct>>, RemoveShowroomCatalogProductMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  removeShowroomCatalogProduct(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveShowroomCatalogProductMutationResult = NonNullable<Awaited<ReturnType<typeof removeShowroomCatalogProduct>>>
+
+    export type RemoveShowroomCatalogProductMutationError = ErrorType<void>
+    export type RemoveShowroomCatalogProductMutationVariables = {id: number}
+
+    /**
+ * @summary Remove a portfolio work or deactivate an original catalog design and clear all showroom bindings
+ */
+export const useRemoveShowroomCatalogProduct = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeShowroomCatalogProduct>>, TError,RemoveShowroomCatalogProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeShowroomCatalogProduct>>,
+        TError,
+        RemoveShowroomCatalogProductMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveShowroomCatalogProductMutationOptions(options));
+    }
+
 export const getListShowroomProductsUrl = () => {
 
 

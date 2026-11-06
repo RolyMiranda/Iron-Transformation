@@ -8,3 +8,11 @@ La publicación manual puede continuar aunque algunos pines de subcategoría o f
 **Why:** El usuario necesita poder publicar manualmente el showroom sin esperar a terminar la clasificación de todos los productos; ocultar o rechazar toda la experiencia por pins todavía vacíos impide poner en línea el trabajo válido.
 
 **How to apply:** Tratar la cobertura vacía como aviso en administración y dejar que la API publique. Mantener los filtros de la subcategoría para que no aparezcan productos incorrectos; no rellenar automáticamente los pins vacíos.
+
+## Retirar trabajos durante la revisión
+
+Eliminar un trabajo del portafolio lo retira de todos los pines inmediatamente. Para diseños de catálogos comerciales, conservar el original inactivo en vez de borrarlo físicamente; las imágenes y los archivos no se eliminan con esta acción.
+
+**Why:** La revisión del showroom necesita permitir retirar trabajos no deseados sin perder los originales que pueden formar parte del historial de cotizaciones u órdenes. La confirmación debe distinguir eliminar un trabajo de retirar un diseño.
+
+**How to apply:** Limpiar también las referencias de borrador, publicación, versiones y deshacer, sin publicar otros cambios pendientes ni restaurar asignaciones al recargar.
