@@ -20,6 +20,7 @@ type Props = {
   onChange: (value: ProductPresentation[]) => void;
   pinTargets: ShowroomPinAssignmentTarget[];
   onAssignSelectedToPin: (target: ShowroomPinAssignmentTarget, productIds: number[]) => boolean;
+  onChangeProductPins: (productId: number, pinIds: string[]) => void;
   onAutoPublishImageAssignments: (assignments: ShowroomImageAssignment[]) => Promise<ShowroomImageAutoPublishResponse | null>;
   canAutoPublish: boolean;
   onSessionExpired: () => void;
@@ -124,7 +125,7 @@ async function compressCatalogImages(imageUrls: string[]): Promise<{ imageData: 
 }
 
 export function ProductPresentationEditor({
-  products, value, onChange, pinTargets, onAssignSelectedToPin, onAutoPublishImageAssignments, canAutoPublish, onSessionExpired,
+  products, value, onChange, pinTargets, onAssignSelectedToPin, onChangeProductPins, onAutoPublishImageAssignments, canAutoPublish, onSessionExpired,
 }: Props) {
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -150,7 +151,7 @@ export function ProductPresentationEditor({
   const allVisibleSelected = filteredProducts.length > 0
     && filteredProducts.every((product) => selectedProductIds.includes(product.id));
   const compatiblePinTargets = selectedProductIds.length
-    ? pinTargets.filter((target) => selectedProductIds.every((id) => target.eligibleProductIds.includes(id)))
+    ? pinTargets.filter((target) => target.subcategory && selectedProductIds.every((id) => target.eligibleProductIds.includes(id)))
     : [];
   const selectedPinTarget = compatiblePinTargets.find((target) => target.id === selectedPinTargetId);
   const selectedCategoryCount = new Set(
@@ -170,7 +171,13 @@ export function ProductPresentationEditor({
     const current = findPresentation(productId)?.[field] ?? { en: "", es: "" };
     patch(productId, { [field]: { ...current, [language]: text } });
   };
-  const removePresentation = (productId: number) => onChange(value.filter((entry) => entry.productId !== productId));
+  const removePresentation = (productId: number) => {
+    const manual = findPresentation(productId)?.pinIds;
+    onChange([
+      ...value.filter((entry) => entry.productId !== productId),
+      ...(manual !== undefined ? [{ productId, pinIds: manual }] : []),
+    ]);
+  };
   const toggleProductSelection = (productId: number, checked: boolean) => {
     setAssignmentMessage("");
     setSelectedProductIds((current) => checked
@@ -527,9 +534,14 @@ export function ProductPresentationEditor({
           const entry = findPresentation(product.id);
           const isOpen = activeId === product.id;
           const isSelected = selectedProductIds.includes(product.id);
-          const assignedPinLabels = pinTargets
+          const assignedPinIds = entry?.pinIds ?? pinTargets
             .filter((target) => target.assignedProductIds.includes(product.id))
-            .map((target) => target.subcategory);
+            .map((target) => target.id);
+          const assignedPinLabels = pinTargets.filter((target) => assignedPinIds.includes(target.id))
+            .map((target) => target.subcategory || target.pinLabel);
+          const editablePinTargets = pinTargets.filter((target) =>
+            target.eligibleProductIds.includes(product.id) || assignedPinIds.includes(target.id),
+          );
           const originalImages = product.imageUrls ?? [];
           const imageUrls = entry?.imageUrls?.length ? entry.imageUrls : originalImages;
           const formatLabels: Record<(typeof presentationFormats)[number], string> = {
@@ -554,7 +566,7 @@ export function ProductPresentationEditor({
                     <span className="block truncate text-xs text-muted-foreground">{product.category} · {product.sourceType ?? "Catálogo"}</span>
                     {assignedPinLabels.length > 0
                       ? <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary" data-testid={`text-product-pins-${product.id}`}>Pines: {assignedPinLabels.join(", ")}</span>
-                      : entry?.subcategory?.trim() && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">Pin sugerido: {entry.subcategory}</span>}
+                      : <span className="mt-1 block text-[10px] text-muted-foreground">{entry?.pinIds !== undefined ? "Sin pines asignados" : entry?.subcategory?.trim() ? `Pin sugerido: ${entry.subcategory}` : "Sin pines asignados"}</span>}
                     {entry?.format && <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-wide text-primary">{formatLabels[entry.format]}</span>}
                   </span>
                   <span className="text-xs text-muted-foreground">{isOpen ? "Cerrar" : "Editar"}</span>
@@ -562,6 +574,39 @@ export function ProductPresentationEditor({
               </div>
               {isOpen && (
                 <div className="space-y-4 border-t border-border p-3">
+                  <fieldset className="space-y-2" disabled={analysisBusy}>
+                    <legend className={label}>Pines del showroom · selección múltiple</legend>
+                    <p className="text-xs text-muted-foreground">Marca los destinos correctos y desmarca los incorrectos. Tu selección sustituye la asignación de la IA. Guarda y publica los cambios.</p>
+                    {assignedPinIds.length > 0 && (
+                      <Button type="button" size="sm" variant="outline" onClick={() => onChangeProductPins(product.id, [])}>
+                        Quitar todos los pines
+                      </Button>
+                    )}
+                    <div className="max-h-64 space-y-2 overflow-y-auto border border-border p-3">
+                      {editablePinTargets.map((target) => {
+                        const checked = assignedPinIds.includes(target.id);
+                        const compatible = target.eligibleProductIds.includes(product.id);
+                        return (
+                          <label key={target.id} className="flex items-start gap-2 text-xs">
+                            <Checkbox
+                              checked={checked}
+                              disabled={!compatible && !checked}
+                              aria-label={`${product.name}: ${target.roomName} · ${target.pinLabel}`}
+                              data-testid={`checkbox-product-pin-${product.id}-${target.id}`}
+                              onCheckedChange={(selected) => onChangeProductPins(product.id, selected === true
+                                ? [...assignedPinIds, target.id]
+                                : assignedPinIds.filter((id) => id !== target.id))}
+                            />
+                            <span className="min-w-0">
+                              <span className="block font-semibold">{target.pinLabel}</span>
+                              <span className="text-muted-foreground">{target.roomName} · {target.category}{!target.visible ? " · Oculto" : ""}{!compatible ? " · Categoría incorrecta: quitar" : ""}</span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                      {!editablePinTargets.length && <p className="text-xs text-muted-foreground">No hay pines para esta categoría en las salas actuales.</p>}
+                    </div>
+                  </fieldset>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label><span className={label}>Nombre alternativo · English</span><Input value={localized(entry?.nameI18n, "en")} onChange={(event) => patchLocalized(product.id, "nameI18n", "en", event.target.value)} placeholder={product.name} /></label>
                     <label><span className={label}>Nombre alternativo · Español</span><Input value={localized(entry?.nameI18n, "es")} onChange={(event) => patchLocalized(product.id, "nameI18n", "es", event.target.value)} placeholder={product.name} /></label>

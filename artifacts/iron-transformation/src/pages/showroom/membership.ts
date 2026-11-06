@@ -4,6 +4,7 @@ type MembershipProduct = {
   showroomSubcategory?: string;
   showroomPinId?: string;
   showroomPinIds?: string[];
+  showroomManualPinIds?: string[];
 };
 type MembershipDestination = {
   category: string;
@@ -25,6 +26,9 @@ export function productMatchesHotspot(product: MembershipProduct, hotspot: Membe
   // must not exclude it from its own entire family.
   if (!hotspot.showroomPinId && !hotspot.subcategory?.trim() && !hotspot.productIds.length) {
     return Boolean(category(hotspot.category)) && category(hotspot.category) === category(product.category);
+  }
+  if (product.showroomManualPinIds !== undefined && hotspot.showroomPinId) {
+    return product.showroomManualPinIds.includes(hotspot.showroomPinId);
   }
   const explicitlyAssigned = hotspot.productIds.includes(product.id)
     || Boolean(hotspot.showroomPinId && product.showroomPinIds?.includes(hotspot.showroomPinId));

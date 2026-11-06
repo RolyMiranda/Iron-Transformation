@@ -2,6 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { matchesShowroomPinMembership, productMatchesHotspot } from "./membership.ts";
 
+test("manual pins override stale AI, portfolio metadata and explicit old pin lists", () => {
+  const product = { id: 9, category: "Doors", showroomPinIds: ["gates:double"], showroomSubcategory: "Pedestrian doors", showroomManualPinIds: ["doors:entry", "doors:double"] };
+  assert.equal(productMatchesHotspot(product, { category: "Gates", productIds: [9], showroomPinId: "gates:double" }), false);
+  assert.equal(productMatchesHotspot(product, { category: "Doors", productIds: [], showroomPinId: "doors:entry", subcategory: "Entry Doors" }), true);
+  assert.equal(productMatchesHotspot(product, { category: "Doors", productIds: [], showroomPinId: "doors:double" }), true);
+  assert.equal(productMatchesHotspot({ ...product, showroomManualPinIds: [] }, { category: "Doors", productIds: [9], showroomPinId: "doors:entry" }), false);
+  assert.equal(productMatchesHotspot(product, { category: "Doors", productIds: [] }), true);
+});
+
 test("an explicit pin assignment overrides the product's legacy single subcategory", () => {
   assert.equal(matchesShowroomPinMembership(42, [42], "Single Gates", "Double Gates"), true);
 });

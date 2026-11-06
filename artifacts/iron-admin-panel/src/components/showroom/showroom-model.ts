@@ -21,6 +21,7 @@ export type ProductImageViewType = "product" | "installed" | "details" | "assemb
 export type ProductImageView = { imageUrl: string; type: ProductImageViewType };
 export type ProductPresentation = {
   productId: number;
+  pinIds?: string[];
   subcategory?: string;
   nameI18n?: LocalizedText;
   descriptionI18n?: LocalizedText;
@@ -58,7 +59,7 @@ export type ShowroomImageAutoPublishResponse = {
   publishedProductIds: number[];
   skippedProducts: Array<{ productId: number; reason: string }>;
 };
-export type Product = { id: number; name: string; category: string; slug?: string; sourceType?: string; isActive: boolean; description?: string; descriptionEn?: string; descriptionEs?: string; style?: string; imageUrls?: string[]; detailImageUrls?: string[] };
+export type Product = { id: number; name: string; category: string; slug?: string; sourceType?: string; isActive: boolean; description?: string; descriptionEn?: string; descriptionEs?: string; style?: string; imageUrls?: string[]; detailImageUrls?: string[]; showroomPinId?: string; showroomPinIds?: string[] };
 
 export const DEFAULT_DOOR_SLOT: DoorSlot = { x: 0.362, y: 0.35, width: 0.09, height: 0.252 };
 export const emptyScene = (): Scene => ({ id: crypto.randomUUID(), title: "Nueva escena", nameI18n: { en: "New room", es: "Nueva sala" }, titleI18n: { en: "New scene", es: "Nueva escena" }, descriptionI18n: { en: "", es: "" }, anchor: "", primaryCategory: "Gates", mobileFocus: { x: 50, y: 50 }, imageUrl: "", hotspots: [] });

@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { SceneCanvas } from "./showroom/scene-canvas";
 import { ProductPresentationEditor } from "./showroom/product-presentation-editor";
+import { assignedProductPins, replaceProductPins } from "./showroom/product-pin-membership";
 import { ShowroomPortfolioUploader } from "./showroom/showroom-portfolio-uploader";
 import { PilotEditor } from "./showroom/pilot-editor";
 import { FamilyAnimationEditor } from "./showroom/family-animation-editor";
@@ -316,11 +317,9 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   const pinAssignmentTargets: ShowroomPinAssignmentTarget[] = scenes.flatMap((targetScene) =>
     targetScene.hotspots.flatMap((targetHotspot) => {
       const subcategory = inferShowroomPinSubcategory(targetScene, targetHotspot);
-      if (!subcategory) return [];
       const eligibleProductIds = products
         .filter((product) => product.isActive && matchesPinCategory(product, targetHotspot.category))
         .map((product) => product.id);
-      if (!eligibleProductIds.length) return [];
       return [{
         id: `${targetScene.id}:${targetHotspot.id}`,
         sceneId: targetScene.id,
@@ -330,11 +329,26 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         category: targetHotspot.category,
         subcategory,
         eligibleProductIds,
-        assignedProductIds: [...new Set(targetHotspot.productIds ?? [])],
+        assignedProductIds: products.filter((product) =>
+          assignedProductPins(state.draft, product).includes(`${targetScene.id}:${targetHotspot.id}`),
+        ).map((product) => product.id),
         visible: targetHotspot.visible,
       }];
     }),
   );
+  const changeProductPins = (productId: number, pinIds: string[]) => {
+    const product = products.find((item) => item.id === productId && item.isActive);
+    const existing = product ? assignedProductPins(stateRef.current!.draft, product) : [];
+    if (!product || pinIds.some((id) => !pinAssignmentTargets.some((target) =>
+      target.id === id && (target.eligibleProductIds.includes(productId) || existing.includes(id)),
+    ))) {
+      setError("Selecciona pines de la misma categoría que el producto. Puedes quitar cualquier asignación incorrecta.");
+      return;
+    }
+    edit((draft) => replaceProductPins(draft, productId, pinIds));
+    setError("");
+    setNotice("Pines corregidos en el borrador. Guarda y publica para actualizar el showroom público.");
+  };
   const assignCatalogProductsToPin = (target: ShowroomPinAssignmentTarget, productIds: number[]) => {
     const currentDraft = stateRef.current?.draft;
     if (!currentDraft) return false;
@@ -356,7 +370,11 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     const presentations = new Map((currentDraft.productPresentations ?? []).map((entry) => [entry.productId, entry]));
     for (const productId of selectedIds) {
       const current = presentations.get(productId) ?? { productId };
-      presentations.set(productId, { ...current, subcategory: current.subcategory ?? subcategory });
+      presentations.set(productId, {
+        ...current,
+        subcategory: current.subcategory ?? subcategory,
+        ...(current.pinIds !== undefined ? { pinIds: [...new Set([...current.pinIds, target.id])] } : {}),
+      });
     }
     edit((draft) => ({
       ...draft,
@@ -733,6 +751,7 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         onChange={(productPresentations) => edit((draft) => ({ ...draft, productPresentations }))}
         pinTargets={pinAssignmentTargets}
         onAssignSelectedToPin={assignCatalogProductsToPin}
+        onChangeProductPins={changeProductPins}
         onAutoPublishImageAssignments={autoPublishImageAssignments}
         canAutoPublish={canPublish}
         onSessionExpired={onSessionExpired}

@@ -81,6 +81,7 @@ export type ProductTechnicalDetails = {
 };
 export type ProductPresentation = {
   productId: number;
+  pinIds?: string[];
   subcategory?: string;
   nameI18n?: { en: string; es: string };
   descriptionI18n?: { en: string; es: string };
@@ -94,6 +95,7 @@ export type ShowroomProduct = Product & {
   imageViews?: Array<{ imageUrl: string; type: "product" | "installed" | "details" | "assembly" | "pattern" | "unknown" }>;
   showroomSubcategory?: string;
   showroomPinId?: string;
+  showroomManualPinIds?: string[];
   showroomFormat?: ProductPresentation["format"];
   showroomSource?: ProductPresentation["source"];
 };

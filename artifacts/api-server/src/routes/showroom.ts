@@ -55,6 +55,7 @@ const SceneSchema = z.object({
 });
 const ProductPresentationSchema = z.object({
   productId: z.number().int().refine((id) => id !== 0),
+  pinIds: z.array(z.string().trim().min(1).max(201)).max(400).optional(),
   subcategory: z.string().trim().min(1).max(80).optional(),
   nameI18n: z.object({ en: z.string().max(160), es: z.string().max(160) }).optional(),
   descriptionI18n: z.object({ en: z.string().max(1000), es: z.string().max(1000) }).optional(),

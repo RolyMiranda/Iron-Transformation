@@ -8,3 +8,9 @@ Las asignaciones visuales confiables del showroom se publican sin aprobación ad
 **Why:** El usuario pidió que clasificar por imagen publique la asignación directamente, sin pedirle aprobación producto por producto; una subcategoría dudosa puede mostrar un artículo en una colección incorrecta. Las vistas de detalle e instalación ayudan a identificar el mismo producto y separar categorías como Single Gates y Double Gates.
 
 **How to apply:** Usar solo pines visibles y compatibles con la categoría, estilo y formato de los productos existentes; analizar todas sus imágenes; publicar desde administración solo si la confianza es al menos 70%; al añadir un producto a un pin, conservar sus asignaciones a los demás y usar el vínculo explícito del pin al filtrar el showroom.
+
+Las asignaciones de la IA deben poder corregirse por producto, con selección múltiple de pines. La corrección manual prevalece sobre las sugerencias de IA y los vínculos heredados, incluso si el administrador quita todos los pines.
+
+**Why:** El usuario señaló una puerta de entrada clasificada en el pin de portones y pidió editar las asignaciones después del análisis.
+
+**How to apply:** Conservar las correcciones al guardar, recargar y publicar. No restaurar automáticamente un pin retirado ni eliminar las correcciones al restaurar únicamente los textos o imágenes de presentación.

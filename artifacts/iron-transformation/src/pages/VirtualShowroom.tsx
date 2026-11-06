@@ -343,6 +343,7 @@ export default function VirtualShowroom() {
         showroomFormat: presentation?.format,
         showroomSource: presentation?.source,
         showroomSubcategory: source.showroomSubcategory || presentation?.subcategory,
+        showroomManualPinIds: presentation?.pinIds,
         showroomPinId: source.showroomPinId,
         showroomPinIds: source.showroomPinIds,
       }] as const;
