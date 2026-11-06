@@ -1,6 +1,7 @@
 import { ACTIVE_CITY_DATA } from "../lib/cityLandingData";
 import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import { REGIONAL_LANDING_DATA, REGIONAL_LANDING_SLUGS } from "../lib/regionalLandingData";
+import { HELP_ANSWERS, HELP_INTRO, faqStructuredData } from "./answerContent";
 
 const SITE_URL = "https://irontransformation.com";
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`;
@@ -197,18 +198,12 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     description: "Find answers about custom iron gates, railings, doors, fencing, staircases, estimates, installation, finishes, and service areas.",
     h1: "Answers before the first site visit.",
     eyebrow: "Help & frequently asked questions",
-    lead: "Learn how custom ironwork is designed, priced, fabricated, finished, and installed, from the first conversation through the final details.",
+    lead: HELP_INTRO.en,
     sections: [
       { heading: "From idea to installation", text: "We review your property, measurements, access, desired style, finish, and budget before preparing a clear estimate." },
       { heading: "Still have a question?", text: "Call or text the studio for a direct answer, or send a project brief through the quote form." },
     ],
-    faqs: [
-      { question: "What happens after I send a project request?", answer: "The studio reviews your project details and follows up to discuss the right next step." },
-      { question: "How do custom ironwork projects begin?", answer: "Send a brief with the property location, project type, photos, references, and timing. The studio will recommend the right next step." },
-      { question: "Do you work on projects outside Clearwater?", answer: "Tell us where the project is and what you need. Our team will review the details with you and discuss next steps." },
-      { question: "Do you sell ready-to-order products?", answer: "Selected store pieces have listed prices and checkout. Larger architectural work is quoted separately after we learn about the property." },
-      { question: "What should I send with my inquiry?", answer: "Photos, approximate dimensions, the city, the kind of ironwork you need, and any style or finish references are useful." },
-    ],
+    faqs: HELP_ANSWERS.en,
   },
   "/quote": {
     title: "Request a Free Ironwork Estimate | Iron Transformation",
@@ -865,19 +860,35 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
   const page = getSeoPage(pathname);
   const canonicalPath = page.canonicalPath ?? pathname.replace(/^\/railings\/catalog\//, "/stairs/catalog/");
   const canonical = routeUrl(canonicalPath);
+  const isService = pathname.startsWith("/services/") || Boolean(SERVICE_FAQS[pathname]);
   const pageSchema = {
     "@context": "https://schema.org",
-    "@type": pathname.startsWith("/services/") || SERVICE_FAQS[pathname] ? "Service" : pathname === "/portfolio" || pathname === "/catalog" ? "CollectionPage" : "WebPage",
+    "@type": pathname === "/portfolio" || pathname === "/catalog" ? "CollectionPage" : "WebPage",
     "@id": `${canonical}#webpage`,
     name: page.title,
     description: page.description,
     url: canonical,
-    isPartOf: { "@type": "WebSite", name: "Iron Transformation", url: SITE_URL },
+    inLanguage: "en",
+    isPartOf: { "@id": `${SITE_URL}#website` },
+    about: { "@id": `${SITE_URL}#local-business` },
+    publisher: { "@id": `${SITE_URL}#organization` },
+    breadcrumb: { "@id": `${canonical}#breadcrumb` },
     ...(page.image ? { image: routeUrl(page.image) } : {}),
-    ...(pathname.startsWith("/services/") || SERVICE_FAQS[pathname]
-      ? { serviceType: page.eyebrow, provider: { "@id": `${SITE_URL}#local-business` }, areaServed: page.eyebrow }
-      : {}),
+    ...(isService ? { mainEntity: { "@id": `${canonical}#service` } } : {}),
   };
+  const serviceSchema = isService ? {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${canonical}#service`,
+    name: page.title,
+    description: page.description,
+    url: canonical,
+    serviceType: page.eyebrow,
+    provider: { "@id": `${SITE_URL}#local-business` },
+    // A marketing eyebrow is not a geographic service area.
+    areaServed: { "@type": "State", name: "Florida" },
+    mainEntityOfPage: { "@id": `${canonical}#webpage` },
+  } : null;
   const siteSchema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -905,7 +916,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
           addressRegion: "FL",
           addressCountry: "US",
         },
-        areaServed: "Clearwater, Florida; other project locations reviewed by the studio.",
+        areaServed: SERVICE_AREA_SUMMARY_EN,
         openingHoursSpecification: [
           { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "17:00" },
           { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:00", closes: "14:00" },
@@ -918,6 +929,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
         name: "Iron Transformation",
         url: SITE_URL,
         publisher: { "@id": `${SITE_URL}#organization` },
+        inLanguage: ["en", "es"],
       },
     ],
   };
@@ -963,23 +975,17 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
     })),
   };
   const socialImage = page.image ? routeUrl(page.image) : DEFAULT_OG_IMAGE;
-  const faqSchema = page.faqs?.length
-    ? {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "@id": `${canonical}#faq`,
-        mainEntity: page.faqs.map((faq) => ({
-          "@type": "Question",
-          name: faq.question,
-          acceptedAnswer: { "@type": "Answer", text: faq.answer },
-        })),
-      }
+  // Help has one shared source for prerendered, visible, and structured answers.
+  // Service FAQs can be edited in Admin; their schema is set from actual visible
+  // copy on hydration rather than claiming the built-in fallback is current.
+  const faqSchema = pathname === "/help" && page.faqs?.length
+    ? faqStructuredData(page.faqs, canonical)
     : null;
   const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
   let output = html
     .replace(/<style data-seo-shell-style>[\s\S]*?<\/style>/gi, "")
-    .replace(/<script[^>]*data-seo-(?:route|site|breadcrumb|navigation|faq)-schema="true"[^>]*>[\s\S]*?<\/script>/gi, "");
+    .replace(/<script[^>]*data-seo-(?:route|site|service|breadcrumb|navigation|faq)-schema="true"[^>]*>[\s\S]*?<\/script>/gi, "");
   output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(page.title)}</title>`);
   output = replaceMeta(output, "name=[\"']description[\"']", `<meta name="description" content="${escapeHtml(page.description)}" />`);
   output = replaceMeta(output, "name=[\"']robots[\"']", `<meta name="robots" content="${escapeHtml(page.robots ?? "index, follow")}" />`);
@@ -996,6 +1002,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
     `<script type="application/ld+json" data-seo-breadcrumb-schema="true">${safeJson(breadcrumbSchema)}</script>`,
     `<script type="application/ld+json" data-seo-navigation-schema="true">${safeJson(navigationSchema)}</script>`,
     `<script type="application/ld+json" data-seo-route-schema="true">${safeJson(pageSchema)}</script>`,
+    serviceSchema ? `<script type="application/ld+json" data-seo-service-schema="true">${safeJson(serviceSchema)}</script>` : "",
     faqSchema ? `<script type="application/ld+json" data-seo-faq-schema="true">${safeJson(faqSchema)}</script>` : "",
   ].filter(Boolean).join("\n    ");
   output = output.replace("</head>", `    ${SEO_SHELL_STYLE}\n    ${schemaScripts}\n  </head>`);

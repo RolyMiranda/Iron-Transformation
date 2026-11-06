@@ -38,3 +38,9 @@ Las rutas administrativas nuevas también deben registrarse en el conjunto de ru
 **Why:** El preview resuelve primero las rutas HTML conocidas; una ruta administrativa omitida puede entregar la Home antes de que el guard de autenticación del panel se ejecute.
 
 **How to apply:** Al añadir una pantalla bajo `/admin`, probar su URL directa sin sesión y confirmar que conserva el flujo de login, además de probar la navegación interna.
+
+El marcado AEO de preguntas frecuentes debe describir las respuestas que el visitante realmente puede consultar; no usar un fallback compilado como prueba de contenido administrable vigente.
+
+**Why:** Las FAQ de servicios pueden cambiar desde administración y por idioma. Un schema con respuestas diferentes del contenido visible contradice las directrices de Google y crea información comercial inconsistente.
+
+**How to apply:** Compartir la fuente del texto público y su JSON-LD cuando sea estática. Para respuestas administrables, generar el marcado a partir del contenido resuelto que se muestra, sin inventar precios, plazos, estadísticas, reseñas ni garantías de aparición en asistentes de IA.

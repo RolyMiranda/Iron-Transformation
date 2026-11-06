@@ -312,7 +312,7 @@ export default function PublicLayout({ children, immersive = false }: { children
     const schema = {
       "@context": "https://schema.org",
       "@type": "LocalBusiness",
-      "@id": `${profile.siteUrl.replace(/\/$/, "")}#localbusiness`,
+      "@id": `${profile.siteUrl.replace(/\/$/, "")}#local-business`,
       name: profile.siteName,
       description: profile.siteDescription,
       url: profile.siteUrl,

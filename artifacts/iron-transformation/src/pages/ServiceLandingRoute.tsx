@@ -17,6 +17,7 @@ import ServiceLandingPage, {
   type ServiceProject,
 } from "@/components/ServiceLandingPage";
 import { useSEO } from "@/hooks/useSEO";
+import { useFaqSchema } from "@/hooks/useFaqSchema";
 import { localizedText } from "@/lib/localizedText";
 import { getManagedImageAlt } from "@/lib/imageAlt";
 import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
@@ -364,6 +365,7 @@ function ServiceLandingRoute() {
         : "Gate 0012001",
     };
   }, [baseConfig, savedContent, savedPage, spanish]);
+  useFaqSchema(config.faqs ?? [], language, normalizedLocation);
   const { data: portfolio = [] } = useListPortfolio();
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
