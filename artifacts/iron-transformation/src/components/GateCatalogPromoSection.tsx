@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
@@ -93,7 +94,7 @@ export default function GateCatalogPromoSection() {
               <article key={gate.id} className="group overflow-hidden border border-[#5a5b53] bg-[#292a26]" data-testid={`card-home-gate-catalog-${gate.id}`}>
                 <Link href={`/gates/catalog/${gate.slug}`} className="block">
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#f2eee6] p-2">
-                    <img src={imageUrl(gate.imageUrl)} alt={`${gateName(gate)} — ${gate.code}`} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
+                    <img src={imageUrl(gate.imageUrl)} alt={englishImageAlt(gate)} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
                     <span className="absolute left-3 top-3 bg-[#f2eee6] px-2 py-1 font-mono text-[9px] font-bold tracking-[0.12em] text-[#292a26]">{gate.code}</span>
                   </div>
                   <div className="p-4">

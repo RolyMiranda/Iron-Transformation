@@ -1,3 +1,4 @@
+import { englishImageAlt } from "./englishImageAlt";
 import type { PortfolioProject } from "@workspace/api-client-react";
 import { projectPath } from "@/lib/seoPaths";
 import { siteText } from "@/lib/siteContent";
@@ -119,7 +120,7 @@ export function resolveCityPageGallery({
       return imageUrls.map((src, index) => ({
         id: `${project.id}-${index}-${src}`,
         src,
-        alt: `${project.title} custom ironwork by Iron Transformation`,
+        alt: englishImageAlt(project),
         title: project.title,
         type: project.type,
         location: project.city === "Multiple Florida locations" ? undefined : project.city,
@@ -173,7 +174,7 @@ export function resolveCityPageGallery({
     return imageUrls.map((src, index) => ({
       id: `${project.id}-${index}-${src}`,
       src,
-      alt: `${project.title} custom ironwork by Iron Transformation`,
+      alt: englishImageAlt(project),
       title: project.title,
       type: project.type,
       location: project.city === "Multiple Florida locations" ? undefined : project.city,

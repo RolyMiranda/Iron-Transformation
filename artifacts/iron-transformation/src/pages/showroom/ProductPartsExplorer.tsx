@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useReducedMotion } from "framer-motion";
 import { Image as ImageIcon, RotateCcw, ScanLine } from "lucide-react";
@@ -169,7 +170,7 @@ export function ProductPartsExplorer({
       >
         {image ? (
           <>
-            <img src={image} alt={product.name} aria-hidden={active} className="parts-original" loading="lazy" />
+            <img src={image} alt={englishImageAlt(product)} aria-hidden={active} className="parts-original" loading="lazy" />
             <PartsSvg product={product} image={image} parts={parts} uid={uid} active={active} selected={selected} locale={locale} />
             <div className="parts-badge"><span aria-hidden="true" />{locale === "es" ? "Vista explicativa" : "Illustrative view"}</div>
             <div className="parts-overlay-controls">

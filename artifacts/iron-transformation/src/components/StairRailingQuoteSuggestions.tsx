@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { Check, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 
@@ -123,7 +124,7 @@ export function StairRailingQuoteSuggestions({
                 <div className={`grid aspect-[4/3] gap-1 bg-muted p-1 ${detailImages.length ? "grid-cols-[2fr_1fr] grid-rows-2" : "grid-cols-1 grid-rows-1"}`}>
                   <img
                     src={imageSource(design.imageUrl)}
-                    alt={`${name} — ${isSpanish ? "imagen principal" : "main image"}`}
+                    alt={englishImageAlt(design)}
                     loading="lazy"
                     decoding="async"
                     className={`h-full min-h-0 w-full bg-background object-contain ${detailImages.length ? "row-span-2" : ""}`}
@@ -132,7 +133,7 @@ export function StairRailingQuoteSuggestions({
                     <img
                       key={`${image}-${index}`}
                       src={imageSource(image)}
-                      alt={`${name} — ${isSpanish ? "detalle" : "detail"} ${index + 1}`}
+                      alt={englishImageAlt(design)}
                       loading="lazy"
                       decoding="async"
                       className="h-full min-h-0 w-full bg-background object-contain"

@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { ArrowRight, MapPin } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -157,7 +158,8 @@ export default function CategoryPortfolio({ category }: { category: Category }) 
                   {portfolioCoverImage(project) ? (
                     <ImagePreview
                       src={portfolioCoverImage(project)!}
-                      alt={portfolioTitle(project, isSpanish ? "es" : "en", SPANISH_TITLES[project.slug ?? ""])}
+                      alt={englishImageAlt(project)}
+                      descriptionEn={englishImageAlt(project)}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"
                       share={{

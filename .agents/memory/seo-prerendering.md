@@ -44,3 +44,9 @@ El marcado AEO de preguntas frecuentes debe describir las respuestas que el visi
 **Why:** Las FAQ de servicios pueden cambiar desde administración y por idioma. Un schema con respuestas diferentes del contenido visible contradice las directrices de Google y crea información comercial inconsistente.
 
 **How to apply:** Compartir la fuente del texto público y su JSON-LD cuando sea estática. Para respuestas administrables, generar el marcado a partir del contenido resuelto que se muestra, sin inventar precios, plazos, estadísticas, reseñas ni garantías de aparición en asistentes de IA.
+
+Los `alt` de las imágenes públicas de productos y trabajos deben usar su descripción en inglés, incluso cuando la interfaz esté en español.
+
+**Why:** el usuario pidió verificar que el alt de cada imagen o producto sea la descripción en inglés que tenga.
+
+**How to apply:** priorizar la descripción EN vigente sobre nombres traducidos y textos SEO generados aparte; usar un nombre en inglés como respaldo si no hay descripción. Mantener la misma regla en galerías, showroom y HTML inicial para buscadores, sin inventar descripciones.

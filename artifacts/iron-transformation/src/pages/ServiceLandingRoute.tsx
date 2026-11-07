@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -19,7 +20,6 @@ import ServiceLandingPage, {
 import { useSEO } from "@/hooks/useSEO";
 import { useFaqSchema } from "@/hooks/useFaqSchema";
 import { localizedText } from "@/lib/localizedText";
-import { getManagedImageAlt } from "@/lib/imageAlt";
 import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { projectPath } from "@/lib/seoPaths";
 import { siteText, siteTextList } from "@/lib/siteContent";
@@ -368,26 +368,6 @@ function ServiceLandingRoute() {
   useFaqSchema(config.faqs ?? [], language, normalizedLocation);
   const { data: portfolio = [] } = useListPortfolio();
   const createQuote = useCreateQuote();
-  const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    let active = true;
-    const imageUrls = portfolio
-      .filter((project) => project.collectionSlugs?.includes(config.slug))
-      .map((project) => portfolioCoverImage(project))
-      .filter((url): url is string => Boolean(url));
-
-    void Promise.all(imageUrls.map(async (url) => [url, await getManagedImageAlt(url)] as const))
-      .then((entries) => {
-        if (!active) return;
-        setManagedImageAlts(Object.fromEntries(entries.filter((entry): entry is [string, string] => Boolean(entry[1]))));
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [config.slug, portfolio]);
-
   const projects = useMemo<ServiceProject[]>(() => {
     const assignments = savedPage?.assignments ?? [];
     const matches = isConfigured
@@ -417,9 +397,7 @@ function ServiceLandingRoute() {
           title: project.title,
           href: projectPath(project),
           imageUrl,
-          alt: index === 0 && config.heroImageAlt
-            ? config.heroImageAlt
-            : managedImageAlts[imageUrl] ?? `${project.title} custom ${config.slug.replace("-", " ")}`,
+          alt: englishImageAlt(project),
           location: project.city === "Multiple Florida locations" ? undefined : project.city,
           type: project.type,
           material: project.material,
@@ -445,7 +423,7 @@ function ServiceLandingRoute() {
       }];
     }
     return mapped;
-  }, [config, isConfigured, managedImageAlts, portfolio, savedPage]);
+  }, [config, isConfigured, portfolio, savedPage]);
 
   useSEO({
     title: config.seoTitle,

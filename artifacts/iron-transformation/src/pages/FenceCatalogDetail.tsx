@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link, useParams } from "wouter";
 import { useState } from "react";
@@ -62,7 +63,7 @@ export default function FenceCatalogDetail() {
               <div className="relative border border-[#d7d0c4] bg-white p-3 sm:p-8" data-testid="fence-design-image-gallery">
                 <ImagePreview
                   src={asset(images[active])}
-                  alt={`${title} — ${design.code}`}
+                  alt={englishImageAlt(design)}
                   className="aspect-[4/3] w-full"
                   imageClassName="h-full w-full object-contain"
                 />
@@ -102,7 +103,7 @@ export default function FenceCatalogDetail() {
                         aria-label={`${es ? "Seleccionar imagen" : "Select image"} ${index + 1}`}
                         aria-pressed={index === active}
                       >
-                        <img src={asset(image)} alt="" className="h-full w-full object-contain" loading="lazy" decoding="async" />
+                        <img src={asset(image)} alt={englishImageAlt(design)} className="h-full w-full object-contain" loading="lazy" decoding="async" />
                       </button>
                     ))}
                   </div>

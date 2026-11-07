@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useLeadDraft } from "@/hooks/useLeadDraft";
 import { useEffect, useState } from "react";
 import { useParams, Link, useLocation } from "wouter";
@@ -13,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { useTranslation } from "react-i18next";
 import CatalogCrossReferences from "@/components/CatalogCrossReferences";
 import { useSEO } from "@/hooks/useSEO";
-import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
@@ -81,7 +81,6 @@ export default function ProductDetail() {
   const { t, i18n } = useTranslation();
   const [activeImg, setActiveImg] = useState(0);
   const [added, setAdded] = useState(false);
-  const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
   const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
   const [relatedShopProducts, setRelatedShopProducts] = useState<RelatedShopProduct[]>([]);
 
@@ -104,15 +103,6 @@ export default function ProductDetail() {
   useEffect(() => {
     if (product?.slug && product.slug !== slug) setLocation(`/catalog/${product.slug}`);
   }, [product?.slug, setLocation, slug]);
-
-  useEffect(() => {
-    const imageUrls = product?.imageUrls ?? [];
-    if (!imageUrls.length) {
-      setManagedImageAlts({});
-      return;
-    }
-    void getManagedImageAlts(imageUrls).then(setManagedImageAlts);
-  }, [product?.imageUrls]);
 
   useEffect(() => {
     if (!product) return;
@@ -250,7 +240,7 @@ export default function ProductDetail() {
           <div className="space-y-4">
             <div className="aspect-[4/5] bg-card border border-border relative overflow-hidden">
               {images[activeImg] ? (
-                <ImagePreview src={images[activeImg]} alt={product.name} className="absolute inset-0 h-full w-full" />
+                <ImagePreview src={images[activeImg]} alt={englishImageAlt(product)} descriptionEn={englishImageAlt(product)} className="absolute inset-0 h-full w-full" />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/30 font-display text-4xl font-bold uppercase">IT</div>
               )}
@@ -260,7 +250,7 @@ export default function ProductDetail() {
                 {images.map((img, idx) => (
                   <button key={idx} onClick={() => setActiveImg(idx)}
                     className={`aspect-square bg-card border overflow-hidden transition-all ${idx === activeImg ? "border-primary ring-1 ring-primary/50" : "border-border hover:border-primary/50"}`}>
-                    <img src={img} alt={managedImageAlts[img] ?? `${product.name} ${idx + 1}`} width={240} height={240} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    <img src={img} alt={englishImageAlt(product)} width={240} height={240} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -518,7 +508,7 @@ export default function ProductDetail() {
                    {relatedShopProducts.map((item) => (
                      <Link key={item.id} href={`/catalog/${item.slug}`} className="group border border-border bg-card transition-colors hover:border-primary/60">
                        {item.imageUrls[0] && (
-                         <img src={item.imageUrls[0]} alt={item.name} className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
+                         <img src={item.imageUrls[0]} alt={englishImageAlt(item)} className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
                        )}
                        <div className="p-3">
                          <div className="text-sm font-bold leading-tight">{item.name}</div>
@@ -570,7 +560,7 @@ export default function ProductDetail() {
                             : (isSpanish ? "Correo electrónico" : "Email"),
                         },
                       ]}
-                      images={images[activeImg] ? [{ src: images[activeImg], alt: product.name }] : []}
+                      images={images[activeImg] ? [{ src: images[activeImg], alt: englishImageAlt(product) }] : []}
                     />
                     <button onClick={() => setLocation("/")} className="text-xs text-primary hover:underline uppercase tracking-widest font-bold">
                       {t("product.success_back")}

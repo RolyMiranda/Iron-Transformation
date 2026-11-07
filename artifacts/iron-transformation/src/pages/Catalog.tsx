@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useState } from "react";
 import { Link } from "wouter";
 import { useListProducts } from "@workspace/api-client-react";
@@ -172,7 +173,8 @@ export default function Catalog() {
                   {product.imageUrls?.[0] ? (
                     <ImagePreview
                       src={product.imageUrls[0]}
-                      alt={product.name}
+                      alt={englishImageAlt(product)}
+                      descriptionEn={englishImageAlt(product)}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="grayscale-[10%] group-hover:grayscale-0 transition-transform duration-700 group-hover:scale-105"
                       onTriggerClick={(event) => {

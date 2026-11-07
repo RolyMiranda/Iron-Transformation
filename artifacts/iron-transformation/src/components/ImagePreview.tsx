@@ -17,6 +17,7 @@ export interface ImagePreviewQuoteCta {
 interface ImagePreviewProps {
   src: string;
   alt: string;
+  descriptionEn?: string;
   className?: string;
   imageClassName?: string;
   onTriggerClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
@@ -39,6 +40,7 @@ function normalizeImageSrc(src: string): string {
 export function ImagePreview({
   src,
   alt,
+  descriptionEn,
   className,
   imageClassName,
   onTriggerClick,
@@ -52,15 +54,16 @@ export function ImagePreview({
   useEffect(() => {
     let active = true;
     setManagedAlt(null);
+    if (descriptionEn?.trim()) return;
     void getManagedImageAlt(src).then((value) => {
       if (active && value) setManagedAlt(value);
     });
     return () => {
       active = false;
     };
-  }, [src]);
+  }, [src, descriptionEn]);
 
-  const resolvedAlt = managedAlt || alt;
+  const resolvedAlt = descriptionEn?.trim() || managedAlt || alt;
   const quoteParams = quoteCta
     ? new URLSearchParams({
         service: quoteCta.service,

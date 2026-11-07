@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useState } from "react";
 import { Link } from "wouter";
 import { useListProducts } from "@workspace/api-client-react";
@@ -118,7 +119,7 @@ export default function Shop() {
                   {p.imageUrls?.[0] ? (
                     <img
                       src={p.imageUrls[0]}
-                      alt={p.name}
+                      alt={englishImageAlt(p)}
                       width={1200}
                       height={1200}
                       loading="lazy"

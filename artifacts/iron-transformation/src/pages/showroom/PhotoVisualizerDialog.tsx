@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { Product } from "@workspace/api-client-react";
@@ -204,7 +205,7 @@ export function PhotoVisualizerDialog({ product, open, onOpenChange, locale = "e
               {imageAvailable && photoUrl && (
                 <img
                   src={productImage}
-                  alt={`${product?.name ?? (spanish ? "Diseño seleccionado" : "Selected design")} — ${spanish ? "vista previa arrastrable" : "draggable product preview"}`}
+                  alt={englishImageAlt(product)}
                   draggable={false}
                   onError={() => {
                     setImageFailed(true);

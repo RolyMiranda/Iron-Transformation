@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useReducedMotion } from "framer-motion";
 import { Link, useLocation } from "wouter";
@@ -330,6 +331,7 @@ export default function VirtualShowroom() {
         .map((image) => image.imageUrl);
       return [product.id, {
         ...product,
+        imageAltEn: englishImageAlt({ ...product, descriptionEn: presentation?.descriptionI18n?.en || source.descriptionEn }),
         name: localizedName?.trim() || product.name,
         description: localizedDescription?.trim() || (spanish ? source.descriptionEs : source.descriptionEn) || product.description,
         style: presentation?.style ?? product.style,
@@ -837,7 +839,7 @@ export default function VirtualShowroom() {
                   return (
                     <article key={p.id} className="srx-card" data-testid={`card-showroom-product-${p.id}`}>
                       <button type="button" className="srx-card-image" onClick={() => setDetail(p)} aria-label={`${spanish ? "Ver" : "View"} ${p.name}`}>
-                        {image && <img src={image} alt={p.name} loading="lazy" decoding="async" />}
+                        {image && <img src={image} alt={englishImageAlt(p)} loading="lazy" decoding="async" />}
                       </button>
                       <div className="srx-card-copy">
                         <h3 className="srx-card-title" title={p.name} data-testid={`text-product-name-${p.id}`}>{cardTitle(p.name)}</h3>
@@ -930,7 +932,7 @@ export default function VirtualShowroom() {
               {favoriteProducts.map((product) => (
                 <div key={product.id} className="flex min-w-0 flex-col border border-border bg-background p-2">
                   <button type="button" className="aspect-[3/4] overflow-hidden bg-card p-2" onClick={() => { setFavoritesOpen(false); setDetail(product); }} aria-label={`${spanish ? "Ver" : "View"} ${product.name}`}>
-                    {product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={product.name} className="h-full w-full object-contain" loading="lazy" />}
+                    {product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={englishImageAlt(product)} className="h-full w-full object-contain" loading="lazy" />}
                   </button>
                   <p className="mt-2 truncate text-center text-sm font-semibold">{product.name}</p>
                   <div className="mt-2 grid grid-cols-2 gap-1">

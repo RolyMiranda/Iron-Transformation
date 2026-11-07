@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useState } from "react";
 import { Link } from "wouter";
 import { useGetPublicMapSettings, useListPortfolio, useListPublishedMapProjects } from "@workspace/api-client-react";
@@ -125,7 +126,8 @@ export default function Portfolio() {
                   {portfolioCoverImage(project) ? (
                     <ImagePreview
                       src={portfolioCoverImage(project)!}
-                      alt={portfolioTitle(project, language)}
+                      alt={englishImageAlt(project)}
+                      descriptionEn={englishImageAlt(project)}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"
                       share={{

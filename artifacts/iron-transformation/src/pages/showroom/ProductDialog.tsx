@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { lazy, Suspense, useEffect, useState, Component, type ReactNode } from "react";
 import { Link } from "wouter";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -51,7 +52,7 @@ function ProductInspector({ product, width, height }: { product: Product; width:
             <motion.img
               key={currentImage}
               src={currentImage}
-              alt={product.name}
+              alt={englishImageAlt(product)}
               data-testid="img-product-main"
               className="h-full w-full object-contain"
               initial={reduce ? false : { opacity: 0, scale: 0.97 }}
@@ -276,7 +277,7 @@ export function ProductDialog({ product, existing, onClose, onQuote, onPreviewIn
                             transition={{ duration: reduce ? 0 : 0.18, delay: reduce ? 0 : Math.min(i * 0.035, 0.2) }}
                             className="group min-w-0 overflow-hidden border border-border bg-card"
                           >
-                            <img src={src} alt={spanish ? `${product.name}, vista de detalle ${i + 1}` : `${product.name} detail view ${i + 1}`} loading="lazy" className="aspect-[4/3] w-full object-contain p-2" />
+                            <img src={src} alt={englishImageAlt(product)} loading="lazy" className="aspect-[4/3] w-full object-contain p-2" />
                             <figcaption className="border-t border-border px-2 py-1.5 text-xs font-medium text-muted-foreground">{spanish ? `Vista de detalle ${i + 1}` : `Detail view ${i + 1}`}</figcaption>
                           </motion.figure>
                         ))}

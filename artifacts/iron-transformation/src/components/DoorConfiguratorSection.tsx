@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Expand, Loader2, X } from "lucide-react";
@@ -178,7 +179,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                 className="h-auto min-h-0 w-full flex-col items-stretch gap-0 p-0 text-left whitespace-normal"
               >
                 <span className="relative block aspect-[4/3] w-full overflow-hidden bg-secondary/40">
-                  {door.imageUrls[0] && <img src={imageUrl(door.imageUrls[0])} alt="" className="h-full w-full object-contain" />}
+                  {door.imageUrls[0] && <img src={imageUrl(door.imageUrls[0])} alt={englishImageAlt(door)} className="h-full w-full object-contain" />}
                   <span className="absolute left-3 top-3 bg-background/90 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-foreground">
                     {String(index + 1).padStart(2, "0")} / {door.doorType === "single" ? (isSpanish ? "Individual" : "Single") : (isSpanish ? "Doble" : "Double")}
                   </span>
@@ -199,7 +200,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                 <div className="grid gap-5 md:grid-cols-[0.92fr_1.08fr]">
                   <div>
                     <div className="group relative aspect-[4/5] overflow-hidden bg-muted">
-                      {selectedImage && <img src={imageUrl(selectedImage)} alt={`${selectedDoor?.name ?? "Custom iron door"}${selectedImageIndex > 0 ? " detail" : ""}`} className="h-full w-full object-contain" />}
+                      {selectedImage && <img src={imageUrl(selectedImage)} alt={englishImageAlt(selectedDoor)} className="h-full w-full object-contain" />}
                       {selectedDoor && selectedDoor.imageUrls.length > 1 && (
                         <>
                           <Button type="button" variant="secondary" size="icon" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"} className="absolute left-3 top-1/2 -translate-y-1/2 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
@@ -223,7 +224,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                       <div className="mt-3 grid grid-cols-4 gap-2">
                         {selectedDoor.imageUrls.map((url, index) => (
                           <button key={url} type="button" onClick={() => setSelectedImageIndex(index)} aria-label={`${isSpanish ? "Ver imagen" : "View image"} ${index + 1}`} className={`relative aspect-[4/3] overflow-hidden border-2 transition-colors ${index === selectedImageIndex ? "border-primary" : "border-border"}`}>
-                            <img src={imageUrl(url)} alt="" className="h-full w-full object-cover" />
+                            <img src={imageUrl(url)} alt={englishImageAlt(selectedDoor)} className="h-full w-full object-cover" />
                             {index > 0 && <span className="absolute bottom-1 left-1 bg-foreground/85 px-1.5 py-1 text-[8px] font-bold uppercase tracking-[0.1em] text-background">{isSpanish ? "Detalle" : "Detail"}</span>}
                           </button>
                         ))}
@@ -337,7 +338,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
           </Button>
           <div className="relative z-10 flex max-h-[calc(100dvh-2.5rem)] w-full max-w-6xl flex-col items-center gap-4">
             <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-              <img src={imageUrl(selectedImage)} alt={`${selectedDoor.name}${selectedImageIndex > 0 ? " detail" : ""}`} className="block max-h-[calc(100dvh-6rem)] max-w-full object-contain" />
+              <img src={imageUrl(selectedImage)} alt={englishImageAlt(selectedDoor)} className="block max-h-[calc(100dvh-6rem)] max-w-full object-contain" />
             </div>
             <div className="flex shrink-0 items-center gap-4 text-background">
               {selectedDoor.imageUrls.length > 1 && <Button type="button" variant="secondary" size="icon" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"}><ArrowLeft className="h-4 w-4" /></Button>}

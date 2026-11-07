@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { Maximize, Minus, Plus, SlidersHorizontal } from "lucide-react";
@@ -295,7 +296,7 @@ export function SceneViewer({
               </svg>
               <img
                 src={doorImage}
-                alt={doorProduct?.name ?? "Door catalog preview"}
+                alt={englishImageAlt(doorProduct)}
                 className="absolute inset-0 h-full w-full object-fill"
                 style={{ mixBlendMode: "multiply", filter: `${doorFilter[visualSettings?.finish ?? "black"]} ${sceneFilter}` }}
               />

@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -62,7 +63,7 @@ export default function StairRailingCatalogPromoSection() {
               <div className="relative">
                 <ImagePreview
                   src={asset(design.imageUrl)}
-                  alt={`${name(design)} — ${design.code}`}
+                  alt={englishImageAlt(design)}
                   className="aspect-[4/3] w-full bg-background p-2"
                   imageClassName="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.04]"
                 />

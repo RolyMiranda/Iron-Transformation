@@ -25,6 +25,7 @@ import {
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { PAGE_CATALOG } from "./siteContent";
+import { showroomCatalog } from "../lib/showroomCatalog";
 import { streamCompletion, callCompletion } from "../lib/aiProvider";
 import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 import {
@@ -1750,11 +1751,28 @@ router.patch("/seo/page", adminAuth, async (req, res): Promise<void> => {
 });
 
 router.get("/seo/image-alts/public", async (_req, res): Promise<void> => {
-  const alts = await db.select({
-    imageUrl: seoImageAltsTable.imageUrl,
-    altText: seoImageAltsTable.altText,
-  }).from(seoImageAltsTable);
-  res.json(alts);
+  const [alts, catalog, projects] = await Promise.all([
+    db.select({ imageUrl: seoImageAltsTable.imageUrl, altText: seoImageAltsTable.altText }).from(seoImageAltsTable),
+    showroomCatalog(),
+    db.select({
+      descriptionEn: portfolioTable.descriptionEn, description: portfolioTable.description,
+      titleEn: portfolioTable.titleEn, title: portfolioTable.title,
+      galleryImages: portfolioTable.galleryImages, afterImages: portfolioTable.afterImages, beforeImages: portfolioTable.beforeImages,
+    }).from(portfolioTable),
+  ]);
+  const byImage = new Map(alts.map((entry) => [entry.imageUrl, entry.altText]));
+  // Current English product copy takes precedence over separately generated SEO alts.
+  for (const product of catalog) {
+    const alt = product.descriptionEn?.trim() || product.description?.trim() || product.name;
+    for (const image of product.imageUrls) if (image) byImage.set(image, alt);
+  }
+  for (const project of projects) {
+    const alt = project.descriptionEn?.trim() || project.description?.trim() || project.titleEn?.trim() || project.title;
+    for (const image of [...project.galleryImages, ...project.afterImages, ...project.beforeImages]) {
+      if (image) byImage.set(image, alt);
+    }
+  }
+  res.json([...byImage].map(([imageUrl, altText]) => ({ imageUrl, altText })));
 });
 
 router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {

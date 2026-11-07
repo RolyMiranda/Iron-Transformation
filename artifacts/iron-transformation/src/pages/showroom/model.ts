@@ -91,6 +91,7 @@ export type ProductPresentation = {
   imageUrls?: string[];
 };
 export type ShowroomProduct = Product & {
+  imageAltEn?: string;
   detailImageUrls?: string[];
   imageViews?: Array<{ imageUrl: string; type: "product" | "installed" | "details" | "assembly" | "pattern" | "unknown" }>;
   showroomSubcategory?: string;

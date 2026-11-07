@@ -292,7 +292,7 @@ function CityServicePage() {
       ? (isSpanish ? `Selección para ${city.name}` : `Selected work for ${city.name}`)
       : (isSpanish ? `Inspiración para ${city.name}` : `Studio selection for ${city.name}`);
   const heroImageAlt = heroImage
-    ? `${heroImage.title} custom ironwork ${isDedicatedLocalSelection ? `installed in ${city.name}` : `selected as ${city.name} studio inspiration`}`
+    ? heroImage.alt
     : "";
 
   if (!isActiveCityPage) return <NotFound />;
@@ -340,7 +340,7 @@ function CityServicePage() {
             </div>
             <div className="relative grid grid-cols-[1.35fr_0.65fr] gap-2 lg:min-h-[680px]">
               <div className="relative min-h-[500px] overflow-hidden" style={{ background: styles.soft }}>
-                 {heroImage && <img src={heroImage.src} alt={`${heroImage.title} custom ironwork installed in ${city.name}`} className="h-full w-full object-contain grayscale-[8%]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
+                  {heroImage && <img src={heroImage.src} alt={heroImage.alt} className="h-full w-full object-contain grayscale-[8%]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
                 <div className="absolute bottom-0 left-0 p-5 text-[10px] font-bold uppercase tracking-[0.18em] text-white" style={{ textShadow: "0 1px 12px #000" }}>{heroImage?.title}</div>
               </div>
               <div className="grid gap-2">

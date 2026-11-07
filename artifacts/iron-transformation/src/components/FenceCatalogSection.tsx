@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useEffect } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
@@ -44,7 +45,7 @@ export default function FenceCatalogSection() {
               <div className="relative">
                 <ImagePreview
                   src={asset(d.imageUrl)}
-                  alt={`${name(d)} — ${d.code}`}
+                  alt={englishImageAlt(d)}
                   className="aspect-[4/3] w-full bg-[#f2eee6] p-2"
                   imageClassName="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
                 />

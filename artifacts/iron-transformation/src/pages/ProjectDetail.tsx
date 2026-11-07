@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useParams, Link, useLocation } from "wouter";
 import { useGetPortfolioProject } from "@workspace/api-client-react";
 import { ArrowLeft, Award, ExternalLink, MapPin } from "lucide-react";
@@ -161,7 +162,8 @@ export default function ProjectDetail() {
             <div className="w-full aspect-[21/9] bg-card border border-border overflow-hidden">
               <ImagePreview
                 src={portfolioCoverImage(project)!}
-                alt={localizedTitle}
+                alt={englishImageAlt(project)}
+                descriptionEn={englishImageAlt(project)}
                 className="h-full w-full"
                 share={{
                   title: localizedTitle,
@@ -269,7 +271,8 @@ export default function ProjectDetail() {
                     <div key={`${src}-${i}`} className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
                       <ImagePreview
                         src={src}
-                        alt={`${localizedTitle} — ${label}`}
+                        alt={englishImageAlt(project)}
+                        descriptionEn={englishImageAlt(project)}
                         className="h-full w-full"
                          share={{ title: localizedTitle, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
                          quoteCta={{
@@ -297,7 +300,8 @@ export default function ProjectDetail() {
                     <div key={`before-after-${src}-${i}`} className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
                       <ImagePreview
                         src={src}
-                        alt={`${localizedTitle} — ${label}`}
+                        alt={englishImageAlt(project)}
+                        descriptionEn={englishImageAlt(project)}
                         className="h-full w-full"
                         share={{ title: localizedTitle, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
                          quoteCta={{

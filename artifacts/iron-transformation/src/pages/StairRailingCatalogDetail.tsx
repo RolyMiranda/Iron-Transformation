@@ -1,3 +1,4 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link, useParams } from "wouter";
@@ -78,7 +79,7 @@ export default function StairRailingCatalogDetail({ catalogBase = "/stairs" }: {
               >
                 <ImagePreview
                   src={asset(images[active] ?? design.imageUrl)}
-                  alt={`${title} — ${design.code}`}
+                  alt={englishImageAlt(design)}
                   className="aspect-[4/3] w-full bg-background"
                   imageClassName="h-full w-full object-contain"
                 />
@@ -122,7 +123,7 @@ export default function StairRailingCatalogDetail({ catalogBase = "/stairs" }: {
                       aria-pressed={index === active}
                       data-testid={`button-stair-thumbnail-${index}`}
                     >
-                      <img src={asset(image)} alt="" className="h-full w-full object-contain" />
+                      <img src={asset(image)} alt={englishImageAlt(design)} className="h-full w-full object-contain" />
                     </button>
                   ))}
                 </div>

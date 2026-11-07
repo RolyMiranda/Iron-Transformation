@@ -776,7 +776,7 @@ function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): s
           ${page.catalogKind ? '<div data-seo-catalog-content></div>' : ""}
            ${page.image ? `
            <figure class="seo-shell__project-image">
-             <img src="${sitePath(page.image)}" alt="${escapeHtml(page.h1)}" width="1200" height="900" />
+             <img src="${sitePath(page.image)}" alt="${escapeHtml(page.description)}" width="1200" height="900" />
              <figcaption>${escapeHtml(page.h1)}</figcaption>
            </figure>` : ""}
           <p class="seo-shell__actions">

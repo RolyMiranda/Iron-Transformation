@@ -148,11 +148,23 @@ async function isUpcomingCatalogProduct(pathname) {
 
 async function injectCatalogPageContent(body, pathname, canonical) {
   const apiPath = dynamicContentApiPath(pathname);
-  if (!apiPath || apiPath.startsWith("/api/portfolio/")) return body;
+  if (!apiPath) return body;
   try {
     const response = await fetch(`${apiOrigin}${apiPath}`, { signal: AbortSignal.timeout(1_000) });
     if (!response.ok) return body;
     const data = await response.json();
+    if (apiPath.startsWith("/api/portfolio/")) {
+      const images = [data.galleryImages, data.afterImages, data.beforeImages]
+        .find((value) => Array.isArray(value) && value.length);
+      const image = images?.find((value) => typeof value === "string" && value.trim());
+      if (!image) return body;
+      const alt = String(data.descriptionEn || data.description || data.titleEn || data.title || "Custom ironwork design").trim();
+      const figure = `<figure class="seo-shell__project-image"><img src="${escapeHtml(publicAssetUrl(image, canonical))}" alt="${escapeHtml(alt)}" width="1200" height="900" /></figure>`;
+      const html = body.toString("utf8");
+      return Buffer.from(/<figure class="seo-shell__project-image">/.test(html)
+        ? html.replace(/<figure class="seo-shell__project-image">[\s\S]*?<\/figure>/i, () => figure)
+        : html.replace(/(<p class="seo-shell__lead"[^>]*>[\s\S]*?<\/p>)/i, (lead) => `${lead}${figure}`), "utf8");
+    }
     const kind = apiPath.startsWith("/api/products/")
       ? "product"
       : apiPath.startsWith("/api/gate-catalog/")
@@ -183,7 +195,7 @@ async function injectCatalogPageContent(body, pathname, canonical) {
     const imageValues = Array.isArray(data.imageUrls) ? data.imageUrls : [data.imageUrl];
     const image = imageValues.find((value) => typeof value === "string" && value.trim());
     const figure = image
-      ? `<figure class="seo-shell__project-image"><img src="${escapeHtml(publicAssetUrl(image, canonical))}" alt="${escapeHtml(name)}" width="1200" height="900" /><figcaption>${escapeHtml(name)}</figcaption></figure>`
+      ? `<figure class="seo-shell__project-image"><img src="${escapeHtml(publicAssetUrl(image, canonical))}" alt="${escapeHtml(String(data.descriptionEn || data.description || name).trim())}" width="1200" height="900" /><figcaption>${escapeHtml(name)}</figcaption></figure>`
       : "";
     const fields = kind === "product"
       ? [
