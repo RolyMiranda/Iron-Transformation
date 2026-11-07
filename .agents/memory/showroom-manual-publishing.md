@@ -11,6 +11,12 @@ La publicación manual puede continuar aunque algunos pines de subcategoría o f
 
 ## Retirar trabajos durante la revisión
 
+La validación de publicación debe reconocer los trabajos del portafolio como productos válidos del showroom, además de los catálogos comerciales, usando las escenas de la configuración que se publica.
+
+**Why:** validar solo los catálogos rechazaba correcciones manuales con un falso error de producto inactivo para trabajos existentes del portafolio.
+
+**How to apply:** mantener la misma población de productos en la galería y en la validación de sus vínculos. Seguir rechazando referencias a trabajos realmente eliminados o productos inactivos; no suprimir la validación para evitar el error.
+
 Eliminar un trabajo del portafolio lo retira de todos los pines inmediatamente. Para diseños de catálogos comerciales, conservar el original inactivo en vez de borrarlo físicamente; las imágenes y los archivos no se eliminan con esta acción.
 
 **Why:** La revisión del showroom necesita permitir retirar trabajos no deseados sin perder los originales que pueden formar parte del historial de cotizaciones u órdenes. La confirmación debe distinguir eliminar un trabajo de retirar un diseño.

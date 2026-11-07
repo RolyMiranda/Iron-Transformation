@@ -8,6 +8,36 @@ export function showroomPortfolioProductId(portfolioProjectId: number): number {
   return -(2_000_000_000 + portfolioProjectId);
 }
 
+/** Publication must validate the same portfolio-backed products visitors see. */
+export function withShowroomPortfolioProducts<T>(
+  catalog: T[],
+  projects: PortfolioShowroomProject[],
+  scenes: PortfolioShowroomScene[],
+) {
+  return [
+    ...catalog,
+    ...projects.map((project) => portfolioProjectToShowroomProduct(project, scenes))
+      .filter((product): product is NonNullable<typeof product> => product !== null),
+  ];
+}
+
+export function showroomProductReferenceErrors(
+  config: {
+    productPresentations?: { productId: number }[];
+    scenes: { hotspots: { visible: boolean; label: string; productIds: number[] }[] }[];
+  },
+  products: { id: number }[],
+): string[] {
+  const ids = new Set(products.map((product) => product.id));
+  return [
+    ...(config.productPresentations ?? []).filter((entry) => !ids.has(entry.productId))
+      .map((entry) => `La presentación ${entry.productId} apunta a un trabajo eliminado o producto inactivo.`),
+    ...config.scenes.flatMap((scene) => scene.hotspots
+      .filter((pin) => pin.visible && pin.productIds.some((id) => !ids.has(id)))
+      .map((pin) => `${pin.label}: hay vínculos a trabajos eliminados o productos inactivos.`)),
+  ];
+}
+
 type PortfolioShowroomProject = {
   id: number;
   title: string;

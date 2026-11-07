@@ -24,7 +24,7 @@ import {
 } from "@workspace/api-zod";
 import { generateVisionTextWithFallback, VisionProviderUnavailableError } from "../lib/visionAnalysis";
 import { showroomPortfolioAnalysisSchema } from "../lib/showroomPortfolioAnalysisSchema";
-import { portfolioProjectToShowroomProduct, showroomPortfolioProductId } from "../lib/showroomPortfolio";
+import { portfolioProjectToShowroomProduct, showroomPortfolioProductId, withShowroomPortfolioProducts, showroomProductReferenceErrors } from "../lib/showroomPortfolio";
 
 const router: IRouter = Router();
 const SETTING_KEY = "virtual_showroom_state";
@@ -292,8 +292,11 @@ async function mutateState(change: (state: State) => void | Promise<void>): Prom
 }
 
 async function publicationErrors(config: State["draft"]): Promise<string[]> {
-  const activeProducts = await showroomCatalog();
-  const ids = new Set(activeProducts.map((product) => product.id));
+  const [catalog, projects] = await Promise.all([
+    showroomCatalog(),
+    db.select().from(portfolioTable).where(isNotNull(portfolioTable.showroomSceneId)),
+  ]);
+  const activeProducts = withShowroomPortfolioProducts(catalog, projects, config.scenes);
   const categories = new Set(["doors", "iron doors", "gates", "railings", "lighting", "fencing", ...activeProducts.map((product) => product.category.trim().toLowerCase())]);
   const points = config.scenes.flatMap((scene) => scene.hotspots
     .filter((point) => point.visible)
@@ -305,13 +308,9 @@ async function publicationErrors(config: State["draft"]): Promise<string[]> {
   }
   if (!points.length) errors.push("Add at least one visible point before publishing.");
   errors.push(...animationPublicationErrors(config.familyAnimations ?? [], activeProducts));
-  for (const presentation of config.productPresentations ?? []) {
-    if (!ids.has(presentation.productId)) errors.push(`Showroom presentation ${presentation.productId}: the catalog product is not active.`);
-  }
+  errors.push(...showroomProductReferenceErrors(config, activeProducts));
   for (const { scene, point } of points) {
-    if (point.productIds.length) {
-      if (point.productIds.some((id) => !ids.has(id))) errors.push(`${point.label}: one or more linked products are not active.`);
-    } else if (!categories.has(point.category.trim().toLowerCase())) {
+    if (!point.productIds.length && !categories.has(point.category.trim().toLowerCase())) {
       errors.push(`${point.label}: the linked category has no active products.`);
     }
   }

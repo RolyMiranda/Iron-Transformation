@@ -372,6 +372,31 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
     setError("");
     setNotice("Pines corregidos en el borrador. Guarda y publica para actualizar el showroom público.");
   };
+  const createCustomProductPin = (productId: number, targetSceneId: string) => {
+    const current = stateRef.current?.draft;
+    const product = products.find((item) => item.id === productId && item.isActive);
+    const targetScene = current?.scenes.find((item) => item.id === targetSceneId);
+    if (!current || !product || !targetScene) return;
+    const existing = targetScene.hotspots.find((pin) =>
+      (pin.subcategory || pin.label).trim().toLowerCase() === "custom"
+      && pin.category.trim().toLowerCase() === product.category.trim().toLowerCase(),
+    );
+    const pin: Hotspot = existing ?? {
+      ...emptyHotspot(), label: "Custom", labelI18n: { en: "Custom", es: "Personalizado" },
+      subcategory: "Custom", category: product.category,
+    };
+    const pinId = `${targetScene.id}:${pin.id}`;
+    edit((draft) => replaceProductPins({
+      ...draft,
+      scenes: draft.scenes.map((room) => room.id === targetSceneId
+        ? { ...room, hotspots: existing
+          ? room.hotspots.map((point) => point.id === pin.id ? { ...point, visible: true } : point)
+          : [...room.hotspots, pin] }
+        : room),
+    }, productId, [...assignedProductPins(draft, product), pinId]));
+    setError("");
+    setNotice("Pin Custom asignado en el borrador. Los pines nuevos aparecen en el centro de la sala; puedes moverlos en el editor de escenas. Guarda y publica para mostrarlos.");
+  };
   const assignCatalogProductsToPin = (target: ShowroomPinAssignmentTarget, productIds: number[]) => {
     const currentDraft = stateRef.current?.draft;
     if (!currentDraft) return false;
@@ -773,6 +798,8 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
         value={state.draft.productPresentations ?? []}
         onChange={(productPresentations) => edit((draft) => ({ ...draft, productPresentations }))}
         pinTargets={pinAssignmentTargets}
+        rooms={scenes.map((room) => ({ id: room.id, label: room.nameI18n?.es || room.titleI18n?.es || room.title }))}
+        onCreateCustomPin={createCustomProductPin}
         onAssignSelectedToPin={assignCatalogProductsToPin}
         onChangeProductPins={changeProductPins}
         onDeleteProduct={deleteShowroomProduct}

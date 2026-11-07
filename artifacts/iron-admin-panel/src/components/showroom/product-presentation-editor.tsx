@@ -23,6 +23,8 @@ type Props = {
   value: ProductPresentation[];
   onChange: (value: ProductPresentation[]) => void;
   pinTargets: ShowroomPinAssignmentTarget[];
+  rooms: { id: string; label: string }[];
+  onCreateCustomPin: (productId: number, sceneId: string) => void;
   onAssignSelectedToPin: (target: ShowroomPinAssignmentTarget, productIds: number[]) => boolean;
   onChangeProductPins: (productId: number, pinIds: string[]) => void;
   onAutoPublishImageAssignments: (assignments: ShowroomImageAssignment[]) => Promise<ShowroomImageAutoPublishResponse | null>;
@@ -131,12 +133,13 @@ async function compressCatalogImages(imageUrls: string[]): Promise<{ imageData: 
 }
 
 export function ProductPresentationEditor({
-  products, value, onChange, pinTargets, onAssignSelectedToPin, onChangeProductPins, onAutoPublishImageAssignments, canAutoPublish, onSessionExpired, onDeleteProduct, canDelete,
+  products, value, onChange, pinTargets, rooms, onCreateCustomPin, onAssignSelectedToPin, onChangeProductPins, onAutoPublishImageAssignments, canAutoPublish, onSessionExpired, onDeleteProduct, canDelete,
 }: Props) {
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [activeId, setActiveId] = useState<number | null>(null);
   const [pinSearch, setPinSearch] = useState("");
+  const [customSceneId, setCustomSceneId] = useState("");
   const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
   const [selectedPinTargetId, setSelectedPinTargetId] = useState("");
   const [assignmentMessage, setAssignmentMessage] = useState("");
@@ -690,6 +693,16 @@ export function ProductPresentationEditor({
                         );
                       })}
                       {!editablePinTargets.length && <p className="text-sm text-muted-foreground">No hay pines que coincidan con la búsqueda.</p>}
+                    </div>
+                    <div className="space-y-2 border border-border p-3">
+                      <p className="text-sm font-semibold">Pin Custom / Personalizado</p>
+                      <p className="text-sm text-muted-foreground">Elige la sala. Se añadirá Custom para la categoría de este trabajo, sin quitar sus otros pines. Si ya existe, se reutiliza.</p>
+                      <Select value={customSceneId || rooms[0]?.id || ""} onValueChange={setCustomSceneId}>
+                        <SelectTrigger aria-label={`Sala para pin Custom de ${product.name}`}><SelectValue placeholder="Elegir sala" /></SelectTrigger>
+                        <SelectContent>{rooms.map((room) => <SelectItem key={room.id} value={room.id}>{room.label}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Button type="button" size="sm" variant="outline" disabled={!rooms.length} onClick={() => { setPinSearch(""); onCreateCustomPin(product.id, customSceneId || rooms[0].id); }} data-testid={`button-custom-pin-${product.id}`}>Crear y asignar pin Custom</Button>
+                      <p className="text-sm text-muted-foreground">El pin nuevo aparece en el centro de la sala; ajusta su posición en el editor de escenas. Después guarda y publica.</p>
                     </div>
                   </fieldset>
                   <div className="grid gap-3 sm:grid-cols-2">

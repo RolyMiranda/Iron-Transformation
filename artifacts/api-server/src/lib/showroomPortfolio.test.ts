@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { portfolioProjectToShowroomProduct, showroomPortfolioProductId } from "./showroomPortfolio.ts";
+import { portfolioProjectToShowroomProduct, showroomPortfolioProductId, withShowroomPortfolioProducts, showroomProductReferenceErrors } from "./showroomPortfolio.ts";
 
 const project = {
   id: 42,
@@ -32,6 +32,23 @@ const scenes = [
     ],
   },
 ];
+
+test("publication recognizes portfolio presentations and pin links without accepting missing products", () => {
+  const products = withShowroomPortfolioProducts([{ id: -11, category: "Doors" }], [project], scenes);
+  const active = new Set(products.map((product) => product.id));
+  assert.equal(active.has(-11), true);
+  assert.equal(active.has(showroomPortfolioProductId(project.id)), true);
+  assert.equal(active.has(showroomPortfolioProductId(99999)), false);
+  assert.equal(withShowroomPortfolioProducts([], [project], []).length, 0);
+  const config = {
+    productPresentations: [{ productId: showroomPortfolioProductId(project.id) }],
+    scenes: [{ hotspots: [{ label: "Entry Doors", visible: true, productIds: [showroomPortfolioProductId(project.id)] }] }],
+  };
+  assert.deepEqual(showroomProductReferenceErrors(config, products), []);
+  assert.equal(showroomProductReferenceErrors(config, []).length, 2);
+  const reloaded = JSON.parse(JSON.stringify(config));
+  assert.deepEqual(showroomProductReferenceErrors(reloaded, products), []);
+});
 
 test("maps portfolio work to its exact showroom pin and image roles", () => {
   const product = portfolioProjectToShowroomProduct(project, scenes);
