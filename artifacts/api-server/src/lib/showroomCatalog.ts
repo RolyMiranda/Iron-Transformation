@@ -17,14 +17,14 @@ export async function showroomCatalog() {
   };
   return [
     ...doors.map((door) => ({
-      ...base, id: -(door.id * 10 + 1), sourceId: door.id, sourceType: "door",
+      ...base, id: -(door.id * 10 + 1), sourceId: door.id, sourceType: "door", createdAt: door.createdAt,
       name: door.name, slug: door.slug, category: "Doors",
       description: door.descriptionEn, descriptionEn: door.descriptionEn, descriptionEs: door.descriptionEs,
       imageUrls: door.imageUrls, detailImageUrls: door.imageUrls.slice(1), price: door.basePrice, isFeatured: door.isFeatured,
       showroomHref: `/iron-doors?door=${encodeURIComponent(door.slug)}#door-configurator`,
     })),
     ...gates.map((gate) => ({
-      ...base, id: -(gate.id * 10 + 2), sourceId: gate.id, sourceType: "gate",
+      ...base, id: -(gate.id * 10 + 2), sourceId: gate.id, sourceType: "gate", createdAt: gate.createdAt,
       name: gate.nameEn || gate.name, slug: gate.slug, category: "Gates", material: gate.material || "",
       description: gate.descriptionEn, descriptionEn: gate.descriptionEn, descriptionEs: gate.descriptionEs,
       imageUrls: [gate.imageUrl, ...gate.detailImageUrls].filter(Boolean), detailImageUrls: gate.detailImageUrls.filter(Boolean), isFeatured: gate.isFeatured,
@@ -32,7 +32,7 @@ export async function showroomCatalog() {
       showroomHref: `/gates/catalog/${encodeURIComponent(gate.slug)}`,
     })),
     ...railings.map((railing) => ({
-      ...base, id: -(railing.id * 10 + 3), sourceId: railing.id, sourceType: "stair-railing",
+      ...base, id: -(railing.id * 10 + 3), sourceId: railing.id, sourceType: "stair-railing", createdAt: railing.createdAt,
       name: railing.nameEn || railing.name, slug: railing.slug, category: "Railings", material: railing.material || "",
       description: railing.descriptionEn, descriptionEn: railing.descriptionEn, descriptionEs: railing.descriptionEs,
       imageUrls: [railing.imageUrl, ...railing.detailImageUrls].filter(Boolean), detailImageUrls: railing.detailImageUrls.filter(Boolean), isFeatured: railing.isFeatured,
@@ -40,7 +40,7 @@ export async function showroomCatalog() {
       showroomHref: `/railings/catalog/${encodeURIComponent(railing.slug)}`,
     })),
     ...fences.map((fence) => ({
-      ...base, id: -(fence.id * 10 + 4), sourceId: fence.id, sourceType: "fence",
+      ...base, id: -(fence.id * 10 + 4), sourceId: fence.id, sourceType: "fence", createdAt: fence.createdAt,
       name: fence.nameEn || fence.name, slug: fence.slug, category: "Fencing", material: fence.material || "",
       description: fence.descriptionEn, descriptionEn: fence.descriptionEn, descriptionEs: fence.descriptionEs,
       imageUrls: [fence.imageUrl, ...fence.detailImageUrls].filter(Boolean), detailImageUrls: fence.detailImageUrls.filter(Boolean), isFeatured: fence.isFeatured,

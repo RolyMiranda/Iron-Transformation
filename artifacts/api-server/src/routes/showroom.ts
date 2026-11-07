@@ -373,7 +373,18 @@ router.get("/showroom/products", async (_req, res): Promise<void> => {
   const portfolioProducts = projects
     .map((project) => portfolioProjectToShowroomProduct(project, config.scenes))
     .filter((product): product is NonNullable<typeof product> => product !== null);
-  res.json([...catalog, ...portfolioProducts]);
+  // Keep upload order across sources; catalog IDs use different namespaces.
+  const createdAtByPortfolioId = new Map(projects.map((project) => [project.id, project.createdAt]));
+  const datedProducts = [
+    ...catalog.map((product) => ({ product, createdAt: product.createdAt, sourceId: product.sourceId })),
+    ...portfolioProducts.map((product) => ({
+      product, createdAt: createdAtByPortfolioId.get(product.sourceId)!, sourceId: product.sourceId,
+    })),
+  ];
+  datedProducts.sort((a, b) =>
+    b.createdAt.getTime() - a.createdAt.getTime() || b.sourceId - a.sourceId,
+  );
+  res.json(datedProducts.map(({ product }) => product));
 });
 
 router.get("/showroom", async (_req, res): Promise<void> => {

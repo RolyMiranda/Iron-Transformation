@@ -3,6 +3,12 @@ name: Importación masiva del showroom
 description: Expectativas del usuario sobre ZIP, análisis automático, portfolios y correcciones manuales.
 ---
 
+Los últimos trabajos subidos deben aparecer primero en la galería de productos y en sus portfolios, sin que los destacados antiguos los desplacen.
+
+**Why:** el usuario pidió que los últimos trabajos que suba sean los primeros que se muestren.
+
+**How to apply:** conservar el orden por creación descendente al combinar catálogos y trabajos; editar un trabajo antiguo no equivale a subir uno nuevo.
+
 El usuario quiere importar un ZIP de imágenes con un CSV de propuestas de pins desde `/admin`, agrupar las imágenes de cada producto, analizar automáticamente el contenido con IA y generar títulos/descripciones EN/ES. Un producto puede corresponder a varios pins existentes. La selección manual es una corrección opcional, nunca un requisito para empezar el análisis. Los trabajos se guardan en sus portfolios y alimentan el showroom.
 
 **Why:** el usuario ha reiterado que subir el ZIP debe iniciar el análisis y las asignaciones, no dejarlo frente a una lista de casillas para resolverlas a mano.

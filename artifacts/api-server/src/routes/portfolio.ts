@@ -473,7 +473,7 @@ async function listPublicPortfolio(req: any, res: any): Promise<void> {
     .select()
     .from(portfolioTable)
     .where(conditions.length ? and(...conditions) : undefined)
-    .orderBy(desc(portfolioTable.isAwarded), desc(portfolioTable.createdAt), desc(portfolioTable.id));
+    .orderBy(desc(portfolioTable.createdAt), desc(portfolioTable.id));
   const relatedProductIds = projects.flatMap((project) => project.relatedProductId ? [project.relatedProductId] : []);
   const relatedProducts = relatedProductIds.length
     ? await db.select({ id: productsTable.id, slug: productsTable.slug, name: productsTable.name }).from(productsTable)

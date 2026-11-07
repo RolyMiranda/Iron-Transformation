@@ -7,6 +7,7 @@ import { projectPath } from "@/lib/seoPaths";
 import { ImagePreview } from "@/components/ImagePreview";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 import { portfolioTitle } from "@/lib/portfolioCopy";
+import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 
 const SPANISH_TITLES: Record<string, string> = {
   "tampa-bay-driveway-iron-gates": "Portones vehiculares de hierro",
@@ -35,12 +36,9 @@ export default function GatePortfolio() {
     canonical: "https://irontransformation.com/gates/portfolio",
   });
 
-  const gateProjects = [...(projects?.filter((project) =>
+  const gateProjects = newestPortfolioFirst(projects?.filter((project) =>
     project.collectionSlugs?.includes("gates"),
-  ) ?? [])].sort((a, b) => {
-    if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
-    return b.id - a.id;
-  });
+  ) ?? []);
 
   return (
     <div className="min-h-screen bg-background pb-24 pt-32">
