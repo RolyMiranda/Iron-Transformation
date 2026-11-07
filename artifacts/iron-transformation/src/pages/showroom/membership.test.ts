@@ -15,6 +15,17 @@ test("an explicit pin assignment overrides the product's legacy single subcatego
   assert.equal(matchesShowroomPinMembership(42, [42], "Single Gates", "Double Gates"), true);
 });
 
+test("manual correction can move a misclassified gate to entry doors without AI rerun", () => {
+  const product = {
+    id: 9, category: "Gates",
+    showroomPinIds: ["gates:pedestrian"],
+    showroomManualPinIds: ["doors:entry", "doors:double"],
+  };
+  assert.equal(productMatchesHotspot(product, { category: "Doors", productIds: [], showroomPinId: "doors:entry" }), true);
+  assert.equal(productMatchesHotspot(product, { category: "Doors", productIds: [], showroomPinId: "doors:double" }), true);
+  assert.equal(productMatchesHotspot(product, { category: "Gates", productIds: [9], showroomPinId: "gates:pedestrian" }), false);
+});
+
 test("an explicit pin list excludes products not assigned to that pin", () => {
   assert.equal(matchesShowroomPinMembership(42, [7], "Double Gates", "Double Gates"), false);
 });

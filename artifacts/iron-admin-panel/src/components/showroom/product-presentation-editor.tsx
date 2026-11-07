@@ -136,6 +136,7 @@ export function ProductPresentationEditor({
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [pinSearch, setPinSearch] = useState("");
   const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
   const [selectedPinTargetId, setSelectedPinTargetId] = useState("");
   const [assignmentMessage, setAssignmentMessage] = useState("");
@@ -594,7 +595,9 @@ export function ProductPresentationEditor({
           const assignedPinLabels = pinTargets.filter((target) => assignedPinIds.includes(target.id))
             .map((target) => target.subcategory || target.pinLabel);
           const editablePinTargets = pinTargets.filter((target) =>
-            target.eligibleProductIds.includes(product.id) || assignedPinIds.includes(target.id),
+            assignedPinIds.includes(target.id)
+            || `${target.pinLabel} ${target.subcategory ?? ""} ${target.roomName} ${target.category}`
+              .toLocaleLowerCase().includes(pinSearch.trim().toLocaleLowerCase()),
           );
           const originalImages = product.imageUrls ?? [];
           const imageUrls = entry?.imageUrls?.length ? entry.imageUrls : originalImages;
@@ -638,6 +641,7 @@ export function ProductPresentationEditor({
                   <Button type="button" size="sm" variant={isOpen ? "default" : "outline"} aria-expanded={isOpen} onClick={() => setActiveId(isOpen ? null : product.id)} data-testid={`button-edit-product-${product.id}`}>
                     {isOpen ? "Cerrar edición" : "Editar"}
                   </Button>
+                  {!isOpen && <Button type="button" size="sm" variant="outline" onClick={() => { setPinSearch(""); setActiveId(product.id); }} data-testid={`button-edit-pins-${product.id}`}>Editar pines</Button>}
                   {canDelete && (
                     <Button
                       type="button"
@@ -657,7 +661,8 @@ export function ProductPresentationEditor({
                 <div className="space-y-4 border-t border-border p-3">
                   <fieldset className="space-y-2" disabled={analysisBusy}>
                     <legend className={label}>Pines del showroom · selección múltiple</legend>
-                    <p className="text-sm text-muted-foreground">Marca los destinos correctos y desmarca los incorrectos. Tu selección sustituye la asignación de la IA. Guarda y publica los cambios.</p>
+                    <p className="text-sm text-muted-foreground">Añade los pines correctos y quita los incorrectos, aunque la IA haya clasificado mal la categoría. Puedes seleccionar varios. Tu selección sustituye la asignación de la IA. Guarda y publica los cambios.</p>
+                    <Input aria-label={`Buscar pines para ${product.name}`} placeholder="Buscar pin o sala: Entry Doors, puertas de entrada…" value={pinSearch} onChange={(event) => setPinSearch(event.target.value)} />
                     {assignedPinIds.length > 0 && (
                       <Button type="button" size="sm" variant="outline" onClick={() => onChangeProductPins(product.id, [])}>
                         Quitar todos los pines
@@ -671,7 +676,6 @@ export function ProductPresentationEditor({
                           <label key={target.id} className="flex items-start gap-2 text-sm">
                             <Checkbox
                               checked={checked}
-                              disabled={!compatible && !checked}
                               aria-label={`${product.name}: ${target.roomName} · ${target.pinLabel}`}
                               data-testid={`checkbox-product-pin-${product.id}-${target.id}`}
                               onCheckedChange={(selected) => onChangeProductPins(product.id, selected === true
@@ -680,12 +684,12 @@ export function ProductPresentationEditor({
                             />
                             <span className="min-w-0">
                               <span className="block font-semibold">{target.pinLabel}</span>
-                              <span className="text-muted-foreground">{target.roomName} · {target.category}{!target.visible ? " · Oculto" : ""}{!compatible ? " · Categoría incorrecta: quitar" : ""}</span>
+                              <span className="text-muted-foreground">{target.roomName} · {target.category}{!target.visible ? " · Oculto" : ""}{!compatible ? " · Cambio manual de categoría" : ""}</span>
                             </span>
                           </label>
                         );
                       })}
-                      {!editablePinTargets.length && <p className="text-sm text-muted-foreground">No hay pines para esta categoría en las salas actuales.</p>}
+                      {!editablePinTargets.length && <p className="text-sm text-muted-foreground">No hay pines que coincidan con la búsqueda.</p>}
                     </div>
                   </fieldset>
                   <div className="grid gap-3 sm:grid-cols-2">

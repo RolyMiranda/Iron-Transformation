@@ -362,11 +362,10 @@ export default function ShowroomManagement({ onSessionExpired, canPublish = fals
   );
   const changeProductPins = (productId: number, pinIds: string[]) => {
     const product = products.find((item) => item.id === productId && item.isActive);
-    const existing = product ? assignedProductPins(stateRef.current!.draft, product) : [];
     if (!product || pinIds.some((id) => !pinAssignmentTargets.some((target) =>
-      target.id === id && (target.eligibleProductIds.includes(productId) || existing.includes(id)),
+      target.id === id,
     ))) {
-      setError("Selecciona pines de la misma categoría que el producto. Puedes quitar cualquier asignación incorrecta.");
+      setError("Selecciona pines existentes del showroom para este trabajo.");
       return;
     }
     edit((draft) => replaceProductPins(draft, productId, pinIds));

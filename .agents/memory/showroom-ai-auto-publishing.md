@@ -14,3 +14,9 @@ Las asignaciones de la IA deben poder corregirse por producto, con selección m�
 **Why:** El usuario señaló una puerta de entrada clasificada en el pin de portones y pidió editar las asignaciones después del análisis.
 
 **How to apply:** Conservar las correcciones al guardar, recargar y publicar. No restaurar automáticamente un pin retirado ni eliminar las correcciones al restaurar únicamente los textos o imágenes de presentación.
+
+La corrección manual puede seleccionar pines de otra categoría: la categoría asignada por IA no debe impedir corregir una puerta de entrada clasificada como portón o puerta peatonal.
+
+**Why:** el usuario reiteró que necesita añadir y quitar los pines incorrectos después del análisis.
+
+**How to apply:** distinguir las restricciones de clasificación automática de las decisiones manuales del administrador; ofrecer todos los pines existentes con sala y categoría identificables.
