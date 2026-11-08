@@ -49,3 +49,15 @@ test("category fix does not leak products into unassigned subcategory pins", () 
   assert.equal(productMatchesHotspot(product, { category: "Lighting", productIds: [], showroomPinId: "luminaires:luminaire-02", subcategory: "Geometry" }), false);
   assert.equal(productMatchesHotspot(product, { category: "Lighting", productIds: [], showroomPinId: "lobby:lobby-lights", subcategory: "Entry Lighting" }), true);
 });
+
+test("whole-family catalogs include works from other rooms, not just the lobby's linked list", () => {
+  const gates = { category: "Gates", productIds: [1], showroomPinId: "lobby:gates",
+    familyPinIds: ["lobby:gates", "gallery:single", "gallery:double", "exterior:driveway"] };
+  const product = { id: 55, category: "Gates", showroomPinIds: ["gallery:double"], showroomPinId: "gallery:double" };
+  assert.equal(productMatchesHotspot(product, gates), true);
+  assert.equal(productMatchesHotspot({ ...product, showroomManualPinIds: ["gallery:single"] }, gates), true);
+  assert.equal(productMatchesHotspot({ ...product, showroomManualPinIds: ["lobby:doors"] }, gates), false);
+  assert.equal(productMatchesHotspot({ ...product, showroomManualPinIds: [] }, gates), false);
+  assert.equal(productMatchesHotspot({ ...product, category: "Lighting" }, gates), false);
+  assert.equal(productMatchesHotspot(product, { category: "Gates", productIds: [], showroomPinId: "gallery:single", subcategory: "Single Gates" }), false);
+});

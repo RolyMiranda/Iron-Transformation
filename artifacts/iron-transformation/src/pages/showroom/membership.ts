@@ -11,6 +11,7 @@ type MembershipDestination = {
   productIds: number[];
   subcategory?: string;
   showroomPinId?: string;
+  familyPinIds?: string[];
 };
 
 export function normalizeCategory(value: string) {
@@ -22,6 +23,15 @@ export function productMatchesHotspot(product: MembershipProduct, hotspot: Membe
     const normalized = normalizeCategory(value);
     return normalized === "iron doors" || normalized === "entry doors" ? "doors" : normalized;
   };
+  // A whole-family catalog is not a curated list of one room's pin links.
+  // Manual corrections still determine the family when they are present.
+  if (!hotspot.subcategory?.trim() && hotspot.familyPinIds) {
+    if (product.showroomManualPinIds !== undefined) {
+      return product.showroomManualPinIds.some((id) => hotspot.familyPinIds!.includes(id));
+    }
+    return Boolean(category(hotspot.category))
+      && category(hotspot.category) === category(product.category);
+  }
   // Synthetic category browsers have no pin identity. A product's primary pin
   // must not exclude it from its own entire family.
   if (!hotspot.showroomPinId && !hotspot.subcategory?.trim() && !hotspot.productIds.length) {

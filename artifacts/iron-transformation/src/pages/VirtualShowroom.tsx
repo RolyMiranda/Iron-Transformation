@@ -380,8 +380,14 @@ export default function VirtualShowroom() {
       ?? (catalogHotspot && "labelI18n" in catalogHotspot ? stripExplore((spanish ? catalogHotspot.labelI18n?.es : catalogHotspot.labelI18n?.en) || catalogHotspot.label) : catalogHotspot?.label ?? activeCategoryLabel);
   const categoryProducts = useMemo(() => {
     if (!catalogHotspot) return [];
-    return Array.from(allProducts.values()).filter((p) => productMatchesHotspot(p, catalogHotspot));
-  }, [catalogHotspot, allProducts]);
+    const destination = ("subcategory" in catalogHotspot && catalogHotspot.subcategory?.trim()) ? catalogHotspot : {
+      ...catalogHotspot,
+      familyPinIds: (showroom?.scenes ?? []).flatMap((room) => room.hotspots
+        .filter((pin) => normalized(pin.category) === normalized(catalogHotspot.category))
+        .map((pin) => `${room.id}:${pin.id}`)),
+    };
+    return Array.from(allProducts.values()).filter((p) => productMatchesHotspot(p, destination));
+  }, [catalogHotspot, allProducts, showroom?.scenes]);
   const drawerProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return categoryProducts.filter((p) => (!q || `${p.name} ${p.showroomSubcategory ?? ""} ${p.style ?? ""} ${p.description ?? ""}`.toLowerCase().includes(q))

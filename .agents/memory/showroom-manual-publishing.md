@@ -11,6 +11,12 @@ La publicación manual puede continuar aunque algunos pines de subcategoría o f
 
 ## Retirar trabajos durante la revisión
 
+Los catálogos generales de familia deben incluir trabajos asignados a cualquier sala de esa familia; las subcategorías siguen restringidas a sus pines. Las correcciones manuales de familia tienen prioridad.
+
+**Why:** el usuario tiene muchos portones, pero el catálogo general excluía los asignados solo a pines de otras salas al reutilizar el filtro del pin principal.
+
+**How to apply:** distinguir navegación de familia de subcategoría, sin ampliar subcategorías ni recuperar trabajos explícitamente desasignados.
+
 La validación de publicación debe reconocer los trabajos del portafolio como productos válidos del showroom, además de los catálogos comerciales, usando las escenas de la configuración que se publica.
 
 **Why:** validar solo los catálogos rechazaba correcciones manuales con un falso error de producto inactivo para trabajos existentes del portafolio.
