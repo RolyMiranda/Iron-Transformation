@@ -20,6 +20,8 @@ import { ProductDialog } from "./showroom/ProductDialog";
 import { QuotePanel } from "./showroom/QuotePanel";
 import { PhotoVisualizerDialog } from "./showroom/PhotoVisualizerDialog";
 import { loadFavorites, loadSelection, productMatchesHotspot, saveFavorites, saveSelection, type SelectionItem, type ShowroomData, type ShowroomProduct, type ShowroomScene, type ShowroomVisualSettings } from "./showroom/model";
+import { LivePinEditor } from "./showroom/LivePinEditor";
+import { withShowroomFamilyPins } from "./showroom/membership";
 import { VisualStudioDialog } from "./showroom/VisualStudioDialog";
 import { ShowroomEndSection } from "./showroom/ShowroomEndSection";
 import { referenceDoorSlot, withReferenceMainImage } from "./showroom/referenceScene";
@@ -44,7 +46,10 @@ function localizedScene(scene: ShowroomScene, spanish: boolean): ShowroomScene {
     title: (spanish ? source.titleI18n?.es : source.titleI18n?.en) || source.title,
     hotspots: source.hotspots.map((hotspot) => ({
       ...hotspot,
-      label: (spanish ? hotspot.labelI18n?.es : hotspot.labelI18n?.en) || hotspot.label,
+      label: normalized(hotspot.category) === "doors" && !hotspot.subcategory?.trim()
+        && /^(explore |explorar )?(doors|puertas)$/.test(normalized((spanish ? hotspot.labelI18n?.es : hotspot.labelI18n?.en) || hotspot.label))
+        ? (spanish ? "Puertas de entrada" : "Entrance Doors")
+        : (spanish ? hotspot.labelI18n?.es : hotspot.labelI18n?.en) || hotspot.label,
       showroomPinId: `${source.id}:${hotspot.id}`,
     })),
   };
@@ -162,7 +167,8 @@ export default function VirtualShowroom() {
   const [catalogClosed, setCatalogClosed] = useState(false);
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);
 
-  const showroom = (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
+  const [pinEditorConfig, setPinEditorConfig] = useState<ShowroomData | null>(null);
+  const showroom = pinEditorConfig ?? (isPreview ? preview.data : (showroomQuery.data as unknown as ShowroomData | undefined));
   const scenes = showroom?.scenes ?? [];
   const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
   const scenePosition = Math.min(Math.max(0, scenes.length - 1), journeyProgress * scenes.length);
@@ -266,7 +272,7 @@ export default function VirtualShowroom() {
     });
     return {
       ...category,
-      displayLabel: spanish ? category.labelEs : category.label,
+      displayLabel: category.label === "Doors" ? (spanish ? "Puertas de entrada" : "Entrance Doors") : spanish ? category.labelEs : category.label,
       id: match?.id ?? `showroom-category-${key.replace(/\s+/g, "-")}`,
       category: match?.category ?? category.label,
       productIds: match?.productIds ?? [],
@@ -380,12 +386,7 @@ export default function VirtualShowroom() {
       ?? (catalogHotspot && "labelI18n" in catalogHotspot ? stripExplore((spanish ? catalogHotspot.labelI18n?.es : catalogHotspot.labelI18n?.en) || catalogHotspot.label) : catalogHotspot?.label ?? activeCategoryLabel);
   const categoryProducts = useMemo(() => {
     if (!catalogHotspot) return [];
-    const destination = ("subcategory" in catalogHotspot && catalogHotspot.subcategory?.trim()) ? catalogHotspot : {
-      ...catalogHotspot,
-      familyPinIds: (showroom?.scenes ?? []).flatMap((room) => room.hotspots
-        .filter((pin) => normalized(pin.category) === normalized(catalogHotspot.category))
-        .map((pin) => `${room.id}:${pin.id}`)),
-    };
+    const destination = withShowroomFamilyPins(catalogHotspot, showroom?.scenes ?? []);
     return Array.from(allProducts.values()).filter((p) => productMatchesHotspot(p, destination));
   }, [catalogHotspot, allProducts, showroom?.scenes]);
   const drawerProducts = useMemo(() => {
@@ -972,6 +973,17 @@ export default function VirtualShowroom() {
           </ol>
         </DialogContent>
       </Dialog>
+      {!isPreview && (
+        <LivePinEditor
+          spanish={spanish}
+          currentSceneId={scene?.id ?? ""}
+          products={catalogQuery.data ?? []}
+          productsLoading={catalogQuery.isLoading}
+          onSceneSelect={(id) => navigateToScene(id)}
+          onConfigChange={setPinEditorConfig}
+          onSaved={() => { void showroomQuery.refetch(); void catalogQuery.refetch(); }}
+        />
+      )}
     </PublicLayout>
   );
 }

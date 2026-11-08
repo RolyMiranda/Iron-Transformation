@@ -517,6 +517,101 @@ paths:
         "200":
           description: Draft saved
 
+  /admin/showroom/pins-editor:
+    get:
+      operationId: getShowroomPinsEditor
+      tags: [showroom]
+      summary: Full-admin published pin snapshot with optimistic concurrency revision
+      responses:
+        "200":
+          description: Published configuration and revision; never includes pending draft edits
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revision, config]
+                properties:
+                  revision:
+                    type: string
+                  config:
+                    type: object
+                    additionalProperties: true
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator required
+        "404":
+          description: No published showroom
+    post:
+      operationId: publishShowroomPinChanges
+      tags: [showroom]
+      summary: Save and publish only edited pins and memberships without unrelated draft content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, scenes, assignments]
+              properties:
+                revision:
+                  type: string
+                  pattern: "^[a-f0-9]{64}$"
+                scenes:
+                  type: array
+                  maxItems: 30
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [id, hotspots]
+                    properties:
+                      id:
+                        type: string
+                      hotspots:
+                        type: array
+                        maxItems: 100
+                        items:
+                          type: object
+                          additionalProperties: true
+                assignments:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [productId, pinIds]
+                    properties:
+                      productId:
+                        type: number
+                      pinIds:
+                        type: array
+                        maxItems: 400
+                        items:
+                          type: string
+      responses:
+        "200":
+          description: Pins saved and published atomically
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revision, config]
+                properties:
+                  revision:
+                    type: string
+                  config:
+                    type: object
+                    additionalProperties: true
+        "400":
+          description: Invalid pin or inactive product reference
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator required
+        "409":
+          description: Another session or pending draft changed the same content
+
   /admin/showroom/analyze-product-image:
     post:
       operationId: analyzeShowroomProductImage

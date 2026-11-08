@@ -25,6 +25,7 @@ import {
 import { generateVisionTextWithFallback, VisionProviderUnavailableError } from "../lib/visionAnalysis";
 import { showroomPortfolioAnalysisSchema } from "../lib/showroomPortfolioAnalysisSchema";
 import { portfolioProjectToShowroomProduct, showroomPortfolioProductId, withShowroomPortfolioProducts, showroomProductReferenceErrors } from "../lib/showroomPortfolio";
+import { livePinRevision, LivePinConflict, LivePinValidationError, mergeLivePinChanges } from "../lib/showroomLivePins";
 
 const router: IRouter = Router();
 const SETTING_KEY = "virtual_showroom_state";
@@ -431,6 +432,93 @@ router.get("/showroom", async (_req, res): Promise<void> => {
 router.get("/admin/showroom", adminAuth, async (_req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   res.json(await readState());
+});
+
+const LivePinsBody = z.object({
+  revision: z.string().regex(/^[a-f0-9]{64}$/),
+  scenes: z.array(z.object({
+    id: z.string().min(1).max(80),
+    hotspots: z.array(HotspotSchema).max(100),
+  }).strict()).max(30),
+  assignments: z.array(z.object({
+    productId: z.number().int().refine((id) => id !== 0),
+    pinIds: z.array(z.string().min(1).max(201)).max(400),
+  }).strict()).max(1000),
+}).strict();
+
+router.get("/admin/showroom/pins-editor", adminAuth, fullAdminAuth, async (_req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "private, no-store");
+  const state = await readState();
+  if (!state.published) {
+    res.status(404).json({ error: "Publica primero el showroom desde administración." });
+    return;
+  }
+  res.json({ revision: livePinRevision(state), config: state.published });
+});
+
+router.post("/admin/showroom/pins-editor", adminAuth, fullAdminAuth, async (req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "private, no-store");
+  const parsed = LivePinsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Revisa los nombres, posiciones y asignaciones de los pines.", details: parsed.error.flatten() });
+    return;
+  }
+  try {
+    const state = await mutateState(async (current) => {
+      if (!current.published || livePinRevision(current) !== parsed.data.revision) {
+        throw new LivePinConflict("El showroom cambió en otra sesión. Recarga el editor antes de guardar.");
+      }
+      if (new Set(parsed.data.scenes.map((scene) => scene.id)).size !== parsed.data.scenes.length
+        || new Set(parsed.data.assignments.map((item) => item.productId)).size !== parsed.data.assignments.length) {
+        throw new LivePinValidationError("No se permiten salas ni trabajos duplicados.");
+      }
+      const published = ConfigSchema.parse(mergeLivePinChanges(current.published, current.published, parsed.data));
+      const draft = ConfigSchema.parse(mergeLivePinChanges(current.published, current.draft, parsed.data, true));
+      const pinIds = new Set(published.scenes.flatMap((scene) => scene.hotspots.map((pin) => `${scene.id}:${pin.id}`)));
+      const draftPinIds = new Set(draft.scenes.flatMap((scene) => scene.hotspots.map((pin) => `${scene.id}:${pin.id}`)));
+      for (const assignment of parsed.data.assignments) {
+        if (assignment.pinIds.some((id) => !pinIds.has(id))) throw new LivePinValidationError("Uno de los pines asignados ya no existe.");
+        if (assignment.pinIds.some((id) => !draftPinIds.has(id))) throw new LivePinConflict("Un pin asignado fue retirado en el borrador. Revisa administración.");
+      }
+      const [catalog, projects] = await Promise.all([
+        showroomCatalog(),
+        db.select().from(portfolioTable).where(isNotNull(portfolioTable.showroomSceneId)),
+      ]);
+      const activeIds = new Set(withShowroomPortfolioProducts(catalog, projects, published.scenes).map((item) => item.id));
+      for (const assignment of parsed.data.assignments) {
+        if (!activeIds.has(assignment.productId)) throw new LivePinValidationError("Un trabajo fue eliminado o está inactivo. Recarga el catálogo.");
+      }
+      for (const scene of parsed.data.scenes) {
+        const original = current.published.scenes.find((item) => item.id === scene.id);
+        for (const pin of scene.hotspots) {
+          const oldIds = original?.hotspots.find((item) => item.id === pin.id)?.productIds ?? [];
+          if (pin.productIds.some((id) => !oldIds.includes(id) && !activeIds.has(id))) {
+            throw new LivePinValidationError("No se puede asignar un trabajo eliminado o inactivo.");
+          }
+        }
+      }
+      // Preserve existing draft-only content, status and settings. No general publish.
+      if (livePinRevision(published) === livePinRevision(current.published)) return;
+      const now = new Date().toISOString();
+      if (!current.versions.length) {
+        current.versions.push({ id: randomUUID(), publishedAt: now, config: structuredClone(current.published) });
+      }
+      current.published = published;
+      current.draft = draft;
+      current.versions = [{ id: randomUUID(), publishedAt: now, config: published }, ...current.versions].slice(0, 30);
+    });
+    res.json({ revision: livePinRevision(state), config: state.published });
+  } catch (error) {
+    if (error instanceof LivePinConflict) {
+      res.status(409).json({ error: error.message });
+      return;
+    }
+    if (error instanceof z.ZodError || error instanceof LivePinValidationError) {
+      res.status(400).json({ error: error instanceof z.ZodError ? "La configuración de pines no es válida." : error.message });
+      return;
+    }
+    throw error;
+  }
 });
 
 router.post("/admin/showroom/analyze-portfolio-work", adminAuth, async (req, res): Promise<void> => {

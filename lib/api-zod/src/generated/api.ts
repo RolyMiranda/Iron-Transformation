@@ -809,6 +809,47 @@ export const SaveShowroomDraftResponse = zod.unknown()
 
 
 /**
+ * @summary Full-admin published pin snapshot with optimistic concurrency revision
+ */
+export const GetShowroomPinsEditorResponse = zod.object({
+  "revision": zod.string(),
+  "config": zod.record(zod.string(), zod.unknown())
+})
+
+
+/**
+ * @summary Save and publish only edited pins and memberships without unrelated draft content
+ */
+export const publishShowroomPinChangesBodyRevisionRegExp = new RegExp('^[a-f0-9]{64}$');
+export const publishShowroomPinChangesBodyScenesItemHotspotsMax = 100;
+
+export const publishShowroomPinChangesBodyScenesMax = 30;
+
+export const publishShowroomPinChangesBodyAssignmentsItemPinIdsMax = 400;
+
+export const publishShowroomPinChangesBodyAssignmentsMax = 1000;
+
+
+
+export const PublishShowroomPinChangesBody = zod.object({
+  "revision": zod.string().regex(publishShowroomPinChangesBodyRevisionRegExp),
+  "scenes": zod.array(zod.object({
+  "id": zod.string(),
+  "hotspots": zod.array(zod.record(zod.string(), zod.unknown())).max(publishShowroomPinChangesBodyScenesItemHotspotsMax)
+})).max(publishShowroomPinChangesBodyScenesMax),
+  "assignments": zod.array(zod.object({
+  "productId": zod.number(),
+  "pinIds": zod.array(zod.string()).max(publishShowroomPinChangesBodyAssignmentsItemPinIdsMax)
+})).max(publishShowroomPinChangesBodyAssignmentsMax)
+})
+
+export const PublishShowroomPinChangesResponse = zod.object({
+  "revision": zod.string(),
+  "config": zod.record(zod.string(), zod.unknown())
+})
+
+
+/**
  * @summary Classify all views of an existing catalog product for showroom pins
  */
 export const analyzeShowroomProductImageBodyImageDataMin = 16;

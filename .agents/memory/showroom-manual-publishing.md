@@ -17,6 +17,18 @@ Los catálogos generales de familia deben incluir trabajos asignados a cualquier
 
 **How to apply:** distinguir navegación de familia de subcategoría, sin ampliar subcategorías ni recuperar trabajos explícitamente desasignados.
 
+“Doors” significa puertas de entrada; “Pedestrian Doors” corresponde a portones peatonales y debe ser un pin separado. La asignación exclusiva a peatonales no debe alimentar automáticamente puertas de entrada.
+
+**Why:** el usuario lo indicó explícitamente al pedir edición de pines en el showroom.
+
+**How to apply:** distinguir ambas opciones en navegación y edición; permitir que un trabajo figure en ambas solo mediante una asignación explícita compatible.
+
+La edición dentro del showroom usa la sesión administrativa del mismo navegador y publica exclusivamente pines y sus asignaciones, nunca el resto del borrador.
+
+**Why:** el usuario pidió editar nombres, posiciones y trabajos desde la vista pública sin regresar a administración; publicar todo el borrador podría exponer cambios aún pendientes.
+
+**How to apply:** exigir permisos completos en servidor, conservar los demás campos pendientes y rechazar conflictos de otras sesiones en vez de sobrescribirlos.
+
 La validación de publicación debe reconocer los trabajos del portafolio como productos válidos del showroom, además de los catálogos comerciales, usando las escenas de la configuración que se publica.
 
 **Why:** validar solo los catálogos rechazaba correcciones manuales con un falso error de producto inactivo para trabajos existentes del portafolio.

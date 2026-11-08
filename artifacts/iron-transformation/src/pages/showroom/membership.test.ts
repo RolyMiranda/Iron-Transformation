@@ -61,3 +61,16 @@ test("whole-family catalogs include works from other rooms, not just the lobby's
   assert.equal(productMatchesHotspot({ ...product, category: "Lighting" }, gates), false);
   assert.equal(productMatchesHotspot(product, { category: "Gates", productIds: [], showroomPinId: "gallery:single", subcategory: "Single Gates" }), false);
 });
+
+test("entrance doors and pedestrian gates remain separate, with explicit multi-assignment allowed", () => {
+  const entrance = { category: "Doors", productIds: [], showroomPinId: "lobby:doors",
+    familyPinIds: ["lobby:doors", "doors:custom"], excludedFamilyPinIds: ["exterior:pedestrian"] };
+  const pedestrian = { id: 8, category: "Doors", showroomPinId: "exterior:pedestrian",
+    showroomPinIds: ["exterior:pedestrian"], showroomSubcategory: "Pedestrian Doors" };
+  assert.equal(productMatchesHotspot(pedestrian, entrance), false);
+  assert.equal(productMatchesHotspot({ id: 9, category: "Doors", showroomSubcategory: "Pedestrian Doors" }, entrance), false);
+  assert.equal(productMatchesHotspot({ ...pedestrian, showroomManualPinIds: ["exterior:pedestrian"] }, entrance), false);
+  assert.equal(productMatchesHotspot({ ...pedestrian, showroomManualPinIds: ["lobby:doors"] }, entrance), true);
+  assert.equal(productMatchesHotspot({ ...pedestrian, showroomManualPinIds: ["lobby:doors", "exterior:pedestrian"] }, entrance), true);
+  assert.equal(productMatchesHotspot({ id: 10, category: "Doors" }, entrance), true);
+});

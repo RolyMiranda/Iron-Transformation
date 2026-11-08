@@ -4201,6 +4201,43 @@ export type GetAdminShowroom200 = { [key: string]: unknown };
 
 export type SaveShowroomDraftBody = { [key: string]: unknown };
 
+export type GetShowroomPinsEditor200Config = { [key: string]: unknown };
+
+export type GetShowroomPinsEditor200 = {
+  revision: string;
+  config: GetShowroomPinsEditor200Config;
+};
+
+export type PublishShowroomPinChangesBodyScenesItemHotspotsItem = { [key: string]: unknown };
+
+export type PublishShowroomPinChangesBodyScenesItem = {
+  id: string;
+  /** @maxItems 100 */
+  hotspots: PublishShowroomPinChangesBodyScenesItemHotspotsItem[];
+};
+
+export type PublishShowroomPinChangesBodyAssignmentsItem = {
+  productId: number;
+  /** @maxItems 400 */
+  pinIds: string[];
+};
+
+export type PublishShowroomPinChangesBody = {
+  /** @pattern ^[a-f0-9]{64}$ */
+  revision: string;
+  /** @maxItems 30 */
+  scenes: PublishShowroomPinChangesBodyScenesItem[];
+  /** @maxItems 1000 */
+  assignments: PublishShowroomPinChangesBodyAssignmentsItem[];
+};
+
+export type PublishShowroomPinChanges200Config = { [key: string]: unknown };
+
+export type PublishShowroomPinChanges200 = {
+  revision: string;
+  config: PublishShowroomPinChanges200Config;
+};
+
 export type RestoreShowroomVersionBody = {
   versionId: string;
 };

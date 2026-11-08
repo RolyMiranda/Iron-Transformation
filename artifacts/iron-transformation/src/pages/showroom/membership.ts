@@ -12,10 +12,35 @@ type MembershipDestination = {
   subcategory?: string;
   showroomPinId?: string;
   familyPinIds?: string[];
+  excludedFamilyPinIds?: string[];
 };
 
 export function normalizeCategory(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+}
+
+export function isPedestrianPin(pin: { id?: string; label?: string; subcategory?: string }) {
+  return /pedestrian|peatonal|peatonales/.test(
+    normalizeCategory([pin.id, pin.label, pin.subcategory].filter(Boolean).join(" ")),
+  );
+}
+
+export function withShowroomFamilyPins<T extends MembershipDestination>(
+  destination: T,
+  scenes: { id: string; hotspots: { id: string; label?: string; category: string; subcategory?: string }[] }[],
+) {
+  if (destination.subcategory?.trim()) return destination;
+  const entrance = normalizeCategory(destination.category) === "doors";
+  return {
+    ...destination,
+    familyPinIds: scenes.flatMap((scene) => scene.hotspots
+      .filter((pin) => normalizeCategory(pin.category) === normalizeCategory(destination.category)
+        && !(entrance && isPedestrianPin(pin)))
+      .map((pin) => `${scene.id}:${pin.id}`)),
+    excludedFamilyPinIds: entrance
+      ? scenes.flatMap((scene) => scene.hotspots.filter(isPedestrianPin).map((pin) => `${scene.id}:${pin.id}`))
+      : [],
+  };
 }
 
 export function productMatchesHotspot(product: MembershipProduct, hotspot: MembershipDestination): boolean {
@@ -28,6 +53,12 @@ export function productMatchesHotspot(product: MembershipProduct, hotspot: Membe
   if (!hotspot.subcategory?.trim() && hotspot.familyPinIds) {
     if (product.showroomManualPinIds !== undefined) {
       return product.showroomManualPinIds.some((id) => hotspot.familyPinIds!.includes(id));
+    }
+    if (hotspot.excludedFamilyPinIds?.length) {
+      const assigned = [...(product.showroomPinIds ?? []), ...(product.showroomPinId ? [product.showroomPinId] : [])];
+      const entranceAssigned = assigned.some((id) => hotspot.familyPinIds!.includes(id));
+      const pedestrianAssigned = assigned.some((id) => hotspot.excludedFamilyPinIds!.includes(id));
+      if (!entranceAssigned && (pedestrianAssigned || isPedestrianPin({ subcategory: product.showroomSubcategory }))) return false;
     }
     return Boolean(category(hotspot.category))
       && category(hotspot.category) === category(product.category);
