@@ -30,3 +30,24 @@ export function quoteReferenceImages(notes?: string | null): string[] {
   }
   return images;
 }
+
+/** Hide only technical references already represented by the visible galleries.
+ * Stored notes are never changed; unmatched paths remain visible for diagnosis.
+ */
+export function quoteDisplayNotes(notes: string | null | undefined, attachments: string[] = []): string {
+  const normalize = (value: string) => value.trim().replace(/^\/api\/storage(?=\/objects\/)/, "");
+  const rendered = new Set([...attachments, ...quoteReferenceImages(notes)].map(normalize));
+  const lines = (notes ?? "").split(/\r?\n/);
+  return lines.map((line, index) => {
+    if (/^\s*(?:Customer photos|Image URLs):\s*$/i.test(line)) {
+      const following = lines.slice(index + 1).filter((value) => value.trim());
+      if (following.length && rendered.has(normalize(following[0]))) return "";
+    }
+    if (rendered.has(normalize(line))) return "";
+    const catalog = line.match(/^\s*Catalog image references:\s*(.*)$/i);
+    if (catalog && catalog[1].split(/,\s*/).every((value) => rendered.has(normalize(value)))) return "";
+    return line.replace(/\s*\|\s*(?:Model )?Image(?: URL)?:\s*([^|]+)/gi, (segment, value: string) => (
+      rendered.has(normalize(value)) ? " " : segment
+    )).trimEnd();
+  }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}

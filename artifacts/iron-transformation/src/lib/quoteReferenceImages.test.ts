@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { quoteReferenceImages, quoteReferenceImageUrl } from "./quoteReferenceImages.ts";
+import { quoteDisplayNotes, quoteReferenceImages, quoteReferenceImageUrl } from "./quoteReferenceImages.ts";
 
 test("shows historical showroom per-model images without treating product page links as photos", () => {
   assert.deepEqual(quoteReferenceImages([
@@ -30,4 +30,15 @@ test("rejects executable, local, and protocol-relative URLs and normalizes store
   assert.equal(quoteReferenceImageUrl("/objects/uploads/a.jpg"), "/api/storage/objects/uploads/a.jpg");
   assert.equal(quoteReferenceImageUrl("images/a.jpg"), "/images/a.jpg");
   assert.deepEqual(quoteReferenceImages(null), []);
+});
+
+test("old quote customer-photo paths disappear from displayed notes only when attachments represent them", () => {
+  const notes = "Please call.\nProduct or category of interest: Gates\nCustomer photos:\n/objects/private/quote/a.jpg\n/objects/private/quote/b.jpg";
+  assert.equal(quoteDisplayNotes(notes, ["/objects/private/quote/a.jpg", "/api/storage/objects/private/quote/b.jpg"]), "Please call.\nProduct or category of interest: Gates");
+  assert.equal(quoteDisplayNotes(notes), notes);
+  assert.ok(quoteDisplayNotes(notes, ["/objects/private/quote/a.jpg"]).includes("/objects/private/quote/b.jpg"));
+});
+
+test("display keeps model and customer details but removes rendered catalog image URL segments", () => {
+  assert.equal(quoteDisplayNotes("1. Entry | Qty: 1 | Model image: /images/door.jpg | Finish: black\nCatalog image references: /images/door.jpg\nCustomer notes: Call me"), "1. Entry | Qty: 1 | Finish: black\n\nCustomer notes: Call me");
 });

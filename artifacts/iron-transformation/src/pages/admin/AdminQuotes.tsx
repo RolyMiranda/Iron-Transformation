@@ -26,7 +26,7 @@ import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
 import QuoteCommercialStageControl from "@/components/admin/QuoteCommercialStageControl";
 import QuoteFollowUpPanel from "@/components/admin/QuoteFollowUpPanel";
 import { QuoteImageGallery } from "@/components/admin/QuoteImageGallery";
-import { quoteReferenceImages } from "@/lib/quoteReferenceImages";
+import { quoteDisplayNotes, quoteReferenceImages } from "@/lib/quoteReferenceImages";
 import {
   formatDateTimeInTimeZone,
   getQuoteCommercialStage,
@@ -389,7 +389,7 @@ function QuoteDetails({
           </div>
           <div className="mt-5 border border-primary/25 bg-primary/5 p-4">
             <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Notas del cliente</p>
-            <p className="mt-2 break-words whitespace-pre-wrap text-sm leading-6">{quote.notes || "El cliente no agregó notas adicionales."}</p>
+            <p className="mt-2 break-words whitespace-pre-wrap text-sm leading-6">{quoteDisplayNotes(quote.notes, quote.imageUrls ?? []) || "El cliente no agregó notas adicionales."}</p>
           </div>
           {(quote.gateCatalogCode || quote.gateCatalogName) && (
             <div className="mt-5 border-2 border-primary/35 bg-primary/10 p-4">
@@ -1023,7 +1023,7 @@ export default function AdminQuotes() {
                             <div className="text-xs text-muted-foreground mt-1">Dimensiones: {quote.width}' x {quote.height}' ({quote.sections} secciones)</div>
                           )}
                           {quote.notes && (
-                             <div className="text-xs text-muted-foreground mt-1 line-clamp-2 max-w-xs">{quote.notes}</div>
+                             <div className="text-xs text-muted-foreground mt-1 line-clamp-2 max-w-xs">{quoteDisplayNotes(quote.notes, quote.imageUrls ?? [])}</div>
                           )}
                            {quote.adminNotes && <div className="mt-2 line-clamp-1 max-w-xs text-xs text-primary">Nota interna: {quote.adminNotes}</div>}
                           {!!quote.imageUrls?.length && (
