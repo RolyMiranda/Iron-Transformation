@@ -143,7 +143,7 @@ export default function ProjectDetail() {
             </div>
           )}
           <div className="mt-8 flex flex-wrap items-center gap-4 max-w-2xl">
-            <Link href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(localizedTitle)}&page_source=portfolio-project`}>
+            <Link href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(localizedTitle)}&reference_image=${encodeURIComponent(portfolioCoverImage(project) || "")}&page_source=portfolio-project`}>
               <div className="flex h-12 items-center justify-center bg-primary px-6 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90">
                 {t("projectDetail.similar_cta")}
               </div>
@@ -223,7 +223,7 @@ export default function ProjectDetail() {
               <h3 className="font-display font-bold text-xl uppercase tracking-wide mb-4">{t("projectDetail.want_similar")}</h3>
               <p className="text-muted-foreground mb-6">{t("projectDetail.want_similar_sub")}</p>
               <Link
-                href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(localizedTitle)}&page_source=portfolio-project`}
+                href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(localizedTitle)}&reference_image=${encodeURIComponent(portfolioCoverImage(project) || "")}&page_source=portfolio-project`}
                 className="block"
               >
                 <div className="flex items-center justify-center w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-none h-12 uppercase tracking-widest text-xs font-bold">

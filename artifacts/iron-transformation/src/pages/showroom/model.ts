@@ -198,6 +198,10 @@ export function buildQuoteNotes(items: SelectionItem[], products: Map<number, Pr
   });
   return [
     ...(lines.length ? ["Virtual showroom selection:", ...lines] : []),
+    ...(() => {
+      const images = [...new Set(items.flatMap((item) => products.get(item.productId)?.imageUrls ?? []).filter(Boolean))];
+      return images.length ? [`Catalog image references: ${images.join(", ")}`] : [];
+    })(),
     extra.trim() ? `Customer notes: ${extra.trim()}` : "",
   ].filter(Boolean).join("\n");
 }

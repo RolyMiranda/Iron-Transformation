@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@workspace/iron-transformation-design-system/components/ui/dialog";
+import { cn } from "@workspace/iron-transformation-design-system/lib/utils";
 import { getManagedImageAlt } from "@/lib/imageAlt";
 import ProjectShareActions from "@/components/ProjectShareActions";
 import { Link } from "wouter";
@@ -74,6 +74,7 @@ export function ImagePreview({
   if (quoteParams && quoteCta?.reference !== undefined && quoteCta.reference !== null) {
     quoteParams.set("reference", String(quoteCta.reference));
   }
+  if (quoteParams) quoteParams.set("reference_image", normalizedSrc);
   const quoteHref = quoteParams ? `/quote?${quoteParams.toString()}` : null;
 
   return (

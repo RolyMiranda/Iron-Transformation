@@ -51,6 +51,7 @@ import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDra
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 import { useQuoteDraftAutosave } from "@/hooks/useQuoteDraftAutosave";
 import { StairRailingQuoteSuggestions, type StairRailingQuoteDesign } from "@/components/StairRailingQuoteSuggestions";
+import { quoteReferenceImageUrl } from "@/lib/quoteReferenceImages";
 
 const quoteProjectImages = {
   gate: "/images/gate-hero-verified.jpg",
@@ -169,6 +170,7 @@ export default function QuoteConfigurator() {
   const pageSource = params.get("page_source") || undefined;
   const referenceId = params.get("reference") || undefined;
   const referencedProject = params.get("project") || undefined;
+  const referenceImage = quoteReferenceImageUrl(params.get("reference_image") || "");
   const quoteService = params.get("service") || "";
   const directDoorId = Number(params.get("door_id"));
   const directGlassOptionId = Number(params.get("glass_option_id"));
@@ -1007,6 +1009,7 @@ export default function QuoteConfigurator() {
             doorSelection
               ? [
                   `Selected door: ${doorSelection.door.name}`,
+                  `Catalog image references: ${doorSelection.door.imageUrls.join(", ")}`,
                   `Glass: ${doorSelection.glassOption.name}`,
                   doorSelection.ornaments.length
                     ? `Ornamental details: ${doorSelection.ornaments.map((option) => option.name).join(", ")}`
@@ -1014,10 +1017,10 @@ export default function QuoteConfigurator() {
                 ].filter(Boolean).join("\n")
               : "",
             gateSelection
-              ? `Selected gate design: ${gateSelection.name}\nCatalog code: ${gateSelection.code}`
+              ? `Selected gate design: ${gateSelection.name}\nCatalog code: ${gateSelection.code}\nCatalog image references: ${[gateSelection.imageUrl, ...gateSelection.detailImageUrls, ...(gateSelection.developmentImageUrls ?? [])].filter(Boolean).join(", ")}`
               : "",
             selectedGateModel
-              ? `Suggested gate model selected: ${selectedGateModel.name}\nCatalog code: ${selectedGateModel.code}`
+              ? `Suggested gate model selected: ${selectedGateModel.name}\nCatalog code: ${selectedGateModel.code}\nCatalog image references: ${selectedGateModel.imageUrl}`
               : formData.gateCatalogName
                 ? `Suggested gate model selected: ${formData.gateCatalogName}\nCatalog code: ${formData.gateCatalogCode}`
               : "",
@@ -1025,6 +1028,7 @@ export default function QuoteConfigurator() {
             `Preferred contact: ${contactLabel}`,
             referencedProject ? `Inspired by: ${referencedProject}` : "",
             referenceId ? `Portfolio project reference: ${referenceId}` : "",
+            referenceImage ? `Catalog image references: ${referenceImage}` : "",
             uploadedPhotos.length ? `[${uploadedPhotos.length} photo(s) attached]` : "",
           ]
             .filter(Boolean)
@@ -1137,6 +1141,7 @@ export default function QuoteConfigurator() {
         : []),
     ].filter(({ value }) => value !== "" && value !== null && value !== undefined);
     const quoteReceiptImages = [
+      ...(referenceImage ? [{ src: referenceImage, alt: referencedProject || "Project reference" }] : []),
       ...(selectedFence && isDirectFenceQuote
         ? selectedFenceImages.map((src) => ({ src: quoteImageSource(src), alt: `${selectedFenceName} · ${selectedFence.code}` }))
         : []),

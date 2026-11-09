@@ -25,6 +25,8 @@ import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
 import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
 import QuoteCommercialStageControl from "@/components/admin/QuoteCommercialStageControl";
 import QuoteFollowUpPanel from "@/components/admin/QuoteFollowUpPanel";
+import { QuoteImageGallery } from "@/components/admin/QuoteImageGallery";
+import { quoteReferenceImages } from "@/lib/quoteReferenceImages";
 import {
   formatDateTimeInTimeZone,
   getQuoteCommercialStage,
@@ -103,7 +105,7 @@ function quoteAttachmentUrl(quoteId: number, index: number, storedUrl: string): 
   if (storedUrl.includes("/objects/")) {
     return `${BASE}/api/quotes/${quoteId}/attachments/${index}`;
   }
-  return /^https:\/\//i.test(storedUrl) ? storedUrl : "#";
+  return /^https:\/\//i.test(storedUrl) || storedUrl.startsWith("/images/") ? storedUrl : "#";
 }
 
 const reviewedStatuses = new Set(["reviewed", "accepted", "rejected"]);
@@ -437,15 +439,13 @@ function QuoteDetails({
           {!!quote.imageUrls?.length && (
             <div className="mt-5">
               <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Fotos adjuntas · {quote.imageUrls.length}</p>
-              <div className="flex flex-wrap gap-2">
-                {quote.imageUrls.map((url, index) => (
-                  <a key={`${url}-${index}`} href={quoteAttachmentUrl(quote.id, index, url)} target="_blank" rel="noopener noreferrer" title={`Abrir archivo ${index + 1}`}>
-                    {url.toLowerCase().includes(".pdf")
-                      ? <span className="flex h-20 w-24 items-center justify-center border border-border bg-secondary text-xs font-bold">PDF</span>
-                      : <img src={quoteAttachmentUrl(quote.id, index, url)} alt={`Foto adjunta ${index + 1}`} className="h-20 w-24 border border-border object-cover transition-colors hover:border-primary" />}
-                  </a>
-                ))}
-              </div>
+              <QuoteImageGallery images={quote.imageUrls.map((url, index) => ({ src: quoteAttachmentUrl(quote.id, index, url), label: `Foto del cliente ${index + 1}`, pdf: url.toLowerCase().includes(".pdf") }))} />
+            </div>
+          )}
+          {quoteReferenceImages(quote.notes).length > 0 && (
+            <div className="mt-5">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Imágenes de referencia del catálogo</p>
+              <QuoteImageGallery images={quoteReferenceImages(quote.notes).map((src, index) => ({ src, label: `Referencia del catálogo ${index + 1}` }))} />
             </div>
           )}
         </section>
@@ -1110,15 +1110,7 @@ export default function AdminQuotes() {
                         <td className="px-6 py-4 text-right">
                           <div className="flex flex-col items-end gap-2">
                             {!!quote.imageUrls?.length && (
-                              <div className="flex justify-end gap-1">
-                                {quote.imageUrls.slice(0, 3).map((url, index) => (
-                                  <a key={`${url}-${index}`} href={quoteAttachmentUrl(quote.id, index, url)} target="_blank" rel="noopener noreferrer" title={`Open file ${index + 1}`}>
-                                    {url.toLowerCase().includes(".pdf")
-                                      ? <span className="flex h-10 w-10 items-center justify-center border border-border bg-secondary text-[9px] font-bold">PDF</span>
-                                      : <img src={quoteAttachmentUrl(quote.id, index, url)} alt={`Foto de cotización ${index + 1}`} className="w-10 h-10 object-cover border border-border hover:border-primary" />}
-                                  </a>
-                                ))}
-                              </div>
+                              <QuoteImageGallery compact images={quote.imageUrls.map((url, index) => ({ src: quoteAttachmentUrl(quote.id, index, url), label: `Foto del cliente ${index + 1}`, pdf: url.toLowerCase().includes(".pdf") }))} />
                             )}
                             <button
                               type="button"
