@@ -1,7 +1,16 @@
-const UUID_TOKEN = /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9a-f]{32}/gi;
+const UUID_TOKEN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32}/gi;
 
 function stripImageExtension(value: string): string {
   return value.replace(/\.(?:avif|gif|jpe?g|png|svg|webp)$/i, "");
+}
+
+function decodedFilename(imageUrl: string): string {
+  const filename = imageUrl.split("?")[0].split("/").pop() ?? "";
+  try {
+    return decodeURIComponent(filename);
+  } catch {
+    return filename;
+  }
 }
 
 export function isPlaceholderSeoAlt(altText: string | null | undefined, imageUrl: string): boolean {
@@ -18,7 +27,7 @@ export function isPlaceholderSeoAlt(altText: string | null | undefined, imageUrl
     return true;
   }
 
-  const filename = decodeURIComponent(imageUrl.split("?")[0].split("/").pop() ?? "");
+  const filename = decodedFilename(imageUrl);
   const filenameStem = stripImageExtension(filename).replace(/[\s._-]+/g, " ").trim();
   const normalizedAlt = alt.replace(/[\s._-]+/g, " ").trim();
   return Boolean(
@@ -28,9 +37,13 @@ export function isPlaceholderSeoAlt(altText: string | null | undefined, imageUrl
   );
 }
 
+export function seoImageFilename(imageUrl: string): string {
+  return decodedFilename(imageUrl).replace(/[-_]/g, " ").replace(/\.[^.]+$/, "");
+}
+
 function isUuidOnly(value: string): boolean {
   const normalized = stripImageExtension(value).trim();
-  return /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9a-f]{32})$/i.test(normalized);
+  return /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})$/i.test(normalized);
 }
 
 export function dedupeSeoImageCandidates<T extends { url: string }>(images: T[]): T[] {

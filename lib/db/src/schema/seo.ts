@@ -33,7 +33,7 @@ export const seoSettingsTable = pgTable("seo_settings", {
   shopEnabled: boolean("shop_enabled").notNull().default(true),
   googleSearchConsoleCode: text("google_search_console_code"),
   bingWebmasterCode: text("bing_webmaster_code"),
-  bingVerifiedViaGsc: boolean("bing_verified_via_gsc").notNull().default(false),
+  bingVerifiedViaGsc: boolean("bing_verified_via_gsc"),
   googleAnalyticsId: text("google_analytics_id"),
   googleAdsConversionId: text("google_ads_conversion_id"),
   googleAdsPhoneConversionLabel: text("google_ads_phone_conversion_label"),

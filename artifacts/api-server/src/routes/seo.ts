@@ -27,7 +27,7 @@ import { adminAuth } from "../middleware/adminAuth";
 import { PAGE_CATALOG } from "./siteContent";
 import { showroomCatalog } from "../lib/showroomCatalog";
 import { streamCompletion, callCompletion } from "../lib/aiProvider";
-import { dedupeSeoImageCandidates, isPlaceholderSeoAlt } from "../lib/seoImageAlt";
+import { dedupeSeoImageCandidates, isPlaceholderSeoAlt, seoImageFilename } from "../lib/seoImageAlt";
 import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 import {
   DEFAULT_AGENT_KEYWORDS,
@@ -1779,12 +1779,21 @@ router.get("/seo/image-alts/public", async (_req, res): Promise<void> => {
 });
 
 router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
-  const [settings] = await db.select().from(seoSettingsTable);
+  let [settings] = await db.select().from(seoSettingsTable);
+  if (settings && settings.serviceArea?.trim() === SERVICE_AREA_SUMMARY_EN) {
+    const [corrected] = await db.update(seoSettingsTable)
+      .set({ serviceArea: DEFAULT_SEO_SERVICE_AREA })
+      .where(eq(seoSettingsTable.id, settings.id))
+      .returning();
+    settings = corrected ?? settings;
+  }
   res.json(settings ? {
     ...settings,
     serviceArea: !settings.serviceArea || settings.serviceArea.trim() === SERVICE_AREA_SUMMARY_EN
       ? DEFAULT_SEO_SERVICE_AREA
       : settings.serviceArea,
+    bingVerifiedViaGsc: settings.bingVerifiedViaGsc
+      ?? (!settings.bingWebmasterCode && Boolean(settings.googleSearchConsoleCode)),
   } : {
      id: null, siteName: "Iron Transformation", siteDescription: null,
       siteUrl: null, defaultOgImage: null, faviconUrl: "/favicon.svg", showShopOnHome: true, shopEnabled: true,
@@ -2025,9 +2034,7 @@ router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => 
         continue;
       }
 
-      const filename = decodeURIComponent(img.url.split("?")[0].split("/").pop() ?? img.url)
-        .replace(/[-_]/g, " ")
-        .replace(/\.[^.]+$/, "");
+      const filename = seoImageFilename(img.url) || img.name;
       let generatedAlt = "";
       let generationError: unknown;
 

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { invalidateManagedImageAlts } from "@/lib/imageAlt";
 import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
+import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -1277,7 +1278,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <Field label="Nombre del sitio" value={form.siteName} onChange={f("siteName")} placeholder="Iron Transformation" />
         <Field label="URL del sitio" value={form.siteUrl ?? ""} onChange={f("siteUrl")} placeholder="https://www.irontransformation.com" />
-        <Field label="Área de servicio" value={form.serviceArea} onChange={f("serviceArea")} placeholder={`${SERVICE_AREA_SUMMARY_EN} Based in Clearwater, FL.`} />
+        <Field label="Área de servicio" value={form.serviceArea} onChange={f("serviceArea")} placeholder="Clearwater, St. Petersburg, Tampa, Lakeland, Orlando, and nearby areas." />
          <Field label="Teléfono" value={form.businessPhone ?? ""} onChange={f("businessPhone")} placeholder="+1 813 797 2316" />
         <Field label="Dirección" value={form.businessAddress ?? ""} onChange={f("businessAddress")} placeholder="123 Main St, Clearwater, FL 33755" />
          <Field label="Horario de atención" value={form.businessHours ?? ""} onChange={f("businessHours")} placeholder="Lun–Vie 8AM–5PM · Sáb 9AM–2PM" />
@@ -1418,14 +1419,14 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
             hint="Pégalo solo si Bing te entregó un código. La verificación importada desde Search Console no requiere este campo."
           />
           <label className="flex items-start gap-3 border border-border bg-card p-4 md:col-span-2">
-            <input
-              type="checkbox"
+            <Checkbox
+              id="bing-verified-from-gsc"
               checked={form.bingVerifiedViaGsc ?? false}
-              onChange={(event) => setForm((previous) => ({
+              onCheckedChange={(checked) => setForm((previous) => ({
                 ...previous,
-                bingVerifiedViaGsc: event.target.checked,
+                bingVerifiedViaGsc: checked === true,
               }))}
-              className="mt-1 h-4 w-4 accent-primary"
+              className="mt-1"
             />
             <span>
               <span className="block text-sm font-semibold text-foreground">
@@ -2575,7 +2576,7 @@ export default function AdminSEO() {
   const [pages, setPages] = useState<SeoPage[]>([]);
   const [settings, setSettings] = useState<SeoSettings>({
     siteName: "Iron Transformation",
-    serviceArea: SERVICE_AREA_SUMMARY_EN,
+    serviceArea: "Clearwater, St. Petersburg, Tampa, Lakeland, Orlando, and nearby areas.",
     showShopOnHome: true,
     shopEnabled: true,
   });

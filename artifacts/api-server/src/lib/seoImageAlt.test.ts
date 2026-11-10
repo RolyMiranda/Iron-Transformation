@@ -3,7 +3,7 @@ import test from "node:test";
 import { dedupeSeoImageCandidates, isPlaceholderSeoAlt } from "./seoImageAlt.ts";
 
 test("detects UUID placeholders, including filenames copied into alt text", () => {
-  const uuid = "cb5da90-64fa-4309-91b2-9cd888379778";
+  const uuid = "cb5da90a-64fa-4309-91b2-9cd888379778";
   assert.equal(isPlaceholderSeoAlt(uuid, `/objects/${uuid}.jpg`), true);
   assert.equal(isPlaceholderSeoAlt("image", "/uploads/door.jpg"), true);
   assert.equal(isPlaceholderSeoAlt("Custom iron entry door with glass", "/uploads/door.jpg"), false);
@@ -12,8 +12,8 @@ test("detects UUID placeholders, including filenames copied into alt text", () =
 test("preserves meaningful descriptions even when a UUID is present", () => {
   assert.equal(
     isPlaceholderSeoAlt(
-      "Ornamental iron entry door with glass panels (cb5da90-64fa-4309-91b2-9cd888379778)",
-      "/objects/cb5da90-64fa-4309-91b2-9cd888379778.jpg",
+      "Ornamental iron entry door with glass panels (cb5da90a-64fa-4309-91b2-9cd888379778)",
+      "/objects/cb5da90a-64fa-4309-91b2-9cd888379778.jpg",
     ),
     false,
   );
