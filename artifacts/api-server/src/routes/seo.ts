@@ -27,6 +27,7 @@ import { adminAuth } from "../middleware/adminAuth";
 import { PAGE_CATALOG } from "./siteContent";
 import { showroomCatalog } from "../lib/showroomCatalog";
 import { streamCompletion, callCompletion } from "../lib/aiProvider";
+import { dedupeSeoImageCandidates, isPlaceholderSeoAlt } from "../lib/seoImageAlt";
 import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 import {
   DEFAULT_AGENT_KEYWORDS,
@@ -71,6 +72,8 @@ const DEFAULT_BUSINESS_PROFILE = {
 };
 
 const PUBLIC_SITE_URL = "https://irontransformation.com";
+const DEFAULT_SEO_SERVICE_AREA =
+  "Clearwater, St. Petersburg, Tampa, Lakeland, Orlando, and nearby areas.";
 
 function portfolioCoverImage(project: {
   galleryImages?: string[] | null;
@@ -1779,15 +1782,17 @@ router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   res.json(settings ? {
     ...settings,
-    serviceArea: SERVICE_AREA_SUMMARY_EN,
+    serviceArea: !settings.serviceArea || settings.serviceArea.trim() === SERVICE_AREA_SUMMARY_EN
+      ? DEFAULT_SEO_SERVICE_AREA
+      : settings.serviceArea,
   } : {
      id: null, siteName: "Iron Transformation", siteDescription: null,
       siteUrl: null, defaultOgImage: null, faviconUrl: "/favicon.svg", showShopOnHome: true, shopEnabled: true,
      googleSearchConsoleCode: null,
-    bingWebmasterCode: null, googleAnalyticsId: null,
+     bingWebmasterCode: null, bingVerifiedViaGsc: false, googleAnalyticsId: null,
     googleAdsConversionId: null, googleAdsPhoneConversionLabel: null, googleAdsLeadConversionLabel: null,
     primaryKeywords: null,
-     serviceArea: SERVICE_AREA_SUMMARY_EN, businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
+      serviceArea: DEFAULT_SEO_SERVICE_AREA, businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
      businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
     targetAudience: null, licenseNumber: null, googleReviewsUrl: null,
     googleReviewsRating: null, googleReviewsCount: null, gatePriceRangeEn: null,
@@ -1803,7 +1808,7 @@ router.patch("/seo/settings", adminAuth, async (req, res): Promise<void> => {
   const [existing] = await db.select().from(seoSettingsTable);
   const editableFields = [
     "siteName", "siteDescription", "siteUrl", "defaultOgImage", "faviconUrl",
-     "showShopOnHome", "shopEnabled", "googleSearchConsoleCode", "bingWebmasterCode",
+      "showShopOnHome", "shopEnabled", "googleSearchConsoleCode", "bingWebmasterCode", "bingVerifiedViaGsc",
      "googleAnalyticsId", "googleAdsConversionId", "googleAdsPhoneConversionLabel",
      "googleAdsLeadConversionLabel", "primaryKeywords", "serviceArea", "businessPhone",
     "businessAddress", "businessHours", "targetAudience", "licenseNumber",
@@ -1825,7 +1830,18 @@ router.patch("/seo/settings", adminAuth, async (req, res): Promise<void> => {
        )]),
   );
   if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "serviceArea")) {
-    values.serviceArea = SERVICE_AREA_SUMMARY_EN;
+    if (typeof req.body.serviceArea !== "string" || !req.body.serviceArea.trim()) {
+      res.status(400).json({ error: "Service area must contain the cities served." });
+      return;
+    }
+    values.serviceArea = req.body.serviceArea.trim().slice(0, 500);
+  }
+  if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "bingVerifiedViaGsc")) {
+    if (typeof req.body.bingVerifiedViaGsc !== "boolean") {
+      res.status(400).json({ error: "Bing import verification must be true or false." });
+      return;
+    }
+    values.bingVerifiedViaGsc = req.body.bingVerifiedViaGsc;
   }
   if (existing) {
     const [updated] = await db
@@ -1945,6 +1961,15 @@ Return ONLY the JSON object, no markdown, no explanation.`;
 // ── POST /seo/generate-alts (admin only) ─────────────────────────────────
 
 router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => {
+  const parsedBatch = z.object({
+    start: z.number().int().min(0).default(0),
+    limit: z.number().int().min(1).max(12).default(12),
+  }).safeParse(req.body ?? {});
+  if (!parsedBatch.success) {
+    res.status(400).json({ error: "Invalid image batch." });
+    return;
+  }
+
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
@@ -1953,56 +1978,115 @@ router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => 
     const products = await db.select().from(productsTable);
     const portfolio = await db.select().from(portfolioTable);
 
-    const images: { url: string; context: string; name: string }[] = [];
+    const imageCandidates: { url: string; context: string; name: string }[] = [];
     for (const p of products) {
       const urls = (p.imageUrls as string[]) ?? [];
-      for (const url of urls) images.push({ url, context: "product", name: p.name });
+      for (const url of urls) imageCandidates.push({ url, context: "product", name: p.name });
     }
     for (const p of portfolio) {
       const galleryImages = (p.galleryImages as string[]) ?? [];
-      for (const url of galleryImages) images.push({ url, context: "portfolio", name: p.title });
+      for (const url of galleryImages) imageCandidates.push({ url, context: "portfolio", name: p.title });
       if (!galleryImages.length) {
         const legacyImages = ((p.afterImages as string[]) ?? []).length
           ? (p.afterImages as string[]) ?? []
           : (p.beforeImages as string[]) ?? [];
-        for (const url of legacyImages) images.push({ url, context: "portfolio", name: p.title });
+        for (const url of legacyImages) imageCandidates.push({ url, context: "portfolio", name: p.title });
       }
     }
 
-    const [settings] = await db.select().from(seoSettingsTable);
-    const serviceArea = SERVICE_AREA_SUMMARY_EN;
+    const images = dedupeSeoImageCandidates(imageCandidates);
+    const { start, limit } = parsedBatch.data;
+    const batch = images.slice(start, start + limit);
+    const send = (data: Record<string, unknown>) => {
+      if (!res.writableEnded && !res.destroyed) {
+        res.write(`data: ${JSON.stringify(data)}\n\n`);
+      }
+    };
+    let updated = 0;
+    let failed = 0;
 
-    let processed = 0;
-    for (const img of images) {
-      const existing = await db
+    for (let index = 0; index < batch.length; index++) {
+      if (res.writableEnded || res.destroyed) break;
+      const img = batch[index];
+      const [existing] = await db
         .select()
         .from(seoImageAltsTable)
-        .where(eq(seoImageAltsTable.imageUrl, img.url));
-      if (existing.length > 0) {
-        processed++;
-        res.write(`data: ${JSON.stringify({ progress: processed, total: images.length, url: img.url, altText: existing[0].altText, skipped: true })}\n\n`);
+        .where(eq(seoImageAltsTable.imageUrl, img.url))
+        .limit(1);
+
+      if (existing && !isPlaceholderSeoAlt(existing.altText, img.url)) {
+        send({
+          progress: start + index + 1,
+          total: images.length,
+          url: img.url,
+          altText: existing.altText,
+          skipped: true,
+        });
         continue;
       }
 
-      const filename = img.url.split("/").pop()?.replace(/[-_]/g, " ").replace(/\.[^.]+$/, "") ?? img.url;
-      const altText = (await callCompletion(
-        [{ role: "user", content: `Write a concise, descriptive SEO alt text (max 125 characters) for an image of "${img.name}" (${img.context}). The image filename gives clues: "${filename}". Service area: ${serviceArea}. Industry: custom iron fabrication. Return ONLY the alt text, no quotes.` }],
-        { max_tokens: 200 },
-      )) || filename;
+      const filename = decodeURIComponent(img.url.split("?")[0].split("/").pop() ?? img.url)
+        .replace(/[-_]/g, " ")
+        .replace(/\.[^.]+$/, "");
+      let generatedAlt = "";
+      let generationError: unknown;
+
+      for (let attempt = 0; attempt < 2 && !generatedAlt; attempt++) {
+        try {
+          const response = await callCompletion(
+            [{
+              role: "user",
+              content: `Describe this ${img.context} image for an accessible English image alt text in 8-18 words, max 125 characters. Subject: "${img.name}". Filename clue: "${filename}". Describe visible ironwork, not an unverified location. Return only the alt text.`,
+            }],
+            { max_tokens: 100 },
+          );
+          generatedAlt = response.trim().replace(/^["'“”]+|["'“”]+$/g, "").slice(0, 125);
+          if (!generatedAlt) throw new Error("The AI returned an empty alt text.");
+        } catch (error) {
+          generationError = error;
+          if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 900));
+        }
+      }
+
+      if (!generatedAlt) {
+        failed++;
+        send({
+          progress: start + index + 1,
+          total: images.length,
+          url: img.url,
+          failed: true,
+          error: generationError instanceof Error ? generationError.message : "AI generation failed.",
+        });
+        continue;
+      }
+
       const [saved] = await db
         .insert(seoImageAltsTable)
-        .values({ imageUrl: img.url, altText, context: img.context })
-        .onConflictDoUpdate({ target: seoImageAltsTable.imageUrl, set: { altText } })
+        .values({ imageUrl: img.url, altText: generatedAlt, context: img.context })
+        .onConflictDoUpdate({
+          target: seoImageAltsTable.imageUrl,
+          set: { altText: generatedAlt, context: img.context },
+        })
         .returning();
+      updated++;
+      send({
+        progress: start + index + 1,
+        total: images.length,
+        url: img.url,
+        altText: saved.altText,
+        generated: true,
+      });
 
-      processed++;
-      res.write(`data: ${JSON.stringify({ progress: processed, total: images.length, url: img.url, altText: saved.altText })}\n\n`);
+      if (index < batch.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
     }
 
-    res.write(`data: ${JSON.stringify({ done: true, total: images.length })}\n\n`);
+    send({ done: true, total: images.length, batchSize: batch.length, updated, failed });
     res.end();
   } catch (err: any) {
-    res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
+    if (!res.headersSent) res.status(500);
+    res.write(`data: ${JSON.stringify({ fatal: true, error: err.message ?? "AI alt generation failed." })}\n\n`);
     res.end();
   }
 });
@@ -3314,5 +3398,20 @@ publicSeoRouter.get([
   "/sitemap.xml",
   ...Object.values(SITEMAP_GROUP_PATHS),
 ], sitemapHandler);
+
+publicSeoRouter.get("/favicon.ico", async (_req, res): Promise<void> => {
+  const [settings] = await db.select({ faviconUrl: seoSettingsTable.faviconUrl })
+    .from(seoSettingsTable)
+    .limit(1);
+  const configuredUrl = settings?.faviconUrl?.trim() ?? "";
+  const safeTarget = configuredUrl.startsWith("/") && !configuredUrl.startsWith("//")
+    ? configuredUrl
+    : configuredUrl.startsWith("https://")
+      ? configuredUrl
+      : "/favicon.svg";
+
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.redirect(302, safeTarget);
+});
 
 export default router;

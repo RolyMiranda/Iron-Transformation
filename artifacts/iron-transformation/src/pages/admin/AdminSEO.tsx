@@ -45,6 +45,7 @@ interface SeoSettings {
   shopEnabled: boolean;
   googleSearchConsoleCode?: string | null;
   bingWebmasterCode?: string | null;
+  bingVerifiedViaGsc?: boolean;
   googleAnalyticsId?: string | null;
   googleAdsConversionId?: string | null;
   googleAdsPhoneConversionLabel?: string | null;
@@ -704,7 +705,9 @@ function SitemapTab({ settings }: { settings: SeoSettings }) {
       const indexResponse = await fetch(`${BASE}/api/seo/sitemap`, { credentials: "include" });
       if (!indexResponse.ok) throw new Error(`No se pudo cargar el índice del sitemap (${indexResponse.status})`);
       const indexXml = await indexResponse.text();
-      const availableGroups = SITEMAP_GROUPS.filter((group) => indexXml.includes(`group=${group.key}`));
+      const availableGroups = SITEMAP_GROUPS.filter((group) =>
+        indexXml.includes(`/sitemap-${group.key}.xml`),
+      );
       const groupEntries = await Promise.all(
         availableGroups.map(async (group) => {
           const response = await fetch(`${BASE}/api/seo/sitemap?group=${group.key}`, { credentials: "include" });
@@ -860,6 +863,7 @@ function ImageAltsTab() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function loadAlts() {
     try {
@@ -878,35 +882,88 @@ function ImageAltsTab() {
     setGenerating(true);
     setProgress({ done: 0, total: 0 });
     setError(null);
+    setNotice(null);
+      let total = 0;
+    let generatedCount = 0;
+    const failedUrls = new Set<string>();
+    let failedBatches = 0;
+      let lastBatchFailureMessage: string | null = null;
+
     try {
-      const r = await fetch(`${BASE}/api/seo/generate-alts`, { method: "POST", credentials: "include" });
-      if (!r.ok || !r.body) {
-        await readJsonResponse(r, "No se pudieron generar los alt text");
-      }
-      const reader = r.body!.getReader();
-      const dec = new TextDecoder();
-      let buf = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split("\n\n");
-        buf = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          let data: any;
+      const batchSize = 12;
+      for (let start = 0; start === 0 || start < total; start += batchSize) {
+        let batchFinished = false;
+        let lastBatchError: Error | null = null;
+
+        for (let attempt = 0; attempt < 2 && !batchFinished; attempt++) {
           try {
-            data = JSON.parse(line.slice(6));
-          } catch {
-            continue;
-          }
-          if (data.progress !== undefined) setProgress({ done: data.progress, total: data.total });
-          if (data.error) throw new Error(data.error);
-          if (data.done) {
-            invalidateManagedImageAlts();
-            await loadAlts();
+            const response = await fetch(`${BASE}/api/seo/generate-alts`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({ start, limit: batchSize }),
+            });
+            if (!response.ok || !response.body) {
+              const errorPayload = await readJsonResponse<{ error?: string }>(
+                response,
+                "No se pudo generar este lote",
+              );
+              throw new Error(errorPayload?.error ?? "No se pudo generar este lote");
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+            let receivedDone = false;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              const events = buffer.split("\n\n");
+              buffer = events.pop() ?? "";
+              for (const event of events) {
+                if (!event.startsWith("data: ")) continue;
+                let data: any;
+                try {
+                  data = JSON.parse(event.slice(6));
+                } catch {
+                  continue;
+                }
+                if (data.progress !== undefined) {
+                  total = Number(data.total) || total;
+                  setProgress({ done: data.progress, total: Number(data.total) || 0 });
+                }
+                if (data.generated) generatedCount++;
+                if (data.failed && typeof data.url === "string") failedUrls.add(data.url);
+                if (data.fatal) throw new Error(data.error ?? "Falló la generación de este lote.");
+                if (data.done) {
+                  total = Number(data.total) || 0;
+                  receivedDone = true;
+                }
+              }
+            }
+            if (!receivedDone) throw new Error("La respuesta del lote quedó incompleta.");
+            batchFinished = true;
+          } catch (batchError) {
+            lastBatchError = batchError instanceof Error ? batchError : new Error("Error de red.");
+            lastBatchFailureMessage = lastBatchError.message;
+            if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 900));
           }
         }
+
+        if (!batchFinished) failedBatches++;
+      }
+
+      invalidateManagedImageAlts();
+      await loadAlts();
+      const failures = failedUrls.size + failedBatches;
+      setNotice(
+        failures
+          ? `Revisión terminada: ${generatedCount} textos nuevos o corregidos; ${failures} pendientes. Pulsa de nuevo para reintentar lo que falló.`
+          : `Revisión terminada: ${generatedCount} textos nuevos o corregidos. Los textos descriptivos existentes se conservaron.`,
+      );
+      if (failedBatches > 0) {
+        setError(`No se pudo completar ${failedBatches} lote(s). ${lastBatchFailureMessage ?? "Vuelve a ejecutar para reintentar."}`);
       }
     } catch (error: any) {
       setError(error?.message ?? "No se pudieron generar los alt text");
@@ -952,6 +1009,11 @@ function ImageAltsTab() {
       {error && (
         <div className="flex items-center gap-2 rounded border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
           <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+        </div>
+      )}
+      {notice && (
+        <div className="rounded border border-green-500/30 bg-green-500/5 p-4 text-sm text-green-300">
+          {notice}
         </div>
       )}
 
@@ -1348,13 +1410,32 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
             hint="Copia el meta tag de verificación de Google."
           />
           <Field
-            label="Bing Webmaster Tools"
+            label="Bing Webmaster Tools (meta tag)"
             value={form.bingWebmasterCode ?? ""}
             onChange={f("bingWebmasterCode")}
             placeholder={'<meta name="msvalidate.01" content="..." />'}
 
-            hint="Copia el meta tag de verificación de Bing."
+            hint="Pégalo solo si Bing te entregó un código. La verificación importada desde Search Console no requiere este campo."
           />
+          <label className="flex items-start gap-3 border border-border bg-card p-4 md:col-span-2">
+            <input
+              type="checkbox"
+              checked={form.bingVerifiedViaGsc ?? false}
+              onChange={(event) => setForm((previous) => ({
+                ...previous,
+                bingVerifiedViaGsc: event.target.checked,
+              }))}
+              className="mt-1 h-4 w-4 accent-primary"
+            />
+            <span>
+              <span className="block text-sm font-semibold text-foreground">
+                Bing ya está verificado mediante importación desde Google Search Console
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Marca esta opción solo si la propiedad aparece verificada en Bing Webmaster Tools. No agrega una metaetiqueta.
+              </span>
+            </span>
+          </label>
           <Field
             label="Google Analytics ID"
             value={form.googleAnalyticsId ?? ""}
@@ -1426,7 +1507,7 @@ function ChecklistTab({ pages, settings }: { pages: SeoPage[]; settings: SeoSett
     { cat: "Páginas", label: "Open Graph configurado en Home", ok: !!(pages.find(p => p.slug === "home")?.ogTitle && pages.find(p => p.slug === "home")?.ogDescription) },
     { cat: "Páginas", label: "Schema markup en Home", ok: !!(pages.find(p => p.slug === "home")?.schemaMarkup) },
     { cat: "Motores de búsqueda", label: "Código de verificación Google", ok: !!settings.googleSearchConsoleCode },
-    { cat: "Motores de búsqueda", label: "Código de verificación Bing", ok: !!settings.bingWebmasterCode },
+    { cat: "Motores de búsqueda", label: "Verificación de Bing", ok: !!settings.bingWebmasterCode || !!settings.bingVerifiedViaGsc },
     { cat: "Analytics", label: "Google Analytics configurado", ok: !!settings.googleAnalyticsId },
     { cat: "Google Ads", label: "Google Ads Conversion ID válido", ok: /^AW-\d+$/i.test(settings.googleAdsConversionId?.trim() ?? "") },
     { cat: "Google Ads", label: "Etiqueta de conversión de llamadas", ok: !!settings.googleAdsPhoneConversionLabel?.trim() },
