@@ -296,12 +296,12 @@ export default function QuoteConfigurator() {
     stairRailingCatalogCode: "",
     stairRailingCatalogName: "",
     style: "",
-    material: t("quote.mat_iron"),
-    finish: t("quote.fin_black"),
-    finishColorId: "black",
+    material: "",
+    finish: "",
+    finishColorId: "",
     width: "",
     height: "",
-    sections: "1",
+    sections: "",
     customerName: "",
     customerEmail: "",
     customerPhone: "",
@@ -309,21 +309,22 @@ export default function QuoteConfigurator() {
     city: "",
     siteState: "",
     zipCode: "",
-    fulfillmentOption: "installation" as "installation" | "fabrication_delivery" | "fabrication_pickup",
+    fulfillmentOption: "" as "" | "installation" | "fabrication_delivery" | "fabrication_pickup",
     notes: "",
     contactPreference: "call" as ContactPreference,
     quickRequestMode: false,
     quickProjectType: "",
   });
   useEffect(() => {
-    if (!availableFinishColors.length) return;
+    if (!availableFinishColors.length || !formData.finishColorId) return;
     setFormData((previous) => {
-      const selected = availableFinishColors.find((color) => color.id === previous.finishColorId) ?? availableFinishColors[0];
+      const selected = availableFinishColors.find((color) => color.id === previous.finishColorId);
+      if (!selected) return { ...previous, finishColorId: "", finish: "" };
       const localizedName = i18n.language.startsWith("es") ? selected.nameEs : selected.nameEn;
       if (previous.finishColorId === selected.id && previous.finish === localizedName) return previous;
       return { ...previous, finishColorId: selected.id, finish: localizedName };
     });
-  }, [availableFinishColors, i18n.language]);
+  }, [availableFinishColors, formData.finishColorId, i18n.language]);
   const selectedFinishColor = availableFinishColors.find((color) => color.id === formData.finishColorId) ?? null;
   const openQuoteHelp = () => {
     const projects: MiaQuoteHelpProject[] = ["gate", "rail", "door", "fence", "balcony", "ornament", "custom"];
@@ -938,7 +939,7 @@ export default function QuoteConfigurator() {
       formData.contactPreference === "call" ? t("quote.contact_call") : t("quote.contact_email_opt");
     const contextLabel = selectedContext.title;
 
-    const finalStyle = isQuickRequest ? t("quote.style_not_sure") : formData.style || t("quote.style_not_sure");
+    const finalStyle = isQuickRequest ? undefined : formData.style.trim() || undefined;
 
     trackQuoteEvent("quote_submit_attempted", { stage: "submission", step, project_type: projectId });
     createQuote.mutate(
@@ -956,12 +957,12 @@ export default function QuoteConfigurator() {
             ? (selectedQuotedStairRailingName || formData.stairRailingCatalogName || undefined)
             : undefined,
           style: finalStyle,
-          material: formData.material,
-          finish: formData.finish,
-          finishColorId: formData.finishColorId,
+          material: formData.material || undefined,
+          finish: formData.finish || undefined,
+          finishColorId: formData.finishColorId || undefined,
           width: Number(formData.width) || undefined,
           height: Number(formData.height) || undefined,
-          sections: Number(formData.sections) || 1,
+          sections: Number(formData.sections) || undefined,
           customerName: formData.customerName,
           customerEmail: formData.contactPreference === "email" ? formData.customerEmail.trim() || undefined : undefined,
           customerPhone: formData.contactPreference === "call" ? formData.customerPhone.trim() || undefined : undefined,
@@ -971,11 +972,10 @@ export default function QuoteConfigurator() {
           city: isQuickRequest ? undefined : formData.city.trim() || undefined,
           siteState: formData.siteState.trim() || undefined,
           zipCode: formData.zipCode.trim() || undefined,
-          fulfillmentOption: formData.fulfillmentOption,
+          fulfillmentOption: formData.fulfillmentOption || undefined,
           contactPreference: formData.contactPreference,
           appointmentDate: shouldBookVisit ? visitDate : undefined,
           appointmentStartTime: shouldBookVisit ? visitStartTime : undefined,
-          appointmentPreference: formData.fulfillmentOption === "fabrication_pickup" ? "not_required" : "coordinate",
           notes: [
             formData.notes,
             isEs
@@ -1123,11 +1123,11 @@ export default function QuoteConfigurator() {
             value: [selectedQuotedStairRailingDescription, selectedQuotedStairRailingDetails].filter(Boolean).join("\n"),
           }]
         : []),
-      { label: t("quote.summary_style"), value: formData.style || t("quote.style_not_sure") },
+      { label: t("quote.summary_style"), value: formData.style || t("quote.summary_to_confirm") },
       { label: t("quote.summary_material"), value: formData.material },
       { label: t("quote.summary_finish"), value: selectedFinishColor?.hex ? `${formData.finish} (${selectedFinishColor.hex.toUpperCase()})` : formData.finish },
       { label: t("quote.summary_dimensions"), value: formData.width ? `${formData.width} ft × ${formData.height} ft` : t("quote.summary_to_confirm") },
-      { label: t("quote.summary_sections"), value: formData.sections },
+      { label: t("quote.summary_sections"), value: formData.sections || t("quote.summary_to_confirm") },
       ...(projectLocation
         ? [{ label: t("quote.summary_location"), value: projectLocation }]
         : []),
@@ -1292,16 +1292,16 @@ export default function QuoteConfigurator() {
             <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
               {isEs ? "Datos de contacto" : "Contact information"}
             </h2>
-            <p className="mt-2 text-xs text-muted-foreground" role="status" data-testid="quote-draft-save-status">
-              {draftAutosave.status === "error"
-                ? (isEs ? "No se pudo guardar tu progreso." : "Your progress could not be saved.")
-                : draftAutosave.status === "saving"
-                  ? (isEs ? "Guardando…" : "Saving…")
-                  : draftAutosave.status === "saved" && draftAutosave.contactSaved
-                    ? (isEs ? "Contacto guardado." : "Contact saved.")
-                    : (isEs ? "Teléfono o correo para responder a tu solicitud." : "Phone or email so we can respond to your request.")}
-              {draftAutosave.status === "error" && <button type="button" className="ml-2 underline text-primary" onClick={() => void draftAutosave.retry()}>{isEs ? "Reintentar" : "Retry"}</button>}
-            </p>
+            {(draftAutosave.status === "error" || draftAutosave.status === "saving" || (draftAutosave.status === "saved" && draftAutosave.contactSaved)) && (
+              <p className="mt-2 text-xs text-muted-foreground" role="status" data-testid="quote-draft-save-status">
+                {draftAutosave.status === "error"
+                  ? (isEs ? "No se pudo guardar tu progreso." : "Your progress could not be saved.")
+                  : draftAutosave.status === "saving"
+                    ? (isEs ? "Guardando…" : "Saving…")
+                    : (isEs ? "Contacto guardado." : "Contact saved.")}
+                {draftAutosave.status === "error" && <button type="button" className="ml-2 underline text-primary" onClick={() => void draftAutosave.retry()}>{isEs ? "Reintentar" : "Retry"}</button>}
+              </p>
+            )}
             <div className="mt-3 grid gap-4 sm:grid-cols-2 sm:gap-4">
               <label className="block sm:col-span-2">
                 <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
@@ -1395,15 +1395,9 @@ export default function QuoteConfigurator() {
             </div>
           </section>
 
-          {(!preferredContactIsValid || !draftAutosave.contactSaved) && (
-            <p id="quote-contact-first-hint" className="mt-4 text-sm font-semibold text-primary" role="status">
-              {!preferredContactIsValid
-                ? (isEs ? "Primero escribe tu teléfono o correo para que podamos contactarte sobre este proyecto." : "First enter your phone or email so we can contact you about this project.")
-                : draftAutosave.status === "error"
-                  ? (isEs ? "Tu contacto todavía no se ha guardado. Reintenta arriba antes de continuar." : "Your contact has not been saved yet. Retry above before continuing.")
-                  : (isEs ? "Guardando tu contacto antes de continuar…" : "Saving your contact before continuing…")}
-            </p>
-          )}
+          <p id="quote-contact-first-hint" className="sr-only">
+            {isEs ? "Completa tus datos de contacto requeridos antes de continuar." : "Complete the required contact details before continuing."}
+          </p>
           <fieldset disabled={!preferredContactIsValid || !draftAutosave.contactSaved} aria-describedby={!preferredContactIsValid || !draftAutosave.contactSaved ? "quote-contact-first-hint" : undefined} className="min-w-0 border-0 p-0 disabled:opacity-50" data-testid="quote-project-fields">
           {isDirectDoorQuote && (
             <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
@@ -1900,7 +1894,7 @@ export default function QuoteConfigurator() {
 
                     <div className="flex items-center justify-between gap-4 border border-[#d8d0c2] bg-[#e7e1d6] p-5">
                       <div><div className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.openings_label")}</div><div className="mt-1 text-[11px] text-muted-foreground">{t("quote.openings_sub")}</div></div>
-                      <div className="flex items-center gap-3"><button type="button" onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-11 w-11 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9] active:scale-95" aria-label={t("quote.decrease")}><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center font-mono text-sm font-bold">{formData.sections}</span><button type="button" onClick={() => updateForm("sections", String(Number(formData.sections) + 1))} className="flex h-11 w-11 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9] active:scale-95" aria-label={t("quote.increase")}><Plus className="h-3.5 w-3.5" /></button></div>
+                      <div className="flex items-center gap-3"><button type="button" disabled={!formData.sections || Number(formData.sections) <= 1} onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-11 w-11 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50" aria-label={t("quote.decrease")}><Minus className="h-3.5 w-3.5" /></button><span className="min-w-5 text-center font-mono text-xs font-bold">{formData.sections || t("quote.summary_to_confirm")}</span><button type="button" onClick={() => updateForm("sections", String(formData.sections ? Number(formData.sections) + 1 : 1))} className="flex h-11 w-11 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9] active:scale-95" aria-label={t("quote.increase")}><Plus className="h-3.5 w-3.5" /></button></div>
                     </div>
 
                     <div>
@@ -2210,9 +2204,9 @@ export default function QuoteConfigurator() {
                  </div>
                  <div className="mt-4 space-y-3 border-t border-[#d8d0c2] pt-4">
                    {[
-                     [t("quote.summary_style"), formData.style || t("quote.style_not_sure")],
-                     [t("quote.summary_material"), formData.material],
-                     [t("quote.summary_finish"), selectedFinishColor?.hex ? `${formData.finish} (${selectedFinishColor.hex.toUpperCase()})` : formData.finish],
+                     [t("quote.summary_style"), formData.style || t("quote.summary_to_confirm")],
+                     [t("quote.summary_material"), formData.material || t("quote.summary_to_confirm")],
+                     [t("quote.summary_finish"), formData.finish ? (selectedFinishColor?.hex ? `${formData.finish} (${selectedFinishColor.hex.toUpperCase()})` : formData.finish) : t("quote.summary_to_confirm")],
                    ].map(([label, value]) => (
                      <div key={label}>
                        <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#8f765f]">{label}</div>

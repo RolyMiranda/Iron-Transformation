@@ -1472,6 +1472,9 @@ export default function ServiceLandingPage({
                 </div>
                 <div className="text-sm" style={{ color: "#68645d" }}>
                   {businessProfile.businessHours}
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {isSpanish ? "Visitas al sitio de lunes a viernes, con cita." : "On-site visits by appointment on weekdays."}
+                  </span>
                 </div>
               </div>
               <div>

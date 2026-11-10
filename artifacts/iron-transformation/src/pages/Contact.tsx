@@ -127,13 +127,19 @@ export default function Contact() {
         <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-3">
           {[
             { icon: MapPin, label: isEs ? "Taller y cobertura" : "Studio and coverage", value: `${profile.businessAddress} · ${isEs ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN}` },
-            { icon: Clock3, label: isEs ? "Horario de atención" : "Hours", value: profile.businessHours },
+            {
+              icon: Clock3,
+              label: isEs ? "Atención general" : "General hours",
+              value: profile.businessHours,
+              secondary: isEs ? "Las visitas al sitio se coordinan de lunes a viernes, con cita." : "On-site visits are scheduled by appointment on weekdays.",
+            },
             { icon: ArrowRight, label: isEs ? "¿Listo para avanzar?" : "Ready to move forward?", value: isEs ? "Comienza con una cotización guiada." : "Start with a guided quote." },
-          ].map(({ icon: Icon, label, value }) => (
+          ].map(({ icon: Icon, label, value, secondary }) => (
             <div key={label} className="border-t border-primary pt-5">
               <Icon className="h-5 w-5 text-primary" />
               <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
               <p className="mt-2 text-sm leading-6">{value}</p>
+              {secondary && <p className="mt-2 text-xs leading-5 text-muted-foreground">{secondary}</p>}
             </div>
           ))}
         </div>

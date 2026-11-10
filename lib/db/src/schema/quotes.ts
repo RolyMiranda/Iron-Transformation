@@ -26,7 +26,7 @@ export const quotesTable = pgTable("quotes", {
   width: real("width"),
   height: real("height"),
   sections: integer("sections"),
-  fulfillmentOption: text("fulfillment_option").notNull().default("installation"),
+  fulfillmentOption: text("fulfillment_option"),
   serviceZone: text("service_zone"),
   travelMiles: real("travel_miles"),
   travelMinutes: integer("travel_minutes"),

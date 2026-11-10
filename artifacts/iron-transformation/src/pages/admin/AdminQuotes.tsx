@@ -375,7 +375,7 @@ function QuoteDetails({
               ["Alto", quote.height != null ? `${quote.height} pies` : "Por confirmar"],
               [isBulkOrnamentQuote ? "Cantidad" : "Secciones", quote.sections ?? "Por confirmar"],
               ["Ubicación", [quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", ") || "Por confirmar"],
-              ["Modalidad", quote.fulfillmentOption === "fabrication_pickup" ? "Fabricación y recogida en taller" : quote.fulfillmentOption === "fabrication_delivery" ? "Fabricación y entrega" : "Medición e instalación"],
+              ["Modalidad", quote.fulfillmentOption === "fabrication_pickup" ? "Fabricación y recogida en taller" : quote.fulfillmentOption === "fabrication_delivery" ? "Fabricación y entrega" : quote.fulfillmentOption === "installation" ? "Medición e instalación" : "Por confirmar"],
             ].map(([label, value]) => (
               <div key={label} className="min-w-0 bg-background px-3 py-3">
                 <dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{label}</dt>

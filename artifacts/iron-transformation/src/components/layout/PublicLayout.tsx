@@ -778,6 +778,9 @@ export default function PublicLayout({ children, immersive = false }: { children
                         <meta key={i} itemProp="openingHours" content={toOpeningHoursMeta(spec)} />
                       ))}
                       {profile.businessHours}
+                      <span className="mt-1 block text-[11px] font-normal text-muted-foreground/80">
+                        {t("home.areas_visit_hours")}
+                      </span>
                     </span>
                   </li>
                 </ul>

@@ -745,7 +745,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     automatedVoiceCallConsentAt: null,
     transactionalSmsConsent: false,
     transactionalSmsConsentAt: null,
-    fulfillmentOption: input.fulfillmentOption ?? "installation",
+    fulfillmentOption: input.fulfillmentOption ?? null,
     pageSource: input.pageSource?.trim() || null,
     utmSource: attributionHeader("utm-source"),
     utmMedium: attributionHeader("utm-medium"),
@@ -787,7 +787,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       return;
     }
   }
-  const serviceArea = quoteData.zipCode && /^\d{5}(?:-\d{4})?$/.test(quoteData.zipCode)
+  const serviceArea = quoteData.fulfillmentOption && quoteData.zipCode && /^\d{5}(?:-\d{4})?$/.test(quoteData.zipCode)
     ? await evaluateQuoteServiceArea(quoteData.zipCode, { fulfillmentOption: quoteData.fulfillmentOption })
     : null;
   const {
@@ -1478,7 +1478,7 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
           width: backupNumber(record, "width"),
           height: backupNumber(record, "height"),
           sections: backupInteger(record, "sections"),
-          fulfillmentOption: backupString(record, "fulfillmentOption", "installation"),
+          fulfillmentOption: backupNullableString(record, "fulfillmentOption"),
           serviceZone: backupNullableString(record, "serviceZone"),
           travelMiles: backupNumber(record, "travelMiles"),
           travelMinutes: backupInteger(record, "travelMinutes"),

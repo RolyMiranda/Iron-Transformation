@@ -824,7 +824,7 @@ export async function sendQuoteConfirmationEmail(input: {
   const firstName = input.customerName.trim().split(/\s+/)[0] || "there";
   const location = [input.siteAddress, input.city, input.siteState, input.zipCode].filter(Boolean).join(", ") || "To be confirmed";
   const dimensions = input.width != null && input.height != null
-    ? `${input.width} ft × ${input.height} ft (${input.sections ?? 1} sections)`
+    ? `${input.width} ft × ${input.height} ft${input.sections != null ? ` (${input.sections} sections)` : ""}`
     : "To be confirmed during the site review";
   const submittedAt = input.createdAt
     ? new Date(input.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
@@ -836,7 +836,7 @@ export async function sendQuoteConfirmationEmail(input: {
     ["Finish", formatQuoteFinish(input.finish, input.finishColorHex)],
     ["Dimensions", dimensions],
     ["Location", location],
-    ["Fulfillment", input.fulfillmentOption === "fabrication_pickup" ? "Fabrication and workshop pickup" : input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
+    ["Fulfillment", input.fulfillmentOption === "fabrication_pickup" ? "Fabrication and workshop pickup" : input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : input.fulfillmentOption === "installation" ? "Measurement and installation" : "To be confirmed"],
     ["Service area", input.serviceZone === "local" ? "Local area" : input.serviceZone === "extended" ? "Outside local area" : "To confirm"],
     ["Road distance", input.travelMiles != null ? `${input.travelMiles} mi` : "To confirm"],
     ["Road time", input.travelMinutes != null ? `${input.travelMinutes} min` : "To confirm"],

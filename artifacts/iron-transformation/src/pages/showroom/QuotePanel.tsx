@@ -99,7 +99,7 @@ export function QuotePanel({ items, products, categoryInterest, locale, business
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!draftAutosave.contactSaved) {
-      setError(spanish ? "Primero escribe tu teléfono o correo y espera a que se guarde." : "First enter your phone or email and wait for it to be saved.");
+      setError(spanish ? "Teléfono o correo requerido." : "Phone or email required.");
       return;
     }
     if (submitting.current || isUploading || (items.length === 0 && !interest.trim())) return;

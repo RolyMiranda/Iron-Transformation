@@ -144,7 +144,8 @@ interface QuickQuoteForm {
   phone: string;
   city: string;
   contactPreference: "call" | "email";
-  project: "Gate" | "Railing" | "Iron Door";
+  project: "Gate" | "Railing" | "Iron Door" | "Fence" | "Stair Railing" | "Other";
+  projectDetails: string;
   automatedVoiceCallConsent: boolean;
   transactionalSmsConsent: boolean;
 }
@@ -224,6 +225,7 @@ export default function Home() {
     city: "",
     contactPreference: "call",
     project: "Gate",
+    projectDetails: "",
     automatedVoiceCallConsent: false,
     transactionalSmsConsent: false,
   });
@@ -231,6 +233,7 @@ export default function Home() {
   useLeadDraft({
     name: quickQuote.name, phone: quickQuote.phone, email: quickQuote.email,
     city: quickQuote.city, project: quickQuote.project, source: "home",
+    contactPreference: quickQuote.contactPreference,
   }, quickQuoteSent);
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const appointmentSelection: QuoteAppointmentSelection = DEFAULT_QUOTE_APPOINTMENT_SELECTION;
@@ -540,7 +543,10 @@ export default function Home() {
   const handleQuickQuote = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setQuickQuoteError("");
-    if (quickQuote.contactPreference === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())) {
+    if (
+      quickQuote.contactPreference === "email"
+      && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())
+    ) {
       trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
       setQuickQuoteError(isEs ? "Un correo electrónico válido es requerido." : "A valid email is required.");
       return;
@@ -550,11 +556,11 @@ export default function Home() {
       {
         data: {
           customerName: quickQuote.name.trim(),
-          customerEmail: quickQuote.contactPreference === "email" ? quickQuote.email.trim() : undefined,
-          customerPhone: quickQuote.phone.trim(),
+          customerEmail: quickQuote.contactPreference === "email" ? quickQuote.email.trim() || undefined : undefined,
+          customerPhone: quickQuote.contactPreference === "call" ? quickQuote.phone.trim() || undefined : undefined,
           city: quickQuote.city.trim() || undefined,
           projectType: quickQuote.project,
-          notes: t("studio_home.quick_quote_note"),
+          notes: quickQuote.project === "Other" ? quickQuote.projectDetails.trim() || undefined : undefined,
           contactPreference: quickQuote.contactPreference,
           automatedVoiceCallConsent: quickQuote.automatedVoiceCallConsent,
           transactionalSmsConsent: quickQuote.transactionalSmsConsent,
@@ -660,8 +666,8 @@ export default function Home() {
                         appointmentSelection={appointmentSelection}
                         items={[
                           { label: isEs ? "Nombre" : "Name", value: quickQuote.name },
-                          { label: isEs ? "Correo electrónico" : "Email", value: quickQuote.email },
-                          { label: isEs ? "Teléfono" : "Phone", value: quickQuote.phone },
+                          { label: isEs ? "Correo electrónico" : "Email", value: quickQuote.contactPreference === "email" ? quickQuote.email : "" },
+                          { label: isEs ? "Teléfono" : "Phone", value: quickQuote.contactPreference === "call" ? quickQuote.phone : "" },
                           {
                             label: isEs ? "Proyecto" : "Project",
                             value: isEs
@@ -691,8 +697,16 @@ export default function Home() {
                           <Input id="home-quote-name" required type="text" autoComplete="name" value={quickQuote.name} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, name: e.target.value})} className="h-12 w-full" />
                         </label>
                         <label className="block">
-                          <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{isEs ? "Teléfono *" : "Phone number *"}</span>
-                          <Input id="home-quote-phone" required type="tel" autoComplete="tel" inputMode="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, phone: e.target.value})} className="h-12 w-full" />
+                          <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+                            {quickQuote.contactPreference === "call"
+                              ? (isEs ? "Teléfono *" : "Phone number *")
+                              : (isEs ? "Correo electrónico *" : "Email *")}
+                          </span>
+                          {quickQuote.contactPreference === "call" ? (
+                            <Input id="home-quote-phone" required type="tel" autoComplete="tel" inputMode="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, phone: e.target.value})} className="h-12 w-full" />
+                          ) : (
+                            <Input id="home-quote-email" required type="email" autoComplete="email" inputMode="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="h-12 w-full" />
+                          )}
                         </label>
                       </div>
                       <div className="grid grid-cols-1 gap-3">
@@ -707,6 +721,9 @@ export default function Home() {
                               { value: "Gate", label: isEs ? "Portón" : "Gate" },
                               { value: "Railing", label: isEs ? "Barandal" : "Railing" },
                               { value: "Iron Door", label: isEs ? "Puerta de hierro" : "Iron door" },
+                              { value: "Fence", label: isEs ? "Cerca" : "Fence" },
+                              { value: "Stair Railing", label: isEs ? "Barandal de escalera" : "Stair railing" },
+                              { value: "Other", label: isEs ? "Otro proyecto" : "Other project" },
                             ].map((option) => {
                               const selected = quickQuote.project === option.value;
                               return (
@@ -716,7 +733,7 @@ export default function Home() {
                                   onFocus={handleFormInteraction}
                                   onClick={() => {
                                     handleFormInteraction();
-                                    setQuickQuote({ ...quickQuote, project: option.value as any });
+                                    setQuickQuote({ ...quickQuote, project: option.value as QuickQuoteForm["project"] });
                                   }}
                                   aria-pressed={selected}
                                   variant={selected ? "secondary" : "outline"}
@@ -739,13 +756,19 @@ export default function Home() {
                             <Button type="button" variant={quickQuote.contactPreference === "email" ? "secondary" : "outline"} onClick={() => setQuickQuote({...quickQuote, contactPreference: "email"})} className="w-full">Email</Button>
                           </div>
                         </div>
-                        {quickQuote.contactPreference === "email" && (
-                          <label className="block">
-                            <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{isEs ? "Correo electrónico *" : "Email *"}</span>
-                            <Input id="home-quote-email" required type="email" autoComplete="email" inputMode="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="h-12 w-full" />
-                          </label>
-                        )}
                       </div>
+                      {quickQuote.project === "Other" && (
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{isEs ? "¿Qué proyecto tienes en mente? (opcional)" : "What project do you have in mind? (optional)"}</span>
+                          <Input
+                            id="home-quote-other-project"
+                            value={quickQuote.projectDetails}
+                            onFocus={handleFormInteraction}
+                            onChange={(event) => setQuickQuote({ ...quickQuote, projectDetails: event.target.value })}
+                            className="h-12 w-full"
+                          />
+                        </label>
+                      )}
                       <PublicConsentFields
                         idPrefix="home"
                         showOptionalNotice={false}
