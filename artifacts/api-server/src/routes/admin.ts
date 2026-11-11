@@ -302,10 +302,10 @@ router.post("/admin/users/invite-installer", fullAdminAuth, async (req, res): Pr
 router.post("/admin/setup-password", async (req, res): Promise<void> => {
   const parsed = z.object({
     token: z.string().min(32).max(128),
-    password: z.string().min(12).max(200),
+    password: z.string().min(6).max(200),
   }).safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Enlace o contraseña no válidos." });
+    res.status(400).json({ error: "El enlace no es válido o la contraseña debe tener al menos 6 caracteres." });
     return;
   }
   const tokenHash = createHash("sha256").update(parsed.data.token).digest("hex");

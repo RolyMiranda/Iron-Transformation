@@ -92,7 +92,7 @@ export default function AdminAuthScreen({ onAuthenticated, notice }: AdminAuthSc
             </div>
             <h1 className="mt-3 text-2xl font-medium tracking-[-0.04em] text-[#f4ede3]">{setupToken ? "Activa tu acceso de montador" : "Inicia sesión para continuar"}</h1>
             <p className="mt-2 text-[12px] leading-5 text-[#8a8070]">
-              {setupToken ? "Crea una contraseña segura para acceder al módulo de montajes." : "Este espacio contiene herramientas internas del estudio y actividad anónima del sitio."}
+              {setupToken ? "Crea una contraseña de al menos 6 caracteres para acceder al módulo de montajes." : "Este espacio contiene herramientas internas del estudio y actividad anónima del sitio."}
             </p>
           </div>
 
@@ -108,8 +108,8 @@ export default function AdminAuthScreen({ onAuthenticated, notice }: AdminAuthSc
               <Button type="button" onClick={() => { const target = new URL(window.location.href); target.searchParams.delete("setup"); window.location.assign(target.toString()); }} className="h-11 w-full rounded-none text-xs font-bold uppercase tracking-[0.16em]">Ir a iniciar sesión</Button>
             </div>
           ) : <form onSubmit={handleSetup} className="space-y-5">
-            <label className="block"><span className="mb-2 block text-sm font-semibold text-foreground">Nueva contraseña</span><Input required type="password" minLength={12} autoComplete="new-password" value={setupPassword} onChange={(event) => setSetupPassword(event.target.value)} className="h-12 rounded-none bg-background text-base text-foreground" data-testid="input-installer-new-password" /><span className="mt-2 block text-xs leading-5 text-muted-foreground">Usa al menos 12 caracteres. No reutilices una contraseña personal.</span></label>
-            <label className="block"><span className="mb-2 block text-sm font-semibold text-foreground">Confirma la contraseña</span><Input required type="password" minLength={12} autoComplete="new-password" value={setupPasswordAgain} onChange={(event) => setSetupPasswordAgain(event.target.value)} className="h-12 rounded-none bg-background text-base text-foreground" data-testid="input-installer-confirm-password" /></label>
+            <label className="block"><span className="mb-2 block text-sm font-semibold text-foreground">Nueva contraseña</span><Input required type="password" minLength={6} autoComplete="new-password" value={setupPassword} onChange={(event) => setSetupPassword(event.target.value)} className="h-12 rounded-none bg-background text-base text-foreground" data-testid="input-installer-new-password" /><span className="mt-2 block text-xs leading-5 text-muted-foreground">Usa al menos 6 caracteres. Si el enlace venció o ya se utilizó, pide al administrador que genere uno nuevo.</span></label>
+            <label className="block"><span className="mb-2 block text-sm font-semibold text-foreground">Confirma la contraseña</span><Input required type="password" minLength={6} autoComplete="new-password" value={setupPasswordAgain} onChange={(event) => setSetupPasswordAgain(event.target.value)} className="h-12 rounded-none bg-background text-base text-foreground" data-testid="input-installer-confirm-password" /></label>
             {error && <p className="border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
             <Button disabled={loading} className="h-12 w-full rounded-none text-sm font-bold" data-testid="button-activate-installer">{loading ? "Activando…" : "Activar cuenta"}</Button>
           </form> : <form onSubmit={handleSubmit} className="space-y-5">

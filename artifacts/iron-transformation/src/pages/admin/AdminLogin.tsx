@@ -29,15 +29,26 @@ export default function AdminLogin() {
           setError("Las contraseñas no coinciden.");
           return;
         }
-        const setupResponse = await fetch(`${BASE}/api/admin/setup-password`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ token: setupToken, password: setupPassword }),
-        });
+        if (setupPassword.length < 6) {
+          setError("La contraseña debe tener al menos 6 caracteres.");
+          return;
+        }
+        let setupResponse: Response;
+        try {
+          setupResponse = await fetch(`${BASE}/api/admin/setup-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ token: setupToken, password: setupPassword }),
+          });
+        } catch {
+          setError("No se pudo conectar con el servidor. Revisa tu conexión e inténtalo otra vez.");
+          return;
+        }
+        const setupData = await setupResponse.json().catch(() => ({})) as { error?: string };
         if (!setupResponse.ok) {
-          const data = await setupResponse.json().catch(() => ({}));
-          throw new Error(data.error ?? "No se pudo activar la cuenta.");
+          setError(setupData.error ?? "No se pudo activar la cuenta.");
+          return;
         }
         setSetupComplete(true);
         return;
@@ -103,7 +114,7 @@ export default function AdminLogin() {
           </div>}
           <div className="space-y-2">
             <Label htmlFor="password" className="uppercase tracking-widest text-xs font-bold">
-              {setupToken ? "Nueva contraseña (mínimo 12 caracteres)" : "Contraseña del administrador"}
+              {setupToken ? "Nueva contraseña (mínimo 6 caracteres)" : "Contraseña del administrador"}
             </Label>
             <div className="relative">
               <Input
@@ -112,10 +123,10 @@ export default function AdminLogin() {
                 value={setupToken ? setupPassword : password}
                 onChange={e => setupToken ? setSetupPassword(e.target.value) : setPassword(e.target.value)}
                 className="rounded-none border-border pr-10"
-                placeholder={setupToken ? "Mínimo 12 caracteres" : "Ingresa la contraseña del administrador"}
+                placeholder={setupToken ? "Mínimo 6 caracteres" : "Ingresa la contraseña del administrador"}
                 autoFocus
                 autoComplete={setupToken ? "new-password" : "current-password"}
-                minLength={setupToken ? 12 : undefined}
+                minLength={setupToken ? 6 : undefined}
                 required
               />
               <button
@@ -130,7 +141,8 @@ export default function AdminLogin() {
           </div>
           {setupToken && <div className="space-y-2">
             <Label htmlFor="confirm-password" className="uppercase tracking-widest text-xs font-bold">Confirmar contraseña</Label>
-            <Input id="confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="rounded-none border-border" autoComplete="new-password" minLength={12} required />
+            <Input id="confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="rounded-none border-border" autoComplete="new-password" minLength={6} required />
+            {setupToken && <p className="text-xs text-muted-foreground">Si el enlace venció o ya se utilizó, pide al administrador que genere uno nuevo.</p>}
           </div>}
 
           {error && (
