@@ -1,15 +1,31 @@
 import { useLeadDraft } from "@/hooks/useLeadDraft";
-import { useEffect, useState, useRef, type FormEvent } from "react";
+import { useEffect, useState, useRef, type ChangeEvent, type FormEvent, type MouseEvent } from "react";
 import { Link } from "wouter";
 import {
   ArrowUpRight,
   Check,
   Mail,
   Phone,
+  Star,
 } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
-import { useCreateQuote, useGetSiteContentPage } from "@workspace/api-client-react";
+import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
+import { useUpload } from "@workspace/object-storage-web";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/iron-transformation-design-system/components/ui/select";
+import {
+  getListTestimonialsQueryKey,
+  useCreateQuote,
+  useGetSiteContentPage,
+  useListPortfolio,
+  useListTestimonials,
+} from "@workspace/api-client-react";
 import {
   DEFAULT_QUOTE_APPOINTMENT_SELECTION,
   quoteAppointmentPayload,
@@ -26,6 +42,15 @@ import PublicConsentFields from "@/components/PublicConsentFields";
 import "./Home.css";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const isGateProject = (type: string, collections: readonly string[] = []) =>
+  /gate|port[oó]n/i.test(type) || collections.some((slug) => /(^|[-_])gates?($|[-_])|port[oó]n/i.test(slug));
+
+function completedNewestFirst<T extends { id: number; completedAt?: string | null }>(projects: T[]) {
+  return [...projects].sort((a, b) => {
+    const dateDifference = Date.parse(b.completedAt || "") - Date.parse(a.completedAt || "");
+    return (Number.isFinite(dateDifference) ? dateDifference : 0) || b.id - a.id;
+  });
+}
 
 const SERVICE_AREA_COPY_MARKERS = [
   /\bwe serve(?: all of)?\b/i,
@@ -70,6 +95,7 @@ interface QuickQuoteForm {
   contactPreference: "call" | "email";
   project: "Gate" | "Railing" | "Iron Door" | "Fence" | "Stair Railing" | "Other";
   projectDetails: string;
+  dimensions: string;
   automatedVoiceCallConsent: boolean;
   transactionalSmsConsent: boolean;
 }
@@ -78,6 +104,28 @@ export default function Home() {
   const { t, i18n } = useTranslation();
   const isEs = i18n.language.startsWith("es");
   const { data: savedHomePage } = useGetSiteContentPage("home");
+  const portfolioQuery = useListPortfolio();
+  const testimonialsQuery = useListTestimonials({ query: { queryKey: getListTestimonialsQueryKey() } });
+  const [unavailableGateProjectIds, setUnavailableGateProjectIds] = useState<number[]>([]);
+  const [heroImageUnavailable, setHeroImageUnavailable] = useState(false);
+  const completedGateProjects = completedNewestFirst(
+    (portfolioQuery.data ?? []).filter((project) =>
+      project.installationStatus === "completed"
+      && isGateProject(project.type, project.collectionSlugs)
+      && Boolean(project.galleryImages?.some(Boolean) || project.afterImages?.some(Boolean)),
+    ),
+  );
+  const seenGateCovers = new Set<string>();
+  const uniqueCompletedGateProjects = completedGateProjects.filter((project) => {
+    const cover = project.galleryImages?.find(Boolean) || project.afterImages?.find(Boolean);
+    if (!cover || seenGateCovers.has(cover)) return false;
+    seenGateCovers.add(cover);
+    return true;
+  });
+  const visibleGateProjects = uniqueCompletedGateProjects
+    .filter((project) => !unavailableGateProjectIds.includes(project.id))
+    .slice(0, 8);
+  const publicTestimonials = (testimonialsQuery.data ?? []).slice(0, 3);
   const homeContent = (savedHomePage?.page?.content ?? {}) as Record<string, unknown>;
   const fallbackSeoTitle = savedHomePage?.page
     ? "Iron Transformation"
@@ -102,18 +150,83 @@ export default function Home() {
     contactPreference: "call",
     project: "Gate",
     projectDetails: "",
+    dimensions: "",
     automatedVoiceCallConsent: false,
     transactionalSmsConsent: false,
   });
+  const [quickQuoteStep, setQuickQuoteStep] = useState<1 | 2 | 3>(1);
+  const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
+  const [photoError, setPhotoError] = useState("");
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const storageBase = `${BASE}/api/storage`;
+  const { uploadFile, isUploading, progress: uploadProgress } = useUpload({ basePath: storageBase });
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
   useLeadDraft({
     name: quickQuote.name, phone: quickQuote.phone, email: quickQuote.email,
     zipCode: quickQuote.zipCode, project: quickQuote.project, source: "home",
     contactPreference: quickQuote.contactPreference,
+    notes: [
+      quickQuote.projectDetails.trim(),
+      quickQuote.dimensions.trim() ? `${isEs ? "Medidas aproximadas" : "Approximate dimensions"}: ${quickQuote.dimensions.trim()}` : "",
+    ].filter(Boolean).join("\n\n"),
+    step: quickQuoteStep,
+    uploadedPhotos,
   }, quickQuoteSent);
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const appointmentSelection: QuoteAppointmentSelection = DEFAULT_QUOTE_APPOINTMENT_SELECTION;
   const createQuote = useCreateQuote();
+
+  const handleHomePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    if (!files.length) return;
+    setPhotoError("");
+    const remainingSlots = Math.max(0, 6 - uploadedPhotos.length);
+    if (files.length > remainingSlots) {
+      setPhotoError(isEs ? "Puedes adjuntar hasta 6 fotos." : "You can attach up to 6 photos.");
+    }
+
+    const acceptedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"]);
+    for (const file of files.slice(0, remainingSlots)) {
+      if (!acceptedTypes.has(file.type.toLowerCase())) {
+        setPhotoError(isEs
+          ? "Usa fotos JPG, PNG, WebP, GIF o HEIC."
+          : "Use JPG, PNG, WebP, GIF, or HEIC photos.");
+        continue;
+      }
+      if (file.size > 20 * 1024 * 1024) {
+        setPhotoError(isEs ? "Cada foto debe pesar 20 MB o menos." : "Each photo must be 20 MB or smaller.");
+        continue;
+      }
+      const result = await uploadFile(file);
+      if (!result) {
+        setPhotoError(isEs
+          ? "No se pudo subir una de las fotos. Revisa tu conexión e inténtalo de nuevo."
+          : "One photo could not be uploaded. Check your connection and try again.");
+        continue;
+      }
+      setUploadedPhotos((previous) => [...previous, { name: file.name, url: result.objectPath }]);
+    }
+  };
+
+  const removeHomePhoto = (index: number) => {
+    setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index));
+  };
+
+  const advanceQuickQuote = (event: MouseEvent<HTMLButtonElement>, nextStep: 2 | 3) => {
+    event.preventDefault();
+    if (quickQuoteStep === 1 && !event.currentTarget.form?.reportValidity()) return;
+    setQuickQuoteError("");
+    trackQuickQuoteEvent("quote_step_completed", {
+      stage: quickQuoteStep === 1 ? "contact" : "project",
+      step: quickQuoteStep,
+    });
+    setQuickQuoteStep(nextStep);
+    trackQuickQuoteEvent("quote_step_viewed", {
+      stage: nextStep === 2 ? "project" : "review",
+      step: nextStep,
+    });
+  };
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -205,6 +318,10 @@ export default function Home() {
     ...(quickQuote.zipCode.trim() ? [`ZIP code: ${quickQuote.zipCode.trim()}`] : []),
     `${isEs ? "Proyecto" : "Project"}: ${draftProjectLabel}`,
     ...(quickQuote.projectDetails.trim() ? [`${isEs ? "Detalles" : "Details"}: ${quickQuote.projectDetails.trim()}`] : []),
+    ...(quickQuote.dimensions.trim() ? [`${isEs ? "Medidas aproximadas" : "Approximate dimensions"}: ${quickQuote.dimensions.trim()}`] : []),
+    ...(uploadedPhotos.length
+      ? [`${isEs ? "Fotos seleccionadas" : "Photos selected"}: ${uploadedPhotos.length} — ${isEs ? "adjúntalas a este correo antes de enviarlo" : "attach them to this email before sending"}`]
+      : []),
     `${isEs ? "Preferencia de contacto" : "Preferred contact"}: ${quickQuote.contactPreference === "call" ? (isEs ? "Llamada" : "Phone call") : (isEs ? "Correo electrónico" : "Email")}`,
   ].join("\n");
   const mailDraftHref = `mailto:sales@irontransformation.com?subject=${encodeURIComponent(isEs ? `Cotización de ${draftProjectLabel}` : `${draftProjectLabel} estimate`)}&body=${encodeURIComponent(mailDraftBody)}`;
@@ -251,7 +368,10 @@ export default function Home() {
     const now = Date.now();
     if (now - lastQuoteActivityAt.current < 30_000) return;
     lastQuoteActivityAt.current = now;
-    trackQuickQuoteEvent("quote_activity", { stage: "contact", step: 1 });
+    trackQuickQuoteEvent("quote_activity", {
+      stage: quickQuoteStep === 1 ? "contact" : quickQuoteStep === 2 ? "project" : "review",
+      step: quickQuoteStep,
+    });
   };
   const handleNativeQuoteValidation = () => {
     const now = Date.now();
@@ -264,15 +384,48 @@ export default function Home() {
   const handleQuickQuote = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setQuickQuoteError("");
+    if (quickQuoteStep < 3) {
+      if (quickQuoteStep === 1 && !event.currentTarget.reportValidity()) return;
+      const nextStep = (quickQuoteStep + 1) as 2 | 3;
+      trackQuickQuoteEvent("quote_step_completed", {
+        stage: quickQuoteStep === 1 ? "contact" : "project",
+        step: quickQuoteStep,
+      });
+      setQuickQuoteStep(nextStep);
+      trackQuickQuoteEvent("quote_step_viewed", {
+        stage: nextStep === 2 ? "project" : "review",
+        step: nextStep,
+      });
+      return;
+    }
+    const phoneDigits = quickQuote.phone.replace(/\D/g, "");
+    const hasReachableContact = quickQuote.contactPreference === "email"
+      ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())
+      : phoneDigits.length >= 7;
+    const validZip = /^[0-9]{5}(?:-[0-9]{4})?$/.test(quickQuote.zipCode.trim());
+    if (quickQuote.name.trim().length < 2 || !hasReachableContact || !validZip) {
+      setQuickQuoteStep(1);
+      setQuickQuoteError(isEs
+        ? "Revisa el nombre, el contacto elegido y el código postal."
+        : "Check your name, chosen contact method, and ZIP code.");
+      trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
+      return;
+    }
+    if (isUploading) {
+      setQuickQuoteStep(2);
+      setPhotoError(isEs ? "Espera a que terminen de subir las fotos." : "Wait for the photos to finish uploading.");
+      return;
+    }
     if (
       quickQuote.contactPreference === "email"
       && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())
     ) {
       trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
       setQuickQuoteError(isEs ? "Un correo electrónico válido es requerido." : "A valid email is required.");
+      setQuickQuoteStep(1);
       return;
     }
-    trackQuickQuoteEvent("quote_submit_attempted", { stage: "submission", step: 1 });
+    trackQuickQuoteEvent("quote_submit_attempted", { stage: "submission", step: 3 });
     createQuote.mutate(
       {
         data: {
@@ -281,7 +434,15 @@ export default function Home() {
           customerPhone: quickQuote.contactPreference === "call" ? quickQuote.phone.trim() || undefined : undefined,
           zipCode: quickQuote.zipCode.trim() || undefined,
           projectType: quickQuote.project,
-          notes: quickQuote.project === "Other" ? quickQuote.projectDetails.trim() || undefined : undefined,
+          notes: [
+            quickQuote.projectDetails.trim(),
+            quickQuote.dimensions.trim()
+              ? `${isEs ? "Medidas aproximadas" : "Approximate dimensions"}: ${quickQuote.dimensions.trim()}`
+              : "",
+            uploadedPhotos.length
+              ? `${isEs ? "Fotos del cliente" : "Customer photos"}:\n${uploadedPhotos.map((photo) => photo.url).join("\n")}`
+              : "",
+          ].filter(Boolean).join("\n\n") || undefined,
           contactPreference: quickQuote.contactPreference,
           automatedVoiceCallConsent: quickQuote.automatedVoiceCallConsent,
           transactionalSmsConsent: quickQuote.transactionalSmsConsent,
@@ -292,9 +453,9 @@ export default function Home() {
       {
         onSuccess: (response) => {
           if (wasQuoteSubmissionFiltered(response)) {
-            trackQuickQuoteEvent("quote_submission_filtered", { stage: "submission", step: 1 });
+            trackQuickQuoteEvent("quote_submission_filtered", { stage: "submission", step: 3 });
           } else {
-            trackQuickQuoteEvent("quote_submitted", { stage: "submission", step: 1, quick_form: true }, {
+            trackQuickQuoteEvent("quote_submitted", { stage: "submission", step: 3, quick_form: true }, {
               email: quickQuote.contactPreference === "email" ? quickQuote.email : undefined,
               phone: quickQuote.phone, transactionId: "id" in response ? response.id : undefined,
             });
@@ -302,7 +463,7 @@ export default function Home() {
           setQuickQuoteSent(true);
         },
         onError: () => {
-          trackQuickQuoteEvent("quote_submit_failed", { stage: "submit_error", step: 1 });
+          trackQuickQuoteEvent("quote_submit_failed", { stage: "submit_error", step: 3 });
           setQuickQuoteError(t("studio_home.quick_quote_error"));
         },
       },
@@ -316,28 +477,36 @@ export default function Home() {
           <div className="home-editorial-hero-copy" data-home-reveal>
             <p className="home-editorial-eyebrow">{isEs ? "Portones personalizados · Hechos para tu propiedad" : "Custom gates · Made for your property"}</p>
             <h1 id="home-editorial-title" data-testid="heading-home-hero">
-              {isEs ? <>Una entrada<br />mejor.<br /><em>Hecha para ti.</em></> : <>A better<br />entrance.<br /><em>Built around you.</em></>}
+              {isEs ? <>Portones y rejas de hierro a medida.<br /><em>Hechos para llegar.</em></> : <>Custom iron gates and fencing.<br /><em>Made for arrival.</em></>}
             </h1>
             <p className="home-editorial-hero-description">
               {isEs
-                ? "Portones vehiculares y peatonales a medida. Diseñados, fabricados e instalados por Iron Transformation."
-                : "Custom driveway and pedestrian gates. Designed, fabricated and installed by Iron Transformation."}
+                ? "Diseño, fabricación e instalación de un solo equipo en Clearwater."
+                : "Designed, fabricated and installed by one team in Clearwater."}
             </p>
             <a className="home-editorial-button" href="#quote" data-testid="link-home-hero-quote">
-              {isEs ? "Cotiza tu portón" : "Get my gate estimate"} <ArrowUpRight aria-hidden="true" />
+              {isEs ? "Solicitar cotización" : "Request a quote"} <ArrowUpRight aria-hidden="true" />
             </a>
+            <Link className="home-editorial-secondary-link" href="/virtual-showroom" data-testid="link-home-hero-showroom">
+              {isEs ? "Ver el showroom" : "Explore the showroom"} <ArrowUpRight aria-hidden="true" />
+            </Link>
             <a className="home-editorial-phone" href={phoneHref} data-testid="link-home-hero-phone">
               <Phone aria-hidden="true" /> {isEs ? "Llama" : "Call"} {businessPhone}
             </a>
-            <p className="home-editorial-note">{isEs ? "Moderno y ornamental · Medidas a medida · Cercas coordinadas" : "Modern & ornamental · Custom sizes · Matching fencing"}</p>
+            <p className="home-editorial-note">{isEs ? "Hierro arquitectónico para entradas, límites y espacios interiores." : "Architectural ironwork for entrances, boundaries and interior spaces."}</p>
           </div>
           <div className="home-editorial-hero-photo" data-home-parallax data-home-reveal>
             <img
-              src={`${BASE}/images/showroom-gate-gallery-example.webp`}
-              alt="Custom modern and ornamental iron gates displayed in the Iron Transformation showroom"
+              src={!heroImageUnavailable
+                ? completedGateProjects[0]?.galleryImages?.find(Boolean) ?? completedGateProjects[0]?.afterImages?.find(Boolean) ?? `${BASE}/images/showroom-gate-gallery-example.webp`
+                : `${BASE}/images/showroom-gate-gallery-example.webp`}
+              alt={completedGateProjects[0] && !heroImageUnavailable
+                ? `${completedGateProjects[0].title} — ${isEs ? "instalación completada" : "completed installation"}`
+                : (isEs ? "Diseños de portones de hierro en el showroom de Iron Transformation" : "Iron gate designs displayed in the Iron Transformation showroom")}
               width={1024}
               height={576}
               fetchPriority="high"
+              onError={() => setHeroImageUnavailable(true)}
               data-testid="img-home-hero-gate"
             />
           </div>
@@ -360,6 +529,28 @@ export default function Home() {
             </div>
             <span>{isEs ? "Solicitud sin compromiso" : "No-obligation request"}</span>
           </div>
+          {!quickQuoteSent && (
+            <div className="home-editorial-stepper" aria-label={isEs ? `Paso ${quickQuoteStep} de 3` : `Step ${quickQuoteStep} of 3`}>
+              <div className="home-editorial-stepper-heading">
+                <span>{isEs ? `Paso ${quickQuoteStep} de 3` : `Step ${quickQuoteStep} of 3`}</span>
+                <span>{quickQuoteStep === 1
+                  ? (isEs ? "Contacto y proyecto" : "Contact and project")
+                  : quickQuoteStep === 2
+                    ? (isEs ? "Detalles y fotos" : "Details and photos")
+                    : (isEs ? "Revisar y enviar" : "Review and send")}</span>
+              </div>
+              <div
+                className="home-editorial-stepper-track"
+                role="progressbar"
+                aria-valuemin={1}
+                aria-valuemax={3}
+                aria-valuenow={quickQuoteStep}
+                aria-label={isEs ? "Progreso de la cotización" : "Quote progress"}
+              >
+                <span style={{ width: `${(quickQuoteStep / 3) * 100}%` }} />
+              </div>
+            </div>
+          )}
           {quickQuoteSent ? (
             <div className="home-editorial-success" role="status" data-testid="status-home-quote-success">
               <Check aria-hidden="true" />
@@ -375,20 +566,22 @@ export default function Home() {
                   { label: isEs ? "Teléfono" : "Phone", value: quickQuote.contactPreference === "call" ? quickQuote.phone : "" },
                   { label: isEs ? "Proyecto" : "Project", value: draftProjectLabel },
                   { label: isEs ? "Código postal" : "ZIP code", value: quickQuote.zipCode },
+                  { label: isEs ? "Fotos de referencia" : "Reference photos", value: uploadedPhotos.length ? String(uploadedPhotos.length) : "" },
                 ]}
               />
             </div>
           ) : (
             <>
-              <div className="home-editorial-form-grid">
+              {quickQuoteStep === 1 && (
+                <div className="home-editorial-form-grid">
                 <label>
                   <span>{isEs ? "Nombre completo *" : "Full name *"}</span>
-                  <Input id="home-quote-name" required type="text" autoComplete="name" value={quickQuote.name} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, name: event.target.value })} data-testid="input-home-quote-name" />
+                      <Input id="home-quote-name" required minLength={2} maxLength={160} type="text" autoComplete="name" value={quickQuote.name} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, name: event.target.value })} data-testid="input-home-quote-name" />
                 </label>
                 <label>
                   <span>{quickQuote.contactPreference === "call" ? (isEs ? "Teléfono *" : "Phone number *") : (isEs ? "Correo electrónico *" : "Email *")}</span>
                   {quickQuote.contactPreference === "call" ? (
-                    <Input id="home-quote-phone" required type="tel" autoComplete="tel" inputMode="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, phone: event.target.value })} data-testid="input-home-quote-phone" />
+                        <Input id="home-quote-phone" required minLength={7} maxLength={40} type="tel" autoComplete="tel" inputMode="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, phone: event.target.value })} data-testid="input-home-quote-phone" />
                   ) : (
                     <Input id="home-quote-email" required type="email" autoComplete="email" inputMode="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, email: event.target.value })} data-testid="input-home-quote-email" />
                   )}
@@ -411,30 +604,120 @@ export default function Home() {
                 </label>
                 <label>
                   <span>{isEs ? "Tipo de proyecto *" : "Project type *"}</span>
-                  <select value={quickQuote.project} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, project: event.target.value as QuickQuoteForm["project"] })} data-testid="select-home-quote-project">
-                    <option value="Gate">{isEs ? "Portón" : "Gate"}</option>
-                    <option value="Railing">{isEs ? "Barandal" : "Railing"}</option>
-                    <option value="Iron Door">{isEs ? "Puerta de hierro" : "Iron door"}</option>
-                    <option value="Fence">{isEs ? "Cerca" : "Fence"}</option>
-                    <option value="Stair Railing">{isEs ? "Barandal de escalera" : "Stair railing"}</option>
-                    <option value="Other">{isEs ? "Otro proyecto" : "Other project"}</option>
-                  </select>
+                  <Select
+                    value={quickQuote.project}
+                    onValueChange={(value) => setQuickQuote({ ...quickQuote, project: value as QuickQuoteForm["project"] })}
+                  >
+                    <SelectTrigger
+                      id="home-quote-project"
+                      className="home-editorial-select"
+                      onFocus={handleFormInteraction}
+                      aria-label={isEs ? "Tipo de proyecto" : "Project type"}
+                      data-testid="select-home-quote-project"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Gate">{isEs ? "Portón" : "Gate"}</SelectItem>
+                      <SelectItem value="Railing">{isEs ? "Barandal" : "Railing"}</SelectItem>
+                      <SelectItem value="Iron Door">{isEs ? "Puerta de hierro" : "Iron door"}</SelectItem>
+                      <SelectItem value="Fence">{isEs ? "Cerca" : "Fence"}</SelectItem>
+                      <SelectItem value="Stair Railing">{isEs ? "Barandal de escalera" : "Stair railing"}</SelectItem>
+                      <SelectItem value="Other">{isEs ? "Otro proyecto" : "Other project"}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </label>
-                {quickQuote.project === "Other" && (
-                  <label className="home-editorial-details">
-                    <span>{isEs ? "Cuéntanos qué tienes en mente (opcional)" : "Tell us what you have in mind (optional)"}</span>
-                    <textarea value={quickQuote.projectDetails} maxLength={3000} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, projectDetails: event.target.value })} data-testid="textarea-home-quote-details" />
-                  </label>
-                )}
-              </div>
-              <div className="home-editorial-contact-choice">
-                <span>{isEs ? "¿Cómo prefieres que te contactemos?" : "How should we contact you?"}</span>
-                <div>
-                  <Button type="button" variant={quickQuote.contactPreference === "call" ? "secondary" : "outline"} onClick={() => setQuickQuote({ ...quickQuote, contactPreference: "call" })} data-testid="button-home-contact-call">{isEs ? "Llamada" : "Call"}</Button>
-                  <Button type="button" variant={quickQuote.contactPreference === "email" ? "secondary" : "outline"} onClick={() => setQuickQuote({ ...quickQuote, contactPreference: "email" })} data-testid="button-home-contact-email">Email</Button>
                 </div>
-              </div>
-              <PublicConsentFields
+              )}
+              {quickQuoteStep === 1 && (
+                <div className="home-editorial-contact-choice">
+                  <span>{isEs ? "¿Cómo prefieres que te contactemos?" : "How should we contact you?"}</span>
+                  <div>
+                    <Button type="button" variant={quickQuote.contactPreference === "call" ? "secondary" : "outline"} onClick={() => setQuickQuote({ ...quickQuote, contactPreference: "call" })} data-testid="button-home-contact-call">{isEs ? "Llamada" : "Call"}</Button>
+                    <Button type="button" variant={quickQuote.contactPreference === "email" ? "secondary" : "outline"} onClick={() => setQuickQuote({ ...quickQuote, contactPreference: "email" })} data-testid="button-home-contact-email">Email</Button>
+                  </div>
+                </div>
+              )}
+              {quickQuoteStep === 2 && (
+                <>
+                  <div className="home-editorial-form-grid home-editorial-project-step">
+                    <label className="home-editorial-details">
+                      <span>{isEs ? "Cuéntanos un poco más (opcional)" : "Tell us a little more (optional)"}</span>
+                      <textarea
+                        value={quickQuote.projectDetails}
+                        maxLength={3000}
+                        onFocus={handleFormInteraction}
+                        onChange={(event) => setQuickQuote({ ...quickQuote, projectDetails: event.target.value })}
+                        placeholder={isEs ? "Estilo, uso o algo que te gustaría cambiar…" : "Style, use, or something you want to change…"}
+                        data-testid="textarea-home-quote-details"
+                      />
+                    </label>
+                    <label className="home-editorial-details">
+                      <span>{isEs ? "Medidas aproximadas (opcional)" : "Approximate dimensions (optional)"}</span>
+                      <Input
+                        value={quickQuote.dimensions}
+                        maxLength={120}
+                        onChange={(event) => setQuickQuote({ ...quickQuote, dimensions: event.target.value })}
+                        placeholder={isEs ? "Por ejemplo: 12 pies de ancho" : "For example: 12 feet wide"}
+                        data-testid="input-home-quote-dimensions"
+                      />
+                    </label>
+                  </div>
+                  <div className="home-editorial-photo-upload">
+                    <div>
+                      <strong>{isEs ? "Fotos de referencia (opcional)" : "Reference photos (optional)"}</strong>
+                      <p>{isEs ? "JPG, PNG, WebP, GIF o HEIC · hasta 6 fotos de 20 MB." : "JPG, PNG, WebP, GIF, or HEIC · up to 6 photos, 20 MB each."}</p>
+                    </div>
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      multiple
+                      accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
+                      className="sr-only"
+                      onChange={handleHomePhotoUpload}
+                      disabled={isUploading || uploadedPhotos.length >= 6}
+                      data-testid="input-home-quote-photos"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isUploading || uploadedPhotos.length >= 6}
+                      onClick={() => photoInputRef.current?.click()}
+                      data-testid="button-home-quote-add-photos"
+                    >
+                      {isUploading
+                        ? (isEs ? `Subiendo ${uploadProgress}%` : `Uploading ${uploadProgress}%`)
+                        : (isEs ? `Añadir fotos (${uploadedPhotos.length}/6)` : `Add photos (${uploadedPhotos.length}/6)`)}
+                    </Button>
+                    {uploadedPhotos.length > 0 && (
+                      <ul className="home-editorial-uploaded-photos">
+                        {uploadedPhotos.map((photo, index) => (
+                          <li key={`${photo.url}-${index}`}>
+                            <img src={`${storageBase}${photo.url}`} alt="" loading="lazy" />
+                            <span>{photo.name}</span>
+                            <Button type="button" variant="outline" onClick={() => removeHomePhoto(index)} aria-label={isEs ? `Quitar ${photo.name}` : `Remove ${photo.name}`}>
+                              {isEs ? "Quitar" : "Remove"}
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {photoError && <p className="home-editorial-error" role="alert" data-testid="status-home-photo-error">{photoError}</p>}
+                  </div>
+                </>
+              )}
+              {quickQuoteStep === 3 && (
+                <>
+                  <dl className="home-editorial-request-review" data-testid="home-quote-review">
+                    <div><dt>{isEs ? "Nombre" : "Name"}</dt><dd>{quickQuote.name}</dd></div>
+                    <div><dt>{quickQuote.contactPreference === "call" ? (isEs ? "Teléfono" : "Phone") : (isEs ? "Correo" : "Email")}</dt><dd>{quickQuote.contactPreference === "call" ? quickQuote.phone : quickQuote.email}</dd></div>
+                    <div><dt>{isEs ? "Proyecto" : "Project"}</dt><dd>{draftProjectLabel}</dd></div>
+                    <div><dt>{isEs ? "Código postal" : "ZIP code"}</dt><dd>{quickQuote.zipCode}</dd></div>
+                    {quickQuote.projectDetails.trim() && <div><dt>{isEs ? "Detalles" : "Details"}</dt><dd>{quickQuote.projectDetails}</dd></div>}
+                    {quickQuote.dimensions.trim() && <div><dt>{isEs ? "Medidas aproximadas" : "Approximate dimensions"}</dt><dd>{quickQuote.dimensions}</dd></div>}
+                    <div><dt>{isEs ? "Fotos de referencia" : "Reference photos"}</dt><dd>{uploadedPhotos.length}</dd></div>
+                  </dl>
+                  <PublicConsentFields
                 idPrefix="home"
                 showOptionalNotice={false}
                 showTransactionalSmsConsent={false}
@@ -443,20 +726,42 @@ export default function Home() {
                 onAutomatedVoiceCallConsentChange={(checked) => setQuickQuote((current) => ({ ...current, automatedVoiceCallConsent: checked }))}
                 onTransactionalSmsConsentChange={(checked) => setQuickQuote((current) => ({ ...current, transactionalSmsConsent: checked }))}
               />
+                </>
+              )}
               {quickQuoteError && <p className="home-editorial-error" role="alert" data-testid="status-home-quote-error">{quickQuoteError}</p>}
               <div className="home-editorial-form-submit">
-                <Button type="submit" disabled={createQuote.isPending} data-testid="button-home-quote-submit">
-                  {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Solicitar mi cotización" : "Request my estimate")}
-                  {!createQuote.isPending && <ArrowUpRight aria-hidden="true" />}
-                </Button>
-                <p>{isEs ? "Nuestro equipo revisará tu proyecto y te contactará." : "Our team will review your project and get in touch."}</p>
+                {quickQuoteStep === 3 && (
+                  <>
+                    <Button type="button" variant="outline" onClick={() => setQuickQuoteStep(2)} data-testid="button-home-quote-back-details">
+                      {isEs ? "Atrás" : "Back"}
+                    </Button>
+                    <Button type="submit" disabled={createQuote.isPending || isUploading} data-testid="button-home-quote-submit">
+                      {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Enviar solicitud" : "Send quote request")}
+                      {!createQuote.isPending && <ArrowUpRight aria-hidden="true" />}
+                    </Button>
+                    <p>{isEs ? "Nuestro equipo revisará tu proyecto y te contactará por el método elegido." : "Our team will review your project and contact you using your chosen method."}</p>
+                  </>
+                )}
+                {quickQuoteStep === 2 && (
+                  <Button type="button" variant="outline" onClick={() => setQuickQuoteStep(1)} data-testid="button-home-quote-back-contact">
+                    {isEs ? "Atrás" : "Back"}
+                  </Button>
+                )}
+                {quickQuoteStep < 3 && (
+                  <Button type="button" onClick={(event) => advanceQuickQuote(event, (quickQuoteStep + 1) as 2 | 3)} data-testid={quickQuoteStep === 1 ? "button-home-quote-next-contact" : "button-home-quote-next-details"}>
+                    {quickQuoteStep === 1
+                      ? (isEs ? "Continuar a los detalles" : "Continue to details")
+                      : (isEs ? "Revisar solicitud" : "Review request")}
+                    <ArrowUpRight aria-hidden="true" />
+                  </Button>
+                )}
               </div>
-              <div className="home-editorial-mail-link">
+              {quickQuoteStep === 3 && <div className="home-editorial-mail-link">
                 <a href={mailDraftHref} data-testid="link-home-prepare-email">
                   <Mail aria-hidden="true" /> {isEs ? "O prepara un correo con estos datos" : "Or prepare an email with these details"}
                 </a>
                 <p>{isEs ? "Se abrirá tu aplicación de correo; pulsa Enviar para entregar la solicitud." : "Your email app will open; press Send to deliver the request."}</p>
-              </div>
+              </div>}
             </>
           )}
         </form>
@@ -465,30 +770,70 @@ export default function Home() {
       <section id="gates" className="home-editorial-container home-editorial-section" aria-labelledby="home-gates-title">
         <div className="home-editorial-section-heading" data-home-reveal>
           <div>
-            <p className="home-editorial-eyebrow">{isEs ? "Tu entrada, tu estilo" : "Your entrance, your style"}</p>
-            <h2 id="home-gates-title" data-testid="heading-home-gates">{isEs ? "Encuentra el portón ideal para tu hogar." : "Find the right gate for your home."}</h2>
-            <p>{isEs ? "Elige un punto de partida. Cada diseño se fabrica para adaptarse." : "Choose a starting point. Every design is made to fit."}</p>
+            <p className="home-editorial-eyebrow">{isEs ? "Instalaciones completadas" : "Completed installations"}</p>
+            <h2 id="home-gates-title" data-testid="heading-home-gates">{isEs ? "Trabajo real, en propiedades reales." : "Real work, on real properties."}</h2>
+            <p>{isEs ? "Proyectos recientes de portones terminados por nuestro equipo." : "Recent gate projects completed by our team."}</p>
           </div>
+          <Link href="/gates/portfolio" className="home-editorial-all-work" data-testid="link-home-all-gate-work">
+            {isEs ? "Ver portfolio" : "View gate portfolio"} <ArrowUpRight aria-hidden="true" />
+          </Link>
         </div>
-        <div className="home-editorial-gate-grid">
-          {[
-            { key: "modern", en: "Modern driveway gates", es: "Portones modernos", descEn: "Clean, contemporary designs that enhance privacy and curb appeal.", descEs: "Diseños contemporáneos que elevan la privacidad y la fachada.", image: `${BASE}/images/showroom-reference/showroom-clean.png`, alt: "Modern custom iron driveway gate displayed at the Iron Transformation showroom" },
-            { key: "ornamental", en: "Ornamental gates", es: "Portones ornamentales", descEn: "Timeless decorative designs with strength and lasting character.", descEs: "Detalles decorativos atemporales, con fortaleza y carácter.", image: `${BASE}/images/gate-hero-verified.jpg`, alt: "Installed ornamental wrought iron driveway gate with scrollwork" },
-            { key: "pedestrian", en: "Pedestrian gates", es: "Portones peatonales", descEn: "A welcoming entrance for walkways, side yards and courtyards.", descEs: "Una entrada acogedora para senderos, patios y pasillos laterales.", image: `${BASE}/images/gates-red-steel-pedestrian.jpg`, alt: "Installed pedestrian steel gate at a residential entry" },
-          ].map((gate, index) => (
-            <article className="home-editorial-gate-card" key={gate.key} data-home-reveal data-testid={`card-home-gate-${gate.key}`}>
-              <img src={gate.image} alt={gate.alt} loading="lazy" decoding="async" />
-              <div>
-                <p className="home-editorial-card-index">0{index + 1} / {isEs ? "Portones" : "Gates"}</p>
-                <h3>{isEs ? gate.es : gate.en}</h3>
-                <p>{isEs ? gate.descEs : gate.descEn}</p>
-                <a href="#quote" onClick={() => setQuickQuote((current) => ({ ...current, project: "Gate" }))} data-testid={`link-home-estimate-${gate.key}`}>
-                  {isEs ? "Cotiza este estilo" : "Get an estimate"} <ArrowUpRight aria-hidden="true" />
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
+        {portfolioQuery.isLoading ? (
+          <div className="home-editorial-gate-grid" aria-label={isEs ? "Cargando instalaciones" : "Loading installations"}>
+            {[0, 1, 2].map((item) => <Skeleton key={item} className="aspect-[4/3] w-full" />)}
+          </div>
+        ) : portfolioQuery.isError ? (
+          <div className="home-editorial-work-error" role="alert">
+            <p>{isEs ? "No se pudieron cargar las instalaciones." : "Completed work could not be loaded."}</p>
+            <Button type="button" variant="outline" onClick={() => void portfolioQuery.refetch()} data-testid="button-retry-home-work">
+              {isEs ? "Reintentar" : "Try again"}
+            </Button>
+          </div>
+        ) : visibleGateProjects.length ? (
+          <div className="home-editorial-gate-grid" data-testid="grid-home-completed-gates">
+            {visibleGateProjects.map((project, index) => {
+              const title = (isEs ? project.titleEs : project.titleEn)?.trim() || project.title;
+              const cover = project.galleryImages?.find(Boolean) || project.afterImages?.find(Boolean);
+              const before = project.beforeImages?.find(Boolean);
+              const after = project.afterImages?.find(Boolean);
+              const metadata = [project.material?.trim(), project.style?.trim()].filter(Boolean);
+              return (
+                <article className="home-editorial-gate-card" key={project.id} data-testid={`card-home-completed-gate-${project.id}`}>
+                  {cover && (
+                    <Link href={project.slug ? `/portfolio/${project.slug}` : "/gates/portfolio"} className="home-editorial-project-image-link" data-testid={`link-home-completed-gate-${project.id}`}>
+                      <img
+                        src={cover}
+                        alt={title}
+                        loading={index < 3 ? "eager" : "lazy"}
+                        decoding="async"
+                        onError={() => setUnavailableGateProjectIds((previous) =>
+                          previous.includes(project.id) ? previous : [...previous, project.id],
+                        )}
+                      />
+                    </Link>
+                  )}
+                  <div>
+                    <p className="home-editorial-card-index">{isEs ? "Instalación completada" : "Completed installation"}</p>
+                    <h3>{title}</h3>
+                    {project.city?.trim() && <p className="home-editorial-project-city">{project.city}</p>}
+                    {metadata.length > 0 && <p className="home-editorial-project-meta">{metadata.join(" · ")}</p>}
+                    {(before || after) && (
+                      <div className="home-editorial-before-after" aria-label={isEs ? "Imágenes del proyecto" : "Project images"}>
+                        {before && <figure><img src={before} alt={`${title} — ${isEs ? "antes" : "before"}`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Antes" : "Before"}</figcaption></figure>}
+                        {after && <figure><img src={after} alt={`${title} — ${isEs ? "después" : "after"}`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Después" : "After"}</figcaption></figure>}
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="home-editorial-work-empty" data-testid="empty-home-completed-gates">
+            <p>{isEs ? "Estamos preparando las fotos de instalaciones completadas para esta galería." : "Completed installation photography is being prepared for this gallery."}</p>
+            <Link href="/gates/portfolio">{isEs ? "Visitar el portfolio de portones" : "Visit the gate portfolio"} <ArrowUpRight aria-hidden="true" /></Link>
+          </div>
+        )}
       </section>
 
       <section id="process" className="home-editorial-container home-editorial-process" aria-labelledby="home-process-title">
@@ -501,9 +846,10 @@ export default function Home() {
           <p>{isEs ? "Un equipo para el diseño, la fabricación y la instalación." : "One team for design, fabrication and installation."}</p>
           <ol>
             {[
-              [isEs ? "Cuéntanos tu proyecto" : "Share your project", isEs ? "Dinos qué necesitas, tu estilo y el espacio." : "Tell us what you need, your style and your space."],
-              [isEs ? "Confirma diseño y medidas" : "Confirm design & measurements", isEs ? "Revisamos la abertura, materiales y detalles de instalación." : "We review the opening, materials and installation details with you."],
-              [isEs ? "Fabricación e instalación" : "Fabrication & installation", isEs ? "Fabricamos e instalamos tu pieza personalizada." : "Your custom metalwork is fabricated and installed for your property."],
+              [isEs ? "Comparte tu idea" : "Share your idea", isEs ? "Cuéntanos qué necesitas; puedes incluir fotos de referencia." : "Tell us what you need and include reference photos if you have them."],
+              [isEs ? "Revisamos el espacio" : "Review the space", isEs ? "Confirmamos medidas, materiales y detalles de instalación." : "We confirm dimensions, materials and installation details."],
+              [isEs ? "Diseño y aprobación" : "Design and approval", isEs ? "Acordamos el diseño y el alcance antes de fabricar." : "We agree on the design and scope before fabrication."],
+              [isEs ? "Fabricación e instalación" : "Fabrication and installation", isEs ? "Fabricamos la pieza y coordinamos su instalación." : "We fabricate the piece and coordinate its installation."],
             ].map(([title, description], index) => (
               <li key={title} data-testid={`step-home-process-${index + 1}`}>
                 <span>0{index + 1}</span>
@@ -513,6 +859,53 @@ export default function Home() {
           </ol>
         </div>
       </section>
+
+      <section className="home-editorial-container home-editorial-estimate-factors" aria-labelledby="home-estimate-factors-title" data-home-reveal>
+        <div>
+          <p className="home-editorial-eyebrow">{isEs ? "Qué influye en la cotización" : "What shapes an estimate"}</p>
+          <h2 id="home-estimate-factors-title">{isEs ? "Cada proyecto tiene sus propias medidas." : "Every project has its own dimensions."}</h2>
+          <p>{isEs ? "El alcance y el costo dependen de las condiciones de tu propiedad y de las decisiones de diseño. No publicamos precios genéricos porque cada pieza se fabrica a medida." : "Scope and cost depend on your property conditions and design choices. We do not publish generic prices because each piece is made to measure."}</p>
+        </div>
+        <ul>
+          <li>{isEs ? "Ancho, altura, pendiente y condiciones de montaje" : "Opening width, height, grade and mounting conditions"}</li>
+          <li>{isEs ? "Material, acabado y nivel de detalle" : "Material, finish and level of detail"}</li>
+          <li>{isEs ? "Herrajes, automatización y requisitos de acceso" : "Hardware, automation and access requirements"}</li>
+          <li>{isEs ? "Preparación del sitio y alcance de instalación" : "Site preparation and installation scope"}</li>
+        </ul>
+        <a href="#quote" className="home-editorial-inline-cta">{isEs ? "Cuéntanos qué necesitas" : "Tell us what you need"} <ArrowUpRight aria-hidden="true" /></a>
+      </section>
+
+      {(publicTestimonials.length > 0 || testimonialsQuery.isLoading || testimonialsQuery.isError) && (
+        <section className="home-editorial-testimonials" aria-labelledby="home-testimonials-title" data-home-reveal>
+          <div className="home-editorial-container">
+            <p className="home-editorial-eyebrow">{isEs ? "Opiniones de clientes" : "Customer words"}</p>
+            <h2 id="home-testimonials-title">{isEs ? "Una experiencia contada por quienes ya nos contactaron." : "A customer’s experience, in their own words."}</h2>
+            {testimonialsQuery.isLoading ? (
+              <div className="home-editorial-testimonial-grid" aria-label={isEs ? "Cargando opiniones" : "Loading testimonials"}>
+                {[0, 1].map((item) => <Skeleton key={item} className="h-40 w-full" />)}
+              </div>
+            ) : testimonialsQuery.isError ? (
+              <div className="home-editorial-work-error" role="alert">
+                <p>{isEs ? "No se pudieron cargar las opiniones." : "Testimonials could not be loaded."}</p>
+                <Button type="button" variant="outline" onClick={() => void testimonialsQuery.refetch()} data-testid="button-retry-home-testimonials">{isEs ? "Reintentar" : "Try again"}</Button>
+              </div>
+            ) : (
+              <div className="home-editorial-testimonial-grid">
+                {publicTestimonials.map((testimonial) => (
+                  <figure className="home-editorial-testimonial" key={testimonial.id} data-testid={`card-home-testimonial-${testimonial.id}`}>
+                    <div className="home-editorial-rating" aria-label={`${testimonial.rating} / 5`}>
+                      {Array.from({ length: Math.max(0, Math.min(5, testimonial.rating)) }, (_, index) => <Star key={index} aria-hidden="true" />)}
+                      <span>{testimonial.rating} / 5</span>
+                    </div>
+                    <blockquote>“{testimonial.reviewText}”</blockquote>
+                    <figcaption>{testimonial.customerName}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <section id="services" className="home-editorial-container home-editorial-section home-editorial-services" aria-labelledby="home-services-title">
         <div className="home-editorial-section-heading" data-home-reveal>
@@ -557,11 +950,15 @@ export default function Home() {
             <p>{isEs ? "Cuéntanos qué tienes en mente. Te ayudaremos con el siguiente paso." : "Tell us what you have in mind. We’ll help with the next step."}</p>
           </div>
           <div>
-            <a className="home-editorial-button" href="#quote" data-testid="link-home-closing-quote">{isEs ? "Solicitar cotización" : "Get a free estimate"} <ArrowUpRight aria-hidden="true" /></a>
+            <a className="home-editorial-button" href="#quote" data-testid="link-home-closing-quote">{isEs ? "Solicitar cotización" : "Request a quote"} <ArrowUpRight aria-hidden="true" /></a>
             <a href={phoneHref} data-testid="link-home-closing-phone">{isEs ? "Llama" : "Call"} {businessPhone}</a>
           </div>
         </div>
       </section>
+      <nav className="home-mobile-actions" aria-label={isEs ? "Acciones de contacto" : "Contact actions"}>
+        <a href={phoneHref} data-testid="link-home-mobile-call"><Phone aria-hidden="true" />{isEs ? "Llamar" : "Call"}</a>
+        <a href="#quote" data-testid="link-home-mobile-quote">{isEs ? "Cotizar" : "Request a quote"} <ArrowUpRight aria-hidden="true" /></a>
+      </nav>
     </main>
   );
 
@@ -604,7 +1001,7 @@ export default function Home() {
                    className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 border border-primary bg-primary px-5 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90"
                   data-testid="link-home-hero-quote"
                 >
-                  {isEs ? "Obtener presupuesto gratis" : "Get a free estimate"}
+                  {isEs ? "Solicitar cotización" : "Request a quote"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </a>
                 {publicSettings?.googleReviewsUrl && publicSettings.googleReviewsRating && publicSettings.googleReviewsCount && (
@@ -763,7 +1160,7 @@ export default function Home() {
                       
                       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.82fr)] sm:items-stretch">
                         <Button type="submit" disabled={createQuote.isPending} size="lg" className="h-full min-h-12 w-full justify-between">
-                          {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Obtener mi presupuesto gratis" : "Get my free estimate")}
+                          {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Solicitar cotización" : "Request a quote")}
                           {!createQuote.isPending && <ArrowRight className="h-4 w-4 shrink-0" />}
                         </Button>
                       </div>

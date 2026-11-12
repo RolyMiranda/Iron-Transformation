@@ -80,12 +80,6 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Do you work on projects outside Clearwater?", answer: "Tell us where the project is and what you need. Our team will review the details with you and discuss next steps." },
       { question: "How long does a gate project take?", answer: "Timing depends on design approval, finish, automation, and installation conditions. We will explain the expected schedule with your quote." },
     ],
-    proofStats: [
-      { value: "10+", label: "Years of ironwork" },
-      { value: "BBB", label: "Accredited business" },
-      { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Regional service" },
-    ],
   },
   fencing: {
     slug: "fencing",
@@ -94,7 +88,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     titleAccent: "Made for the boundary.",
     intro: "Perimeter fencing with CNC-cut precision and a measured rhythm—designed to define the property, guide arrival, and stand up to Florida weather.",
     description: "A boundary can protect the property and complete its architecture.",
-    seoTitle: "Custom Iron Fencing in Florida | Free Estimate",
+    seoTitle: "Custom Iron Fencing in Florida | Iron Transformation",
     seoDescription: `Premium custom iron fencing with CNC-cut components and hand-finished detail for homes and businesses. ${SERVICE_AREA_SUMMARY_EN}`,
     portfolioHref: "/fencing/portfolio",
     serviceFeatures: [
@@ -109,12 +103,6 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Is custom iron fencing maintenance-free?", answer: "No exterior metal is maintenance-free, but the right preparation and finish make care straightforward and extend the life of the installation." },
       { question: "Do you handle uneven or sloped lots?", answer: "Yes. We measure the grade and design stepped or raked transitions where the property requires them." },
     ],
-    proofStats: [
-      { value: "10+", label: "Years of ironwork" },
-      { value: "BBB", label: "Accredited business" },
-      { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Regional service" },
-    ],
   },
   railings: {
     slug: "railings",
@@ -123,8 +111,8 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     titleAccent: "Hold the line.",
     intro: "CNC-cut and hand-finished railings for stairs, balconies, porches, and terraces—built for the way people move through the home.",
     description: "A railing is where architecture meets the human hand.",
-    seoTitle: "Custom Iron Railings in Florida | Free Design & Estimate",
-    seoDescription: `Custom interior and exterior iron railings made with CNC precision and hand-finished detail. ${SERVICE_AREA_SUMMARY_EN} Request a free estimate.`,
+    seoTitle: "Custom Iron Railings in Florida | Iron Transformation",
+    seoDescription: `Custom interior and exterior iron railings made with CNC precision and hand-finished detail. ${SERVICE_AREA_SUMMARY_EN}`,
     portfolioHref: "/railings/portfolio",
     serviceFeatures: [
       { title: "Comfort in the hand", description: "Profiles, returns, spacing, and transitions are considered for daily use—not just the photograph.", icon: Ruler },
@@ -138,12 +126,6 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Can you match a photo or existing style?", answer: "Absolutely. Bring a reference, sketch, or existing detail and we will translate the character into a measured design." },
       { question: "How do you quote a railing?", answer: "We review the location, length, height, access, material, finish, and detail level to prepare a clear quote." },
     ],
-    proofStats: [
-      { value: "10+", label: "Years of ironwork" },
-      { value: "BBB", label: "Accredited business" },
-      { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Regional service" },
-    ],
   },
   stairs: {
     slug: "stairs",
@@ -152,7 +134,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     titleAccent: "Shape the ascent.",
     intro: "Measured, CNC-cut stair railings and architectural ironwork with hand-finished details that make every ascent feel safer, stronger, and more intentional.",
     description: "A staircase is a daily experience, not just a way between floors.",
-    seoTitle: "Custom Iron Staircases in Florida | Free Design & Estimate",
+    seoTitle: "Custom Iron Staircases in Florida | Iron Transformation",
     seoDescription: `Custom iron staircase railings with CNC-cut precision and hand-finished architectural detail, fabricated and installed. ${SERVICE_AREA_SUMMARY_EN}`,
     portfolioHref: "/stairs/portfolio",
     serviceFeatures: [
@@ -167,12 +149,6 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Do you work with wood or tile stairs?", answer: "Yes. We coordinate the ironwork with wood treads, tile, stone, painted walls, and existing architectural details." },
       { question: "How do you quote a staircase project?", answer: "We review the staircase, landing, access, height, material, finish, and design detail to prepare a clear quote." },
     ],
-    proofStats: [
-      { value: "10+", label: "Years of ironwork" },
-      { value: "BBB", label: "Accredited business" },
-      { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Regional service" },
-    ],
   },
   "iron-doors": {
     slug: "iron-doors",
@@ -181,8 +157,8 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     titleAccent: "Make the entrance.",
     intro: "Statement entry doors CNC-cut for precision and hand-finished around the opening, with the proportion, glass, hardware, and finish the facade deserves.",
     description: "The entrance is the first piece of architecture your guests experience.",
-    seoTitle: "Custom Iron Entry Doors in Florida | Free Design & Estimate",
-    seoDescription: "Custom iron entry doors made with CNC cutting and hand-finished detail for Florida homes and businesses. Request a free design consultation.",
+    seoTitle: "Custom Iron Entry Doors in Florida | Iron Transformation",
+    seoDescription: "Custom iron entry doors made with CNC cutting and hand-finished detail for Florida homes and businesses.",
     portfolioHref: "/iron-doors/portfolio",
     serviceFeatures: [
       { title: "Designed around the opening", description: "We work with the existing masonry, transom, sidelights, threshold, and surrounding elevation.", icon: Ruler },
@@ -195,12 +171,6 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Can iron doors include glass?", answer: "Yes. Clear, privacy, textured, and decorative glass can be specified to support light, privacy, and the style of the home." },
       { question: "Do you install the doors?", answer: "Yes. Our process includes field verification, fabrication, finishing, hardware coordination, and professional installation." },
       { question: "Can you make double entry doors?", answer: "Yes. Single, double, arched, and custom-shaped entry doors can be designed around your opening." },
-    ],
-    proofStats: [
-      { value: "10+", label: "Years of ironwork" },
-      { value: "BBB", label: "Accredited business" },
-      { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Regional service" },
     ],
   },
 };
@@ -235,7 +205,7 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     titleAccent: "Hechas para delimitar.",
     intro: "Cercas perimetrales con ritmo medido para definir la propiedad, guiar la llegada y resistir el clima de Florida.",
     description: "Un límite puede proteger la propiedad y completar su arquitectura.",
-    seoTitle: "Cercas de Hierro a Medida en Florida | Cotización Gratis",
+    seoTitle: "Cercas de Hierro a Medida en Florida | Iron Transformation",
     seoDescription: "Cercas de hierro personalizadas para hogares y negocios en Florida. Resistentes, medidas e instaladas por Iron Transformation.",
     portfolioHref: "/fencing/portfolio",
     serviceFeatures: [
@@ -257,8 +227,8 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     titleAccent: "Sostienen tu estilo.",
     intro: "Barandas para escaleras, balcones, porches y terrazas, hechas para la forma en que te mueves por tu casa.",
     description: "Una baranda es donde la arquitectura se encuentra con la mano.",
-    seoTitle: "Barandas de Hierro a Medida en Florida | Cotización Gratis",
-    seoDescription: "Barandas interiores y exteriores de hierro para escaleras, balcones y terrazas en Florida. Solicita una cotización gratis.",
+    seoTitle: "Barandas de Hierro a Medida en Florida | Iron Transformation",
+    seoDescription: "Barandas interiores y exteriores de hierro para escaleras, balcones y terrazas en Florida.",
     portfolioHref: "/railings/portfolio",
     serviceFeatures: [
       { title: "Cómodas al tacto", description: "Perfiles, retornos, separaciones y uniones se piensan para el uso diario." },
@@ -279,7 +249,7 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     titleAccent: "Dale forma al ascenso.",
     intro: "Barandas y hierro arquitectónico medidos para que cada ascenso se sienta más seguro, sólido y pensado.",
     description: "Una escalera es una experiencia diaria, no solo un camino entre pisos.",
-    seoTitle: "Escaleras de Hierro a Medida en Florida | Cotización Gratis",
+    seoTitle: "Escaleras de Hierro a Medida en Florida | Iron Transformation",
      seoDescription: "Barandas y trabajos arquitectónicos de hierro para escaleras, fabricados e instalados por Iron Transformation. Cuéntanos sobre tu proyecto para comenzar.",
     portfolioHref: "/stairs/portfolio",
     serviceFeatures: [
@@ -301,8 +271,8 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     titleAccent: "Haz la entrada.",
     intro: "Puertas protagonistas diseñadas para tu abertura, con la proporción, el vidrio, los herrajes y el acabado que merece tu fachada.",
     description: "La entrada es la primera pieza de arquitectura que viven tus invitados.",
-    seoTitle: "Puertas de Entrada de Hierro a Medida en Florida | Cotización Gratis",
-    seoDescription: "Puertas de entrada de hierro fabricadas para hogares y negocios en Florida. Explora proyectos reales de puertas y solicita una consulta gratis.",
+    seoTitle: "Puertas de Entrada de Hierro a Medida en Florida | Iron Transformation",
+    seoDescription: "Puertas de entrada de hierro fabricadas para hogares y negocios en Florida. Explora proyectos reales de puertas y cuéntanos sobre tu proyecto.",
     portfolioHref: "/iron-doors/portfolio",
     serviceFeatures: [
       { title: "Diseñadas para tu abertura", description: "Trabajamos con mampostería, tragaluz, laterales, umbral y fachada existente." },

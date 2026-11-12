@@ -6,6 +6,8 @@ export function useLeadDraft(contact: {
   name: string; phone: string; email: string; city?: string; zipCode?: string;
   project: string; source: string; notes?: string;
   contactPreference?: "call" | "email";
+  step?: number;
+  uploadedPhotos?: { name: string; url: string }[];
 }, submitted: boolean) {
   const [flowId] = useState(() => crypto.randomUUID());
   const family = `${contact.source} ${contact.project}`;
@@ -15,7 +17,7 @@ export function useLeadDraft(contact: {
     : /ornament|light|lumin|ilumin/i.test(family) ? "ornament"
     : /gate|port[oó]n/i.test(family) ? "gate" : "custom";
   const draft = useQuoteDraftAutosave({
-    flowId, projectId, contextId: "home", step: 1,
+    flowId, projectId, contextId: "home", step: contact.step ?? 1,
     formData: {
       customerName: contact.name, customerPhone: contact.phone,
       customerEmail: contact.email, city: contact.city || "",
@@ -24,8 +26,8 @@ export function useLeadDraft(contact: {
       notes: contact.notes || "",
       contactPreference: contact.contactPreference ?? (contact.phone.trim() ? "call" : "email"),
     },
-    uploadedPhotos: [],
-  }, !submitted && Boolean(contact.name.trim() || contact.phone.trim() || contact.email.trim()));
+    uploadedPhotos: contact.uploadedPhotos ?? [],
+  }, !submitted && Boolean(contact.phone.trim() || contact.email.trim()));
   useEffect(() => { if (submitted) draft.complete(); }, [submitted]);
   return draft;
 }

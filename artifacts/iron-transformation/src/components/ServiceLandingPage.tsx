@@ -11,7 +11,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  Clock3,
   Compass,
   Hammer,
   Mail,
@@ -27,6 +26,7 @@ import type { LucideIcon } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { formatPhoneForDisplay } from "@/lib/formatPhone";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import GateSystemsSection from "@/components/GateSystemsSection";
 import ServiceDesignCatalog from "@/components/ServiceDesignCatalog";
 import ServiceInstalledWork from "@/components/ServiceInstalledWork";
@@ -73,7 +73,6 @@ export interface ServiceLandingConfig {
   process?: ServiceProcessStep[];
   faqs?: ServiceFaq[];
   serviceAreas?: string[];
-  proofStats?: Array<{ value: string; label: string }>;
   primaryCtaLabel?: string;
   secondaryCtaLabel?: string;
   portfolioHref?: string;
@@ -120,6 +119,7 @@ export interface ServiceQuoteLead {
   name: string;
   email: string;
   phone: string;
+  contactPreference: "call" | "email";
   city: string;
   projectDetails: string;
   serviceSlug: string;
@@ -196,9 +196,6 @@ export default function ServiceLandingPage({
   }, []);
 
   const labels = {
-    licensed: isSpanish ? "Licencia verificada" : "License verified",
-    response: isSpanish ? "Respondemos en 24 horas" : "Replies within 24 hours",
-    measured: isSpanish ? "Medido en Florida" : "Measured in Florida",
     selectedWork: isSpanish ? "Proyectos seleccionados" : "Selected work",
     noPublishedWork: isSpanish
       ? "Todavía no hay proyectos publicados de este servicio"
@@ -243,8 +240,8 @@ export default function ServiceLandingPage({
     sending: isSpanish ? "Enviando..." : "Sending...",
     successTitle: isSpanish ? "Tu proyecto ya está en nuestro banco." : "Your project is on our bench.",
     successBody: isSpanish
-      ? "Recibimos tu solicitud. El siguiente paso para la visita aparece abajo."
-      : "We received your request. Your site-visit next step is below.",
+      ? "Recibimos tu solicitud. Nuestro equipo revisará los detalles contigo."
+      : "We received your request. Our team will review the details with you.",
     sendAnother: isSpanish ? "Enviar otra solicitud" : "Send another request",
     successCall: isSpanish ? "Llamar al estudio" : "Call the studio",
     error: isSpanish
@@ -264,7 +261,6 @@ export default function ServiceLandingPage({
     heroNote: isSpanish
       ? "Alcance claro · Sin compromiso · Equipo responsable"
       : "Clear scope · No commitment · One accountable team",
-    bbb: isSpanish ? "Empresa acreditada por BBB" : "BBB Accredited Business",
     mobileCall: isSpanish ? "Llamar" : "Call",
     mobileQuote: isSpanish ? "Empezar" : "Start",
     requestConsultation: isSpanish ? "Solicitar consulta" : "Request a Consultation",
@@ -292,8 +288,6 @@ export default function ServiceLandingPage({
     gateSpecialty: isSpanish ? "Servicio insignia del estudio" : "The studio signature service",
     gatePortfolio: isSpanish ? "Explorar portfolio de portones" : "Explore the gate portfolio",
     requestVisit: isSpanish ? "Iniciar tu proyecto" : "Start your project",
-    freeVisit: isSpanish ? "Revisión del proyecto" : "Project review",
-    floridaBased: isSpanish ? "Estudio basado en Florida" : "Florida-based studio",
     completedInstallation: isSpanish ? "Instalación completada" : "Completed installation",
     beforeLabel: isSpanish ? "Antes" : "Before",
     afterLabel: isSpanish ? "Después" : "After",
@@ -309,6 +303,7 @@ export default function ServiceLandingPage({
     name: "",
     email: "",
     phone: "",
+    contactPreference: "call" as "call" | "email",
     city: "",
     projectDetails: "",
     automatedVoiceCallConsent: false,
@@ -318,6 +313,7 @@ export default function ServiceLandingPage({
   useLeadDraft({
     name: formState.name, phone: formState.phone, email: formState.email,
     city: formState.city, project: config.title, source: sourceSlug, notes: formState.projectDetails,
+    contactPreference: formState.contactPreference,
   }, formStatus === "success");
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
   const localizedServiceNames: Record<string, { en: string; es: string }> = {
@@ -335,7 +331,7 @@ export default function ServiceLandingPage({
     { label: labels.phone, value: formState.phone },
     { label: labels.city, value: formState.city },
     { label: labels.building, value: formState.projectDetails },
-    { label: isSpanish ? "Seguimiento preferido" : "Preferred follow-up", value: isSpanish ? "Llamada telefónica" : "Phone call" },
+    { label: isSpanish ? "Seguimiento preferido" : "Preferred follow-up", value: formState.contactPreference === "call" ? (isSpanish ? "Llamada telefónica" : "Phone call") : (isSpanish ? "Correo electrónico" : "Email") },
   ];
 
   const uniqueProjects = useMemo(() => {
@@ -415,11 +411,6 @@ export default function ServiceLandingPage({
   const phoneHref = `tel:${businessProfile.businessPhone.replace(/[^\d+]/g, "")}`;
   const displayPhone = formatPhoneForDisplay(businessProfile.businessPhone);
   const pageCanonical = `${businessProfile.siteUrl.replace(/\/$/, "")}/${sourceSlug.replace(/^\/+/, "")}`;
-  const licenseLabel = businessProfile.licensedLabel
-    ?? (businessProfile.licenseNumber
-      ? `${labels.licensed} · ${businessProfile.licenseNumber}`
-      : null);
-
   useSEO({
     title: config.seoTitle ?? `${config.title} | Custom Ironwork`,
     description: config.seoDescription ?? config.description,
@@ -455,13 +446,34 @@ export default function ServiceLandingPage({
     if (formStatus !== "idle") setFormStatus("idle");
   };
 
-  const verifiedProjectCount = projects.filter((project) => !project.isReference).length;
-  const trustStats = [
-    { value: verifiedProjectCount ? String(verifiedProjectCount) : "—", label: isSpanish ? "Proyectos publicados" : "Published projects" },
-    { value: "BBB", label: isSpanish ? "Perfil verificable" : "Verifiable profile" },
-    { value: "FL", label: isSpanish ? "Área de servicio" : "Service area" },
-    { value: "1", label: isSpanish ? "Equipo responsable" : "Accountable studio" },
-  ];
+  const contactPreferenceControl = (idPrefix: string) => (
+    <fieldset className="col-span-full border border-border p-3">
+      <legend className="px-1 text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">
+        {isSpanish ? "¿Cómo prefieres que te contactemos?" : "How should we contact you?"}
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant={formState.contactPreference === "call" ? "secondary" : "outline"}
+          onClick={() => updateForm("contactPreference", "call")}
+          aria-pressed={formState.contactPreference === "call"}
+          data-testid={`button-service-contact-call-${idPrefix}`}
+        >
+          <Phone className="mr-2 h-4 w-4" /> {labels.phone}
+        </Button>
+        <Button
+          type="button"
+          variant={formState.contactPreference === "email" ? "secondary" : "outline"}
+          onClick={() => updateForm("contactPreference", "email")}
+          aria-pressed={formState.contactPreference === "email"}
+          data-testid={`button-service-contact-email-${idPrefix}`}
+        >
+          <Mail className="mr-2 h-4 w-4" /> {labels.email}
+        </Button>
+      </div>
+    </fieldset>
+  );
+
   const materials = [
     { title: labels.materialIron, detail: labels.materialIronDetail },
     { title: labels.materialAluminum, detail: labels.materialAluminumDetail },
@@ -591,49 +603,6 @@ export default function ServiceLandingPage({
             </div>
           )}
 
-          {config.slug === "gates" ? (
-            <div className="order-9 mt-6 grid max-w-xl grid-cols-3 border-y border-border py-4 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-              {licenseLabel ? <span className="flex items-center gap-2 pr-3">
-                <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
-                {licenseLabel}
-              </span> : <span className="pr-3" />}
-              <span className="flex items-center gap-2 border-l border-border px-3">
-                <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
-                {labels.freeVisit}
-              </span>
-              <span className="flex items-center gap-2 border-l border-border pl-3">
-                <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
-                {labels.floridaBased}
-              </span>
-            </div>
-          ) : (
-            <div
-              className="mt-6 flex flex-wrap gap-x-5 gap-y-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground"
-            >
-              {licenseLabel ? (
-                <span className="inline-flex items-center gap-2" data-testid="text-service-licensed">
-                  <ShieldCheck className="h-4 w-4 text-primary" />
-                  {licenseLabel}
-                </span>
-              ) : null}
-              <span className="inline-flex items-center gap-2" data-testid="text-service-response">
-                <Clock3 className="h-4 w-4 text-primary" />
-                {businessProfile.responseTime ?? labels.response}
-              </span>
-              <a
-                href="https://www.bbb.org/us/fl/clearwater/profile/metal-fabrication/iron-transformation-llc-0653-90377330"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-foreground transition-colors hover:text-primary"
-                data-testid="link-service-bbb-profile"
-              >
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                {labels.bbb}
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          )}
-
           {config.slug === "gates" && (
             <div
               id="gate-hero-quote"
@@ -664,6 +633,7 @@ export default function ServiceLandingPage({
                           name: "",
                           email: "",
                           phone: "",
+                          contactPreference: "call",
                           city: "",
                           projectDetails: "",
                           automatedVoiceCallConsent: false,
@@ -703,28 +673,37 @@ export default function ServiceLandingPage({
                         data-testid="input-gate-hero-name"
                       />
                     </label>
-                    <label className="block">
-                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.phone} *</span>
-                      <input
-                        type="tel"
-                        required
-                        value={formState.phone}
-                        onChange={(event) => updateForm("phone", event.target.value)}
-                        className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
-                        data-testid="input-gate-hero-phone"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.email} *</span>
-                      <input
-                        type="email"
-                        required
-                        value={formState.email}
-                        onChange={(event) => updateForm("email", event.target.value)}
-                        className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
-                        data-testid="input-gate-hero-email"
-                      />
-                    </label>
+                    {contactPreferenceControl("hero")}
+                    {formState.contactPreference === "call" ? (
+                      <label className="block">
+                        <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.phone} *</span>
+                        <input
+                          type="tel"
+                          required
+                          minLength={7}
+                          maxLength={40}
+                          autoComplete="tel"
+                          value={formState.phone}
+                          onChange={(event) => updateForm("phone", event.target.value)}
+                          className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
+                          data-testid="input-gate-hero-phone"
+                        />
+                      </label>
+                    ) : (
+                      <label className="block">
+                        <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.email} *</span>
+                        <input
+                          type="email"
+                          required
+                          maxLength={254}
+                          autoComplete="email"
+                          value={formState.email}
+                          onChange={(event) => updateForm("email", event.target.value)}
+                          className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
+                          data-testid="input-gate-hero-email"
+                        />
+                      </label>
+                    )}
                     <label className="block">
                       <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.city}</span>
                       <input
@@ -859,30 +838,6 @@ export default function ServiceLandingPage({
       </div>
 
       {config.slug === "iron-doors" && <DoorConfiguratorSection />}
-
-      {/* Proof stats bar */}
-      <div
-        className="grid grid-cols-2 border-t border-border md:grid-cols-4"
-        data-testid="section-service-proof"
-      >
-        {trustStats.map((stat) => (
-          <div
-            key={stat.label}
-            className="border-r border-border px-6 py-8 last:border-r-0 md:px-10"
-            data-testid={`stat-service-${stat.label.toLowerCase().replace(/\W+/g, "-")}`}
-          >
-            <div
-              className="font-display text-3xl font-bold text-primary"
-            >
-              {stat.value}
-            </div>
-            <div className="mt-2 text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-              {stat.label}
-            </div>
-          </div>
-        ))}
-      </div>
-
 
       {config.slug === "gates" && <GateSystemsSection context="service" />}
       {catalogService && (
@@ -1029,14 +984,6 @@ export default function ServiceLandingPage({
             <div className="border-t border-foreground" />
           </div>
 
-          {licenseLabel ? (
-            <div
-              className="mt-8 inline-flex items-center gap-3 border border-primary/40 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-primary"
-            >
-              <ShieldCheck className="h-4 w-4" />
-              {licenseLabel}
-            </div>
-          ) : null}
         </div>
       </section>
 
@@ -1098,9 +1045,6 @@ export default function ServiceLandingPage({
                 </div>
                 <div className="text-sm text-muted-foreground">
                   {businessProfile.businessHours}
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    {isSpanish ? "Visitas al sitio de lunes a viernes, con cita." : "On-site visits by appointment on weekdays."}
-                  </span>
                 </div>
               </div>
               <div>
@@ -1124,26 +1068,6 @@ export default function ServiceLandingPage({
                   {businessProfile.email}
                 </a>
               </div>
-            </div>
-
-            {/* Stats */}
-            <div
-              className="mt-10 grid grid-cols-2 gap-8 border-t border-border pt-10"
-            >
-              {trustStats.map((stat) => (
-                <div key={stat.label}>
-                  <div
-                    className="mb-1 font-display text-3xl font-bold text-primary"
-                  >
-                    {stat.value}
-                  </div>
-                  <div
-                    className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground"
-                  >
-                    {stat.label}
-                  </div>
-                </div>
-              ))}
             </div>
 
             {/* Territory areas */}
@@ -1209,6 +1133,7 @@ export default function ServiceLandingPage({
                       name: "",
                       email: "",
                       phone: "",
+                      contactPreference: "call",
                       city: "",
                       projectDetails: "",
                       automatedVoiceCallConsent: false,
@@ -1246,36 +1171,41 @@ export default function ServiceLandingPage({
                         data-testid="input-service-name"
                       />
                     </div>
-                    <div className="group flex flex-col gap-2">
-                      <label
-                        className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary"
-                      >
-                        {labels.email}
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={formState.email}
-                        onChange={(e) => updateForm("email", e.target.value)}
-                        className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
-                        data-testid="input-service-email"
-                      />
-                    </div>
-                    <div className="group flex flex-col gap-2">
-                      <label
-                        className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary"
-                      >
-                        {labels.phone}
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={formState.phone}
-                        onChange={(e) => updateForm("phone", e.target.value)}
-                        className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
-                        data-testid="input-service-phone"
-                      />
-                    </div>
+                    {contactPreferenceControl("bottom")}
+                    {formState.contactPreference === "call" ? (
+                      <div className="group flex flex-col gap-2">
+                        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary">
+                          {labels.phone} *
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          minLength={7}
+                          maxLength={40}
+                          autoComplete="tel"
+                          value={formState.phone}
+                          onChange={(e) => updateForm("phone", e.target.value)}
+                          className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
+                          data-testid="input-service-phone"
+                        />
+                      </div>
+                    ) : (
+                      <div className="group flex flex-col gap-2">
+                        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary">
+                          {labels.email} *
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          maxLength={254}
+                          autoComplete="email"
+                          value={formState.email}
+                          onChange={(e) => updateForm("email", e.target.value)}
+                          className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
+                          data-testid="input-service-email"
+                        />
+                      </div>
+                    )}
                     <div className="group flex flex-col gap-2">
                       <label
                         className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary"
