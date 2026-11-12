@@ -23,7 +23,9 @@ import {
 import {
   getListTestimonialsQueryKey,
   useCreateQuote,
+  getGetShowroomQueryKey,
   useGetSiteContentPage,
+  useGetShowroom,
   useGetPublicMapSettings,
   useListPortfolio,
   useListPublishedMapProjects,
@@ -42,6 +44,7 @@ import { createAnalyticsFlowId, trackEvent, type AnalyticsEventName } from "@/li
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { siteText } from "@/lib/siteContent";
+import type { ShowroomData, ShowroomScene } from "./showroom/model";
 import "./Home.css";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -65,6 +68,45 @@ function gateProjectCover(project: { galleryImages?: readonly string[] | null; a
     ?? gallery.find((image) => Boolean(image) && !/(detail|marketing|\.png(?:$|\?))/i.test(image))
     ?? gallery.find(Boolean)
     ?? project.afterImages?.find(Boolean);
+}
+
+type HomePinFilter = "all" | "gates" | "doors" | "railings" | "fencing" | "lighting" | "stairs" | "other";
+
+const HOME_PIN_FILTERS: { key: HomePinFilter; en: string; es: string }[] = [
+  { key: "all", en: "All pins", es: "Todos" },
+  { key: "gates", en: "Gates", es: "Portones" },
+  { key: "doors", en: "Doors", es: "Puertas" },
+  { key: "railings", en: "Railings", es: "Barandales" },
+  { key: "fencing", en: "Fencing", es: "Cercas" },
+  { key: "lighting", en: "Lighting", es: "Iluminación" },
+  { key: "stairs", en: "Stairs", es: "Escaleras" },
+  { key: "other", en: "Other", es: "Otros" },
+];
+
+function homePinCategory(scene: ShowroomScene, hotspot: ShowroomScene["hotspots"][number]): HomePinFilter {
+  const searchable = `${hotspot.category} ${hotspot.label} ${hotspot.subcategory ?? ""} ${scene.primaryCategory ?? ""}`.toLowerCase();
+  if (/light|lumin|ilumin|luz/.test(searchable)) return "lighting";
+  if (/door|puerta|entrance|entry|pedestrian/.test(searchable)) return "doors";
+  if (/railing|rail|barand|balustr/.test(searchable)) return "railings";
+  if (/fenc|cerc/.test(searchable)) return "fencing";
+  if (/stair|escal/.test(searchable)) return "stairs";
+  if (/gate|port[oó]n/.test(searchable)) return "gates";
+  return "other";
+}
+
+function homePinLabel(scene: ShowroomScene, hotspot: ShowroomScene["hotspots"][number], isEs: boolean) {
+  const localized = (isEs ? hotspot.labelI18n?.es : hotspot.labelI18n?.en)?.trim() || hotspot.label.trim();
+  const genericDoorPin = /^(?:(?:explore|explorar)\s+)?(?:doors?|puertas?)$/i.test(localized);
+  if (homePinCategory(scene, hotspot) === "doors" && !hotspot.subcategory?.trim() && genericDoorPin) {
+    return isEs ? "Puertas de entrada" : "Entrance Doors";
+  }
+  return localized;
+}
+
+function homeSceneName(scene: ShowroomScene, isEs: boolean) {
+  return (isEs ? scene.nameI18n?.es : scene.nameI18n?.en)?.trim()
+    || (isEs ? scene.titleI18n?.es : scene.titleI18n?.en)?.trim()
+    || scene.title;
 }
 
 const SERVICE_AREA_COPY_MARKERS = [
@@ -117,10 +159,19 @@ export default function Home() {
   const isEs = i18n.language.startsWith("es");
   const { data: savedHomePage } = useGetSiteContentPage("home");
   const portfolioQuery = useListPortfolio();
+  const showroomQuery = useGetShowroom({
+    query: {
+      queryKey: getGetShowroomQueryKey(),
+      refetchInterval: 60_000,
+      refetchOnWindowFocus: true,
+      staleTime: 30_000,
+    },
+  });
   const { data: publicMapSettings } = useGetPublicMapSettings();
   const { data: publishedMapProjects } = useListPublishedMapProjects();
   const testimonialsQuery = useListTestimonials({ query: { queryKey: getListTestimonialsQueryKey() } });
-  const [unavailableGateProjectIds, setUnavailableGateProjectIds] = useState<number[]>([]);
+  const [unavailableHomeProjectIds, setUnavailableHomeProjectIds] = useState<number[]>([]);
+  const [activePinFilter, setActivePinFilter] = useState<HomePinFilter>("all");
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const [heroAutoplayEnabled, setHeroAutoplayEnabled] = useState(false);
   const completedGateProjects = completedNewestFirst(
@@ -138,8 +189,33 @@ export default function Home() {
     return true;
   });
   const visibleGateProjects = uniqueCompletedGateProjects
-    .filter((project) => !unavailableGateProjectIds.includes(project.id))
+    .filter((project) => !unavailableHomeProjectIds.includes(project.id))
     .slice(0, 8);
+  const completedProjects = completedNewestFirst(
+    (portfolioQuery.data ?? []).filter((project) =>
+      project.installationStatus === "completed"
+      && Boolean(project.galleryImages?.some(Boolean) || project.afterImages?.some(Boolean)),
+    ),
+  );
+  const seenCompletedProjectCovers = new Set<string>();
+  const visibleCompletedProjects = completedProjects.filter((project) => {
+    const cover = gateProjectCover(project);
+    if (!cover || seenCompletedProjectCovers.has(cover)) return false;
+    seenCompletedProjectCovers.add(cover);
+    return !unavailableHomeProjectIds.includes(project.id);
+  }).slice(0, 6);
+  const showroom = showroomQuery.data as unknown as ShowroomData | undefined;
+  const homePins = (showroom?.scenes ?? []).flatMap((scene) =>
+    scene.hotspots.filter((hotspot) => hotspot.visible).map((hotspot) => ({
+      scene,
+      hotspot,
+      category: homePinCategory(scene, hotspot),
+      key: `${scene.id}:${hotspot.id}`,
+    })),
+  );
+  const visibleHomePins = activePinFilter === "all"
+    ? homePins
+    : homePins.filter((pin) => pin.category === activePinFilter);
   const heroGateProject = visibleGateProjects[0] ?? completedGateProjects[0];
   const heroPoster = gateProjectCover(heroGateProject) ?? `${BASE}/images/showroom-gate-gallery-example.webp`;
   const heroDescription = heroGateProject?.descriptionEn?.trim()
@@ -801,74 +877,100 @@ export default function Home() {
         </form>
       </section>
 
-      <section id="gates" className="home-editorial-container home-editorial-section" aria-labelledby="home-gates-title">
-        <div className="home-editorial-section-heading" data-home-reveal>
-          <div>
-            <p className="home-editorial-eyebrow">{isEs ? "Instalaciones completadas" : "Completed installations"}</p>
-            <h2 id="home-gates-title" data-testid="heading-home-gates">{isEs ? "Trabajo real, en propiedades reales." : "Real work, on real properties."}</h2>
-            <p>{isEs ? "Proyectos recientes de portones terminados por nuestro equipo." : "Recent gate projects completed by our team."}</p>
+      <section id="gates" className="home-editorial-pins" aria-labelledby="home-showroom-pins-title">
+        <div className="home-editorial-container">
+          <div className="home-editorial-section-heading" data-home-reveal>
+            <div>
+              <p className="home-editorial-eyebrow">{isEs ? "Colección actual del showroom" : "The live showroom collection"}</p>
+              <h2 id="home-showroom-pins-title" data-testid="heading-home-showroom-pins">
+                {isEs ? <>Empieza con un pin.<br /><em>Encuentra tu estilo.</em></> : <>Start with a pin.<br /><em>Find your direction.</em></>}
+              </h2>
+              <p>{isEs ? "Estos diseños corresponden a los pines visibles ahora mismo en el showroom." : "Browse the designs currently pinned in the virtual showroom."}</p>
+            </div>
+            <Link href="/virtual-showroom" className="home-editorial-all-work" data-testid="link-home-showroom-all-pins">
+              {isEs ? "Abrir showroom" : "Open showroom"} <ArrowUpRight aria-hidden="true" />
+            </Link>
           </div>
-          <Link href="/gates/portfolio" className="home-editorial-all-work" data-testid="link-home-all-gate-work">
-            {isEs ? "Ver portfolio" : "View gate portfolio"} <ArrowUpRight aria-hidden="true" />
-          </Link>
+          {showroomQuery.isLoading ? (
+            <div className="home-editorial-pin-grid" aria-label={isEs ? "Cargando pines del showroom" : "Loading showroom pins"} data-testid="loading-home-showroom-pins">
+              {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="aspect-[4/3] w-full" />)}
+            </div>
+          ) : showroomQuery.isError ? (
+            <div className="home-editorial-work-error" role="alert" data-testid="error-home-showroom-pins">
+              <p>{isEs ? "No se pudieron cargar los pines publicados del showroom." : "Published showroom pins could not be loaded."}</p>
+              <Button type="button" variant="outline" onClick={() => void showroomQuery.refetch()} data-testid="button-retry-home-showroom-pins">
+                {isEs ? "Reintentar" : "Try again"}
+              </Button>
+            </div>
+          ) : homePins.length ? (
+            <>
+              <div className="home-editorial-pin-filters" aria-label={isEs ? "Filtrar pines por categoría" : "Filter pins by category"} data-testid="filters-home-showroom-pins">
+                {HOME_PIN_FILTERS
+                  .filter((filter) => filter.key === "all" || homePins.some((pin) => pin.category === filter.key))
+                  .map((filter) => {
+                    const count = filter.key === "all" ? homePins.length : homePins.filter((pin) => pin.category === filter.key).length;
+                    return (
+                      <button
+                        key={filter.key}
+                        type="button"
+                        aria-pressed={activePinFilter === filter.key}
+                        className="home-editorial-pin-filter"
+                        onClick={() => setActivePinFilter(filter.key)}
+                        data-testid={`button-home-pin-filter-${filter.key}`}
+                      >
+                        <span>{isEs ? filter.es : filter.en}</span><small>{count}</small>
+                      </button>
+                    );
+                  })}
+              </div>
+              <p className="home-editorial-pin-count" aria-live="polite" data-testid="count-home-showroom-pins">
+                {isEs
+                  ? `${visibleHomePins.length} de ${homePins.length} pines`
+                  : `${visibleHomePins.length} of ${homePins.length} pins`}
+              </p>
+              {visibleHomePins.length ? (
+                <div className="home-editorial-pin-grid" data-testid="grid-home-showroom-pins">
+                  {visibleHomePins.map(({ scene, hotspot, category, key }, index) => {
+                    const label = homePinLabel(scene, hotspot, isEs);
+                    const englishLabel = homePinLabel(scene, hotspot, false);
+                    const roomName = homeSceneName(scene, isEs);
+                    const roomNameEn = homeSceneName(scene, false);
+                    const categoryName = HOME_PIN_FILTERS.find((filter) => filter.key === category);
+                    const imageAlt = scene.descriptionI18n?.en?.trim() || `${englishLabel} in the ${roomNameEn} virtual showroom`;
+                    return (
+                      <article className="home-editorial-pin-card" key={key} data-testid={`card-home-showroom-pin-${key.replace(/[^a-zA-Z0-9-]/g, "-")}`}>
+                        <Link href="/virtual-showroom" className="home-editorial-pin-card-link" aria-label={isEs ? `Explorar ${label} en el showroom` : `Explore ${label} in the showroom`}>
+                          <div className="home-editorial-pin-image">
+                            <img
+                              src={scene.imageUrl}
+                              alt={imageAlt}
+                              loading={index < 8 ? "eager" : "lazy"}
+                              decoding="async"
+                            />
+                            <span>{String(index + 1).padStart(2, "0")}</span>
+                          </div>
+                          <div className="home-editorial-pin-copy">
+                            <p>{isEs ? categoryName?.es : categoryName?.en}<span aria-hidden="true"> · </span>{roomName}</p>
+                            <h3>{label}</h3>
+                            <span className="home-editorial-pin-cta">{isEs ? "Ver en el showroom" : "Explore in showroom"} <ArrowUpRight aria-hidden="true" /></span>
+                          </div>
+                        </Link>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="home-editorial-work-empty" data-testid="empty-home-showroom-pin-filter">
+                  {isEs ? "No hay pines publicados en esta categoría." : "There are no published pins in this category."}
+                </p>
+              )}
+            </>
+          ) : (
+            <div className="home-editorial-work-empty" data-testid="empty-home-showroom-pins">
+              <p>{isEs ? "No hay pines visibles publicados en el showroom." : "There are no visible published showroom pins."}</p>
+            </div>
+          )}
         </div>
-        {portfolioQuery.isLoading ? (
-          <div className="home-editorial-gate-grid" aria-label={isEs ? "Cargando instalaciones" : "Loading installations"}>
-            {[0, 1, 2].map((item) => <Skeleton key={item} className="aspect-[4/3] w-full" />)}
-          </div>
-        ) : portfolioQuery.isError ? (
-          <div className="home-editorial-work-error" role="alert">
-            <p>{isEs ? "No se pudieron cargar las instalaciones." : "Completed work could not be loaded."}</p>
-            <Button type="button" variant="outline" onClick={() => void portfolioQuery.refetch()} data-testid="button-retry-home-work">
-              {isEs ? "Reintentar" : "Try again"}
-            </Button>
-          </div>
-        ) : visibleGateProjects.length ? (
-          <div className="home-editorial-gate-grid" data-testid="grid-home-completed-gates">
-            {visibleGateProjects.map((project, index) => {
-              const title = (isEs ? project.titleEs : project.titleEn)?.trim() || project.title;
-              const englishAlt = project.descriptionEn?.trim() || `${project.titleEn?.trim() || project.title} — completed gate installation`;
-              const cover = gateProjectCover(project);
-              const before = project.beforeImages?.find(Boolean);
-              const after = project.afterImages?.find(Boolean);
-              const metadata = [project.material?.trim(), project.style?.trim()].filter(Boolean);
-              return (
-                <article className="home-editorial-gate-card" key={project.id} data-testid={`card-home-completed-gate-${project.id}`}>
-                  {cover && (
-                    <Link href={project.slug ? `/portfolio/${project.slug}` : "/gates/portfolio"} className="home-editorial-project-image-link" data-testid={`link-home-completed-gate-${project.id}`}>
-                      <img
-                        src={cover}
-                        alt={englishAlt}
-                        loading={index < 3 ? "eager" : "lazy"}
-                        decoding="async"
-                        onError={() => setUnavailableGateProjectIds((previous) =>
-                          previous.includes(project.id) ? previous : [...previous, project.id],
-                        )}
-                      />
-                    </Link>
-                  )}
-                  <div>
-                    <p className="home-editorial-card-index">{isEs ? "Instalación completada" : "Completed installation"}</p>
-                    <h3>{title}</h3>
-                    {project.city?.trim() && <p className="home-editorial-project-city">{project.city}</p>}
-                    {metadata.length > 0 && <p className="home-editorial-project-meta">{metadata.join(" · ")}</p>}
-                    {(before || after) && (
-                      <div className="home-editorial-before-after" aria-label={isEs ? "Imágenes del proyecto" : "Project images"}>
-                        {before && <figure><img src={before} alt={`${englishAlt} — before`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Antes" : "Before"}</figcaption></figure>}
-                        {after && <figure><img src={after} alt={`${englishAlt} — after`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Después" : "After"}</figcaption></figure>}
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="home-editorial-work-empty" data-testid="empty-home-completed-gates">
-            <p>{isEs ? "Estamos preparando las fotos de instalaciones completadas para esta galería." : "Completed installation photography is being prepared for this gallery."}</p>
-            <Link href="/gates/portfolio">{isEs ? "Visitar el portfolio de portones" : "Visit the gate portfolio"} <ArrowUpRight aria-hidden="true" /></Link>
-          </div>
-        )}
       </section>
 
       {publicMapSettings?.enabled && publicMapSettings.widgetEnabled && publishedMapProjects?.length ? (
@@ -1011,6 +1113,75 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <section id="completed-work" className="home-editorial-container home-editorial-section" aria-labelledby="home-completed-work-title">
+        <div className="home-editorial-section-heading" data-home-reveal>
+          <div>
+            <p className="home-editorial-eyebrow">{isEs ? "Instalaciones completadas" : "Completed installations"}</p>
+            <h2 id="home-completed-work-title" data-testid="heading-home-completed-work">{isEs ? "Trabajo real, en propiedades reales." : "Real work, on real properties."}</h2>
+            <p>{isEs ? "Proyectos recientes terminados por nuestro equipo." : "Recent projects completed by our team."}</p>
+          </div>
+          <Link href="/portfolio" className="home-editorial-all-work" data-testid="link-home-all-work">
+            {isEs ? "Ver todos los trabajos" : "View all completed work"} <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </div>
+        {portfolioQuery.isLoading ? (
+          <div className="home-editorial-gate-grid" aria-label={isEs ? "Cargando instalaciones" : "Loading installations"}>
+            {[0, 1, 2].map((item) => <Skeleton key={item} className="aspect-[4/3] w-full" />)}
+          </div>
+        ) : portfolioQuery.isError ? (
+          <div className="home-editorial-work-error" role="alert">
+            <p>{isEs ? "No se pudieron cargar las instalaciones." : "Completed work could not be loaded."}</p>
+            <Button type="button" variant="outline" onClick={() => void portfolioQuery.refetch()} data-testid="button-retry-home-work">
+              {isEs ? "Reintentar" : "Try again"}
+            </Button>
+          </div>
+        ) : visibleCompletedProjects.length ? (
+          <div className="home-editorial-gate-grid" data-testid="grid-home-completed-work">
+            {visibleCompletedProjects.map((project, index) => {
+              const title = (isEs ? project.titleEs : project.titleEn)?.trim() || project.title;
+              const englishAlt = project.descriptionEn?.trim() || `${project.titleEn?.trim() || project.title} — completed ${project.type || "ironwork"} installation`;
+              const cover = gateProjectCover(project);
+              const before = project.beforeImages?.find(Boolean);
+              const after = project.afterImages?.find(Boolean);
+              const metadata = [project.type?.trim(), project.material?.trim(), project.style?.trim()].filter(Boolean);
+              return (
+                <article className="home-editorial-gate-card" key={project.id} data-testid={`card-home-completed-project-${project.id}`}>
+                  <Link href={project.slug ? `/portfolio/${project.slug}` : "/portfolio"} className="home-editorial-project-image-link" data-testid={`link-home-completed-project-${project.id}`}>
+                    <img
+                      src={cover}
+                      alt={englishAlt}
+                      loading={index < 3 ? "eager" : "lazy"}
+                      decoding="async"
+                      onError={() => setUnavailableHomeProjectIds((previous) =>
+                        previous.includes(project.id) ? previous : [...previous, project.id],
+                      )}
+                    />
+                  </Link>
+                  <div>
+                    <p className="home-editorial-card-index">{isEs ? "Instalación completada" : "Completed installation"}</p>
+                    <h3>{title}</h3>
+                    {project.city?.trim() && <p className="home-editorial-project-city">{project.city}</p>}
+                    {metadata.length > 0 && <p className="home-editorial-project-meta">{metadata.join(" · ")}</p>}
+                    {(before || after) && (
+                      <div className="home-editorial-before-after" aria-label={isEs ? "Imágenes del proyecto" : "Project images"}>
+                        {before && <figure><img src={before} alt={`${englishAlt} — before`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Antes" : "Before"}</figcaption></figure>}
+                        {after && <figure><img src={after} alt={`${englishAlt} — after`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Después" : "After"}</figcaption></figure>}
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="home-editorial-work-empty" data-testid="empty-home-completed-work">
+            <p>{isEs ? "Estamos preparando las fotos de instalaciones completadas para esta galería." : "Completed installation photography is being prepared for this gallery."}</p>
+            <Link href="/portfolio">{isEs ? "Visitar el portfolio" : "Visit the portfolio"} <ArrowUpRight aria-hidden="true" /></Link>
+          </div>
+        )}
+      </section>
+
       <nav className="home-mobile-actions" aria-label={isEs ? "Acciones de contacto" : "Contact actions"}>
         <a href={phoneHref} data-testid="link-home-mobile-call"><Phone aria-hidden="true" />{isEs ? "Llamar" : "Call"}</a>
         <a href="#quote" data-testid="link-home-mobile-quote">{isEs ? "Cotizar" : "Request a quote"} <ArrowUpRight aria-hidden="true" /></a>
