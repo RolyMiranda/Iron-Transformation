@@ -15,8 +15,8 @@ export const modules: ModuleMap = {
   "./components/mockups/home-variations/QuoteRailHome.tsx": () => import("../components/mockups/home-variations/QuoteRailHome.tsx"),
   "./components/mockups/iron-atelier/CivicIronHome.tsx": () => import("../components/mockups/iron-atelier/CivicIronHome.tsx"),
   "./components/mockups/iron-refined/IronStudioHome.tsx": () => import("../components/mockups/iron-refined/IronStudioHome.tsx"),
-  "./components/mockups/iron-signal/IronSignalHome.tsx": () => import("../components/mockups/iron-signal/IronSignalHome.tsx"),
   "./components/mockups/iron-transformation-variation/StudioIndex.tsx": () => import("../components/mockups/iron-transformation-variation/StudioIndex.tsx"),
+  "./components/mockups/iron-signal/IronSignalHome.tsx": () => import("../components/mockups/iron-signal/IronSignalHome.tsx"),
   "./components/mockups/landing-cinematic/CinematicLanding.tsx": () => import("../components/mockups/landing-cinematic/CinematicLanding.tsx"),
   "./components/mockups/landing-editorial/EditorialGridLanding.tsx": () => import("../components/mockups/landing-editorial/EditorialGridLanding.tsx")
 };

@@ -8,7 +8,6 @@ import {
   Menu,
   Search,
   ShoppingCart,
-  Star,
   X,
 } from "lucide-react";
 import "../styles.css";
@@ -174,11 +173,6 @@ const locations = [
   { name: "Largo", x: "40%", y: "54%" },
   { name: "St. Petersburg", x: "31%", y: "72%" },
   { name: "Tampa", x: "67%", y: "73%" },
-];
-
-const testimonials = [
-  { quote: "The team understood exactly what we wanted. The finished gate looks like it has always belonged here.", name: "Clearwater homeowner" },
-  { quote: "Thoughtful design, precise installation, and a beautiful result from the first conversation to the last detail.", name: "Pinellas County homeowner" },
 ];
 
 export default function Home() {
@@ -445,11 +439,13 @@ export default function Home() {
             </div>
           </section>
 
-          <section className="home-testimonials-section" aria-labelledby="testimonials-title" data-home-reveal>
+          <section className="home-testimonials-section" aria-labelledby="home-proof-title" data-home-reveal>
             <div className="home-wrap">
-              <div className="home-testimonials-heading"><p className="home-eyebrow">From the people who live with it</p><h2 id="testimonials-title">Built for everyday.<br /><em>Remembered for years.</em></h2></div>
-              <div className="home-testimonial-grid">
-                {testimonials.map((item) => <figure className="home-testimonial" key={item.name}><div className="home-stars" aria-label="5 out of 5 stars">{Array.from({ length: 5 }, (_, index) => <Star key={index} aria-hidden="true" />)}</div><blockquote>“{item.quote}”</blockquote><figcaption>{item.name}</figcaption></figure>)}
+              <div className="home-testimonials-heading"><p className="home-eyebrow">Made for the way you live</p><h2 id="home-proof-title">Custom ironwork,<br /><em>made around your home.</em></h2></div>
+              <div className="home-testimonial-grid home-proof-grid">
+                <article className="home-testimonial home-proof-item"><p className="home-eyebrow">01 / Design</p><h3>Shaped around your architecture</h3><p>Each piece starts with your home, your space, and the look you want.</p></article>
+                <article className="home-testimonial home-proof-item"><p className="home-eyebrow">02 / Fabrication</p><h3>Made by hand in Clearwater</h3><p>A local team carries the work from the first idea through fabrication.</p></article>
+                <article className="home-testimonial home-proof-item"><p className="home-eyebrow">03 / Installation</p><h3>Planned for a lasting fit</h3><p>Measurements, materials, and installation details stay connected.</p></article>
               </div>
             </div>
           </section>

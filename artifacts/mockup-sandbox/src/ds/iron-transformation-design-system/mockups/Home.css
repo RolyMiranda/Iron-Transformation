@@ -1056,9 +1056,29 @@
   margin-top: 2.5rem;
 }
 
+.home-proof-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .home-testimonial {
   border-top: 1px solid hsl(var(--border));
   padding-top: 1.2rem;
+}
+
+.home-proof-item h3 {
+  margin: 1rem 0 .55rem;
+  font-family: var(--home-display);
+  font-size: clamp(1.45rem, 2vw, 1.9rem);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.home-proof-item > p:last-child {
+  max-width: 24rem;
+  margin: 0;
+  color: hsl(var(--muted-foreground));
+  font-size: .82rem;
+  line-height: 1.7;
 }
 
 .home-stars {
@@ -1506,6 +1526,10 @@
     grid-template-columns: 1fr;
     gap: 1.7rem;
     margin-top: 1.8rem;
+  }
+
+  .home-proof-grid {
+    grid-template-columns: 1fr;
   }
 
   .home-testimonial blockquote {
