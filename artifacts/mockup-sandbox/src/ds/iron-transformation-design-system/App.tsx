@@ -16,6 +16,8 @@ import { CurrentHomeQuote } from './mockups/home-quote/Current';
 import { RefinedHomeQuote } from './mockups/home-quote/Refined';
 import { Current as CurrentShowroomQuote } from './mockups/showroom-quote/Current';
 import { Horizontal as HorizontalShowroomQuote } from './mockups/showroom-quote/Horizontal';
+import CurrentHomeBaseline from './mockups/Current';
+import Home from './mockups/Home';
 
 const previews = {
   'appointments/Current': Current,
@@ -35,6 +37,8 @@ const previews = {
   'home-quote/Refined': RefinedHomeQuote,
   'showroom-quote/Current': CurrentShowroomQuote,
   'showroom-quote/Horizontal': HorizontalShowroomQuote,
+  'Current': CurrentHomeBaseline,
+  'Home': Home,
 };
 
 function getPreviewPath() {

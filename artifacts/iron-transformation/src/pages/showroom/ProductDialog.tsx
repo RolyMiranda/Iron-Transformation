@@ -186,7 +186,7 @@ export function ProductDialog({ product, existing, onClose, onQuote, onPreviewIn
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="h-[92dvh] max-h-[92dvh] w-[calc(100vw-1rem)] max-w-7xl overflow-hidden p-0 sm:w-[calc(100vw-2rem)]">
+      <DialogContent className="top-[calc(50%_+_3.25rem)] h-[calc(100dvh_-_7.5rem)] max-h-[calc(100dvh_-_7.5rem)] w-[calc(100vw-1rem)] max-w-7xl overflow-hidden p-0 sm:w-[calc(100vw-2rem)]">
         <div className="grid h-full min-h-0 min-w-0 grid-rows-[minmax(21rem,0.86fr)_minmax(0,1fr)] md:grid-cols-[1.05fr_0.95fr] md:grid-rows-1">
           <div className="min-h-0 min-w-0 p-3 sm:p-5">
             {tab === "details" && animation ? (
