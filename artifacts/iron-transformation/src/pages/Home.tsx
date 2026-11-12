@@ -84,13 +84,14 @@ const HOME_PIN_FILTERS: { key: HomePinFilter; en: string; es: string }[] = [
 ];
 
 function homePinCategory(scene: ShowroomScene, hotspot: ShowroomScene["hotspots"][number]): HomePinFilter {
-  const searchable = `${hotspot.category} ${hotspot.label} ${hotspot.subcategory ?? ""} ${scene.primaryCategory ?? ""}`.toLowerCase();
-  if (/light|lumin|ilumin|luz/.test(searchable)) return "lighting";
-  if (/door|puerta|entrance|entry|pedestrian/.test(searchable)) return "doors";
-  if (/railing|rail|barand|balustr/.test(searchable)) return "railings";
-  if (/fenc|cerc/.test(searchable)) return "fencing";
-  if (/stair|escal/.test(searchable)) return "stairs";
-  if (/gate|port[oó]n/.test(searchable)) return "gates";
+  const specific = `${hotspot.label} ${hotspot.subcategory ?? ""}`.toLowerCase();
+  const searchable = `${hotspot.category} ${scene.primaryCategory ?? ""}`.toLowerCase();
+  if (/light|lumin|ilumin|luz/.test(`${specific} ${searchable}`)) return "lighting";
+  if (/stair|escal/.test(specific)) return "stairs";
+  if (/door|puerta|entrance|entry|pedestrian/.test(`${specific} ${searchable}`)) return "doors";
+  if (/fenc|cerc/.test(`${specific} ${searchable}`)) return "fencing";
+  if (/gate|port[oó]n/.test(`${specific} ${searchable}`)) return "gates";
+  if (/railing|rail|barand|balustr/.test(`${specific} ${searchable}`)) return "railings";
   return "other";
 }
 
