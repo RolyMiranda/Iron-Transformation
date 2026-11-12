@@ -38,7 +38,6 @@ import { createAnalyticsFlowId, trackEvent, type AnalyticsEventName } from "@/li
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { siteText } from "@/lib/siteContent";
-import PublicConsentFields from "@/components/PublicConsentFields";
 import "./Home.css";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -50,6 +49,18 @@ function completedNewestFirst<T extends { id: number; completedAt?: string | nul
     const dateDifference = Date.parse(b.completedAt || "") - Date.parse(a.completedAt || "");
     return (Number.isFinite(dateDifference) ? dateDifference : 0) || b.id - a.id;
   });
+}
+
+function gateProjectCover(project: { galleryImages?: readonly string[] | null; afterImages?: readonly string[] | null } | null | undefined) {
+  if (!project) return undefined;
+  const gallery = project.galleryImages ?? [];
+  const photographic = gallery.find(
+    (image, index) => index > 0 && Boolean(image) && !/(detail|marketing|\.png(?:$|\?))/i.test(image),
+  );
+  return photographic
+    ?? gallery.find((image) => Boolean(image) && !/(detail|marketing|\.png(?:$|\?))/i.test(image))
+    ?? gallery.find(Boolean)
+    ?? project.afterImages?.find(Boolean);
 }
 
 const SERVICE_AREA_COPY_MARKERS = [
@@ -96,8 +107,6 @@ interface QuickQuoteForm {
   project: "Gate" | "Railing" | "Iron Door" | "Fence" | "Stair Railing" | "Other";
   projectDetails: string;
   dimensions: string;
-  automatedVoiceCallConsent: boolean;
-  transactionalSmsConsent: boolean;
 }
 
 export default function Home() {
@@ -117,7 +126,7 @@ export default function Home() {
   );
   const seenGateCovers = new Set<string>();
   const uniqueCompletedGateProjects = completedGateProjects.filter((project) => {
-    const cover = project.galleryImages?.find(Boolean) || project.afterImages?.find(Boolean);
+    const cover = gateProjectCover(project);
     if (!cover || seenGateCovers.has(cover)) return false;
     seenGateCovers.add(cover);
     return true;
@@ -151,8 +160,6 @@ export default function Home() {
     project: "Gate",
     projectDetails: "",
     dimensions: "",
-    automatedVoiceCallConsent: false,
-    transactionalSmsConsent: false,
   });
   const [quickQuoteStep, setQuickQuoteStep] = useState<1 | 2 | 3>(1);
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
@@ -444,8 +451,6 @@ export default function Home() {
               : "",
           ].filter(Boolean).join("\n\n") || undefined,
           contactPreference: quickQuote.contactPreference,
-          automatedVoiceCallConsent: quickQuote.automatedVoiceCallConsent,
-          transactionalSmsConsent: quickQuote.transactionalSmsConsent,
           pageSource: "home-studio",
           ...quoteAppointmentPayload(appointmentSelection),
         },
@@ -498,11 +503,11 @@ export default function Home() {
           <div className="home-editorial-hero-photo" data-home-parallax data-home-reveal>
             <img
               src={!heroImageUnavailable
-                ? completedGateProjects[0]?.galleryImages?.find(Boolean) ?? completedGateProjects[0]?.afterImages?.find(Boolean) ?? `${BASE}/images/showroom-gate-gallery-example.webp`
+                ? gateProjectCover(visibleGateProjects[0] ?? completedGateProjects[0]) ?? `${BASE}/images/showroom-gate-gallery-example.webp`
                 : `${BASE}/images/showroom-gate-gallery-example.webp`}
-              alt={completedGateProjects[0] && !heroImageUnavailable
-                ? `${completedGateProjects[0].title} — ${isEs ? "instalación completada" : "completed installation"}`
-                : (isEs ? "Diseños de portones de hierro en el showroom de Iron Transformation" : "Iron gate designs displayed in the Iron Transformation showroom")}
+              alt={visibleGateProjects[0] && !heroImageUnavailable
+                ? visibleGateProjects[0].descriptionEn?.trim() || `${visibleGateProjects[0].titleEn?.trim() || visibleGateProjects[0].title} — completed gate installation`
+                : "Iron Transformation showroom featuring custom iron gate designs"}
               width={1024}
               height={576}
               fetchPriority="high"
@@ -717,15 +722,6 @@ export default function Home() {
                     {quickQuote.dimensions.trim() && <div><dt>{isEs ? "Medidas aproximadas" : "Approximate dimensions"}</dt><dd>{quickQuote.dimensions}</dd></div>}
                     <div><dt>{isEs ? "Fotos de referencia" : "Reference photos"}</dt><dd>{uploadedPhotos.length}</dd></div>
                   </dl>
-                  <PublicConsentFields
-                idPrefix="home"
-                showOptionalNotice={false}
-                showTransactionalSmsConsent={false}
-                automatedVoiceCallConsent={quickQuote.automatedVoiceCallConsent}
-                transactionalSmsConsent={quickQuote.transactionalSmsConsent}
-                onAutomatedVoiceCallConsentChange={(checked) => setQuickQuote((current) => ({ ...current, automatedVoiceCallConsent: checked }))}
-                onTransactionalSmsConsentChange={(checked) => setQuickQuote((current) => ({ ...current, transactionalSmsConsent: checked }))}
-              />
                 </>
               )}
               {quickQuoteError && <p className="home-editorial-error" role="alert" data-testid="status-home-quote-error">{quickQuoteError}</p>}
@@ -793,7 +789,8 @@ export default function Home() {
           <div className="home-editorial-gate-grid" data-testid="grid-home-completed-gates">
             {visibleGateProjects.map((project, index) => {
               const title = (isEs ? project.titleEs : project.titleEn)?.trim() || project.title;
-              const cover = project.galleryImages?.find(Boolean) || project.afterImages?.find(Boolean);
+              const englishAlt = project.descriptionEn?.trim() || `${project.titleEn?.trim() || project.title} — completed gate installation`;
+              const cover = gateProjectCover(project);
               const before = project.beforeImages?.find(Boolean);
               const after = project.afterImages?.find(Boolean);
               const metadata = [project.material?.trim(), project.style?.trim()].filter(Boolean);
@@ -803,7 +800,7 @@ export default function Home() {
                     <Link href={project.slug ? `/portfolio/${project.slug}` : "/gates/portfolio"} className="home-editorial-project-image-link" data-testid={`link-home-completed-gate-${project.id}`}>
                       <img
                         src={cover}
-                        alt={title}
+                        alt={englishAlt}
                         loading={index < 3 ? "eager" : "lazy"}
                         decoding="async"
                         onError={() => setUnavailableGateProjectIds((previous) =>
@@ -819,8 +816,8 @@ export default function Home() {
                     {metadata.length > 0 && <p className="home-editorial-project-meta">{metadata.join(" · ")}</p>}
                     {(before || after) && (
                       <div className="home-editorial-before-after" aria-label={isEs ? "Imágenes del proyecto" : "Project images"}>
-                        {before && <figure><img src={before} alt={`${title} — ${isEs ? "antes" : "before"}`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Antes" : "Before"}</figcaption></figure>}
-                        {after && <figure><img src={after} alt={`${title} — ${isEs ? "después" : "after"}`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Después" : "After"}</figcaption></figure>}
+                        {before && <figure><img src={before} alt={`${englishAlt} — before`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Antes" : "Before"}</figcaption></figure>}
+                        {after && <figure><img src={after} alt={`${englishAlt} — after`} loading="lazy" decoding="async" /><figcaption>{isEs ? "Después" : "After"}</figcaption></figure>}
                       </div>
                     )}
                   </div>
@@ -1146,15 +1143,6 @@ export default function Home() {
                           />
                         </label>
                       )}
-                      <PublicConsentFields
-                        idPrefix="home"
-                        showOptionalNotice={false}
-                        showTransactionalSmsConsent={false}
-                        automatedVoiceCallConsent={quickQuote.automatedVoiceCallConsent}
-                        transactionalSmsConsent={quickQuote.transactionalSmsConsent}
-                        onAutomatedVoiceCallConsentChange={(checked) => setQuickQuote((current) => ({ ...current, automatedVoiceCallConsent: checked }))}
-                        onTransactionalSmsConsentChange={(checked) => setQuickQuote((current) => ({ ...current, transactionalSmsConsent: checked }))}
-                      />
 
                       {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}
                       

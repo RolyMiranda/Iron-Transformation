@@ -29,7 +29,6 @@ import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { useQuery } from "@tanstack/react-query";
-import PublicConsentFields from "@/components/PublicConsentFields";
 
 type ContactPreference = "call" | "email";
 
@@ -252,11 +251,10 @@ export default function BulkOrnamentOrder() {
   const [submitError, setSubmitError] = useState("");
   const [touched, setTouched] = useState(false);
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
-  const [automatedVoiceCallConsent, setAutomatedVoiceCallConsent] = useState(false);
-  const [transactionalSmsConsent, setTransactionalSmsConsent] = useState(false);
   useLeadDraft({
     name: customerName, phone: customerPhone, email: customerEmail, city,
     project: "Bulk ornament order", source: "ornament-bulk-order", notes,
+    contactPreference,
   }, submitted);
 
   const calculatedQuantity = useMemo(() => {
@@ -328,11 +326,11 @@ export default function BulkOrnamentOrder() {
     selectedReference?.finish,
   ].filter(Boolean) as string[]));
 
-  const contactReady =
-    customerName.trim().length >= 2 &&
-    customerPhone.trim().length >= 7 &&
-    city.trim().length > 0 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim());
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim());
+  const validContact = contactPreference === "call"
+    ? customerPhone.trim().length >= 7
+    : validEmail;
+  const contactReady = customerName.trim().length >= 2 && city.trim().length > 0 && validContact;
 
   const handlePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -382,8 +380,8 @@ export default function BulkOrnamentOrder() {
       {
         data: {
           customerName: customerName.trim(),
-          customerEmail: customerEmail.trim(),
-          customerPhone: customerPhone.trim(),
+          customerEmail: customerEmail.trim() || undefined,
+          customerPhone: customerPhone.trim() || undefined,
           city: city.trim(),
           zipCode: zipCode.trim() || undefined,
           projectType: "Bulk architectural iron ornaments",
@@ -392,8 +390,6 @@ export default function BulkOrnamentOrder() {
           finish: selectedReference?.finish || finish,
           sections: quantity,
           contactPreference,
-          automatedVoiceCallConsent,
-          transactionalSmsConsent,
           pageSource: "ornament-bulk-order",
           ...quoteAppointmentPayload(appointmentSelection),
           imageUrls: uploadedPhotos.map((photo) => photo.url),
@@ -620,8 +616,11 @@ export default function BulkOrnamentOrder() {
               <h2 className="mt-4 font-display text-4xl font-bold leading-[0.94] tracking-[-0.06em] sm:text-5xl">{tx("bulk_ornament.contact_title", "Bring it into the real world.", "Llévalo al mundo real.")}</h2>
               <div className="mt-7 grid gap-5 sm:grid-cols-2">
                 <label className="block"><span className="field-label">{tx("bulk_ornament.name", "Name", "Nombre")} *</span><Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className={`editorial-input ${touched && customerName.trim().length < 2 ? "border-red-700" : ""}`} /></label>
-                <label className="block"><span className="field-label">{tx("bulk_ornament.phone", "Phone", "Teléfono")} *</span><Input type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className={`editorial-input ${touched && customerPhone.trim().length < 7 ? "border-red-700" : ""}`} placeholder="(813) 000-0000" /></label>
-                <label className="block"><span className="field-label">{tx("bulk_ornament.email", "Email", "Correo electrónico")} *</span><Input required type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className={`editorial-input ${touched && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim()) ? "border-red-700" : ""}`} /></label>
+                {contactPreference === "call" ? (
+                  <label className="block"><span className="field-label">{tx("bulk_ornament.phone", "Phone", "Teléfono")} *</span><Input required minLength={7} maxLength={40} autoComplete="tel" type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className={`editorial-input ${touched && customerPhone.trim().length < 7 ? "border-red-700" : ""}`} placeholder="(813) 000-0000" /></label>
+                ) : (
+                  <label className="block"><span className="field-label">{tx("bulk_ornament.email", "Email", "Correo electrónico")} *</span><Input required maxLength={254} autoComplete="email" type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className={`editorial-input ${touched && !validEmail ? "border-red-700" : ""}`} /></label>
+                )}
                 <label className="block"><span className="field-label">{tx("bulk_ornament.city", "City", "Ciudad")} *</span><Input value={city} onChange={(e) => setCity(e.target.value)} className={`editorial-input ${touched && !city.trim() ? "border-red-700" : ""}`} /></label>
                 <label className="block"><span className="field-label">{tx("bulk_ornament.zip", "ZIP code", "Código postal")}</span><Input value={zipCode} onChange={(e) => setZipCode(e.target.value)} className="editorial-input" /></label>
               </div>
@@ -630,15 +629,6 @@ export default function BulkOrnamentOrder() {
                  compact
                  selection={appointmentSelection}
                  onChange={setAppointmentSelection}
-               />
-               <PublicConsentFields
-                 idPrefix="bulk-ornament"
-                  showOptionalNotice={false}
-                  showTransactionalSmsConsent={false}
-                 automatedVoiceCallConsent={automatedVoiceCallConsent}
-                 transactionalSmsConsent={transactionalSmsConsent}
-                 onAutomatedVoiceCallConsentChange={setAutomatedVoiceCallConsent}
-                 onTransactionalSmsConsentChange={setTransactionalSmsConsent}
                />
                {touched && !contactReady && <p className="mt-4 text-xs font-semibold text-red-800">{tx("bulk_ornament.required", "Please complete the required contact fields before sending.", "Completa los campos de contacto obligatorios antes de enviar.")}</p>}
               {submitError && <p role="alert" className="mt-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">{submitError}</p>}

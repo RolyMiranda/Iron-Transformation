@@ -26,7 +26,6 @@ import {
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
-import PublicConsentFields from "@/components/PublicConsentFields";
 
 function englishProductSpecs(specs: string | null | undefined) {
   if (!specs) return specs;
@@ -89,8 +88,6 @@ export default function ProductDetail() {
   const [qPhone, setQPhone]   = useState("");
   const [qContact, setQContact] = useState<"call" | "email">("call");
   const [qNote, setQNote]     = useState("");
-  const [automatedVoiceCallConsent, setAutomatedVoiceCallConsent] = useState(false);
-  const [transactionalSmsConsent, setTransactionalSmsConsent] = useState(false);
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
   const [quoteError, setQuoteError] = useState("");
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
@@ -98,6 +95,7 @@ export default function ProductDetail() {
   useLeadDraft({
     name: qName, phone: qPhone, email: qEmail,
     project: product?.name || "Product inquiry", source: "product-detail",
+    contactPreference: qContact,
   }, quoteSubmitted);
 
   useEffect(() => {
@@ -207,12 +205,10 @@ export default function ProductDetail() {
         material: product.material,
         finish: product.finish,
         customerName: qName,
-        customerEmail: qEmail,
-        customerPhone: qPhone,
+        customerEmail: qEmail.trim() || undefined,
+        customerPhone: qPhone.trim() || undefined,
         notes: `Product reference: ${product.name}${qNote ? `\n${qNote}` : ""}\nPreferred contact: ${qContact}`,
         contactPreference: qContact,
-        automatedVoiceCallConsent,
-        transactionalSmsConsent,
         ...quoteAppointmentPayload(appointmentSelection),
       }
     }, {
@@ -575,10 +571,13 @@ export default function ProductDetail() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <Input required placeholder={t("product.form_name")} value={qName} onChange={(e) => setQName(e.target.value)}
                         className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
-                      <Input required type="email" placeholder={t("product.form_email")} value={qEmail} onChange={(e) => setQEmail(e.target.value)}
-                        className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
-                      <Input required type="tel" placeholder={t("product.form_phone")} value={qPhone} onChange={(e) => setQPhone(e.target.value)}
-                        className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
+                      {qContact === "call" ? (
+                        <Input required minLength={7} maxLength={40} type="tel" autoComplete="tel" placeholder={t("product.form_phone")} value={qPhone} onChange={(e) => setQPhone(e.target.value)}
+                          className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
+                      ) : (
+                        <Input required maxLength={254} type="email" autoComplete="email" placeholder={t("product.form_email")} value={qEmail} onChange={(e) => setQEmail(e.target.value)}
+                          className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
+                      )}
                       <input placeholder={t("product.form_city")} value={qNote} onChange={(e) => setQNote(e.target.value)}
                         className="h-11 px-3 bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
                     </div>
@@ -599,15 +598,6 @@ export default function ProductDetail() {
                       compact
                       selection={appointmentSelection}
                       onChange={setAppointmentSelection}
-                    />
-                    <PublicConsentFields
-                      idPrefix="product"
-                      showOptionalNotice={false}
-                      showTransactionalSmsConsent={false}
-                      automatedVoiceCallConsent={automatedVoiceCallConsent}
-                      transactionalSmsConsent={transactionalSmsConsent}
-                      onAutomatedVoiceCallConsentChange={setAutomatedVoiceCallConsent}
-                      onTransactionalSmsConsentChange={setTransactionalSmsConsent}
                     />
                     {quoteError && <p className="text-xs font-semibold text-destructive" role="alert">{quoteError}</p>}
                      <Button type="submit" disabled={createQuote.isPending || !isQuoteAppointmentSelectionReady(appointmentSelection)}

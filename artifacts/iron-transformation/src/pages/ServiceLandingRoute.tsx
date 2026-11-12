@@ -406,14 +406,12 @@ function ServiceLandingRoute() {
     const response = await createQuote.mutateAsync({
       data: {
         customerName: lead.name,
-        customerEmail: lead.email,
-        customerPhone: lead.phone,
+        customerEmail: lead.email.trim() || undefined,
+        customerPhone: lead.phone.trim() || undefined,
         city: lead.city,
         projectType: config.slug === "iron-doors" ? "Iron Door" : config.slug === "gates" ? "Gate" : config.slug === "fencing" ? "Fence" : "Railing",
         notes: [lead.projectDetails.trim(), `Landing page: ${lead.source}`].filter(Boolean).join("\n\n"),
-        contactPreference: "call",
-        automatedVoiceCallConsent: lead.automatedVoiceCallConsent,
-        transactionalSmsConsent: lead.transactionalSmsConsent,
+        contactPreference: lead.contactPreference,
         pageSource: lead.source,
         appointmentPreference: lead.appointmentPreference,
         appointmentDate: lead.appointmentDate,
