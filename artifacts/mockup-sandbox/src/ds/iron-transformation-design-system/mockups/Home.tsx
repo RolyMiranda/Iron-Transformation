@@ -153,33 +153,67 @@ function PublicHeader() {
   );
 }
 
-const serviceCards = [
-  { title: "Custom gates", eyebrow: "The signature arrival", href: "/gates", image: "/__mockup/images/gates-red-steel-driveway.jpg", alt: "Custom steel driveway gate installed at a Florida home" },
-  { title: "Iron entry doors", eyebrow: "A lasting first impression", href: "/iron-doors", image: "/__mockup/images/door-hero-verified.jpg", alt: "Custom iron double entry door with glass" },
-  { title: "Fencing", eyebrow: "Boundaries with character", href: "/fencing", image: "/__mockup/images/showroom-v5-fencing.webp", alt: "Custom iron fencing around a residential property" },
-  { title: "Railings", eyebrow: "Made for the way you move", href: "/railings", image: "/__mockup/images/railing-staircase-01.jpg", alt: "Ornamental iron stair railing installed in a home" },
-  { title: "Staircases", eyebrow: "Sculptural by design", href: "/stairs", image: "/__mockup/images/modern-geometric-stair-01.jpg", alt: "Modern staircase with custom geometric iron railing" },
+type PinCategory = "All pins" | "Gates" | "Doors" | "Railings" | "Fencing" | "Lighting";
+
+const pinCategoryFilters: PinCategory[] = ["All pins", "Gates", "Doors", "Railings", "Fencing", "Lighting"];
+
+// Snapshot of the currently published showroom pins from /api/showroom.
+const showroomPinCards = [
+  { id: "lobby:lobby-rails", room: "Main Showroom", category: "Railings", title: "Explore railings", image: "/__mockup/images/home-showroom-pins/main-entry.webp", imagePosition: "35%", alt: "Main Showroom scene with the Explore railings pin" },
+  { id: "lobby:lobby-doors", room: "Main Showroom", category: "Doors", title: "Explore doors", image: "/__mockup/images/home-showroom-pins/main-entry.webp", imagePosition: "52%", alt: "Main Showroom scene with the Explore doors pin" },
+  { id: "lobby:lobby-gates", room: "Main Showroom", category: "Gates", title: "Explore gates", image: "/__mockup/images/home-showroom-pins/main-entry.webp", imagePosition: "27%", alt: "Main Showroom scene with the Explore gates pin" },
+  { id: "lobby:lobby-lights", room: "Main Showroom", category: "Lighting", title: "Explore lighting", image: "/__mockup/images/home-showroom-pins/main-entry.webp", imagePosition: "75%", alt: "Main Showroom scene with the Explore lighting pin" },
+  { id: "gallery:single-gates", room: "Gate Collection", category: "Gates", title: "Single Gates", image: "/__mockup/images/home-showroom-pins/gate-gallery.webp", imagePosition: "25%", alt: "Gate Collection showroom scene with the Single Gates pin" },
+  { id: "gallery:double-gates", room: "Gate Collection", category: "Gates", title: "Double Gates", image: "/__mockup/images/home-showroom-pins/gate-gallery.webp", imagePosition: "74%", alt: "Gate Collection showroom scene with the Double Gates pin" },
+  { id: "upper:vertical", room: "Upper Floor", category: "Railings", title: "Vertical Pickets", image: "/__mockup/images/home-showroom-pins/upper-railings.webp", imagePosition: "14%", alt: "Upper Floor showroom scene with the Vertical Pickets pin" },
+  { id: "upper:horizontal", room: "Upper Floor", category: "Railings", title: "Horizontal Rails", image: "/__mockup/images/home-showroom-pins/upper-railings.webp", imagePosition: "39%", alt: "Upper Floor showroom scene with the Horizontal Rails pin" },
+  { id: "upper:glass", room: "Upper Floor", category: "Railings", title: "Glass Panels", image: "/__mockup/images/home-showroom-pins/upper-railings.webp", imagePosition: "65%", alt: "Upper Floor showroom scene with the Glass Panels pin" },
+  { id: "upper:geometric", room: "Upper Floor", category: "Railings", title: "Geometric Panels", image: "/__mockup/images/home-showroom-pins/upper-railings.webp", imagePosition: "88%", alt: "Upper Floor showroom scene with the Geometric Panels pin" },
+  { id: "exterior:driveway", room: "Outdoor Entrance", category: "Gates", title: "Driveway Gates", image: "/__mockup/images/home-showroom-pins/exterior-entry.webp", imagePosition: "25%", alt: "Outdoor Entrance scene with the Driveway Gates pin" },
+  { id: "exterior:pedestrian", room: "Outdoor Entrance", category: "Doors", title: "Pedestrian Doors", image: "/__mockup/images/home-showroom-pins/exterior-entry.webp", imagePosition: "46%", alt: "Outdoor Entrance scene with the Pedestrian Doors pin" },
+  { id: "exterior:exterior-fence", room: "Outdoor Entrance", category: "Fencing", title: "Matching Fencing", image: "/__mockup/images/home-showroom-pins/exterior-entry.webp", imagePosition: "67%", alt: "Outdoor Entrance scene with the Matching Fencing pin" },
+  { id: "exterior:exterior-light", room: "Outdoor Entrance", category: "Lighting", title: "Entry Lighting", image: "/__mockup/images/home-showroom-pins/exterior-entry.webp", imagePosition: "87%", alt: "Outdoor Entrance scene with the Entry Lighting pin" },
+  { id: "terrace:terrace-horizontal", room: "Terrace & Balconies", category: "Railings", title: "Horizontal Rails", image: "/__mockup/images/home-showroom-pins/terrace.webp", imagePosition: "22%", alt: "Terrace & Balconies scene with the Horizontal Rails pin" },
+  { id: "terrace:terrace-vertical", room: "Terrace & Balconies", category: "Railings", title: "Vertical Pickets", image: "/__mockup/images/home-showroom-pins/terrace.webp", imagePosition: "51%", alt: "Terrace & Balconies scene with the Vertical Pickets pin" },
+  { id: "terrace:terrace-stair", room: "Terrace & Balconies", category: "Railings", title: "Exterior Stairs", image: "/__mockup/images/home-showroom-pins/terrace.webp", imagePosition: "78%", alt: "Terrace & Balconies scene with the Exterior Stairs pin" },
+  { id: "fencing:fence-pickets", room: "Fencing Garden", category: "Fencing", title: "Vertical Fencing", image: "/__mockup/images/home-showroom-pins/fencing.webp", imagePosition: "20%", alt: "Fencing Garden scene with the Vertical Fencing pin" },
+  { id: "fencing:fence-privacy", room: "Fencing Garden", category: "Fencing", title: "Privacy Fencing", image: "/__mockup/images/home-showroom-pins/fencing.webp", imagePosition: "50%", alt: "Fencing Garden scene with the Privacy Fencing pin" },
+  { id: "fencing:fence-geometry", room: "Fencing Garden", category: "Fencing", title: "Geometric Fencing", image: "/__mockup/images/home-showroom-pins/fencing.webp", imagePosition: "80%", alt: "Fencing Garden scene with the Geometric Fencing pin" },
+  { id: "stairs:straight-stair", room: "Staircase Gallery", category: "Railings", title: "Straight Stairs", image: "/__mockup/images/home-showroom-pins/stairs.webp", imagePosition: "20%", alt: "Staircase Gallery scene with the Straight Stairs pin" },
+  { id: "stairs:quarter-stair", room: "Staircase Gallery", category: "Railings", title: "Quarter Turn", image: "/__mockup/images/home-showroom-pins/stairs.webp", imagePosition: "50%", alt: "Staircase Gallery scene with the Quarter Turn pin" },
+  { id: "stairs:spiral-stair", room: "Staircase Gallery", category: "Railings", title: "Spiral Stairs", image: "/__mockup/images/home-showroom-pins/stairs.webp", imagePosition: "80%", alt: "Staircase Gallery scene with the Spiral Stairs pin" },
+  { id: "luminaires:luminaire-01", room: "Luminaire Gallery", category: "Lighting", title: "01 · Linear Slots", image: "/__mockup/images/home-showroom-pins/luminaires.webp", imagePosition: "8%", alt: "Luminaire Gallery scene with the Linear Slots pin" },
+  { id: "luminaires:luminaire-02", room: "Luminaire Gallery", category: "Lighting", title: "02 · Geometry", image: "/__mockup/images/home-showroom-pins/luminaires.webp", imagePosition: "24%", alt: "Luminaire Gallery scene with the Geometry pin" },
+  { id: "luminaires:luminaire-03", room: "Luminaire Gallery", category: "Lighting", title: "03 · Tropical Leaf", image: "/__mockup/images/home-showroom-pins/luminaires.webp", imagePosition: "41%", alt: "Luminaire Gallery scene with the Tropical Leaf pin" },
+  { id: "luminaires:luminaire-04", room: "Luminaire Gallery", category: "Lighting", title: "04 · Mountain Lines", image: "/__mockup/images/home-showroom-pins/luminaires.webp", imagePosition: "59%", alt: "Luminaire Gallery scene with the Mountain Lines pin" },
+  { id: "luminaires:luminaire-05", room: "Luminaire Gallery", category: "Lighting", title: "05 · Horse & Horseshoes", image: "/__mockup/images/home-showroom-pins/luminaires.webp", imagePosition: "76%", alt: "Luminaire Gallery scene with the Horse & Horseshoes pin" },
+  { id: "luminaires:luminaire-06", room: "Luminaire Gallery", category: "Lighting", title: "06 · Horseshoes & Star", image: "/__mockup/images/home-showroom-pins/luminaires.webp", imagePosition: "93%", alt: "Luminaire Gallery scene with the Horseshoes & Star pin" },
 ];
 
+// Latest completed projects with public photographs, read from the current portfolio feed.
 const workCards = [
-  { name: "Modern driveway gate", place: "Clearwater, FL", image: "/__mockup/images/gates-red-steel-driveway.jpg", alt: "Completed custom steel driveway gate in Clearwater" },
-  { name: "Pedestrian garden gate", place: "Safety Harbor, FL", image: "/__mockup/images/gates-red-steel-pedestrian.jpg", alt: "Completed pedestrian garden gate in Safety Harbor" },
-  { name: "Residential entry gate", place: "Largo, FL", image: "/__mockup/images/gate-hero-verified.jpg", alt: "Custom iron residential entry gate in Largo" },
+  { id: 78, title: "Custom Red Steel Driveway & Pedestrian Gates", place: "St. Petersburg, FL", type: "Gates", image: "/__mockup/images/home-real-work/red-steel-driveway.webp", alt: "A coordinated red steel gate system for a Florida property, pairing a full-width driveway entrance with a matching pedestrian gate.", href: "/portfolio/custom-red-steel-driveway-pedestrian-gates" },
+  { id: 77, title: "St. Petersburg Custom Driveway & Pedestrian Gates", place: "St. Petersburg, FL", type: "Gates", image: "/__mockup/images/home-real-work/st-petersburg-gate-pair.webp", alt: "A custom powder-coated steel gate set designed as one continuous arrival: a double driveway gate paired with a matching pedestrian gate.", href: "/portfolio/st-petersburg-custom-driveway-pedestrian-gates" },
+  { id: 76, title: "Snell Isle Custom Double Driveway Gate", place: "St. Petersburg, FL", type: "Gates", image: "/__mockup/images/home-real-work/snell-isle-double-gate.webp", alt: "A custom powder-coated steel driveway gate and matching pedestrian gate for a Snell Isle residence in St. Petersburg, Florida.", href: "/portfolio/snell-isle-custom-double-driveway-gate" },
+  { id: 75, title: "Exterior Spiral Staircase", place: "Tampa Bay, FL", type: "Stairs", image: "/__mockup/images/home-real-work/exterior-spiral-stairs.webp", alt: "A compact exterior spiral staircase with matching balcony guards, curved pickets, and a dark finish that complements the light siding.", href: "/portfolio/tampa-bay-exterior-spiral-staircase" },
+  { id: 74, title: "Lakeside Exterior Stair Railings", place: "Tampa Bay, FL", type: "Stairs", image: "/__mockup/images/home-real-work/lakeside-stair-rails.webp", alt: "A dark ornamental exterior stair railing overlooking the water, combining open vertical pickets, circular accents, and forged details.", href: "/portfolio/tampa-bay-lakeside-exterior-stair-railings" },
+  { id: 73, title: "Horizontal Metal Stair Railings", place: "Tampa Bay, FL", type: "Stairs", image: "/__mockup/images/home-real-work/horizontal-stair-rails.webp", alt: "A minimalist interior stair railing built from crisp horizontal steel lines, keeping a narrow stairwell open, bright, and easy to navigate.", href: "/portfolio/tampa-bay-horizontal-metal-stair-railings" },
 ];
 
 const locations = [
-  { name: "Clearwater", x: "39%", y: "34%" },
-  { name: "Safety Harbor", x: "54%", y: "26%" },
-  { name: "Largo", x: "40%", y: "54%" },
-  { name: "St. Petersburg", x: "31%", y: "72%" },
-  { name: "Tampa", x: "67%", y: "73%" },
+  { name: "St. Petersburg", count: 3, x: "34%", y: "70%" },
+  { name: "Tampa Bay", count: 23, x: "62%", y: "37%" },
 ];
 
 export default function Home() {
   const [project, setProject] = useState<ProjectType>("Gate");
   const [submitted, setSubmitted] = useState(false);
+  const [activePinCategory, setActivePinCategory] = useState<PinCategory>("All pins");
   const [heroAutoplayEnabled, setHeroAutoplayEnabled] = useState(false);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const visiblePinCards = showroomPinCards
+    .map((pin, index) => ({ ...pin, number: index + 1 }))
+    .filter((pin) => activePinCategory === "All pins" || pin.category === activePinCategory);
 
   useEffect(() => {
     const video = heroVideoRef.current;
@@ -350,67 +384,42 @@ export default function Home() {
           <section className="home-services-section" aria-labelledby="services-title">
             <div className="home-wrap">
               <div className="home-section-heading" data-home-reveal>
-                <div><p className="home-eyebrow">Made around your home</p><h2 id="services-title">One material.<br /><em>Many ways to make it yours.</em></h2></div>
-                <p>Each piece is made to measure, with your architecture, daily life and point of view in mind.</p>
+                <div><p className="home-eyebrow">Browse the live showroom collection</p><h2 id="services-title">Start with a pin.<br /><em>Find your direction.</em></h2></div>
+                <p>These cards use the visible pins and room images currently published in the virtual showroom.</p>
               </div>
-              <div className="home-service-grid">
-                {serviceCards.map((service, index) => (
-                  <Link href={service.href} className={`home-service-card home-service-${index + 1}`} key={service.title} data-home-reveal>
-                    <div className="home-service-image"><img src={service.image} alt={service.alt} loading="eager" decoding="async" /><span>0{index + 1}</span></div>
-                    <p className="home-card-eyebrow">{service.eyebrow}</p>
-                    <h3>{service.title}<ArrowUpRight aria-hidden="true" /></h3>
+              <div className="home-pin-filter-row">
+                <div className="home-pin-filters" role="group" aria-label="Filter showroom pins by category">
+                  {pinCategoryFilters.map((category) => (
+                    <Button
+                      key={category}
+                      type="button"
+                      size="sm"
+                      variant={activePinCategory === category ? "default" : "outline"}
+                      aria-pressed={activePinCategory === category}
+                      onClick={() => setActivePinCategory(category)}
+                    >
+                      {category}
+                    </Button>
+                  ))}
+                </div>
+                <span className="home-pin-count">{visiblePinCards.length} of {showroomPinCards.length} pins</span>
+              </div>
+              <div className="home-pin-grid">
+                {visiblePinCards.map((pin) => (
+                  <Link href="/virtual-showroom" className="home-pin-card" key={pin.id} data-home-reveal>
+                    <div className="home-pin-image">
+                      <img src={pin.image} alt={pin.alt} loading={pin.number <= 8 ? "eager" : "lazy"} decoding="async" style={{ objectPosition: pin.imagePosition }} />
+                      <span>{String(pin.number).padStart(2, "0")}</span>
+                    </div>
+                    <div className="home-pin-copy">
+                      <p className="home-card-eyebrow">{pin.category} <i /> {pin.room}</p>
+                      <h3>{pin.title}</h3>
+                      <span className="home-pin-link">Explore in showroom <ArrowUpRight aria-hidden="true" /></span>
+                    </div>
                   </Link>
                 ))}
               </div>
-              <div className="home-services-bottom"><span>Residential & light commercial</span><Link href="/portfolio">See our work <ArrowRight aria-hidden="true" /></Link></div>
-            </div>
-          </section>
-
-          <section className="home-map-section" aria-labelledby="map-title">
-            <div className="home-wrap">
-              <div className="home-map-heading" data-home-reveal>
-                <div><p className="home-eyebrow">Made here. Installed nearby.</p><h2 id="map-title">Our work has a place<br /><em>in your neighborhood.</em></h2><p>Explore a selection of completed installations around Tampa Bay.</p></div>
-                <div className="home-map-key"><span className="home-map-key-dot" /> Completed installation <strong>01 — 05</strong></div>
-              </div>
-              <div className="home-map-layout" data-home-reveal>
-                <div className="home-map-graphic" role="img" aria-label="Illustrated map showing completed Iron Transformation projects across Clearwater, Safety Harbor, Largo, St. Petersburg and Tampa">
-                  <svg className="home-map-lines" viewBox="0 0 760 460" preserveAspectRatio="none" aria-hidden="true">
-                    <path className="map-water" d="M0 42 C110 66 66 146 120 192 C151 220 112 277 154 315 C186 346 170 408 220 460 L0 460Z" />
-                    <path className="map-water" d="M760 0 C688 38 725 94 655 126 C601 151 673 208 621 249 C582 280 632 321 583 357 C547 385 596 428 548 460 L760 460Z" />
-                    <path className="map-road" d="M74 93 C184 111 202 77 308 95 S463 135 683 84" />
-                    <path className="map-road" d="M112 385 C205 322 249 291 332 278 S489 236 692 278" />
-                    <path className="map-road" d="M282 38 C306 107 326 146 341 212 S373 323 431 423" />
-                    <path className="map-road map-road-major" d="M165 192 C242 195 288 215 356 235 S490 282 623 368" />
-                    <path className="map-road" d="M221 342 C300 338 387 365 479 403" />
-                    <path className="map-road" d="M437 53 C447 111 457 165 482 204 S551 287 570 352" />
-                    <path className="map-road" d="M69 251 C165 256 219 251 292 260" />
-                    <path className="map-road" d="M522 131 C562 141 610 156 701 190" />
-                    <path className="map-road" d="M198 127 C230 154 251 169 299 177" />
-                    <path className="map-road" d="M352 313 C414 301 483 302 540 325" />
-                    <path className="map-neighborhood" d="M170 68 L258 54 L281 106 L213 135 L163 115Z M325 69 L407 49 L430 102 L373 132 L310 111Z M492 70 L582 55 L609 107 L540 139 L475 117Z" />
-                    <path className="map-neighborhood" d="M245 292 L316 274 L349 328 L284 363 L224 342Z M401 174 L463 158 L493 209 L439 236 L391 213Z M505 315 L573 289 L606 339 L551 369 L492 352Z" />
-                  </svg>
-                  {locations.map((location, index) => (
-                    <div key={location.name} className={`home-map-pin ${index === 0 ? "home-map-pin-featured" : ""}`} style={{ left: location.x, top: location.y }}>
-                      <span className="home-pin-marker"><MapPin aria-hidden="true" /></span><span className="home-pin-label">{location.name}</span>
-                    </div>
-                  ))}
-                  <div className="home-map-scale"><span />TAMPA BAY · FLORIDA</div>
-                  <div className="home-map-north">N <span>↑</span></div>
-                </div>
-                <aside className="home-map-projects">
-                  <div className="home-map-projects-head"><span>Recent installations</span><span>05 / 18</span></div>
-                  {workCards.map((work, index) => (
-                    <Link href="/portfolio" className="home-map-project" key={work.name}>
-                      <img src={work.image} alt={work.alt} loading="eager" decoding="async" />
-                      <span><small>0{index + 1} · {work.place}</small><strong>{work.name}</strong></span>
-                      <ArrowUpRight aria-hidden="true" />
-                    </Link>
-                  ))}
-                  <Link href="/portfolio" className="home-map-all-work">Explore completed projects <ArrowRight aria-hidden="true" /></Link>
-                </aside>
-              </div>
-              <p className="home-map-footnote">Project locations are shown at a neighborhood level.</p>
+              <div className="home-services-bottom"><span>Current public showroom pins</span><Link href="/virtual-showroom">Open the full showroom <ArrowRight aria-hidden="true" /></Link></div>
             </div>
           </section>
 
@@ -454,6 +463,73 @@ export default function Home() {
             <div className="home-wrap home-closing-inner" data-home-reveal>
               <div><p className="home-eyebrow">Your idea, made in iron</p><h2>Let’s make the<br /><em>entrance yours.</em></h2><p>Tell us what you’re imagining. We’ll help you find the right next step.</p></div>
               <a className="home-closing-cta" href="#estimate">Request a free estimate <ArrowUpRight aria-hidden="true" /></a>
+            </div>
+          </section>
+
+          <section className="home-map-section" aria-labelledby="map-title">
+            <div className="home-wrap">
+              <div className="home-map-heading" data-home-reveal>
+                <div><p className="home-eyebrow">Made here. Installed nearby.</p><h2 id="map-title">Our work has a place<br /><em>in your neighborhood.</em></h2><p>Explore the Tampa Bay area covered by our completed projects.</p></div>
+                <div className="home-map-key"><span className="home-map-key-dot" /> Published project areas <strong>26 projects</strong></div>
+              </div>
+              <div className="home-map-layout" data-home-reveal>
+                <div className="home-map-graphic" role="img" aria-label="Map overview of 26 published completed projects in Tampa Bay and St. Petersburg">
+                  <svg className="home-map-lines" viewBox="0 0 760 460" preserveAspectRatio="none" aria-hidden="true">
+                    <path className="map-water" d="M0 42 C110 66 66 146 120 192 C151 220 112 277 154 315 C186 346 170 408 220 460 L0 460Z" />
+                    <path className="map-water" d="M760 0 C688 38 725 94 655 126 C601 151 673 208 621 249 C582 280 632 321 583 357 C547 385 596 428 548 460 L760 460Z" />
+                    <path className="map-road" d="M74 93 C184 111 202 77 308 95 S463 135 683 84" />
+                    <path className="map-road" d="M112 385 C205 322 249 291 332 278 S489 236 692 278" />
+                    <path className="map-road" d="M282 38 C306 107 326 146 341 212 S373 323 431 423" />
+                    <path className="map-road map-road-major" d="M165 192 C242 195 288 215 356 235 S490 282 623 368" />
+                    <path className="map-road" d="M221 342 C300 338 387 365 479 403" />
+                    <path className="map-road" d="M437 53 C447 111 457 165 482 204 S551 287 570 352" />
+                    <path className="map-road" d="M69 251 C165 256 219 251 292 260" />
+                    <path className="map-road" d="M522 131 C562 141 610 156 701 190" />
+                    <path className="map-road" d="M198 127 C230 154 251 169 299 177" />
+                    <path className="map-road" d="M352 313 C414 301 483 302 540 325" />
+                    <path className="map-neighborhood" d="M170 68 L258 54 L281 106 L213 135 L163 115Z M325 69 L407 49 L430 102 L373 132 L310 111Z M492 70 L582 55 L609 107 L540 139 L475 117Z" />
+                    <path className="map-neighborhood" d="M245 292 L316 274 L349 328 L284 363 L224 342Z M401 174 L463 158 L493 209 L439 236 L391 213Z M505 315 L573 289 L606 339 L551 369 L492 352Z" />
+                    <g className="atlas-map-labels"><text x="88" y="329">ST. PETERSBURG</text><text x="490" y="238">TAMPA BAY</text><text className="atlas-water-label" x="30" y="405">GULF OF MEXICO</text></g>
+                  </svg>
+                  {locations.map((location) => (
+                    <div key={location.name} className="home-map-pin home-map-pin-featured" style={{ left: location.x, top: location.y }}>
+                      <span className="home-pin-marker"><MapPin aria-hidden="true" /></span>
+                      <span className="home-pin-label">{location.name}<small>{location.count} completed</small></span>
+                    </div>
+                  ))}
+                  <div className="home-map-scale"><span />TAMPA BAY · FLORIDA</div>
+                  <div className="home-map-north">N <span>↑</span></div>
+                </div>
+              </div>
+              <p className="home-map-footnote">Project locations are shown by their published service area, not a customer’s exact address.</p>
+            </div>
+          </section>
+
+          <section className="home-real-work-section" id="recent-work" aria-labelledby="home-real-work-title">
+            <div className="home-wrap">
+              <div className="home-real-work-heading" data-home-reveal>
+                <div>
+                  <p className="home-eyebrow">Completed installations</p>
+                  <h2 id="home-real-work-title">Real work, from<br /><em>real properties.</em></h2>
+                  <p>Recent completed projects from the Iron Transformation portfolio.</p>
+                </div>
+                <Link href="/portfolio" className="home-real-work-all">View all completed work <ArrowUpRight aria-hidden="true" /></Link>
+              </div>
+              <div className="home-real-work-grid">
+                {workCards.map((work, index) => (
+                  <Link href={work.href} className="home-real-work-card" key={work.id} data-home-reveal>
+                    <div className="home-real-work-image">
+                      <img src={work.image} alt={work.alt} loading={index < 3 ? "eager" : "lazy"} decoding="async" />
+                      <span>0{index + 1}</span>
+                    </div>
+                    <div className="home-real-work-copy">
+                      <p>{work.type} <i /> {work.place}</p>
+                      <h3>{work.title}</h3>
+                      <span>View project <ArrowUpRight aria-hidden="true" /></span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
             </div>
           </section>
 
