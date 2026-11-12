@@ -48,6 +48,62 @@
   src: url("/fonts/home-plus-jakarta-bold.ttf") format("truetype");
 }
 
+main.public-layout-main {
+  padding-top: 7rem;
+}
+
+main.public-layout-main:has(> .page-transition > :is(
+  [class~="pt-16"],
+  [class~="py-16"],
+  main > :is(section, header)[class~="pt-16"],
+  main > :is(section, header)[class~="py-16"]
+)) {
+  padding-top: 3rem;
+}
+
+main.public-layout-main:has(> .page-transition > :is(
+  [class~="pt-20"],
+  [class~="py-20"],
+  main > :is(section, header)[class~="pt-20"],
+  main > :is(section, header)[class~="py-20"]
+)) {
+  padding-top: 2rem;
+}
+
+main.public-layout-main:has(> .page-transition > :is(
+  [class~="pt-24"],
+  [class~="py-24"],
+  main > :is(section, header)[class~="pt-24"],
+  main > :is(section, header)[class~="py-24"]
+)) {
+  padding-top: 1rem;
+}
+
+main.public-layout-main:has(> .page-transition > :is(
+  [class~="pt-28"],
+  [class~="py-28"],
+  [class~="pt-32"],
+  [class~="py-32"],
+  [class~="pt-36"],
+  [class~="py-36"],
+  [class~="pt-40"],
+  [class~="py-40"],
+  [class~="pt-44"],
+  [class~="py-44"],
+  main > :is(section, header)[class~="pt-28"],
+  main > :is(section, header)[class~="py-28"],
+  main > :is(section, header)[class~="pt-32"],
+  main > :is(section, header)[class~="py-32"],
+  main > :is(section, header)[class~="pt-36"],
+  main > :is(section, header)[class~="py-36"],
+  main > :is(section, header)[class~="pt-40"],
+  main > :is(section, header)[class~="py-40"],
+  main > :is(section, header)[class~="pt-44"],
+  main > :is(section, header)[class~="py-44"]
+)) {
+  padding-top: 0;
+}
+
 .field-label {
   display: block;
   margin-bottom: 0.375rem;

@@ -333,7 +333,7 @@
 }
 
 .home-editorial-hero {
-  padding-block: 0 1.5rem;
+  padding: 1rem 0 1.5rem;
 }
 
 .home-editorial-hero-grid {
@@ -447,6 +447,7 @@
 }
 
 .home-editorial-hero-photo img,
+.home-editorial-hero-photo video,
 .home-editorial-process-photo img {
   position: absolute;
   inset: 0;
@@ -465,8 +466,10 @@
 
 .home-editorial-estimate-card {
   border: 1px solid hsl(var(--border));
-  background: hsl(var(--background));
-  padding: 1.7rem;
+  border-top: .25rem solid hsl(var(--primary));
+  background: hsl(var(--card));
+  box-shadow: 0 1.25rem 3rem hsl(var(--foreground) / .12);
+  padding: 2rem;
 }
 
 .home-editorial-estimate-heading {
@@ -495,8 +498,7 @@
   gap: .9rem;
 }
 
-.home-editorial-form-grid label > span,
-.home-editorial-contact-choice > span {
+.home-editorial-form-grid label > span {
   display: block;
   margin-bottom: .4rem;
   color: hsl(var(--foreground));
@@ -527,28 +529,12 @@
   grid-column: 1 / -1;
 }
 
-.home-editorial-contact-choice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1rem;
-  border-top: 1px solid hsl(var(--border));
-  padding-top: .9rem;
-}
-
-.home-editorial-contact-choice > span {
-  margin: 0;
-}
-
-.home-editorial-contact-choice > div {
-  display: flex;
-  gap: .5rem;
-}
-
-.home-editorial-contact-choice button {
-  min-height: 2.5rem;
-  padding-inline: 1rem;
+.home-editorial-contact-hint {
+  grid-column: 1 / -1;
+  margin: -.25rem 0 0;
+  color: hsl(var(--muted-foreground));
+  font-size: .68rem;
+  line-height: 1.6;
 }
 
 .home-editorial-form-submit {
@@ -632,6 +618,66 @@
 
 .home-editorial-section {
   padding-block: 4rem;
+}
+
+.home-editorial-map {
+  border-block: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.home-editorial-map-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.home-editorial-map-heading h2 {
+  max-width: 19ch;
+  font-size: clamp(2.2rem, 4vw, 3.3rem);
+}
+
+.home-editorial-map-heading > div:first-child > p:last-child {
+  max-width: 40rem;
+  margin-top: .7rem;
+  color: hsl(var(--muted-foreground));
+  font-size: .8rem;
+  line-height: 1.7;
+}
+
+.home-editorial-map-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.home-editorial-map-actions > span,
+.home-editorial-map-actions > a {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .7rem;
+  font-weight: 700;
+}
+
+.home-editorial-map-actions > span {
+  color: hsl(var(--muted-foreground));
+}
+
+.home-editorial-map-actions > a {
+  color: hsl(var(--foreground));
+  text-decoration: underline;
+  text-decoration-color: hsl(var(--primary));
+  text-underline-offset: .25rem;
+}
+
+.home-editorial-map-actions svg {
+  width: .9rem;
+  height: .9rem;
+  color: hsl(var(--primary));
 }
 
 .home-editorial-section-heading {
@@ -948,7 +994,7 @@
   }
 
   .home-editorial-hero-copy {
-    padding: 2.1rem 0 1.5rem;
+    padding: 1rem 0 1.5rem;
   }
 
   .home-editorial-hero h1 {
@@ -1005,16 +1051,6 @@
     min-height: 2.8rem;
     padding-inline: .55rem;
     font-size: .68rem;
-  }
-
-  .home-editorial-contact-choice {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .home-editorial-contact-choice > div,
-  .home-editorial-contact-choice button {
-    width: 100%;
   }
 
   .home-editorial-form-submit {
@@ -1106,6 +1142,7 @@
   }
 
   .home-editorial-hero-photo img,
+  .home-editorial-hero-photo video,
   .home-editorial-process-photo img {
     transform: none;
     transition: none;
@@ -1136,7 +1173,8 @@
   overflow: hidden;
 }
 
-.home-editorial-hero-photo img {
+.home-editorial-hero-photo img,
+.home-editorial-hero-photo video {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1177,7 +1215,7 @@
   }
 
   .home-editorial-hero {
-    padding-top: 1.25rem;
+    padding-top: 0;
   }
 
   .home-editorial-hero h1 {
@@ -1496,6 +1534,20 @@
   .home-editorial-section-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .home-editorial-map-heading,
+  .home-editorial-map-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .home-editorial-map-heading {
+    gap: 1rem;
+  }
+
+  .home-editorial-map-actions {
+    gap: .75rem;
   }
 
   .home-editorial-all-work {

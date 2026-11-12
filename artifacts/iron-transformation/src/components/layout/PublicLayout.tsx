@@ -614,7 +614,7 @@ export default function PublicLayout({ children, immersive = false }: { children
         logoPath,
         navbarHeight,
       }}>
-        <main className={`flex-grow flex flex-col ${immersive ? "min-h-0" : ""}`} style={immersive ? { paddingTop: navbarHeight } : undefined}>
+        <main className={`flex-grow flex flex-col ${immersive ? "min-h-0" : "public-layout-main"}`} style={immersive ? { paddingTop: navbarHeight } : undefined}>
           {immersive ? children : <PageTransition>{children}</PageTransition>}
         </main>
       </PublicFooterContext.Provider>

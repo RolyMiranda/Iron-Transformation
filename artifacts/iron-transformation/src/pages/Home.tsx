@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Check,
   Mail,
+  MapPin,
   Phone,
   Star,
 } from "lucide-react";
@@ -23,7 +24,9 @@ import {
   getListTestimonialsQueryKey,
   useCreateQuote,
   useGetSiteContentPage,
+  useGetPublicMapSettings,
   useListPortfolio,
+  useListPublishedMapProjects,
   useListTestimonials,
 } from "@workspace/api-client-react";
 import {
@@ -32,6 +35,7 @@ import {
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
+import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { createAnalyticsFlowId, trackEvent, type AnalyticsEventName } from "@/lib/analytics";
@@ -103,7 +107,6 @@ interface QuickQuoteForm {
   email: string;
   phone: string;
   zipCode: string;
-  contactPreference: "call" | "email";
   project: "Gate" | "Railing" | "Iron Door" | "Fence" | "Stair Railing" | "Other";
   projectDetails: string;
   dimensions: string;
@@ -114,9 +117,12 @@ export default function Home() {
   const isEs = i18n.language.startsWith("es");
   const { data: savedHomePage } = useGetSiteContentPage("home");
   const portfolioQuery = useListPortfolio();
+  const { data: publicMapSettings } = useGetPublicMapSettings();
+  const { data: publishedMapProjects } = useListPublishedMapProjects();
   const testimonialsQuery = useListTestimonials({ query: { queryKey: getListTestimonialsQueryKey() } });
   const [unavailableGateProjectIds, setUnavailableGateProjectIds] = useState<number[]>([]);
-  const [heroImageUnavailable, setHeroImageUnavailable] = useState(false);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const [heroAutoplayEnabled, setHeroAutoplayEnabled] = useState(false);
   const completedGateProjects = completedNewestFirst(
     (portfolioQuery.data ?? []).filter((project) =>
       project.installationStatus === "completed"
@@ -134,6 +140,10 @@ export default function Home() {
   const visibleGateProjects = uniqueCompletedGateProjects
     .filter((project) => !unavailableGateProjectIds.includes(project.id))
     .slice(0, 8);
+  const heroGateProject = visibleGateProjects[0] ?? completedGateProjects[0];
+  const heroPoster = gateProjectCover(heroGateProject) ?? `${BASE}/images/showroom-gate-gallery-example.webp`;
+  const heroDescription = heroGateProject?.descriptionEn?.trim()
+    || `${heroGateProject?.titleEn?.trim() || heroGateProject?.title || "Completed gate installation"} — completed gate installation`;
   const publicTestimonials = (testimonialsQuery.data ?? []).slice(0, 3);
   const homeContent = (savedHomePage?.page?.content ?? {}) as Record<string, unknown>;
   const fallbackSeoTitle = savedHomePage?.page
@@ -156,7 +166,6 @@ export default function Home() {
     email: "",
     phone: "",
     zipCode: "",
-    contactPreference: "call",
     project: "Gate",
     projectDetails: "",
     dimensions: "",
@@ -171,7 +180,7 @@ export default function Home() {
   useLeadDraft({
     name: quickQuote.name, phone: quickQuote.phone, email: quickQuote.email,
     zipCode: quickQuote.zipCode, project: quickQuote.project, source: "home",
-    contactPreference: quickQuote.contactPreference,
+    contactPreference: quickQuote.email.trim() ? "email" : quickQuote.phone.trim() ? "call" : undefined,
     notes: [
       quickQuote.projectDetails.trim(),
       quickQuote.dimensions.trim() ? `${isEs ? "Medidas aproximadas" : "Approximate dimensions"}: ${quickQuote.dimensions.trim()}` : "",
@@ -220,9 +229,26 @@ export default function Home() {
     setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index));
   };
 
+  const hasValidQuickQuoteContact = () => {
+    const email = quickQuote.email.trim();
+    const phone = quickQuote.phone.trim();
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const phoneDigits = phone.replace(/\D/g, "");
+    const validPhone = phoneDigits.length >= 7 && /^\+?[0-9().\-\s]+$/.test(phone);
+    const valid = Boolean(email || phone) && (!email || validEmail) && (!phone || validPhone);
+    if (!valid) {
+      setQuickQuoteError(isEs
+        ? "Ingresa un correo electrónico válido o un número de teléfono válido. Puedes proporcionar ambos."
+        : "Enter a valid email address or phone number. You may provide both.");
+      trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
+    }
+    return valid;
+  };
+
   const advanceQuickQuote = (event: MouseEvent<HTMLButtonElement>, nextStep: 2 | 3) => {
     event.preventDefault();
     if (quickQuoteStep === 1 && !event.currentTarget.form?.reportValidity()) return;
+    if (quickQuoteStep === 1 && !hasValidQuickQuoteContact()) return;
     setQuickQuoteError("");
     trackQuickQuoteEvent("quote_step_completed", {
       stage: quickQuoteStep === 1 ? "contact" : "project",
@@ -252,6 +278,24 @@ export default function Home() {
     }
     reveals.forEach((element) => element.classList.add("home-is-visible"));
     return undefined;
+  }, []);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncPlayback = () => {
+      const shouldPlay = !reducedMotion.matches;
+      setHeroAutoplayEnabled(shouldPlay);
+      if (!shouldPlay) {
+        video.pause();
+        return;
+      }
+      void video.play().catch(() => undefined);
+    };
+    syncPlayback();
+    reducedMotion.addEventListener("change", syncPlayback);
+    return () => reducedMotion.removeEventListener("change", syncPlayback);
   }, []);
 
   useEffect(() => {
@@ -314,14 +358,12 @@ export default function Home() {
         Other: "Otro proyecto",
       } as Record<string, string>)[quickQuote.project] ?? quickQuote.project
     : quickQuote.project;
-  const mailDraftContact = quickQuote.contactPreference === "call"
-    ? quickQuote.phone.trim()
-    : quickQuote.email.trim();
   const mailDraftBody = [
     isEs ? "Solicitud de cotización desde la página principal" : "Quote request from the home page",
     "",
     `${isEs ? "Nombre" : "Name"}: ${quickQuote.name.trim() || (isEs ? "Pendiente" : "Not provided")}`,
-    ...(mailDraftContact ? [`${quickQuote.contactPreference === "call" ? (isEs ? "Teléfono" : "Phone") : (isEs ? "Correo" : "Email")}: ${mailDraftContact}`] : []),
+    ...(quickQuote.email.trim() ? [`${isEs ? "Correo" : "Email"}: ${quickQuote.email.trim()}`] : []),
+    ...(quickQuote.phone.trim() ? [`${isEs ? "Teléfono" : "Phone"}: ${quickQuote.phone.trim()}`] : []),
     ...(quickQuote.zipCode.trim() ? [`ZIP code: ${quickQuote.zipCode.trim()}`] : []),
     `${isEs ? "Proyecto" : "Project"}: ${draftProjectLabel}`,
     ...(quickQuote.projectDetails.trim() ? [`${isEs ? "Detalles" : "Details"}: ${quickQuote.projectDetails.trim()}`] : []),
@@ -329,7 +371,6 @@ export default function Home() {
     ...(uploadedPhotos.length
       ? [`${isEs ? "Fotos seleccionadas" : "Photos selected"}: ${uploadedPhotos.length} — ${isEs ? "adjúntalas a este correo antes de enviarlo" : "attach them to this email before sending"}`]
       : []),
-    `${isEs ? "Preferencia de contacto" : "Preferred contact"}: ${quickQuote.contactPreference === "call" ? (isEs ? "Llamada" : "Phone call") : (isEs ? "Correo electrónico" : "Email")}`,
   ].join("\n");
   const mailDraftHref = `mailto:sales@irontransformation.com?subject=${encodeURIComponent(isEs ? `Cotización de ${draftProjectLabel}` : `${draftProjectLabel} estimate`)}&body=${encodeURIComponent(mailDraftBody)}`;
 
@@ -393,6 +434,7 @@ export default function Home() {
     setQuickQuoteError("");
     if (quickQuoteStep < 3) {
       if (quickQuoteStep === 1 && !event.currentTarget.reportValidity()) return;
+      if (quickQuoteStep === 1 && !hasValidQuickQuoteContact()) return;
       const nextStep = (quickQuoteStep + 1) as 2 | 3;
       trackQuickQuoteEvent("quote_step_completed", {
         stage: quickQuoteStep === 1 ? "contact" : "project",
@@ -405,16 +447,24 @@ export default function Home() {
       });
       return;
     }
+    const email = quickQuote.email.trim();
+    const phone = quickQuote.phone.trim();
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     const phoneDigits = quickQuote.phone.replace(/\D/g, "");
-    const hasReachableContact = quickQuote.contactPreference === "email"
-      ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())
-      : phoneDigits.length >= 7;
+    const validPhone = phoneDigits.length >= 7 && /^\+?[0-9().\-\s]+$/.test(phone);
+    const hasReachableContact = Boolean(email || phone);
     const validZip = /^[0-9]{5}(?:-[0-9]{4})?$/.test(quickQuote.zipCode.trim());
-    if (quickQuote.name.trim().length < 2 || !hasReachableContact || !validZip) {
+    if (
+      quickQuote.name.trim().length < 2
+      || !hasReachableContact
+      || (email && !validEmail)
+      || (phone && !validPhone)
+      || !validZip
+    ) {
       setQuickQuoteStep(1);
       setQuickQuoteError(isEs
-        ? "Revisa el nombre, el contacto elegido y el código postal."
-        : "Check your name, chosen contact method, and ZIP code.");
+        ? "Revisa tu nombre, un correo electrónico o teléfono válido y el código postal."
+        : "Check your name, a valid email address or phone number, and ZIP code.");
       trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
       return;
     }
@@ -423,22 +473,13 @@ export default function Home() {
       setPhotoError(isEs ? "Espera a que terminen de subir las fotos." : "Wait for the photos to finish uploading.");
       return;
     }
-    if (
-      quickQuote.contactPreference === "email"
-      && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())
-    ) {
-      trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
-      setQuickQuoteError(isEs ? "Un correo electrónico válido es requerido." : "A valid email is required.");
-      setQuickQuoteStep(1);
-      return;
-    }
     trackQuickQuoteEvent("quote_submit_attempted", { stage: "submission", step: 3 });
     createQuote.mutate(
       {
         data: {
           customerName: quickQuote.name.trim(),
-          customerEmail: quickQuote.contactPreference === "email" ? quickQuote.email.trim() || undefined : undefined,
-          customerPhone: quickQuote.contactPreference === "call" ? quickQuote.phone.trim() || undefined : undefined,
+          customerEmail: email || undefined,
+          customerPhone: phone || undefined,
           zipCode: quickQuote.zipCode.trim() || undefined,
           projectType: quickQuote.project,
           notes: [
@@ -450,7 +491,7 @@ export default function Home() {
               ? `${isEs ? "Fotos del cliente" : "Customer photos"}:\n${uploadedPhotos.map((photo) => photo.url).join("\n")}`
               : "",
           ].filter(Boolean).join("\n\n") || undefined,
-          contactPreference: quickQuote.contactPreference,
+          contactPreference: email ? "email" : "phone",
           pageSource: "home-studio",
           ...quoteAppointmentPayload(appointmentSelection),
         },
@@ -461,8 +502,8 @@ export default function Home() {
             trackQuickQuoteEvent("quote_submission_filtered", { stage: "submission", step: 3 });
           } else {
             trackQuickQuoteEvent("quote_submitted", { stage: "submission", step: 3, quick_form: true }, {
-              email: quickQuote.contactPreference === "email" ? quickQuote.email : undefined,
-              phone: quickQuote.phone, transactionId: "id" in response ? response.id : undefined,
+              email: email || undefined,
+              phone: phone || undefined, transactionId: "id" in response ? response.id : undefined,
             });
           }
           setQuickQuoteSent(true);
@@ -501,17 +542,19 @@ export default function Home() {
             <p className="home-editorial-note">{isEs ? "Hierro arquitectónico para entradas, límites y espacios interiores." : "Architectural ironwork for entrances, boundaries and interior spaces."}</p>
           </div>
           <div className="home-editorial-hero-photo" data-home-parallax data-home-reveal>
-            <img
-              src={!heroImageUnavailable
-                ? gateProjectCover(visibleGateProjects[0] ?? completedGateProjects[0]) ?? `${BASE}/images/showroom-gate-gallery-example.webp`
-                : `${BASE}/images/showroom-gate-gallery-example.webp`}
-              alt={visibleGateProjects[0] && !heroImageUnavailable
-                ? visibleGateProjects[0].descriptionEn?.trim() || `${visibleGateProjects[0].titleEn?.trim() || visibleGateProjects[0].title} — completed gate installation`
-                : "Iron Transformation showroom featuring custom iron gate designs"}
+            <video
+              ref={heroVideoRef}
+              src={`${BASE}/videos/home-hero-reel.mp4`}
+              poster={heroPoster}
+              autoPlay={heroAutoplayEnabled}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              role="img"
+              aria-label={heroGateProject ? heroDescription : "Iron Transformation showroom featuring custom iron gate designs"}
               width={1024}
               height={576}
-              fetchPriority="high"
-              onError={() => setHeroImageUnavailable(true)}
               data-testid="img-home-hero-gate"
             />
           </div>
@@ -567,8 +610,8 @@ export default function Home() {
                 appointmentSelection={appointmentSelection}
                 items={[
                   { label: isEs ? "Nombre" : "Name", value: quickQuote.name },
-                  { label: isEs ? "Correo" : "Email", value: quickQuote.contactPreference === "email" ? quickQuote.email : "" },
-                  { label: isEs ? "Teléfono" : "Phone", value: quickQuote.contactPreference === "call" ? quickQuote.phone : "" },
+                  { label: isEs ? "Correo" : "Email", value: quickQuote.email },
+                  { label: isEs ? "Teléfono" : "Phone", value: quickQuote.phone },
                   { label: isEs ? "Proyecto" : "Project", value: draftProjectLabel },
                   { label: isEs ? "Código postal" : "ZIP code", value: quickQuote.zipCode },
                   { label: isEs ? "Fotos de referencia" : "Reference photos", value: uploadedPhotos.length ? String(uploadedPhotos.length) : "" },
@@ -584,13 +627,16 @@ export default function Home() {
                       <Input id="home-quote-name" required minLength={2} maxLength={160} type="text" autoComplete="name" value={quickQuote.name} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, name: event.target.value })} data-testid="input-home-quote-name" />
                 </label>
                 <label>
-                  <span>{quickQuote.contactPreference === "call" ? (isEs ? "Teléfono *" : "Phone number *") : (isEs ? "Correo electrónico *" : "Email *")}</span>
-                  {quickQuote.contactPreference === "call" ? (
-                        <Input id="home-quote-phone" required minLength={7} maxLength={40} type="tel" autoComplete="tel" inputMode="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, phone: event.target.value })} data-testid="input-home-quote-phone" />
-                  ) : (
-                    <Input id="home-quote-email" required type="email" autoComplete="email" inputMode="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, email: event.target.value })} data-testid="input-home-quote-email" />
-                  )}
+                  <span>{isEs ? "Correo electrónico (opcional)" : "Email address (optional)"}</span>
+                  <Input id="home-quote-email" type="email" autoComplete="email" inputMode="email" aria-describedby="home-quote-contact-hint" value={quickQuote.email} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, email: event.target.value })} data-testid="input-home-quote-email" />
                 </label>
+                <label>
+                  <span>{isEs ? "Teléfono (opcional)" : "Phone number (optional)"}</span>
+                  <Input id="home-quote-phone" minLength={7} maxLength={40} type="tel" autoComplete="tel" inputMode="tel" aria-describedby="home-quote-contact-hint" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, phone: event.target.value })} data-testid="input-home-quote-phone" />
+                </label>
+                <p id="home-quote-contact-hint" className="home-editorial-contact-hint">{isEs
+                  ? "Proporciona un correo electrónico o un teléfono válido. Puedes compartir ambos."
+                  : "Provide a valid email address or phone number. You may include both."}</p>
                 <label>
                   <span>{isEs ? "Código postal *" : "ZIP code *"}</span>
                   <Input
@@ -632,15 +678,6 @@ export default function Home() {
                     </SelectContent>
                   </Select>
                 </label>
-                </div>
-              )}
-              {quickQuoteStep === 1 && (
-                <div className="home-editorial-contact-choice">
-                  <span>{isEs ? "¿Cómo prefieres que te contactemos?" : "How should we contact you?"}</span>
-                  <div>
-                    <Button type="button" variant={quickQuote.contactPreference === "call" ? "secondary" : "outline"} onClick={() => setQuickQuote({ ...quickQuote, contactPreference: "call" })} data-testid="button-home-contact-call">{isEs ? "Llamada" : "Call"}</Button>
-                    <Button type="button" variant={quickQuote.contactPreference === "email" ? "secondary" : "outline"} onClick={() => setQuickQuote({ ...quickQuote, contactPreference: "email" })} data-testid="button-home-contact-email">Email</Button>
-                  </div>
                 </div>
               )}
               {quickQuoteStep === 2 && (
@@ -715,7 +752,8 @@ export default function Home() {
                 <>
                   <dl className="home-editorial-request-review" data-testid="home-quote-review">
                     <div><dt>{isEs ? "Nombre" : "Name"}</dt><dd>{quickQuote.name}</dd></div>
-                    <div><dt>{quickQuote.contactPreference === "call" ? (isEs ? "Teléfono" : "Phone") : (isEs ? "Correo" : "Email")}</dt><dd>{quickQuote.contactPreference === "call" ? quickQuote.phone : quickQuote.email}</dd></div>
+                    {quickQuote.email.trim() && <div><dt>{isEs ? "Correo" : "Email"}</dt><dd>{quickQuote.email}</dd></div>}
+                    {quickQuote.phone.trim() && <div><dt>{isEs ? "Teléfono" : "Phone"}</dt><dd>{quickQuote.phone}</dd></div>}
                     <div><dt>{isEs ? "Proyecto" : "Project"}</dt><dd>{draftProjectLabel}</dd></div>
                     <div><dt>{isEs ? "Código postal" : "ZIP code"}</dt><dd>{quickQuote.zipCode}</dd></div>
                     {quickQuote.projectDetails.trim() && <div><dt>{isEs ? "Detalles" : "Details"}</dt><dd>{quickQuote.projectDetails}</dd></div>}
@@ -735,7 +773,7 @@ export default function Home() {
                       {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Enviar solicitud" : "Send quote request")}
                       {!createQuote.isPending && <ArrowUpRight aria-hidden="true" />}
                     </Button>
-                    <p>{isEs ? "Nuestro equipo revisará tu proyecto y te contactará por el método elegido." : "Our team will review your project and contact you using your chosen method."}</p>
+                    <p>{isEs ? "Nuestro equipo revisará tu proyecto y se pondrá en contacto contigo para conversar sobre los detalles." : "Our team will review your project and get in touch to discuss the details."}</p>
                   </>
                 )}
                 {quickQuoteStep === 2 && (
@@ -832,6 +870,27 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      {publicMapSettings?.enabled && publicMapSettings.widgetEnabled && publishedMapProjects?.length ? (
+        <section className="home-editorial-map" aria-labelledby="home-map-title">
+          <div className="home-editorial-container">
+            <div className="home-editorial-map-heading">
+              <div>
+                <p className="home-editorial-eyebrow">{t("studio_home.map_label")}</p>
+                <h2 id="home-map-title">{t("studio_home.map_title")}</h2>
+                <p>{t("studio_home.map_sub")}</p>
+              </div>
+              <div className="home-editorial-map-actions">
+                <span><MapPin aria-hidden="true" />{t("portfolio.projects_count", { count: publishedMapProjects.length })}</span>
+                <Link href="/portfolio" data-testid="link-home-map-portfolio">
+                  {t("studio_home.gallery_view")} <ArrowUpRight aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+            <CompletedProjectsMap projects={publishedMapProjects} compact />
+          </div>
+        </section>
+      ) : null}
 
       <section id="process" className="home-editorial-container home-editorial-process" aria-labelledby="home-process-title">
         <div className="home-editorial-process-photo" data-home-parallax data-home-reveal>
@@ -1040,8 +1099,8 @@ export default function Home() {
                         appointmentSelection={appointmentSelection}
                         items={[
                           { label: isEs ? "Nombre" : "Name", value: quickQuote.name },
-                          { label: isEs ? "Correo electrónico" : "Email", value: quickQuote.contactPreference === "email" ? quickQuote.email : "" },
-                          { label: isEs ? "Teléfono" : "Phone", value: quickQuote.contactPreference === "call" ? quickQuote.phone : "" },
+                          { label: isEs ? "Correo electrónico" : "Email", value: quickQuote.email },
+                          { label: isEs ? "Teléfono" : "Phone", value: quickQuote.phone },
                           {
                             label: isEs ? "Proyecto" : "Project",
                             value: isEs
@@ -1054,12 +1113,6 @@ export default function Home() {
                               : quickQuote.project,
                           },
                           { label: isEs ? "Ciudad del proyecto" : "Project city", value: quickQuote.city },
-                          {
-                            label: isEs ? "Preferencia de contacto" : "Preferred contact",
-                            value: quickQuote.contactPreference === "call"
-                              ? (isEs ? "Llamada telefónica" : "Phone call")
-                              : (isEs ? "Correo electrónico" : "Email"),
-                          },
                         ]}
                       />
                     </div>
@@ -1071,16 +1124,12 @@ export default function Home() {
                           <Input id="home-quote-name" required type="text" autoComplete="name" value={quickQuote.name} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, name: e.target.value})} className="h-12 w-full" />
                         </label>
                         <label className="block">
-                          <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
-                            {quickQuote.contactPreference === "call"
-                              ? (isEs ? "Teléfono *" : "Phone number *")
-                              : (isEs ? "Correo electrónico *" : "Email *")}
-                          </span>
-                          {quickQuote.contactPreference === "call" ? (
-                            <Input id="home-quote-phone" required type="tel" autoComplete="tel" inputMode="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, phone: e.target.value})} className="h-12 w-full" />
-                          ) : (
-                            <Input id="home-quote-email" required type="email" autoComplete="email" inputMode="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="h-12 w-full" />
-                          )}
+                          <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{isEs ? "Correo electrónico" : "Email address"}</span>
+                          <Input id="home-quote-email" type="email" autoComplete="email" inputMode="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="h-12 w-full" />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{isEs ? "Teléfono" : "Phone number"}</span>
+                          <Input id="home-quote-phone" minLength={7} maxLength={40} type="tel" autoComplete="tel" inputMode="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, phone: e.target.value})} className="h-12 w-full" />
                         </label>
                       </div>
                       <div className="grid grid-cols-1 gap-3">
@@ -1118,16 +1167,6 @@ export default function Home() {
                                 </Button>
                               );
                             })}
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="pt-0">
-                        <div className="mb-2 grid gap-2 border-t border-border pt-4">
-                          <span className="text-xs font-semibold text-muted-foreground">{isEs ? "¿Cómo prefieres que te contactemos?" : "How should we contact you?"}</span>
-                          <div className="grid grid-cols-2 gap-2">
-                            <Button type="button" variant={quickQuote.contactPreference === "call" ? "secondary" : "outline"} onClick={() => setQuickQuote({...quickQuote, contactPreference: "call"})} className="w-full">{isEs ? "Llamada" : "Call"}</Button>
-                            <Button type="button" variant={quickQuote.contactPreference === "email" ? "secondary" : "outline"} onClick={() => setQuickQuote({...quickQuote, contactPreference: "email"})} className="w-full">Email</Button>
                           </div>
                         </div>
                       </div>
