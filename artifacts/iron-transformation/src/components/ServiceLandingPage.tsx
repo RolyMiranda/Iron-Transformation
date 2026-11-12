@@ -13,7 +13,6 @@ import {
   Check,
   Compass,
   Hammer,
-  Mail,
   MapPin,
   Minus,
   Phone,
@@ -26,7 +25,6 @@ import type { LucideIcon } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { formatPhoneForDisplay } from "@/lib/formatPhone";
-import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import GateSystemsSection from "@/components/GateSystemsSection";
 import ServiceDesignCatalog from "@/components/ServiceDesignCatalog";
 import ServiceInstalledWork from "@/components/ServiceInstalledWork";
@@ -167,6 +165,18 @@ const FALLBACK_PROCESS: ServiceProcessStep[] = [
 const FALLBACK_AREAS = ACTIVE_SERVICE_CITY_PAGES.map((city) => city.name);
 const ACTIVE_AREA_NAMES = new Set(FALLBACK_AREAS.map((name) => name.trim().toLowerCase()));
 
+function resolveLeadContact(value: string): { type: "call" | "email"; value: string } | null {
+  const contact = value.trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) && contact.length <= 254) {
+    return { type: "email", value: contact };
+  }
+  if (/^\+?[0-9().\-\s]+$/.test(contact)) {
+    const digits = contact.replace(/\D/g, "");
+    if (digits.length >= 7 && digits.length <= 15) return { type: "call", value: contact };
+  }
+  return null;
+}
+
 export default function ServiceLandingPage({
   config,
   projects,
@@ -229,9 +239,11 @@ export default function ServiceLandingPage({
     hours: isSpanish ? "Horario" : "Hours",
     direct: isSpanish ? "Contacto directo" : "Direct",
     name: isSpanish ? "Nombre" : "Name",
+    contact: isSpanish ? "Teléfono o correo electrónico" : "Phone or email",
     email: isSpanish ? "Correo electrónico" : "Email",
     phone: isSpanish ? "Teléfono" : "Phone",
     city: isSpanish ? "Ciudad" : "City",
+    optionalDetails: isSpanish ? "Detalles opcionales" : "Optional details",
     building: isSpanish ? "¿Qué estás construyendo?" : "Project details",
     submit: isSpanish ? "Enviar consulta" : "Send Inquiry",
     sending: isSpanish ? "Enviando..." : "Sending...",
@@ -304,6 +316,8 @@ export default function ServiceLandingPage({
     city: "",
     projectDetails: "",
   });
+  const [contactValue, setContactValue] = useState("");
+  const [contactError, setContactError] = useState("");
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   useLeadDraft({
     name: formState.name, phone: formState.phone, email: formState.email,
@@ -326,7 +340,6 @@ export default function ServiceLandingPage({
     { label: labels.phone, value: formState.phone },
     { label: labels.city, value: formState.city },
     { label: labels.building, value: formState.projectDetails },
-    { label: isSpanish ? "Seguimiento preferido" : "Preferred follow-up", value: formState.contactPreference === "call" ? (isSpanish ? "Llamada telefónica" : "Phone call") : (isSpanish ? "Correo electrónico" : "Email") },
   ];
 
   const uniqueProjects = useMemo(() => {
@@ -420,11 +433,33 @@ export default function ServiceLandingPage({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isQuoteAppointmentSelectionReady(appointmentSelection)) return;
+    const resolvedContact = resolveLeadContact(contactValue);
+    if (!formState.name.trim() || formState.name.trim().length < 2) {
+      setContactError(isSpanish ? "Escribe tu nombre para continuar." : "Please enter your name to continue.");
+      return;
+    }
+    if (!resolvedContact) {
+      setContactError(isSpanish
+        ? "Escribe un teléfono válido o un correo electrónico válido."
+        : "Enter a valid phone number or email address.");
+      return;
+    }
+    setContactError("");
+    const nextFormState = {
+      ...formState,
+      phone: resolvedContact.type === "call" ? resolvedContact.value : "",
+      email: resolvedContact.type === "email" ? resolvedContact.value : "",
+      contactPreference: resolvedContact.type,
+    };
+    setFormState(nextFormState);
     setFormStatus("sending");
     const lead: ServiceQuoteLead = {
-      ...formState,
-      ...quoteAppointmentPayload(appointmentSelection),
+      ...nextFormState,
+      ...quoteAppointmentPayload(
+        appointmentSelection.appointmentPreference === "book" && !isQuoteAppointmentSelectionReady(appointmentSelection)
+          ? DEFAULT_QUOTE_APPOINTMENT_SELECTION
+          : appointmentSelection,
+      ),
       serviceSlug: config.slug,
       source: sourceSlug,
     };
@@ -441,33 +476,18 @@ export default function ServiceLandingPage({
     if (formStatus !== "idle") setFormStatus("idle");
   };
 
-  const contactPreferenceControl = (idPrefix: string) => (
-    <fieldset className="col-span-full border border-border p-3">
-      <legend className="px-1 text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">
-        {isSpanish ? "¿Cómo prefieres que te contactemos?" : "How should we contact you?"}
-      </legend>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant={formState.contactPreference === "call" ? "secondary" : "outline"}
-          onClick={() => updateForm("contactPreference", "call")}
-          aria-pressed={formState.contactPreference === "call"}
-          data-testid={`button-service-contact-call-${idPrefix}`}
-        >
-          <Phone className="mr-2 h-4 w-4" /> {labels.phone}
-        </Button>
-        <Button
-          type="button"
-          variant={formState.contactPreference === "email" ? "secondary" : "outline"}
-          onClick={() => updateForm("contactPreference", "email")}
-          aria-pressed={formState.contactPreference === "email"}
-          data-testid={`button-service-contact-email-${idPrefix}`}
-        >
-          <Mail className="mr-2 h-4 w-4" /> {labels.email}
-        </Button>
-      </div>
-    </fieldset>
-  );
+  const updateContact = (value: string) => {
+    setContactValue(value);
+    setContactError("");
+    const emailLike = value.includes("@");
+    setFormState((current) => ({
+      ...current,
+      email: emailLike ? value : "",
+      phone: emailLike ? "" : value,
+      contactPreference: emailLike ? "email" : "call",
+    }));
+    if (formStatus !== "idle") setFormStatus("idle");
+  };
 
   const materials = [
     { title: labels.materialIron, detail: labels.materialIronDetail },
@@ -632,6 +652,8 @@ export default function ServiceLandingPage({
                           city: "",
                           projectDetails: "",
                         });
+                        setContactValue("");
+                        setContactError("");
                         setAppointmentSelection(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
                       }}
                       className="min-h-10 border border-border px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground"
@@ -660,78 +682,68 @@ export default function ServiceLandingPage({
                       <input
                         type="text"
                         required
+                        minLength={2}
+                        maxLength={160}
                         value={formState.name}
                         onChange={(event) => updateForm("name", event.target.value)}
                         className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
                         data-testid="input-gate-hero-name"
                       />
                     </label>
-                    {contactPreferenceControl("hero")}
-                    {formState.contactPreference === "call" ? (
-                      <label className="block">
-                        <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.phone} *</span>
-                        <input
-                          type="tel"
-                          required
-                          minLength={7}
-                          maxLength={40}
-                          autoComplete="tel"
-                          value={formState.phone}
-                          onChange={(event) => updateForm("phone", event.target.value)}
-                          className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
-                          data-testid="input-gate-hero-phone"
-                        />
-                      </label>
-                    ) : (
-                      <label className="block">
-                        <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.email} *</span>
-                        <input
-                          type="email"
-                          required
-                          maxLength={254}
-                          autoComplete="email"
-                          value={formState.email}
-                          onChange={(event) => updateForm("email", event.target.value)}
-                          className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
-                          data-testid="input-gate-hero-email"
-                        />
-                      </label>
-                    )}
-                    <label className="block">
-                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.city}</span>
+                    <label className="block sm:col-span-2">
+                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.contact} *</span>
                       <input
                         type="text"
-                        value={formState.city}
-                        onChange={(event) => updateForm("city", event.target.value)}
-                        placeholder={labels.cityPlaceholder}
-                        className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
-                        data-testid="input-gate-hero-city"
+                        required
+                        maxLength={254}
+                        autoComplete="email tel"
+                        value={contactValue}
+                        onChange={(event) => updateContact(event.target.value)}
+                        aria-invalid={Boolean(contactError)}
+                        aria-describedby={contactError ? "gate-hero-contact-error" : undefined}
+                        className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
+                        data-testid="input-gate-hero-contact"
                       />
                     </label>
-                    <label className="block sm:col-span-2">
-                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.building}</span>
-                      <textarea
-                        rows={2}
-                        value={formState.projectDetails}
-                        onChange={(event) => updateForm("projectDetails", event.target.value)}
-                        placeholder={labels.detailsPlaceholder}
-                        className="w-full resize-none border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
-                        data-testid="input-gate-hero-details"
-                      />
-                    </label>
-                    <div className="sm:col-span-2">
-                      <QuoteAppointmentChoice
-                        compact
-                        selection={appointmentSelection}
-                        onChange={setAppointmentSelection}
-                      />
-                    </div>
+                    {contactError && <p id="gate-hero-contact-error" className="text-xs leading-5 text-destructive sm:col-span-2" role="alert">{contactError}</p>}
+                    <details className="border-t border-border pt-3 sm:col-span-2">
+                      <summary className="cursor-pointer text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                        {labels.optionalDetails}
+                      </summary>
+                      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <label className="block">
+                          <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.city}</span>
+                          <input
+                            type="text"
+                            value={formState.city}
+                            onChange={(event) => updateForm("city", event.target.value)}
+                            placeholder={labels.cityPlaceholder}
+                            className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
+                            data-testid="input-gate-hero-city"
+                          />
+                        </label>
+                        <label className="block sm:col-span-2">
+                          <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.building}</span>
+                          <textarea
+                            rows={2}
+                            value={formState.projectDetails}
+                            onChange={(event) => updateForm("projectDetails", event.target.value)}
+                            placeholder={labels.detailsPlaceholder}
+                            className="w-full resize-none border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
+                            data-testid="input-gate-hero-details"
+                          />
+                        </label>
+                        <div className="sm:col-span-2">
+                          <QuoteAppointmentChoice compact selection={appointmentSelection} onChange={setAppointmentSelection} />
+                        </div>
+                      </div>
+                    </details>
                     {formStatus === "error" && (
                       <p className="text-xs leading-5 text-destructive sm:col-span-2">{labels.error}</p>
                     )}
                     <button
                       type="submit"
-                      disabled={formStatus === "sending" || !isQuoteAppointmentSelectionReady(appointmentSelection)}
+                      disabled={formStatus === "sending"}
                       className="inline-flex min-h-12 items-center justify-center gap-3 bg-foreground px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-background transition-colors hover:bg-primary disabled:cursor-wait disabled:opacity-60 sm:col-span-2"
                       data-testid="btn-gate-hero-submit"
                     >
@@ -1120,6 +1132,8 @@ export default function ServiceLandingPage({
                       city: "",
                       projectDetails: "",
                     });
+                    setContactValue("");
+                    setContactError("");
                     setAppointmentSelection(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
                   }}
                 >
@@ -1135,96 +1149,75 @@ export default function ServiceLandingPage({
                   {labels.requestConsultation}
                 </h2>
 
-                <form className="flex flex-col gap-8" onSubmit={handleSubmit}>
-                  <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+                <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                     <div className="group flex flex-col gap-2">
                       <label
                         className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary"
                       >
-                        {labels.name}
+                        {labels.name} *
                       </label>
                       <input
                         type="text"
                         required
+                        minLength={2}
+                        maxLength={160}
                         value={formState.name}
                         onChange={(e) => updateForm("name", e.target.value)}
                         className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
                         data-testid="input-service-name"
                       />
                     </div>
-                    {contactPreferenceControl("bottom")}
-                    {formState.contactPreference === "call" ? (
-                      <div className="group flex flex-col gap-2">
-                        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary">
-                          {labels.phone} *
-                        </label>
-                        <input
-                          type="tel"
-                          required
-                          minLength={7}
-                          maxLength={40}
-                          autoComplete="tel"
-                          value={formState.phone}
-                          onChange={(e) => updateForm("phone", e.target.value)}
-                          className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
-                          data-testid="input-service-phone"
-                        />
-                      </div>
-                    ) : (
-                      <div className="group flex flex-col gap-2">
-                        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary">
-                          {labels.email} *
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          maxLength={254}
-                          autoComplete="email"
-                          value={formState.email}
-                          onChange={(e) => updateForm("email", e.target.value)}
-                          className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
-                          data-testid="input-service-email"
-                        />
-                      </div>
-                    )}
-                    <div className="group flex flex-col gap-2">
-                      <label
-                        className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary"
-                      >
-                        {labels.city}
+                    <div className="group flex flex-col gap-2 md:col-span-2">
+                      <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary">
+                        {labels.contact} *
                       </label>
                       <input
                         type="text"
-                        placeholder={labels.cityPlaceholder}
-                        value={formState.city}
-                        onChange={(e) => updateForm("city", e.target.value)}
-                        className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-ring focus:outline-none"
-                        data-testid="input-service-city"
+                        required
+                        maxLength={254}
+                        autoComplete="email tel"
+                        value={contactValue}
+                        onChange={(event) => updateContact(event.target.value)}
+                        aria-invalid={Boolean(contactError)}
+                        aria-describedby={contactError ? "service-contact-error" : undefined}
+                        className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
+                        data-testid="input-service-contact"
                       />
                     </div>
                   </div>
 
-                  <div className="group mt-2 flex flex-col gap-2">
-                    <label
-                      className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary"
-                    >
-                      {labels.building}
-                    </label>
-                    <textarea
-                      rows={4}
-                      placeholder={labels.detailsPlaceholder}
-                      value={formState.projectDetails}
-                      onChange={(e) => updateForm("projectDetails", e.target.value)}
-                      className="w-full resize-none border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-ring focus:outline-none"
-                      data-testid="input-service-details"
-                    />
-                  </div>
-
-                  <QuoteAppointmentChoice
-                    compact
-                    selection={appointmentSelection}
-                    onChange={setAppointmentSelection}
-                  />
+                  {contactError && <p id="service-contact-error" className="text-sm text-destructive" role="alert">{contactError}</p>}
+                  <details className="border-t border-border pt-4">
+                    <summary className="cursor-pointer text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                      {labels.optionalDetails}
+                    </summary>
+                    <div className="mt-5 flex flex-col gap-5">
+                      <div className="group flex flex-col gap-2">
+                        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground">{labels.city}</label>
+                        <input
+                          type="text"
+                          placeholder={labels.cityPlaceholder}
+                          value={formState.city}
+                          onChange={(event) => updateForm("city", event.target.value)}
+                          className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-ring focus:outline-none"
+                          data-testid="input-service-city"
+                        />
+                      </div>
+                      <div className="group flex flex-col gap-2">
+                        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground">{labels.building}</label>
+                        <textarea
+                          rows={4}
+                          placeholder={labels.detailsPlaceholder}
+                          value={formState.projectDetails}
+                          onChange={(event) => updateForm("projectDetails", event.target.value)}
+                          className="w-full resize-none border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-ring focus:outline-none"
+                          data-testid="input-service-details"
+                        />
+                      </div>
+                      <QuoteAppointmentChoice compact selection={appointmentSelection} onChange={setAppointmentSelection} />
+                    </div>
+                  </details>
 
                   {formStatus === "error" && (
                     <p className="text-sm text-destructive">
@@ -1234,7 +1227,7 @@ export default function ServiceLandingPage({
 
                   <button
                     type="submit"
-                    disabled={formStatus === "sending" || !isQuoteAppointmentSelectionReady(appointmentSelection)}
+                    disabled={formStatus === "sending"}
                     className="mt-4 w-full bg-primary py-5 text-sm font-bold uppercase tracking-wider text-primary-foreground transition-colors disabled:opacity-60"
                     data-testid="btn-service-submit"
                   >

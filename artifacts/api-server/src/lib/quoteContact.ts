@@ -79,6 +79,10 @@ export function getMissingQuoteLocationFields(
 ): QuoteLocationField[] {
   if (allowIncompleteLocation) return [];
 
+  const pageSource = (data.pageSource ?? "").trim().replace(/^\/+|\/+$/g, "");
+  const serviceLandingSources = new Set(["gates", "fencing", "railings", "stairs", "iron-doors"]);
+  if (serviceLandingSources.has(pageSource) || pageSource.startsWith("regional-landing/")) return [];
+
   const hasLegacyProjectDetails = !data.pageSource && [data.style, data.material, data.finish]
     .every((value) => typeof value === "string" && value.trim().length > 0);
   if (hasLegacyProjectDetails) return [];

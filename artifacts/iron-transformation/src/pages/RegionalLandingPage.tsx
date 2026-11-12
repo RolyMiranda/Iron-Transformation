@@ -63,6 +63,18 @@ type Brief = {
   notes: string;
 };
 
+function resolveLeadContact(value: string): { type: "call" | "email"; value: string } | null {
+  const contact = value.trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) && contact.length <= 254) {
+    return { type: "email", value: contact };
+  }
+  if (/^\+?[0-9().\-\s]+$/.test(contact)) {
+    const digits = contact.replace(/\D/g, "");
+    if (digits.length >= 7 && digits.length <= 15) return { type: "call", value: contact };
+  }
+  return null;
+}
+
 function normalize(value: string) {
   return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9,]+/g, " ").trim();
 }
@@ -101,12 +113,13 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<Array<{ name: string; url: string; previewUrl?: string }>>([]);
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
+  const [contactValue, setContactValue] = useState("");
   const [brief, setBrief] = useState<Brief>({
     name: "",
     phone: "",
     email: "",
     contactPreference: "call",
-    city: config.cities[0] ?? "",
+    city: "",
     projectType: config.kind === "gates" ? "Custom gate" : "Iron railing",
     timeline: "",
     budget: "",
@@ -184,6 +197,18 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
 
   const updateBrief = <K extends keyof Brief>(field: K, value: Brief[K]) => setBrief((previous) => ({ ...previous, [field]: value }));
 
+  const updateContact = (value: string) => {
+    setContactValue(value);
+    const emailLike = value.includes("@");
+    setBrief((previous) => ({
+      ...previous,
+      phone: emailLike ? "" : value,
+      email: emailLike ? value : "",
+      contactPreference: emailLike ? "email" : "call",
+    }));
+    setError("");
+  };
+
   const handlePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []).slice(0, 4 - photos.length);
     if (!files.length) return;
@@ -205,39 +230,45 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
   const submitBrief = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(brief.email.trim());
-    const validContact = brief.contactPreference === "call"
-      ? brief.phone.trim().length >= 7
-      : validEmail;
-    if (!brief.name.trim() || !brief.city.trim() || !validContact) {
-      setError(brief.contactPreference === "call"
-        ? (isEs ? "Escribe tu nombre, teléfono y ciudad." : "Please add your name, phone number, and city.")
-        : (isEs ? "Escribe tu nombre, un correo válido y ciudad." : "Please add your name, a valid email, and city."));
+    const resolvedContact = resolveLeadContact(contactValue);
+    if (brief.name.trim().length < 2) {
+      setError(isEs ? "Escribe tu nombre para continuar." : "Please enter your name to continue.");
       return;
     }
-    if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
+    if (!resolvedContact) {
       setError(isEs
-        ? "Elige un horario disponible o quita la propuesta para enviar sin horario."
-        : "Choose an available time or remove the proposal to submit without a preferred time.");
+        ? "Escribe un teléfono válido o un correo electrónico válido."
+        : "Enter a valid phone number or email address.");
       return;
     }
+    const nextBrief = {
+      ...brief,
+      phone: resolvedContact.type === "call" ? resolvedContact.value : "",
+      email: resolvedContact.type === "email" ? resolvedContact.value : "",
+      contactPreference: resolvedContact.type,
+    };
+    setBrief(nextBrief);
+    const effectiveAppointmentSelection =
+      appointmentSelection.appointmentPreference === "book" && !isQuoteAppointmentSelectionReady(appointmentSelection)
+        ? DEFAULT_QUOTE_APPOINTMENT_SELECTION
+        : appointmentSelection;
     createQuote.mutate({
       data: {
-        customerName: brief.name.trim(),
-        customerPhone: brief.phone.trim() || undefined,
-        customerEmail: brief.email.trim() || undefined,
-        city: brief.city,
-        projectType: brief.projectType,
+        customerName: nextBrief.name.trim(),
+        customerPhone: nextBrief.phone.trim() || undefined,
+        customerEmail: nextBrief.email.trim() || undefined,
+        city: nextBrief.city.trim() || undefined,
+        projectType: nextBrief.projectType,
         style: "Custom",
         material: "Solid Iron",
         finish: "Exterior protective finish",
         imageUrls: photos.map((photo) => photo.url),
-        contactPreference: brief.contactPreference,
+        contactPreference: nextBrief.contactPreference,
         pageSource: `regional-landing/${config.slug}`,
-        ...quoteAppointmentPayload(appointmentSelection),
+        ...quoteAppointmentPayload(effectiveAppointmentSelection),
         notes: [
-          `Timeline: ${brief.timeline || "Not decided"}`,
-          `Investment range: ${brief.budget || "Not specified"}`,
+          brief.timeline ? `Timeline: ${brief.timeline}` : "",
+          brief.budget ? `Investment range: ${brief.budget}` : "",
           brief.notes.trim(),
           photos.length ? `${photos.length} photo(s) attached` : "",
         ].filter(Boolean).join("\n\n"),
@@ -245,11 +276,11 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
     }, {
       onSuccess: (response) => {
         if ("id" in response) trackEvent("quote_submitted", { page_source: `regional-landing/${config.slug}`, photos: photos.length }, {
-          email: brief.email, phone: brief.phone, transactionId: response.id,
+          email: nextBrief.email, phone: nextBrief.phone, transactionId: response.id,
         });
         setSubmitted(true);
       },
-      onError: () => setError("We could not send the brief. Please try again or call the studio directly."),
+      onError: () => setError(isEs ? "No pudimos enviar la solicitud. Intenta de nuevo o llama al estudio." : "We could not send the brief. Please try again or call the studio directly."),
     });
   };
 
@@ -285,14 +316,13 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
       label: isEs ? "Plazo estimado" : "Timeline",
       value: brief.timeline
         ? (isEs ? (spanishTimelines[brief.timeline] ?? brief.timeline) : brief.timeline)
-        : (isEs ? "Aún no definido" : "Not decided yet"),
+        : undefined,
     },
     {
       label: isEs ? "Rango de inversión" : "Investment range",
       value: brief.budget ? (isEs ? (spanishBudgets[brief.budget] ?? brief.budget) : brief.budget) : undefined,
     },
     { label: isEs ? "Detalles del proyecto" : "Project details", value: brief.notes },
-    { label: isEs ? "Seguimiento preferido" : "Preferred follow-up", value: isEs ? "Llamada telefónica" : "Phone call" },
   ];
   const confirmationImages = photos.filter((photo) => photo.previewUrl).map((photo) => ({
     src: photo.previewUrl!,
@@ -418,37 +448,46 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
               ) : (
                 <form onSubmit={submitBrief}>
                   <div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: RUST }}>A short brief</div>
-                  <div className="mt-7 grid gap-5 sm:grid-cols-2">
-                    <label className="block text-[10px] font-bold uppercase tracking-[0.14em] sm:col-span-2" style={{ color: SOFT }}>Your name<input required minLength={2} maxLength={160} autoComplete="name" value={brief.name} onChange={(event) => updateBrief("name", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} /></label>
-                    <div className="sm:col-span-2">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "¿Cómo prefieres que te contactemos?" : "How should we reach you?"}</p>
-                      <div className="mt-2 flex gap-2">
-                        {(["call", "email"] as const).map((preference) => (
-                          <button key={preference} type="button" aria-pressed={brief.contactPreference === preference} onClick={() => updateBrief("contactPreference", preference)} className="min-h-10 border px-4 text-[10px] font-bold uppercase tracking-[0.12em]" style={{ borderColor: brief.contactPreference === preference ? RUST : LINE, color: brief.contactPreference === preference ? RUST : SOFT }}>
-                            {preference === "call" ? (isEs ? "Teléfono" : "Phone") : (isEs ? "Correo electrónico" : "Email")}
-                          </button>
-                        ))}
+                  <div className="mt-7 grid gap-5">
+                    <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "Tu nombre *" : "Your name *"}
+                      <input required minLength={2} maxLength={160} autoComplete="name" value={brief.name} onChange={(event) => updateBrief("name", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} data-testid="input-regional-name" />
+                    </label>
+                    <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "Teléfono o correo electrónico *" : "Phone or email *"}
+                      <input required maxLength={254} autoComplete="email tel" type="text" value={contactValue} onChange={(event) => updateContact(event.target.value)} aria-invalid={Boolean(error && !resolveLeadContact(contactValue))} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} data-testid="input-regional-contact" />
+                    </label>
+                  </div>
+                  <details className="mt-6 border-t pt-4" style={{ borderColor: LINE }}>
+                    <summary className="cursor-pointer text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>
+                      {isEs ? "Detalles opcionales" : "Optional details"}
+                    </summary>
+                    <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                      <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "Ciudad del proyecto" : "Project city"}
+                        <select value={brief.city} onChange={(event) => updateBrief("city", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}>
+                          <option value="">{isEs ? "Seleccionar una ciudad (opcional)" : "Select a city (optional)"}</option>
+                          {config.serviceAreas.map((city) => <option key={city} value={city}>{city}</option>)}
+                        </select>
+                      </label>
+                      <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "Plazo" : "Timeline"}
+                        <select value={brief.timeline} onChange={(event) => updateBrief("timeline", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}><option value="">{isEs ? "Aún no definido" : "Not decided yet"}</option><option>Within 1–3 months</option><option>Within 3–6 months</option><option>Planning ahead</option></select>
+                      </label>
+                      <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "Rango de inversión (opcional)" : "Investment range (optional)"}
+                        <select value={brief.budget} onChange={(event) => updateBrief("budget", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}><option value="">{isEs ? "Prefiero no indicarlo" : "Prefer not to say"}</option><option>Under $5,000</option><option>$5,000–$10,000</option><option>$10,000–$20,000</option><option>$20,000+</option></select>
+                      </label>
+                      <label className="block text-[10px] font-bold uppercase tracking-[0.14em] sm:col-span-2" style={{ color: SOFT }}>{isEs ? "Cuéntanos un poco más (opcional)" : "Tell us a little more (optional)"}
+                        <textarea value={brief.notes} onChange={(event) => updateBrief("notes", event.target.value)} className="mt-2 min-h-20 w-full resize-y border-b bg-transparent py-2 text-sm outline-none" style={{ borderColor: "#bdb4a7" }} data-testid="input-regional-notes" />
+                      </label>
+                      <div className="sm:col-span-2">
+                        <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="sr-only" />
+                        <button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: RUST }} data-testid="button-regional-add-photos"><Upload className="h-3.5 w-3.5" /> {uploading ? (isEs ? "Subiendo..." : "Uploading...") : (isEs ? "Agregar fotos opcionales" : "Add optional photos")}</button>
+                        {photos.length > 0 && <div className="mt-2 text-[10px]" style={{ color: SOFT }}>{photos.map((photo) => photo.name).join(" · ")}</div>}
+                      </div>
+                      <div className="sm:col-span-2">
+                        <QuoteAppointmentChoice compact selection={appointmentSelection} onChange={setAppointmentSelection} />
                       </div>
                     </div>
-                    {brief.contactPreference === "call" ? (
-                      <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "Teléfono" : "Phone"} *
-                        <input required minLength={7} maxLength={40} autoComplete="tel" type="tel" value={brief.phone} onChange={(event) => updateBrief("phone", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} />
-                      </label>
-                    ) : (
-                      <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "Correo electrónico" : "Email"} *
-                        <input required maxLength={254} autoComplete="email" type="email" value={brief.email} onChange={(event) => updateBrief("email", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} />
-                      </label>
-                    )}
-                    <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>City<select value={brief.city} onChange={(event) => updateBrief("city", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}>{config.serviceAreas.map((city) => <option key={city}>{city}</option>)}</select></label>
-                    <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Project type<select value={brief.projectType} onChange={(event) => updateBrief("projectType", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}><option>{config.kind === "gates" ? "Custom gate" : "Iron railing"}</option><option>{config.kind === "gates" ? "Pedestrian gate" : "Stair railing"}</option><option>{config.kind === "gates" ? "Automated driveway gate" : "Porch or balcony railing"}</option></select></label>
-                    <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Timeline<select value={brief.timeline} onChange={(event) => updateBrief("timeline", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}><option value="">Not sure yet</option><option>Within 1–3 months</option><option>Within 3–6 months</option><option>Planning ahead</option></select></label>
-                    <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Investment range <span className="font-normal">(optional)</span><select value={brief.budget} onChange={(event) => updateBrief("budget", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}><option value="">Prefer not to say</option><option>Under $5,000</option><option>$5,000–$10,000</option><option>$10,000–$20,000</option><option>$20,000+</option></select></label>
-                  </div>
-                  <label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Tell us a little more <span className="font-normal">(optional)</span><textarea value={brief.notes} onChange={(event) => updateBrief("notes", event.target.value)} className="mt-2 min-h-20 w-full resize-y border-b bg-transparent py-2 text-sm outline-none" style={{ borderColor: "#bdb4a7" }} /></label>
-                  <div className="mt-6"><input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="sr-only" /><button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: RUST }}><Upload className="h-3.5 w-3.5" /> {uploading ? "Uploading…" : "Add optional photos"}</button>{photos.length > 0 && <div className="mt-2 text-[10px]" style={{ color: SOFT }}>{photos.map((photo) => photo.name).join(" · ")}</div>}</div>
-                  <QuoteAppointmentChoice compact selection={appointmentSelection} onChange={setAppointmentSelection} />
+                  </details>
                   {error && <p className="mt-4 text-xs font-semibold text-red-700" role="alert">{error}</p>}
-                  <button type="submit" disabled={createQuote.isPending || uploading || !isQuoteAppointmentSelectionReady(appointmentSelection)} className="mt-8 flex min-h-[52px] w-full items-center justify-center gap-3 px-5 text-[10px] font-bold uppercase tracking-[0.17em] disabled:cursor-wait disabled:opacity-60" style={{ backgroundColor: INK, color: PAPER }}>{createQuote.isPending ? "Sending…" : "Send the brief"} <ArrowRight className="h-4 w-4" style={{ color: GOLD }} /></button>
+                  <button type="submit" disabled={createQuote.isPending || uploading} className="mt-8 flex min-h-[52px] w-full items-center justify-center gap-3 px-5 text-[10px] font-bold uppercase tracking-[0.17em] disabled:cursor-wait disabled:opacity-60" style={{ backgroundColor: INK, color: PAPER }} data-testid="button-regional-submit">{createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Enviar solicitud" : "Send the brief")} <ArrowRight className="h-4 w-4" style={{ color: GOLD }} /></button>
                 </form>
               )}
             </div>

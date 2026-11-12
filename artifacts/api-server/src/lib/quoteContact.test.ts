@@ -83,6 +83,23 @@ test("requires a city but accepts a quote without street address, state, or ZIP"
   );
 });
 
+test("allows service landing quote requests without a city", () => {
+  for (const pageSource of [
+    "gates",
+    "/fencing/",
+    "railings",
+    "stairs",
+    "iron-doors",
+    "regional-landing/custom-iron-gates-clearwater-belleair",
+  ]) {
+    assert.deepEqual(
+      getMissingQuoteLocationFields({ pageSource }),
+      [],
+      `${pageSource} should allow a quote without a city`,
+    );
+  }
+});
+
 test("preserves location compatibility for legacy quotes with project details", () => {
   assert.deepEqual(
     getMissingQuoteLocationFields({

@@ -10,7 +10,7 @@ import type { QuoteInputContactPreference } from './quoteInputContactPreference'
 import type { QuoteInputFulfillmentOption } from './quoteInputFulfillmentOption';
 
 /**
- * A standard short quote requires customerName, projectType, and one valid contact method: customerPhone for phone or call contact, or customerEmail for email contact. The contact method is captured at the start of the quote form. siteAddress, siteState, and zipCode are optional. A valid ZIP enables service-area and travel calculations. City may be omitted for home-studio submissions. Unattributed legacy full quote requests without pageSource may also omit city when they provide style, material, and finish. Captcha fields remain supported for spam protection. Automated call and SMS consents are separate, optional, and never implied by contact preference.
+ * A standard short quote requires customerName, projectType, and one valid contact method: customerPhone for phone or call contact, or customerEmail for email contact. The contact method is captured at the start of the quote form. siteAddress, siteState, and zipCode are optional. A valid ZIP enables service-area and travel calculations. City may be omitted for service-landing, regional-landing, and home-studio submissions. Unattributed legacy full quote requests without pageSource may also omit city when they provide style, material, and finish. Captcha fields remain supported for spam protection. Automated call and SMS consents are separate, optional, and never implied by contact preference.
  */
 export interface QuoteInput {
   /**
