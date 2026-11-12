@@ -25,6 +25,7 @@ import {
 import { generateVisionTextWithFallback, VisionProviderUnavailableError } from "../lib/visionAnalysis";
 import { showroomPortfolioAnalysisSchema } from "../lib/showroomPortfolioAnalysisSchema";
 import { portfolioProjectToShowroomProduct, showroomPortfolioProductId, withShowroomPortfolioProducts, showroomProductReferenceErrors } from "../lib/showroomPortfolio";
+import { buildPinCorrectionExamples } from "../lib/showroomPinLearning";
 import { livePinRevision, LivePinConflict, LivePinValidationError, mergeLivePinChanges } from "../lib/showroomLivePins";
 
 const router: IRouter = Router();
@@ -548,7 +549,7 @@ router.post("/admin/showroom/analyze-portfolio-work", adminAuth, async (req, res
   }
 
   try {
-    const state = await readState();
+    const [state, catalog] = await Promise.all([readState(), showroomCatalog()]);
     const config = state.published ?? state.draft;
     const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
     const categoryPattern = body.data.collectionSlug
@@ -585,6 +586,11 @@ router.post("/admin/showroom/analyze-portfolio-work", adminAuth, async (req, res
       ...allCandidates.filter((candidate) => proposedPinIds.has(candidate.id)),
     ].map((candidate) => [candidate.id, candidate])).values()];
     const candidateIds = candidates.map((candidate) => candidate.id);
+    const learningExamples = buildPinCorrectionExamples(
+      [...(state.draft.productPresentations ?? []), ...(state.published?.productPresentations ?? [])],
+      catalog,
+      candidates,
+    );
     const pinCategories = body.data.collectionSlug
       ? (portfolioPinCategoryLabels[body.data.collectionSlug] ?? body.data.collectionSlug)
       : "not specified";
@@ -605,6 +611,9 @@ ${JSON.stringify(body.data.imageLabels.map((label, index) => ({ index: index + 1
 
 Existing allowed showroom pins:
 ${JSON.stringify(candidates.map(({ id, roomName, pinLabel, category, subcategory, styleFilter }) => ({ id, roomName, pinLabel, category, subcategory, styleFilter })))}
+
+Admin-corrected examples from existing catalog products (use as guidance, not as a substitute for the images):
+${JSON.stringify(learningExamples)}
 
 Pin-assignment rules:
 - Use the images as primary evidence; filenames and catalog identity are supporting context only.
@@ -766,10 +775,11 @@ router.post("/admin/showroom/analyze-product-image", adminAuth, async (req, res)
   }
 
   try {
-    const [product, state] = await Promise.all([
-      showroomCatalog().then((catalog) => catalog.find((item) => item.id === body.data.productId && item.isActive)),
+    const [catalog, state] = await Promise.all([
+      showroomCatalog(),
       readState(),
     ]);
+    const product = catalog.find((item) => item.id === body.data.productId && item.isActive);
     if (!product) {
       res.status(404).json({ error: "El producto no existe o no está activo en el catálogo." });
       return;
@@ -795,6 +805,14 @@ router.post("/admin/showroom/analyze-product-image", adminAuth, async (req, res)
           styleFilter: hotspot.styleFilter ?? "all",
         }];
       }));
+
+    const learningExamples = buildPinCorrectionExamples(
+      [...(state.draft.productPresentations ?? []), ...(state.published?.productPresentations ?? [])],
+      catalog,
+      candidates,
+      product.id,
+      product.category,
+    );
 
     if (!candidates.length) {
       res.json(AnalyzeShowroomProductImageResponse.parse({
@@ -835,6 +853,9 @@ ${JSON.stringify(imageLabels.map((label, index) => ({ index: index + 1, label })
 
 Pins permitidos (elige exactamente uno solo si el producto y sus imágenes coinciden):
 ${JSON.stringify(candidates.map(({ id, label, category, subcategory, styleFilter }) => ({ id, label, category, subcategory, styleFilter })))}
+
+Ejemplos de productos del catálogo cuyos pines corrigió manualmente administración (guía; verifica siempre las imágenes actuales):
+${JSON.stringify(learningExamples)}
 
 Reglas:
 - Todas las imágenes numeradas muestran el mismo producto. Clasifica estilo y formato usando el conjunto completo; no trates cada vista como otro producto.

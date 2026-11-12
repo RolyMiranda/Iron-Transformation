@@ -473,8 +473,8 @@ export default function Home() {
         <div className="home-editorial-gate-grid">
           {[
             { key: "modern", en: "Modern driveway gates", es: "Portones modernos", descEn: "Clean, contemporary designs that enhance privacy and curb appeal.", descEs: "Diseños contemporáneos que elevan la privacidad y la fachada.", image: `${BASE}/images/showroom-reference/showroom-clean.png`, alt: "Modern custom iron driveway gate displayed at the Iron Transformation showroom" },
-            { key: "ornamental", en: "Ornamental gates", es: "Portones ornamentales", descEn: "Timeless decorative designs with strength and lasting character.", descEs: "Detalles decorativos atemporales, con fortaleza y carácter.", image: `${BASE}/images/showroom-gate-gallery-example.webp`, alt: "Ornamental wrought iron gate displayed at the Iron Transformation showroom" },
-            { key: "pedestrian", en: "Pedestrian gates", es: "Portones peatonales", descEn: "A welcoming entrance for walkways, side yards and courtyards.", descEs: "Una entrada acogedora para senderos, patios y pasillos laterales.", image: `${BASE}/images/showroom-entrance.png`, alt: "Custom iron pedestrian entry doors shown in the Iron Transformation showroom" },
+            { key: "ornamental", en: "Ornamental gates", es: "Portones ornamentales", descEn: "Timeless decorative designs with strength and lasting character.", descEs: "Detalles decorativos atemporales, con fortaleza y carácter.", image: `${BASE}/images/gate-hero-verified.jpg`, alt: "Installed ornamental wrought iron driveway gate with scrollwork" },
+            { key: "pedestrian", en: "Pedestrian gates", es: "Portones peatonales", descEn: "A welcoming entrance for walkways, side yards and courtyards.", descEs: "Una entrada acogedora para senderos, patios y pasillos laterales.", image: `${BASE}/images/gates-red-steel-pedestrian.jpg`, alt: "Installed pedestrian steel gate at a residential entry" },
           ].map((gate, index) => (
             <article className="home-editorial-gate-card" key={gate.key} data-home-reveal data-testid={`card-home-gate-${gate.key}`}>
               <img src={gate.image} alt={gate.alt} loading="lazy" decoding="async" />
@@ -514,7 +514,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="home-editorial-container home-editorial-section home-editorial-services" aria-labelledby="home-services-title">
+      <section id="services" className="home-editorial-container home-editorial-section home-editorial-services" aria-labelledby="home-services-title">
         <div className="home-editorial-section-heading" data-home-reveal>
           <div>
             <p className="home-editorial-eyebrow">{isEs ? "Un enfoque completo" : "A complete approach"}</p>
@@ -523,10 +523,10 @@ export default function Home() {
         </div>
         <div className="home-editorial-service-grid">
           {[
-            { key: "fencing", titleEn: "Fencing", titleEs: "Cercas", image: `${BASE}/images/showroom-reference/showroom-clean.png`, alt: "Custom iron gate and matching perimeter fencing in the showroom" },
-            { key: "railings", titleEn: "Railings", titleEs: "Barandales", image: `${BASE}/images/showroom-stair-railings-oct-2026.webp`, alt: "Custom black iron stair railings featured in the Iron Transformation showroom" },
-            { key: "iron-doors", titleEn: "Entry doors", titleEs: "Puertas de entrada", image: `${BASE}/images/showroom-entrance.png`, alt: "Custom iron entry doors displayed at the Iron Transformation showroom" },
-            { key: "stairs", titleEn: "Staircases", titleEs: "Escaleras", image: `${BASE}/images/showroom-stair-railings-oct-2026.webp`, alt: "Custom iron spiral staircase and railings in the Iron Transformation showroom" },
+            { key: "fencing", titleEn: "Fencing", titleEs: "Cercas", image: `${BASE}/images/showroom-v5/scenes/fencing.webp`, alt: "Custom iron perimeter fencing and matching walkway fence at a Florida property" },
+            { key: "railings", titleEn: "Railings", titleEs: "Barandales", image: `${BASE}/images/railing-staircase-01.jpg`, alt: "Installed custom iron stair railing with decorative scrollwork" },
+            { key: "iron-doors", titleEn: "Entry doors", titleEs: "Puertas de entrada", image: `${BASE}/images/door-hero-verified.jpg`, alt: "Installed custom iron double entry door with glass and scrollwork" },
+            { key: "stairs", titleEn: "Staircases", titleEs: "Escaleras", image: `${BASE}/images/stairs/modern-geometric-stair-01.jpg`, alt: "Modern interior staircase with custom iron geometric railings" },
           ].map((service) => (
             <Link href={`/${service.key}`} className="home-editorial-service-card" key={service.key} data-home-reveal data-testid={`link-home-service-${service.key}`}>
               <img src={service.image} alt={service.alt} loading="lazy" decoding="async" />

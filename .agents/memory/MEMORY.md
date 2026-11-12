@@ -124,3 +124,4 @@
 - [Importación masiva del showroom](showroom-zip-import-workflow.md) — ZIP con imágenes y CSV debe iniciar IA y asignar varios pins sin exigir selección manual; errores visibles junto a la carga.
 - [Contratos de salida de visión](vision-output-contracts.md) — esquemas Gemini simples; validación estricta en servidor y esquema explícito en el prompt de proveedores alternos.
 - [DNS y Google Tag Gateway](cloudflare-tag-gateway.md) — GoDaddy dirige el dominio a Replit; migrar solo tras verificar los registros de correo y cada ruta de medición.
+- [Aprendizaje revisado de Mía y los pines](ai-learning.md) — Mía usa notas por audiencia; el analizador visual aprende de asignaciones manuales aprobadas, sin reentrenar pesos.

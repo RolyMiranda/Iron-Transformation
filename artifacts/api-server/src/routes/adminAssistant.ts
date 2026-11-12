@@ -16,8 +16,63 @@ import { callCompletion, generateAssistantSpeech } from "../lib/aiProvider";
 import { listConversationMessages } from "../lib/chatConversations";
 import { listQuickCallbackLauraVoiceCalls } from "../lib/lauraVoice";
 import { extractAssistantReply, limitAssistantReply } from "../lib/adminAssistantReply";
+import {
+  deleteMiaKnowledge,
+  formatMiaKnowledge,
+  listMiaKnowledge,
+  MAX_MIA_KNOWLEDGE_ENTRIES,
+  saveMiaKnowledge,
+} from "../lib/aiLearning";
 
 const router: IRouter = Router();
+
+const miaKnowledgeInput = z.object({
+  title: z.string().trim().min(2).max(120),
+  content: z.string().trim().min(3).max(1000),
+  audience: z.enum(["public", "admin"]),
+});
+
+router.get("/admin/assistant/knowledge", adminAuth, async (_req, res): Promise<void> => {
+  res.json({ entries: await listMiaKnowledge() });
+});
+
+router.post("/admin/assistant/knowledge", adminAuth, async (req, res): Promise<void> => {
+  const parsed = miaKnowledgeInput.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Escribe un título y una nota válidos." });
+    return;
+  }
+  if ((await listMiaKnowledge()).length >= MAX_MIA_KNOWLEDGE_ENTRIES) {
+    res.status(409).json({ error: `Mía ya tiene el máximo de ${MAX_MIA_KNOWLEDGE_ENTRIES} notas. Elimina una antes de agregar otra.` });
+    return;
+  }
+  res.status(201).json({ entry: await saveMiaKnowledge(parsed.data) });
+});
+
+router.put("/admin/assistant/knowledge/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = z.string().uuid().safeParse(req.params.id);
+  const parsed = miaKnowledgeInput.safeParse(req.body);
+  if (!id.success || !parsed.success) {
+    res.status(400).json({ error: "La nota de conocimiento no es válida." });
+    return;
+  }
+  const current = await listMiaKnowledge();
+  if (!current.some((entry) => entry.id === id.data)) {
+    res.status(404).json({ error: "No se encontró la nota de conocimiento." });
+    return;
+  }
+  res.json({ entry: await saveMiaKnowledge(parsed.data, id.data) });
+});
+
+router.delete("/admin/assistant/knowledge/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = z.string().uuid().safeParse(req.params.id);
+  if (!id.success) {
+    res.status(400).json({ error: "La nota de conocimiento no es válida." });
+    return;
+  }
+  await deleteMiaKnowledge(id.data);
+  res.json({ deleted: true });
+});
 
 const destinations = [
   { path: "/admin", label: "Dashboard", description: "resumen general y próximo paso recomendado" },
@@ -429,10 +484,12 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
       .slice(0, 80) || "Administrador";
     const context = await loadAssistantContext();
     const recentHistory = (parsedRequest.data.history ?? []).slice(-8);
+    const knowledgePrompt = formatMiaKnowledge(await listMiaKnowledge(), "admin");
     const rawResponse = await callCompletion([
       {
         role: "system",
         content: [
+          knowledgePrompt,
           `Eres Mía, la secretaria interna de Iron Transformation. La cuenta administrativa conectada se llama ${accountName}; usa ese nombre cuando la saludes.`,
           "Puedes resumir los registros entregados, organizar pendientes y preparar borradores de respuestas o cambios.",
           "No envíes mensajes, no escribas ni borres datos, no cambies citas ni crees recordatorios. Todo cambio es solo una propuesta para que una persona lo revise en la vista existente.",

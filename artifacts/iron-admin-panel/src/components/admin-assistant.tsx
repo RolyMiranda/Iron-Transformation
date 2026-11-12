@@ -1,6 +1,9 @@
-import { useState } from "react";
-import { ArrowUpRight, Bot, CalendarDays, ClipboardList, Copy, LoaderCircle, MessageSquareText, Send } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Bot, CalendarDays, ClipboardList, Copy, LoaderCircle, MessageSquareText, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { adminApiUrl } from "@/lib/admin-api";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 
 type AdminAssistantResult = {
   reply: string;
@@ -14,6 +17,13 @@ type Message = {
   role: "user" | "assistant";
   content: string;
   result?: AdminAssistantResult;
+};
+
+type MiaKnowledgeEntry = {
+  id: string;
+  title: string;
+  content: string;
+  audience: "public" | "admin";
 };
 
 type AdminAssistantProps = {
@@ -47,6 +57,108 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
+  const [knowledgeEntries, setKnowledgeEntries] = useState<MiaKnowledgeEntry[]>([]);
+  const [knowledgeTitle, setKnowledgeTitle] = useState("");
+  const [knowledgeContent, setKnowledgeContent] = useState("");
+  const [knowledgeAudience, setKnowledgeAudience] = useState<MiaKnowledgeEntry["audience"]>("admin");
+  const [editingKnowledgeId, setEditingKnowledgeId] = useState<string | null>(null);
+  const [knowledgeBusy, setKnowledgeBusy] = useState(false);
+  const [knowledgeError, setKnowledgeError] = useState("");
+
+  const loadKnowledge = async () => {
+    try {
+      const response = await fetch(adminApiUrl("/admin/assistant/knowledge"), {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (response.status === 401) {
+        onSessionExpired?.();
+        throw new Error("La sesión administrativa expiró.");
+      }
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "No se pudo cargar el conocimiento de Mía.");
+      setKnowledgeEntries(Array.isArray(payload.entries) ? payload.entries : []);
+    } catch (loadError) {
+      setKnowledgeError(loadError instanceof Error ? loadError.message : "No se pudo cargar el conocimiento de Mía.");
+    }
+  };
+
+  useEffect(() => {
+    void loadKnowledge();
+  }, []);
+
+  const resetKnowledgeForm = () => {
+    setKnowledgeTitle("");
+    setKnowledgeContent("");
+    setKnowledgeAudience("admin");
+    setEditingKnowledgeId(null);
+  };
+
+  const saveKnowledge = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (knowledgeBusy) return;
+    setKnowledgeBusy(true);
+    setKnowledgeError("");
+    try {
+      const endpoint = editingKnowledgeId
+        ? `/admin/assistant/knowledge/${encodeURIComponent(editingKnowledgeId)}`
+        : "/admin/assistant/knowledge";
+      const response = await fetch(adminApiUrl(endpoint), {
+        method: editingKnowledgeId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          title: knowledgeTitle,
+          content: knowledgeContent,
+          audience: knowledgeAudience,
+        }),
+      });
+      if (response.status === 401) {
+        onSessionExpired?.();
+        throw new Error("La sesión administrativa expiró.");
+      }
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "No se pudo guardar la nota.");
+      resetKnowledgeForm();
+      await loadKnowledge();
+    } catch (saveError) {
+      setKnowledgeError(saveError instanceof Error ? saveError.message : "No se pudo guardar la nota.");
+    } finally {
+      setKnowledgeBusy(false);
+    }
+  };
+
+  const editKnowledge = (entry: MiaKnowledgeEntry) => {
+    setEditingKnowledgeId(entry.id);
+    setKnowledgeTitle(entry.title);
+    setKnowledgeContent(entry.content);
+    setKnowledgeAudience(entry.audience);
+    setKnowledgeError("");
+  };
+
+  const removeKnowledge = async (entry: MiaKnowledgeEntry) => {
+    if (!window.confirm(`¿Eliminar la nota “${entry.title}” del conocimiento de Mía?`)) return;
+    setKnowledgeBusy(true);
+    setKnowledgeError("");
+    try {
+      const response = await fetch(adminApiUrl(`/admin/assistant/knowledge/${encodeURIComponent(entry.id)}`), {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (response.status === 401) {
+        onSessionExpired?.();
+        throw new Error("La sesión administrativa expiró.");
+      }
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "No se pudo eliminar la nota.");
+      if (editingKnowledgeId === entry.id) resetKnowledgeForm();
+      await loadKnowledge();
+    } catch (deleteError) {
+      setKnowledgeError(deleteError instanceof Error ? deleteError.message : "No se pudo eliminar la nota.");
+    } finally {
+      setKnowledgeBusy(false);
+    }
+  };
 
   const sendMessage = async (rawMessage = input) => {
     const message = rawMessage.trim();
@@ -126,6 +238,97 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
           </button>
         ))}
       </div>
+
+      <details className="border border-border bg-card" data-testid="mia-knowledge-panel">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <span>
+            <span className="block text-sm font-semibold text-foreground">Enseñarle a Mía</span>
+            <span className="mt-1 block text-xs text-muted-foreground">{knowledgeEntries.length} notas guardadas</span>
+          </span>
+          <span className="text-xs font-semibold text-primary">Administrar conocimiento</span>
+        </summary>
+        <div className="space-y-4 border-t border-border p-4">
+          <p className="max-w-3xl text-xs leading-5 text-muted-foreground">
+            Guarda reglas y datos aprobados para mejorar las respuestas. “Público” también se comparte con el chat del sitio; “Solo panel” queda únicamente para Mía en administración. No incluyas datos personales de clientes.
+          </p>
+          <form className="grid gap-3 md:grid-cols-2" onSubmit={(event) => void saveKnowledge(event)}>
+            <label className="space-y-1.5">
+              <span className="text-xs font-medium text-foreground">Título</span>
+              <Input
+                value={knowledgeTitle}
+                onChange={(event) => setKnowledgeTitle(event.target.value)}
+                required
+                minLength={2}
+                maxLength={120}
+                placeholder="Ej.: Cómo explicamos las visitas"
+                data-testid="input-mia-knowledge-title"
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-medium text-foreground">Quién puede usar esta nota</span>
+              <select
+                value={knowledgeAudience}
+                onChange={(event) => setKnowledgeAudience(event.target.value as MiaKnowledgeEntry["audience"])}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                data-testid="select-mia-knowledge-audience"
+              >
+                <option value="admin">Solo panel</option>
+                <option value="public">Público y panel</option>
+              </select>
+            </label>
+            <label className="space-y-1.5 md:col-span-2">
+              <span className="text-xs font-medium text-foreground">Regla o información aprobada</span>
+              <Textarea
+                value={knowledgeContent}
+                onChange={(event) => setKnowledgeContent(event.target.value)}
+                required
+                minLength={3}
+                maxLength={1000}
+                rows={3}
+                placeholder="Escribe qué debe recordar o cómo debe responder Mía."
+                data-testid="textarea-mia-knowledge-content"
+              />
+            </label>
+            {knowledgeError && <p className="text-sm text-destructive md:col-span-2" role="alert">{knowledgeError}</p>}
+            <div className="flex flex-wrap gap-2 md:col-span-2">
+              <Button type="submit" disabled={knowledgeBusy} data-testid="button-save-mia-knowledge">
+                {knowledgeBusy ? <LoaderCircle className="animate-spin" /> : editingKnowledgeId ? <Pencil /> : <Plus />}
+                {editingKnowledgeId ? "Guardar cambios" : "Guardar para Mía"}
+              </Button>
+              {editingKnowledgeId && (
+                <Button type="button" variant="outline" onClick={resetKnowledgeForm} disabled={knowledgeBusy}>
+                  <X /> Cancelar
+                </Button>
+              )}
+            </div>
+          </form>
+          {knowledgeEntries.length > 0 && (
+            <ul className="space-y-2" aria-label="Notas guardadas para Mía">
+              {knowledgeEntries.map((entry) => (
+                <li key={entry.id} className="flex flex-wrap items-start justify-between gap-3 border border-border bg-background p-3" data-testid={`mia-knowledge-entry-${entry.id}`}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-foreground">{entry.title}</p>
+                      <span className="rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        {entry.audience === "public" ? "Público y panel" : "Solo panel"}
+                      </span>
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{entry.content}</p>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <Button type="button" variant="outline" size="icon" aria-label={`Editar ${entry.title}`} onClick={() => editKnowledge(entry)} disabled={knowledgeBusy}>
+                      <Pencil />
+                    </Button>
+                    <Button type="button" variant="outline" size="icon" aria-label={`Eliminar ${entry.title}`} onClick={() => void removeKnowledge(entry)} disabled={knowledgeBusy}>
+                      <Trash2 />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </details>
 
       <div className="overflow-hidden border border-[#38342e] bg-[#201f1d]">
         <div className="max-h-[min(58vh,560px)] min-h-[280px] space-y-4 overflow-y-auto p-4 sm:p-5" aria-live="polite">

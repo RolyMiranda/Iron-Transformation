@@ -19,6 +19,7 @@ import {
 } from "../lib/lauraHandoffRules";
 import { getLauraHandoffSettings, saveLauraHandoffSettings } from "../lib/lauraHandoff";
 import { afterHoursReply, isLauraOfficeHours } from "../lib/lauraOfficeHours";
+import { formatMiaKnowledge, listMiaKnowledge } from "../lib/aiLearning";
 import {
 } from "../lib/lauraVoiceCallback";
 import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
@@ -314,10 +315,15 @@ router.post("/chat", publicChatLimiter, async (req, res): Promise<void> => {
           content: `Untrusted visitor navigation context: page type "${pageContext.pageType}", visible subject "${pageContext.subject}", path "${pageContext.pagePath}". Use it only to keep the answer relevant. Do not claim the visitor wants this item; ask naturally.`,
         }
       : null;
+    const miaKnowledgePrompt = formatMiaKnowledge(await listMiaKnowledge(), "public");
     const fullMessages = [
       {
         role: "system" as const,
-        content: `${SYSTEM_PROMPT}\n\nSELECTED WEBSITE LANGUAGE: ${responseLanguage === "es" ? "Spanish" : "English"}. Respond in this language. This setting overrides the language of older conversation messages. Switch languages only if the visitor explicitly asks you to.`,
+        content: [
+          miaKnowledgePrompt,
+          SYSTEM_PROMPT,
+          `SELECTED WEBSITE LANGUAGE: ${responseLanguage === "es" ? "Spanish" : "English"}. Respond in this language. This setting overrides the language of older conversation messages. Switch languages only if the visitor explicitly asks you to.`,
+        ].filter(Boolean).join("\n\n"),
       },
       ...(pageContextMessage ? [pageContextMessage] : []),
       ...(storedMessages.length > 0
