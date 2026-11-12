@@ -404,7 +404,7 @@ function ServiceLandingRoute() {
           beforeImageUrl: project.beforeImages?.[0],
           description: localizedText(project.description, spanish ? "es" : "en") || undefined,
           featured: assignment?.isFeatured ?? index === 0,
-          isReference: false,
+           isReference: project.installationStatus !== "completed",
         };
       })
       .filter((project) => project.imageUrl);
