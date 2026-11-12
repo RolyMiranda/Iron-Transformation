@@ -102,3 +102,17 @@ mtime_ms = 1791905153263
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:6dba2fe5-1717-4e6e-b05e-86cba465094a/2a4c99c3-c127-4ee3-8a9f-6ef77c0e288f/4793eb38-cbb8-4563-8725-0c2a8093f5eb"
 storage_version_token = "1791905513529393"
 content_type = "text/csv"
+
+[[outputs]]
+id = "ZskYdRnzwnivaSwwn4bIR"
+uri = "file://generated-artifacts/iron-transformation-home-starter.zip"
+type = "unspecified"
+title = "Iron Transformation — HTML starter"
+description = "ZIP con el HTML adaptable de Home, colores del sistema visual, fuentes locales, imágenes del proyecto y guía para conectar el formulario."
+logical_id = "e0d0ff66-b2c3-47f1-93ae-fc2272490e05"
+content_hash = "sha256:5fcc514181f4b828d541e2ac7accd08de2c6ee6e859b5181c5fd8e9cb8ef06ab"
+size = 1924479
+mtime_ms = 1794498332714
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:6dba2fe5-1717-4e6e-b05e-86cba465094a/e0d0ff66-b2c3-47f1-93ae-fc2272490e05/17b998a4-41c3-435b-8b0d-aae29a873c43"
+storage_version_token = "1794498344477214"
+content_type = "application/octet-stream"
