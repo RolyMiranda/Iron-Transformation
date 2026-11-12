@@ -1,10 +1,10 @@
 ---
 name: Home studio editorial
-description: The public Home follows the approved quiet-industrial editorial direction while keeping production data and conversion paths.
+description: The public Home follows the supplied gate-focused design while keeping production data and conversion paths.
 ---
 
-La Home pública debe mantener la dirección editorial de IronStudio: hero dividido, marfil/carbón/ámbar oxidado, tipografía serif de display, enfoque, trabajo seleccionado, servicios, cotización visible y prueba visual. La navegación global y el footer de producción siguen siendo los del sitio, no una copia aislada del mockup.
+La Home pública se basa visualmente en el ZIP Home Completo: entrada editorial centrada en portones, tipografías locales Instrument Serif/Plus Jakarta Sans, imágenes del boceto identificadas como conceptos y animaciones discretas que respetan reduced motion. El formulario de cotización se mantiene prominente después del hero con CTAs directos. El showroom sigue siendo una opción en `/virtual-showroom`; la navegación global y el footer de producción siguen siendo los del sitio, no una copia aislada del mockup.
 
-**Why:** La variante aprobada comunica mejor el valor artesanal y la intención de contratación que la composición anterior, pero el Home también depende de contenido administrable, galerías persistentes, tienda condicional, SEO, mapa e integraciones reales.
+**Why:** El usuario pidió reemplazar la Home anterior porque el showroom no estaba generando cotizaciones; el ZIP ofrece la dirección comercial nueva, mientras el sitio debe conservar sus fuentes reales de datos y captura de leads.
 
-**How to apply:** Al ajustar el Home, consumir heroes y galería desde sus endpoints, resolver imágenes de trabajo desde portfolio/memberships, ocultar productos cuando la tienda está apagada, conservar mapa/testimonios bilingües y enviar el quick quote al endpoint real en vez de usar estado simulado.
+**How to apply:** Al ajustar el Home, mantener el navbar/footer compartidos, consumir heroes y galería desde sus endpoints, resolver imágenes reales desde portfolio/memberships, ocultar productos cuando la tienda está apagada, conservar mapa/testimonios bilingües y enviar la cotización al API real. El enlace de correo prepara un borrador; nunca afirmar que se envió sin que la persona pulse Enviar.

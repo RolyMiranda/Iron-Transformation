@@ -111,7 +111,7 @@ export default function AISecretary() {
   const [location] = useLocation();
   const { i18n, t } = useTranslation();
   const routePath = location.split("?")[0].replace(/\/+$/, "") || "/";
-  const isShowroom = routePath === "/" || routePath === "/virtual-showroom";
+  const isShowroom = routePath === "/virtual-showroom";
   const siteLanguage = i18n.language.toLowerCase().startsWith("es") ? "es" : "en";
   const greeting = siteLanguage === "es" ? GREETING_ES : GREETING_EN;
   const [open, setOpen] = useState(false);

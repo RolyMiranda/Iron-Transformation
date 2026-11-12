@@ -134,7 +134,7 @@ export default function PublicLayout({ children, immersive = false }: { children
   const [location, setLocation] = useLocation();
   const routePath = location.split("?")[0].replace(/\/+$/, "") || "/";
   const isQuotePage = routePath === "/quote";
-  const isShowroomPage = routePath === "/" || routePath === "/virtual-showroom";
+  const isShowroomPage = routePath === "/virtual-showroom";
   const [headerSearch, setHeaderSearch] = useState("");
   const { itemCount } = useCart();
   const { t, i18n } = useTranslation();

@@ -12,6 +12,7 @@ import PublicLayout from '@/components/layout/PublicLayout';
 import AdminLayout from '@/components/layout/AdminLayout';
 
 import Catalog from '@/pages/Catalog';
+import Home from '@/pages/Home';
 import VirtualShowroom from '@/pages/VirtualShowroom';
 import ProductDetail from '@/pages/ProductDetail';
 import Portfolio from '@/pages/Portfolio';
@@ -330,7 +331,7 @@ function Router() {
         {() => <VirtualShowroom />}
       </Route>
       <Route path="/">
-        {() => <VirtualShowroom />}
+        {() => <LayoutWrapper path="/"><Home /></LayoutWrapper>}
       </Route>
       <Route path="/shop">
         {() => <LayoutWrapper path="/shop"><ShopAvailabilityGate><Shop /></ShopAvailabilityGate></LayoutWrapper>}
@@ -518,7 +519,7 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
 function GlobalOverlays() {
   const [location] = useLocation();
   const path = location.split("?")[0].replace(/\/+$/, "") || "/";
-  if (path === "/" || path === "/virtual-showroom" || location.startsWith("/project-upload/") || location === "/book" || location.startsWith("/schedule/")) return null;
+  if (path === "/virtual-showroom" || location.startsWith("/project-upload/") || location === "/book" || location.startsWith("/schedule/")) return null;
   return (
     <>
       <CookieConsent />

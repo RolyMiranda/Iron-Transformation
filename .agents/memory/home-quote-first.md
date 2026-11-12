@@ -1,10 +1,10 @@
 ---
-name: Formulario rápido primero
-description: Prioridad de composición para la cotización rápida de la Home.
+name: Cotización directa desde la Home
+description: Prioridad de conversión del hero y formulario de la Home.
 ---
 
-La Home debe explicar con claridad que el taller fabrica e instala portones y herrería a medida, mostrar una instalación real y ofrecer dos acciones visibles: explorar portones y solicitar un presupuesto gratuito. El CTA de presupuesto debe permanecer visible en el encabezado y tener presencia en el hero. En el primer viewport, el formulario de cotización aparece antes del titular, los textos, los CTA y la reseña del hero. El formulario inicial debe pedir sólo nombre, teléfono, ciudad y tipo de proyecto; el teléfono sigue siendo obligatorio por el contrato del API y el correo sólo se pide cuando el visitante elige email.
+La Home debe explicar con claridad que el taller fabrica e instala portones y herrería a medida, mostrar trabajo real y ofrecer dos acciones visibles: explorar portones y solicitar un presupuesto gratuito. El CTA de presupuesto debe permanecer visible en el encabezado y en el hero, y llevar directamente al formulario que sigue al hero. El formulario conserva el envío real al API; el visitante elige teléfono o correo como medio de contacto y no necesita adjuntar fotos, medidas ni reservar una visita para empezar.
 
-**Why:** El usuario pidió simplificar la portada y reducir la incertidumbre sobre el siguiente paso sin ocultar la cotización gratuita.
+**Why:** El usuario pidió sustituir la composición anterior por el ZIP Home Completo para recuperar leads; el boceto coloca la historia y el trabajo real primero, con el formulario inmediatamente después.
 
-**How to apply:** Mantener imagen y trabajo real junto al mensaje; hacer visibles el CTA de portones y el CTA gratuito en desktop y móvil; evitar precios inventados y permitir que fotos, medidas y visita queden como opciones, no requisitos para pedir presupuesto.
+**How to apply:** Hacer visible el CTA gratuito en desktop y móvil y dirigirlo al formulario de la misma Home; mantener el borrador de email como alternativa manual sin reemplazar el API ni afirmar envío; evitar precios inventados.

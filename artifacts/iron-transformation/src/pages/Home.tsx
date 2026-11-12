@@ -11,6 +11,7 @@ import {
   Clock,
   Film,
   HardHat,
+  Mail,
   MapPin,
   Phone,
   Ruler,
@@ -54,6 +55,7 @@ import FenceCatalogPromoSection from "@/components/FenceCatalogPromoSection";
 import StairRailingCatalogPromoSection from "@/components/StairRailingCatalogPromoSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 import PublicConsentFields from "@/components/PublicConsentFields";
+import "./Home.css";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FEATURED_PROJECT_SLUG = "snell-isle-custom-double-driveway-gate";
@@ -218,6 +220,9 @@ export default function Home() {
   const [slideIdx, setSlideIdx] = useState(0);
   const [slideVisible, setSlideVisible] = useState(true);
   const [activeWork, setActiveWork] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const [quickQuote, setQuickQuote] = useState<QuickQuoteForm>({
     name: "",
     email: "",
@@ -239,6 +244,64 @@ export default function Home() {
   const appointmentSelection: QuoteAppointmentSelection = DEFAULT_QUOTE_APPOINTMENT_SELECTION;
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncPreference = () => setReducedMotion(preference.matches);
+    syncPreference();
+    preference.addEventListener("change", syncPreference);
+    return () => preference.removeEventListener("change", syncPreference);
+  }, []);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reveals = Array.from(document.querySelectorAll<HTMLElement>("[data-home-reveal]"));
+    if (!reducedMotion.matches && "IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("home-is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+      reveals.forEach((element) => observer.observe(element));
+      return () => observer.disconnect();
+    }
+    reveals.forEach((element) => element.classList.add("home-is-visible"));
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const scenes = Array.from(document.querySelectorAll<HTMLElement>("[data-home-parallax]"));
+    let queued = false;
+    const updateParallax = () => {
+      queued = false;
+      const enabled = !reducedMotion.matches && window.innerWidth > 680;
+      scenes.forEach((scene) => {
+        const rect = scene.getBoundingClientRect();
+        const offset = enabled
+          ? Math.max(-8, Math.min(8, (window.innerHeight / 2 - rect.top - rect.height / 2) * 0.018))
+          : 0;
+        scene.style.setProperty("--home-parallax-offset", `${offset.toFixed(2)}px`);
+      });
+    };
+    const schedule = () => {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(updateParallax);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    reducedMotion.addEventListener("change", schedule);
+    updateParallax();
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      reducedMotion.removeEventListener("change", schedule);
+    };
+  }, []);
 
   useSEO({
     title: seoTitle,
@@ -270,7 +333,7 @@ export default function Home() {
   useEffect(() => {
     if (slideIdx >= slides.length) setSlideIdx(0);
     const current = slides[slideIdx % slides.length];
-    if (slides.length < 2 || current?.mediaType === "video") return;
+    if (reducedMotion || slides.length < 2 || current?.mediaType === "video") return;
     let transition: number | undefined;
     const timer = window.setTimeout(() => {
       setSlideVisible(false);
@@ -283,7 +346,7 @@ export default function Home() {
       window.clearTimeout(timer);
       if (transition !== undefined) window.clearTimeout(transition);
     };
-  }, [slideIdx, slides]);
+  }, [reducedMotion, slideIdx, slides]);
 
   const currentSlide = slides.length ? slides[slideIdx % slides.length] : null;
   const fallbackSlide = FALLBACK_SLIDES[slideIdx % FALLBACK_SLIDES.length];
@@ -464,9 +527,10 @@ export default function Home() {
 
   const services = [
     { slug: "gates", number: "01", title: homeText("serviceCard:gates:title", t("home.svc_gates_title")), detail: homeText("serviceCard:gates:detail", t("studio_home.service_gate_detail")), image: homeServiceImage("gates"), href: "/gates" },
-    { slug: "railings", number: "02", title: homeText("serviceCard:railings:title", t("home.svc_railings_title")), detail: homeText("serviceCard:railings:detail", t("studio_home.service_rail_detail")), image: homeServiceImage("railings"), href: "/railings" },
-    { slug: "iron-doors", number: "03", title: homeText("serviceCard:iron-doors:title", t("home.svc_entrances_title")), detail: homeText("serviceCard:iron-doors:detail", t("studio_home.service_door_detail")), image: homeServiceImage("iron-doors"), href: "/iron-doors" },
-    { slug: "stairs", number: "04", title: homeText("serviceCard:stairs:title", t("home.svc_stairs_title")), detail: homeText("serviceCard:stairs:detail", t("studio_home.service_stairs_detail")), image: homeServiceImage("stairs"), href: "/stairs" },
+    { slug: "fencing", number: "02", title: isEs ? "Cercas" : "Fencing", detail: isEs ? "Cercas de hierro personalizadas para complementar su entrada." : "Custom iron fencing designed to complete the property.", image: `${BASE}/images/home-reference/fencing-concept.png`, href: "/fencing" },
+    { slug: "railings", number: "03", title: homeText("serviceCard:railings:title", t("home.svc_railings_title")), detail: homeText("serviceCard:railings:detail", t("studio_home.service_rail_detail")), image: homeServiceImage("railings"), href: "/railings" },
+    { slug: "iron-doors", number: "04", title: homeText("serviceCard:iron-doors:title", t("home.svc_entrances_title")), detail: homeText("serviceCard:iron-doors:detail", t("studio_home.service_door_detail")), image: homeServiceImage("iron-doors"), href: "/iron-doors" },
+    { slug: "stairs", number: "05", title: homeText("serviceCard:stairs:title", t("home.svc_stairs_title")), detail: homeText("serviceCard:stairs:detail", t("studio_home.service_stairs_detail")), image: homeServiceImage("stairs"), href: "/stairs" },
   ];
   const displayTestimonials = publishedTestimonials?.length
     ? publishedTestimonials.slice(0, 3).map((review) => ({
@@ -487,6 +551,31 @@ export default function Home() {
     .filter((image, index, images) => images.findIndex((candidate) => candidate.imageUrl === image.imageUrl) === index)
     .slice(0, 8);
   const phoneHref = `tel:${businessPhone.replace(/[^\d+]/g, "")}`;
+  const draftProjectLabel = isEs
+    ? ({
+        Gate: "Portón",
+        Railing: "Barandal",
+        "Iron door": "Puerta de hierro",
+        "Iron Door": "Puerta de hierro",
+        Fence: "Cerca",
+        "Stair Railing": "Barandal de escalera",
+        Other: "Otro proyecto",
+      } as Record<string, string>)[quickQuote.project] ?? quickQuote.project
+    : quickQuote.project;
+  const mailDraftContact = quickQuote.contactPreference === "call"
+    ? quickQuote.phone.trim()
+    : quickQuote.email.trim();
+  const mailDraftBody = [
+    isEs ? "Solicitud de cotización desde la página principal" : "Quote request from the home page",
+    "",
+    `${isEs ? "Nombre" : "Name"}: ${quickQuote.name.trim() || (isEs ? "Pendiente" : "Not provided")}`,
+    ...(mailDraftContact ? [`${quickQuote.contactPreference === "call" ? (isEs ? "Teléfono" : "Phone") : (isEs ? "Correo" : "Email")}: ${mailDraftContact}`] : []),
+    ...(quickQuote.city.trim() ? [`${isEs ? "Ciudad" : "City"}: ${quickQuote.city.trim()}`] : []),
+    `${isEs ? "Proyecto" : "Project"}: ${draftProjectLabel}`,
+    ...(quickQuote.projectDetails.trim() ? [`${isEs ? "Detalles" : "Details"}: ${quickQuote.projectDetails.trim()}`] : []),
+    `${isEs ? "Preferencia de contacto" : "Preferred contact"}: ${quickQuote.contactPreference === "call" ? (isEs ? "Llamada" : "Phone call") : (isEs ? "Correo electrónico" : "Email")}`,
+  ].join("\n");
+  const mailDraftHref = `mailto:sales@irontransformation.com?subject=${encodeURIComponent(isEs ? `Cotización de ${draftProjectLabel}` : `${draftProjectLabel} estimate`)}&body=${encodeURIComponent(mailDraftBody)}`;
 
   const quoteFlowIdRef = useRef<string | null>(null);
   if (!quoteFlowIdRef.current) quoteFlowIdRef.current = createAnalyticsFlowId();
@@ -589,23 +678,24 @@ export default function Home() {
   };
 
   return (
-    <div className="w-full bg-[#f2eee6] pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-[#292a26] xl:pb-0">
-      <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
-        <div className="mx-auto grid max-w-[1480px] grid-cols-1 xl:grid-cols-[0.86fr_1.14fr]">
-           <div className="flex min-h-0 flex-col justify-start px-6 py-6 sm:px-8 lg:px-12 xl:min-h-0 xl:p-6">
-            <div className="flex flex-col">
+    <div className="home-page w-full bg-background pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-foreground xl:pb-0">
+      <section id="top" className="home-hero scroll-mt-20 border-b border-border bg-background">
+        <div className="home-hero-grid mx-auto grid max-w-7xl grid-cols-1 xl:grid-cols-[0.92fr_1.08fr]">
+           <div className="home-hero-content flex min-h-0 flex-col justify-center px-6 py-10 sm:px-8 lg:px-12 xl:py-16">
+            <div className="home-hero-flow flex flex-col">
+              <div className="home-hero-copy" data-home-reveal>
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
                 <span className="h-px w-8 bg-[#c87c3e]" />
                 {heroEyebrow}
               </div>
-              <h1 className="mt-4 max-w-[700px] text-[36px] font-semibold leading-[0.94] tracking-[-0.065em] text-[#292a26] sm:text-[44px] xl:text-[48px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+              <h1 className="mt-4 max-w-[700px] text-5xl font-normal leading-[0.94] tracking-tight text-foreground sm:text-6xl xl:text-7xl">
                 {heroTitle1}
                 {" "}
-                <em className="font-normal text-[#c87c3e]">{heroTitleAccent}</em>
+                <em className="font-normal text-primary">{heroTitleAccent}</em>
                 {" "}
                 {heroTitle2}
               </h1>
-              <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{heroSub}</p>
+              <p className="mt-6 max-w-[410px] text-base leading-7 text-muted-foreground">{heroSub}</p>
               <p className="mt-3 max-w-[440px] text-sm leading-6 text-muted-foreground">
                 {isEs
                   ? "Fabricamos e instalamos portones y barandales a medida."
@@ -613,32 +703,33 @@ export default function Home() {
                 {" "}
                 {isEs ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN}
               </p>
-               <Link
+                <Link
                  href="/gates"
-                  className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
+                   className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-foreground px-5 text-xs font-bold uppercase tracking-widest text-background transition-colors hover:bg-foreground/90"
                  data-testid="link-home-hero-gates"
                >
-                  {isEs ? "Explorar nuestros portones" : "Explore our gates"} <ArrowUpRight className="h-3.5 w-3.5 text-[#e5a05e]" />
+                   {isEs ? "Explorar nuestros portones" : "Explore our gates"} <ArrowUpRight className="h-4 w-4 text-primary" />
                </Link>
-                <Link
-                  href="/quote"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90"
+                <a
+                  href="#quote"
+                   className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 border border-primary bg-primary px-5 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90"
                   data-testid="link-home-hero-quote"
                 >
                   {isEs ? "Obtener presupuesto gratis" : "Get a free estimate"}
                   <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                </a>
                 {publicSettings?.googleReviewsUrl && publicSettings.googleReviewsRating && publicSettings.googleReviewsCount && (
                   <a
                     href={publicSettings.googleReviewsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-foreground underline decoration-primary/60 underline-offset-4 hover:text-primary"
+                    className="mt-4 inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-foreground underline decoration-primary/60 underline-offset-4 hover:text-primary"
                   >
                     {isEs ? "Opiniones de Google" : "Google reviews"} · {publicSettings.googleReviewsRating}/5 · {publicSettings.googleReviewsCount}
                   </a>
                 )}
-                  <div id="quote" className="order-first mb-8 max-w-[500px] scroll-mt-28">
+              </div>
+              <div id="quote" className="home-quote scroll-mt-28" data-home-reveal>
                   <form
                     onSubmit={handleQuickQuote}
                     onFocusCapture={handleQuickQuoteActivity}
@@ -656,7 +747,7 @@ export default function Home() {
                     <div className="text-center py-6">
                       <Check className="mx-auto h-10 w-10 text-[#c87c3e] mb-3" />
                       <p className="text-sm font-bold text-[#292a26] uppercase tracking-widest">
-                        {isEs ? "Solicitud enviada" : "Request sent"}
+                        {isEs ? "Solicitud recibida" : "Request received"}
                       </p>
                       <p className="mt-2 text-xs text-[#68645d]">
                           {isEs ? "Recibimos tu solicitud. Las fotos, medidas y una visita son opcionales; nuestro equipo te indicará cómo compartirlas." : "We received your request. Photos, measurements, and a site visit are optional; our team will let you know how to share them."}
@@ -787,6 +878,19 @@ export default function Home() {
                           {!createQuote.isPending && <ArrowRight className="h-4 w-4 shrink-0" />}
                         </Button>
                       </div>
+                      <div className="space-y-1 border-t border-border pt-3">
+                        <a
+                          href={mailDraftHref}
+                          className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-foreground underline decoration-primary/60 underline-offset-4 transition-colors hover:text-primary"
+                          data-testid="link-home-prepare-email"
+                        >
+                          <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
+                          {isEs ? "O prepara un correo con estos datos" : "Or prepare an email with these details"}
+                        </a>
+                        <p className="text-[11px] leading-5 text-muted-foreground">
+                          {isEs ? "Se abrirá tu aplicación de correo; pulsa Enviar para entregar la solicitud." : "Your email app will open; press Send to deliver the request."}
+                        </p>
+                      </div>
                     </div>
                   )}
                  </form>
@@ -804,8 +908,9 @@ export default function Home() {
                     <div className="text-[10px] font-bold text-[#c87c3e]">03</div>
                     <div className="text-[9px] font-bold uppercase tracking-widest text-[#292a26] mt-1">{isEs ? "Cotización Firme" : "Firm Quote"}</div>
                   </div>
-                  </div>
               </div>
+              </div>
+              <div className="home-proof-stack" data-home-reveal>
 
               {publishedTestimonials?.[0] && (
                 <div className="mt-6 pt-6 border-t border-[#d7d0c4] max-w-[500px]">
@@ -852,12 +957,13 @@ export default function Home() {
               )}
             </div>
           </div>
-             <div className="relative min-h-[390px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] sm:min-h-[480px] xl:min-h-0 xl:border-l xl:border-t-0">
+          </div>
+             <div data-home-parallax className="home-hero-image relative min-h-[390px] overflow-hidden border-t border-border bg-muted sm:min-h-[480px] xl:min-h-0 xl:border-l xl:border-t-0">
              {currentSlide && isVideoSlide ? (
                <video
                  key={currentSlide.id}
                  src={currentSlide.imageUrl}
-                 autoPlay
+                  autoPlay={!reducedMotion}
                  muted
                  playsInline
                  onEnded={advanceHeroSlide}
@@ -886,7 +992,7 @@ export default function Home() {
       <FenceCatalogPromoSection />
       <StairRailingCatalogPromoSection />
 
-      <section id="services" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#f2eee6]">
+      <section id="services" data-home-reveal className="scroll-mt-20 border-b border-border bg-background">
         <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
           <div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end">
             <div>
@@ -913,9 +1019,35 @@ export default function Home() {
                   <div className={`${service.slug === "gates" ? "text-[42px] sm:text-[54px]" : "text-[29px]"} font-semibold leading-none tracking-[-0.04em]`} style={{ fontFamily: "Georgia, serif" }}>{service.title}</div>
                   <div className="mt-2 max-w-sm text-[11px] text-[#ddd5c8]">{service.detail}</div>
                   {service.slug === "gates" && <div className="mt-5 inline-flex items-center gap-2 bg-[#e5a05e] px-4 py-3 text-[9px] font-bold uppercase tracking-[0.17em] text-[#292a26]">{isEs ? "Explorar especialidad" : "Explore the specialty"} <ArrowRight className="h-3.5 w-3.5" /></div>}
+              {service.slug === "fencing" && <span className="mt-3 inline-flex bg-background/90 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-foreground">{isEs ? "Concepto visual" : "Visual concept"}</span>}
                 </div>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="home-showroom-section border-b border-border bg-card" data-home-reveal>
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 lg:grid-cols-2 lg:gap-12 lg:px-12 lg:py-16">
+          <div
+            className="home-showroom-visual"
+            style={{ backgroundImage: `linear-gradient(90deg, hsl(var(--foreground) / 0.04), hsl(var(--foreground) / 0.18)), url("${BASE}/images/home-reference/design-reference.png")` }}
+            role="img"
+            aria-label={isEs ? "Concepto de inspiración para showroom virtual" : "Virtual showroom inspiration concept"}
+          >
+            <span>{isEs ? "Concepto visual" : "Visual concept"}</span>
+          </div>
+          <div>
+            <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{isEs ? "Inspiración a tu manera" : "Inspiration, your way"}</div>
+            <h2 className="mt-4 max-w-xl text-4xl font-normal leading-tight text-foreground sm:text-5xl">
+              {isEs ? <>¿Necesitas inspiración?<br /><em className="text-primary">Explora el showroom.</em></> : <>Need inspiration?<br /><em className="text-primary">Explore the showroom.</em></>}
+            </h2>
+            <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground">
+              {isEs ? "Explora estilos modernos y ornamentales para encontrar una dirección para tu espacio." : "Browse modern and ornamental styles to find a direction for your space."}
+            </p>
+            <Link href="/virtual-showroom" className="mt-6 inline-flex min-h-12 items-center gap-3 border border-foreground px-5 text-xs font-bold uppercase tracking-widest text-foreground transition-colors hover:bg-foreground hover:text-background" data-testid="link-home-virtual-showroom">
+              {isEs ? "Explorar el showroom virtual" : "Explore the virtual showroom"} <ArrowUpRight className="h-4 w-4 text-primary" />
+            </Link>
           </div>
         </div>
       </section>
@@ -962,7 +1094,7 @@ export default function Home() {
         </section>
       )}
 
-      <section id="approach" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#e8e1d7]">
+      <section id="approach" data-home-reveal className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#e8e1d7]">
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="border-b border-[#d0c7b9] px-5 py-14 sm:px-8 lg:border-b-0 lg:border-r lg:px-12 lg:py-20">
              <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{homeText("approachLabel", t("studio_home.approach_label"))}</div>
@@ -983,11 +1115,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="work" className="scroll-mt-20 bg-[#292a26] text-[#f2eee6]">
+      <section id="work" data-home-reveal className="scroll-mt-20 bg-[#292a26] text-[#f2eee6]">
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.54fr_1.46fr]">
           <div className="flex flex-col justify-between px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
             <div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">{t("studio_home.work_label")}</div><h2 className="mt-6 text-[48px] font-semibold leading-[0.93] tracking-[-0.07em] sm:text-[62px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.work_title_1")}<br /><em className="font-normal text-[#e5a05e]">{t("studio_home.work_title_2")}</em></h2><p className="mt-7 max-w-[310px] text-[13px] leading-6 text-[#ada99e]">{activeProject.note}</p></div>
-             <div className="mt-12"><div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.17em] text-[#aaa69b]"><span className="font-mono text-[#e5a05e]">0{activeWork + 1}</span> / 0{work.length}<span className="h-px w-12 bg-[#5d5f56]" />{activeProject.location}</div><div className="mt-5 flex gap-2"><button onClick={() => setActiveWork((index) => (index - 1 + work.length) % work.length)} className="flex h-11 w-11 items-center justify-center border border-[#5d5f56] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]" aria-label={t("studio_home.work_previous")}><ChevronLeft className="h-4 w-4" /></button><button onClick={() => setActiveWork((index) => (index + 1) % work.length)} className="flex h-11 w-11 items-center justify-center border border-[#5d5f56] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]" aria-label={t("studio_home.work_next")}><ChevronRight className="h-4 w-4" /></button></div><Link href="/gates" className="mt-6 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#e5a05e] hover:text-[#f1b477]">{isEs ? "Ver todos los portones" : "See all gate work"} <ArrowRight className="h-3.5 w-3.5" /></Link></div>
+              <div className="mt-12"><div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.17em] text-[#aaa69b]"><span className="font-mono text-[#e5a05e]">0{activeWork + 1}</span> / 0{work.length}<span className="h-px w-12 bg-[#5d5f56]" />{activeProject.location}</div><div className="mt-5 flex gap-2"><Button type="button" variant="outline" size="icon" onClick={() => setActiveWork((index) => (index - 1 + work.length) % work.length)} className="h-11 w-11 border-[#5d5f56] text-background hover:border-primary hover:text-primary" aria-label={t("studio_home.work_previous")} data-testid="button-home-work-previous"><ChevronLeft className="h-4 w-4" /></Button><Button type="button" variant="outline" size="icon" onClick={() => setActiveWork((index) => (index + 1) % work.length)} className="h-11 w-11 border-[#5d5f56] text-background hover:border-primary hover:text-primary" aria-label={t("studio_home.work_next")} data-testid="button-home-work-next"><ChevronRight className="h-4 w-4" /></Button></div><Link href="/gates" className="mt-6 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#e5a05e] hover:text-[#f1b477]">{isEs ? "Ver todos los portones" : "See all gate work"} <ArrowRight className="h-3.5 w-3.5" /></Link></div>
           </div>
             <div className="relative min-h-[430px] overflow-hidden bg-[#e8e1d7] lg:min-h-[620px]"><img key={activeProject.image} src={activeProject.image} alt={managedImageAlts[activeProject.image] ?? activeProject.title} width={1400} height={1000} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain transition-opacity duration-500" /><div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-transparent to-transparent" /><div className="absolute bottom-7 left-6 right-6 flex items-end justify-between gap-5 sm:bottom-10 sm:left-10 sm:right-10"><div><div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">{activeProject.type}</div><div className="mt-2 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{activeProject.title}</div></div><Link href={activeProject.href} className="hidden h-12 w-12 items-center justify-center bg-[#e5a05e] text-[#292a26] transition-colors hover:bg-[#f1b477] sm:flex" aria-label={t("studio_home.work_view")}><ArrowUpRight className="h-5 w-5" /></Link></div></div>
         </div>
@@ -1059,7 +1191,7 @@ export default function Home() {
       </section>
 
       {recentWorkProjects.length > 0 && (
-        <section id="recent-work" className="border-b border-[#d7d0c4] bg-[#f2eee6]">
+        <section id="recent-work" data-home-reveal className="border-b border-[#d7d0c4] bg-[#f2eee6]">
           <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
             <div className="flex flex-col justify-between gap-6 border-b border-[#cfc6b8] pb-8 sm:flex-row sm:items-end">
               <div>
