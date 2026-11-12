@@ -1,26 +1,15 @@
 import { useLeadDraft } from "@/hooks/useLeadDraft";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
   ArrowUpRight,
   Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Film,
-  HardHat,
   Mail,
-  MapPin,
   Phone,
-  Ruler,
-  ShieldCheck,
-  Star,
 } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
-import { useCreateQuote, useGetPublicMapSettings, useGetSiteContentPage, useListMarketingPosts, useListPortfolio, useListPublishedMapProjects, useListTestimonials, type MarketingPost, type Product } from "@workspace/api-client-react";
+import { useCreateQuote, useGetSiteContentPage } from "@workspace/api-client-react";
 import {
   DEFAULT_QUOTE_APPOINTMENT_SELECTION,
   quoteAppointmentPayload,
@@ -29,81 +18,14 @@ import {
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
-import { productPath, projectPath } from "@/lib/seoPaths";
-import { localizedText } from "@/lib/localizedText";
 import { createAnalyticsFlowId, trackEvent, type AnalyticsEventName } from "@/lib/analytics";
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
-import { getManagedImageAlts } from "@/lib/imageAlt";
-import { ImagePreview } from "@/components/ImagePreview";
-import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { siteText } from "@/lib/siteContent";
-import { portfolioCoverImage } from "@/lib/portfolioImages";
-import { ACTIVE_SERVICE_CITY_PAGES, SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
-import {
-  FALLBACK_GALLERY,
-  FALLBACK_HERO,
-  FALLBACK_ORNAMENT,
-  FALLBACK_RAILING,
-  FALLBACK_STAIRS,
-  FEATURED_PORTON_IMAGE,
-  HOME_SERVICE_IMAGE_CONFIGS,
-} from "@/lib/homePageImages";
-import GateSystemsSection from "@/components/GateSystemsSection";
-import GateCatalogPromoSection from "@/components/GateCatalogPromoSection";
-import FenceCatalogPromoSection from "@/components/FenceCatalogPromoSection";
-import StairRailingCatalogPromoSection from "@/components/StairRailingCatalogPromoSection";
-import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 import PublicConsentFields from "@/components/PublicConsentFields";
 import "./Home.css";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
-const FEATURED_PROJECT_SLUG = "snell-isle-custom-double-driveway-gate";
-const BULK_ORNAMENT_REFERENCE = `${BASE}/images/quote/ornament-bulk-reference.png`;
-
-function projectCoverImage(project: {
-  galleryImages?: string[];
-  afterImages?: string[];
-  beforeImages?: string[];
-}) {
-  return portfolioCoverImage(project);
-}
-
-interface HeroSlide {
-  id: number;
-  sloganEn: string;
-  sloganEs: string;
-  imageUrl: string;
-  mediaType?: "image" | "video";
-}
-
-interface HomeGalleryImage {
-  id: number;
-  imageUrl: string;
-  altText: string;
-  sortOrder: number;
-}
-
-interface HomeReel {
-  id: number;
-  videoUrl: string;
-  posterUrl: string | null;
-  language: "both" | "en" | "es";
-  sortOrder: number;
-  isActive: boolean;
-}
-
-function marketingCopy(post: MarketingPost, field: "label" | "title" | "description" | "cta", language: "en" | "es") {
-  const suffix = language === "en" ? "En" : "Es";
-  const alternateSuffix = language === "en" ? "Es" : "En";
-  const selected = post[`${field}${suffix}` as keyof MarketingPost];
-  const alternate = post[`${field}${alternateSuffix}` as keyof MarketingPost];
-  return typeof selected === "string" && selected.trim()
-    ? selected
-    : typeof alternate === "string"
-      ? alternate
-      : "";
-}
 
 const SERVICE_AREA_COPY_MARKERS = [
   /\bwe serve(?: all of)?\b/i,
@@ -144,7 +66,7 @@ interface QuickQuoteForm {
   name: string;
   email: string;
   phone: string;
-  city: string;
+  zipCode: string;
   contactPreference: "call" | "email";
   project: "Gate" | "Railing" | "Iron Door" | "Fence" | "Stair Railing" | "Other";
   projectDetails: string;
@@ -152,41 +74,11 @@ interface QuickQuoteForm {
   transactionalSmsConsent: boolean;
 }
 
-const FALLBACK_SLIDES: HeroSlide[] = [
-  { id: 0, sloganEn: "Custom iron entry & gate.", sloganEs: "Entrada y portón de hierro a medida.", imageUrl: FEATURED_PORTON_IMAGE },
-  { id: 1, sloganEn: "Behind every gate, a craftsman with vision.", sloganEs: "Detrás de cada portón, un artesano con visión.", imageUrl: FALLBACK_HERO },
-  { id: 2, sloganEn: "We don't sell metal. We sell mastery.", sloganEs: "No vendemos metal. Vendemos maestría.", imageUrl: FALLBACK_STAIRS },
-];
-
-const HOME_FEATURED_CITY_SLUGS = new Set([
-  "clearwater",
-  "tampa",
-  "st-petersburg",
-  "lakeland",
-  "sarasota",
-  "orlando",
-  "kissimmee",
-  "disney-area",
-  "winter-garden",
-  "fort-myers",
-  "cape-coral",
-  "naples",
-]);
-const SERVICE_AREAS = ACTIVE_SERVICE_CITY_PAGES.filter((city) => HOME_FEATURED_CITY_SLUGS.has(city.slug));
-
-const FALLBACK_TESTIMONIALS = [
-  { name: "Roberto Méndez", location: "Tampa, FL", rating: 5, text: "Iron Transformation built a stunning driveway gate for our home in South Tampa. The craftsmanship is incredible—neighbors stop to ask about it every week.", project: "Custom driveway gate" },
-  { name: "Patricia Walsh", location: "Clearwater, FL", rating: 5, text: "We needed custom railings for a commercial property and they delivered beyond expectations. On time, on budget, and the powder coat finish still looks brand new.", project: "Commercial railing project" },
-  { name: "James & Sandra Torres", location: "Wesley Chapel, FL", rating: 5, text: "Our iron front door is the best investment we've made in this house. The detail work on the scrolls is hand-forged—you can tell the difference immediately.", project: "Double iron entry door" },
-];
-
 export default function Home() {
   const { t, i18n } = useTranslation();
   const isEs = i18n.language.startsWith("es");
   const { data: savedHomePage } = useGetSiteContentPage("home");
   const homeContent = (savedHomePage?.page?.content ?? {}) as Record<string, unknown>;
-  const homeConfigured = savedHomePage?.configured === true;
-  const homeText = (key: string, fallback: string) => siteText(homeContent, key, isEs ? "es" : "en", fallback);
   const fallbackSeoTitle = savedHomePage?.page
     ? "Iron Transformation"
     : isEs
@@ -201,33 +93,12 @@ export default function Home() {
   const seoDescription = removeServiceAreaClaim(
     siteText(homeContent, "seoDescription", isEs ? "es" : "en", fallbackSeoDescription),
   ) || fallbackSeoDescription;
-  const heroEyebrow = removeServiceAreaClaim(
-    homeText("heroEyebrow", t("studio_home.hero_eyebrow")),
-  ) || t("studio_home.hero_eyebrow");
-  const heroTitle1 = removeServiceAreaClaim(
-    homeText("heroTitle1", t("studio_home.hero_title_1")),
-  ) || t("studio_home.hero_title_1");
-  const heroTitleAccent = removeServiceAreaClaim(
-    homeText("heroTitleAccent", t("studio_home.hero_title_em")),
-  ) || t("studio_home.hero_title_em");
-  const heroTitle2 = removeServiceAreaClaim(
-    homeText("heroTitle2", t("studio_home.hero_title_2")),
-  ) || t("studio_home.hero_title_2");
-  const heroSub = removeServiceAreaClaim(
-    homeText("heroSub", t("studio_home.hero_sub")),
-  ) || t("studio_home.hero_sub");
   const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
-  const [slideIdx, setSlideIdx] = useState(0);
-  const [slideVisible, setSlideVisible] = useState(true);
-  const [activeWork, setActiveWork] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
   const [quickQuote, setQuickQuote] = useState<QuickQuoteForm>({
     name: "",
     email: "",
     phone: "",
-    city: "",
+    zipCode: "",
     contactPreference: "call",
     project: "Gate",
     projectDetails: "",
@@ -237,21 +108,12 @@ export default function Home() {
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
   useLeadDraft({
     name: quickQuote.name, phone: quickQuote.phone, email: quickQuote.email,
-    city: quickQuote.city, project: quickQuote.project, source: "home",
+    zipCode: quickQuote.zipCode, project: quickQuote.project, source: "home",
     contactPreference: quickQuote.contactPreference,
   }, quickQuoteSent);
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const appointmentSelection: QuoteAppointmentSelection = DEFAULT_QUOTE_APPOINTMENT_SELECTION;
   const createQuote = useCreateQuote();
-  const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncPreference = () => setReducedMotion(preference.matches);
-    syncPreference();
-    preference.addEventListener("change", syncPreference);
-    return () => preference.removeEventListener("change", syncPreference);
-  }, []);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -320,236 +182,6 @@ export default function Home() {
       .catch(() => undefined);
   }, []);
 
-  const { data: apiSlides } = useQuery<HeroSlide[]>({
-    queryKey: ["/api/hero-slides"],
-    queryFn: () => fetch(`${BASE}/api/hero-slides`).then((response) => response.json()),
-    staleTime: 60_000,
-    refetchInterval: 30_000,
-  });
-  // An empty successful response means the admin intentionally removed every
-  // slide. Keep the fallback only while the API has not returned data.
-  const slides = apiSlides ?? FALLBACK_SLIDES;
-
-  useEffect(() => {
-    if (slideIdx >= slides.length) setSlideIdx(0);
-    const current = slides[slideIdx % slides.length];
-    if (reducedMotion || slides.length < 2 || current?.mediaType === "video") return;
-    let transition: number | undefined;
-    const timer = window.setTimeout(() => {
-      setSlideVisible(false);
-      transition = window.setTimeout(() => {
-        setSlideIdx((index) => (index + 1) % slides.length);
-        setSlideVisible(true);
-      }, 350);
-    }, 6000);
-    return () => {
-      window.clearTimeout(timer);
-      if (transition !== undefined) window.clearTimeout(transition);
-    };
-  }, [reducedMotion, slideIdx, slides]);
-
-  const currentSlide = slides.length ? slides[slideIdx % slides.length] : null;
-  const fallbackSlide = FALLBACK_SLIDES[slideIdx % FALLBACK_SLIDES.length];
-  const heroSlideSlogan = currentSlide
-    ? removeServiceAreaClaim(isEs ? currentSlide.sloganEs : currentSlide.sloganEn)
-      || (isEs ? fallbackSlide.sloganEs : fallbackSlide.sloganEn)
-    : "";
-  const configuredHeroImage = typeof homeContent.heroImageUrl === "string" && homeContent.heroImageUrl
-    ? homeContent.heroImageUrl
-    : "";
-  // Keep the editorial slide copy, but lead with the clean completed gate installation
-  // instead of the legacy composite artwork in the first stored slide.
-  const isVideoSlide = currentSlide?.mediaType === "video";
-  const currentImage = isVideoSlide || !currentSlide
-    ? ""
-    : configuredHeroImage || currentSlide.imageUrl || FALLBACK_HERO;
-  const advanceHeroSlide = () => {
-    if (slides.length < 2) return;
-    setSlideVisible(false);
-    window.setTimeout(() => {
-      setSlideIdx((index) => (index + 1) % slides.length);
-      setSlideVisible(true);
-    }, 350);
-  };
-
-  const { data: publicSettings } = useQuery<{
-    showShopOnHome?: boolean;
-    shopEnabled?: boolean;
-    googleReviewsUrl?: string | null;
-    googleReviewsRating?: string | null;
-    googleReviewsCount?: string | null;
-    seasonalPromoEnabled?: boolean;
-    seasonalPromoLabelEn?: string | null;
-    seasonalPromoLabelEs?: string | null;
-    seasonalPromoTextEn?: string | null;
-    seasonalPromoTextEs?: string | null;
-    seasonalPromoCtaEn?: string | null;
-    seasonalPromoCtaEs?: string | null;
-    hiringBannerEnabled?: boolean;
-  }>({
-    queryKey: ["/api/seo/public-settings"],
-    queryFn: async () => {
-      const response = await fetch(`${BASE}/api/seo/public-settings`);
-      if (!response.ok) throw new Error("Failed to load public settings");
-      return response.json();
-    },
-  });
-  const shopVisible = publicSettings?.shopEnabled === true && publicSettings.showShopOnHome !== false;
-  const { data: homeShopProducts, isLoading: isShopProductsLoading } = useQuery<Product[]>({
-    queryKey: ["/api/products/home-shop"],
-    queryFn: async () => {
-      const response = await fetch(`${BASE}/api/products/home-shop`);
-      if (!response.ok) throw new Error("Failed to load shop products");
-      return response.json();
-    },
-    enabled: shopVisible,
-  });
-  const { data: homeGalleryImages = [] } = useQuery<HomeGalleryImage[]>({
-    queryKey: ["/api/home-gallery"],
-    queryFn: async () => {
-      const response = await fetch(`${BASE}/api/home-gallery`);
-      if (!response.ok) throw new Error("Failed to load home gallery");
-      return response.json();
-    },
-    staleTime: 60_000,
-  });
-  const { data: marketingPosts = [] } = useListMarketingPosts();
-  const { data: homeReels = [] } = useQuery<HomeReel[]>({
-    queryKey: ["/api/home-reels"],
-    queryFn: async () => {
-      const response = await fetch(`${BASE}/api/home-reels`);
-      if (!response.ok) throw new Error("Failed to load home reels");
-      return response.json();
-    },
-    staleTime: 60_000,
-  });
-  const { data: portfolioProjects } = useListPortfolio();
-  const { data: publishedTestimonials } = useListTestimonials();
-  const { data: publicMapSettings } = useGetPublicMapSettings();
-  const { data: publishedMapProjects } = useListPublishedMapProjects();
-  const readyHomeShopProducts = (homeShopProducts ?? []).filter((product) => {
-    const hasImages = Array.isArray(product.imageUrls) && product.imageUrls.length > 0;
-    if (product.isUpcoming) return hasImages;
-    const hasPrice = (typeof product.price === "number" && product.price > 0)
-      || (typeof product.pricePerFt === "number" && product.pricePerFt > 0);
-    if (product.pickupOnly) {
-      return hasPrice && hasImages && typeof product.inventoryQuantity === "number" && product.inventoryQuantity > 0;
-    }
-    return hasPrice && hasImages;
-  });
-  const pickupProducts = readyHomeShopProducts.filter((product) => !product.isUpcoming && product.pickupOnly);
-  const upcomingProducts = readyHomeShopProducts.filter((product) => product.isUpcoming);
-  const shippableShopProducts = readyHomeShopProducts.filter((product) => !product.isUpcoming && !product.pickupOnly);
-  const homeShopPreviewProducts = [...upcomingProducts, ...shippableShopProducts];
-
-  useEffect(() => {
-    const urls = [
-      ...(portfolioProjects ?? []).flatMap((project) => [portfolioCoverImage(project)].filter((url): url is string => Boolean(url))),
-      ...(homeShopProducts ?? []).flatMap((product) => product.imageUrls ?? []),
-    ];
-    const uniqueUrls = [...new Set(urls.filter((url): url is string => Boolean(url)))];
-    void getManagedImageAlts(uniqueUrls).then(setManagedImageAlts);
-  }, [homeShopProducts, portfolioProjects]);
-
-  const portfolioImage = (projectSlug: string, collectionSlug: string, fallback: string) => {
-    const project = portfolioProjects?.find(
-      (candidate) => candidate.slug === projectSlug
-        && candidate.collectionSlugs?.includes(collectionSlug)
-        && portfolioCoverImage(candidate),
-    );
-    return portfolioCoverImage(project) ?? fallback;
-  };
-
-  const selectedWorkProjects = homeConfigured
-    ? (savedHomePage?.assignments ?? [])
-      .filter((assignment) => assignment.isActive)
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .flatMap((assignment) => {
-        const project = portfolioProjects?.find((candidate) => candidate.id === assignment.projectId);
-        return project?.installationStatus === "completed" && projectCoverImage(project) ? [project] : [];
-      })
-    : [...(portfolioProjects ?? [])]
-      .filter((project) => project.installationStatus === "completed" && projectCoverImage(project) && project.collectionSlugs?.length)
-      .sort((a, b) => {
-        if (a.slug === FEATURED_PROJECT_SLUG) return -1;
-        if (b.slug === FEATURED_PROJECT_SLUG) return 1;
-        if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
-        return b.id - a.id;
-      })
-      .slice(0, 3);
-
-  const work = selectedWorkProjects.length
-    ? selectedWorkProjects.map((project) => ({
-        title: project.title,
-        type: project.type,
-        location: project.city ? `${project.city}${project.city === "Multiple Florida locations" ? "" : ", Florida"}` : "Florida",
-        image: projectCoverImage(project) ?? FEATURED_PORTON_IMAGE,
-        note:
-          localizedText(project.description, isEs ? "es" : "en") ||
-          (isEs ? `Instalación completada de ${project.type} en ${project.city ?? "Florida"}.` : `Completed ${project.type.toLowerCase()} installation in ${project.city ?? "Florida"}.`),
-        href: projectPath(project),
-      }))
-    : [
-        {
-          title: t("studio_home.work_gate_title"),
-          type: t("studio_home.work_gate_type"),
-          location: t("studio_home.work_gate_location"),
-          image: FEATURED_PORTON_IMAGE,
-          note: t("studio_home.work_gate_note"),
-          href: "/portfolio",
-        },
-      ];
-  const activeProject = work[activeWork % work.length];
-  const activeRealProject = selectedWorkProjects[activeWork % Math.max(selectedWorkProjects.length, 1)];
-  const recentWorkProjects = homeConfigured
-    ? [...selectedWorkProjects]
-      .sort((a, b) => {
-        const dateDifference = (b.completedAt ? Date.parse(b.completedAt) : 0) - (a.completedAt ? Date.parse(a.completedAt) : 0);
-        return dateDifference || b.id - a.id;
-      })
-      .slice(0, 8)
-    : [];
-  const visibleMarketingPosts = marketingPosts
-    .filter((post) => post.language === "both" || post.language === (isEs ? "es" : "en"))
-    .slice(0, 3);
-  const visibleHomeReels = homeReels
-    .filter((reel) => reel.language === "both" || reel.language === (isEs ? "es" : "en"))
-    .slice(0, 8);
-
-  const homeServiceImage = (slug: string) => {
-    const config = HOME_SERVICE_IMAGE_CONFIGS.find((item) => item.slug === slug);
-    if (!config) return "";
-    const configuredImage = homeContent[`serviceCard:${slug}:imageUrl`];
-    return typeof configuredImage === "string" && configuredImage
-      ? configuredImage
-      : portfolioImage(config.projectSlug, config.collectionSlug, config.fallback);
-  };
-
-  const services = [
-    { slug: "gates", number: "01", title: homeText("serviceCard:gates:title", t("home.svc_gates_title")), detail: homeText("serviceCard:gates:detail", t("studio_home.service_gate_detail")), image: homeServiceImage("gates"), href: "/gates" },
-    { slug: "fencing", number: "02", title: isEs ? "Cercas" : "Fencing", detail: isEs ? "Cercas de hierro personalizadas para complementar su entrada." : "Custom iron fencing designed to complete the property.", image: `${BASE}/images/home-reference/fencing-concept.png`, href: "/fencing" },
-    { slug: "railings", number: "03", title: homeText("serviceCard:railings:title", t("home.svc_railings_title")), detail: homeText("serviceCard:railings:detail", t("studio_home.service_rail_detail")), image: homeServiceImage("railings"), href: "/railings" },
-    { slug: "iron-doors", number: "04", title: homeText("serviceCard:iron-doors:title", t("home.svc_entrances_title")), detail: homeText("serviceCard:iron-doors:detail", t("studio_home.service_door_detail")), image: homeServiceImage("iron-doors"), href: "/iron-doors" },
-    { slug: "stairs", number: "05", title: homeText("serviceCard:stairs:title", t("home.svc_stairs_title")), detail: homeText("serviceCard:stairs:detail", t("studio_home.service_stairs_detail")), image: homeServiceImage("stairs"), href: "/stairs" },
-  ];
-  const displayTestimonials = publishedTestimonials?.length
-    ? publishedTestimonials.slice(0, 3).map((review) => ({
-        name: review.customerName,
-        location: "Florida",
-        rating: review.rating,
-        text: review.reviewText,
-        project: t("studio_home.verified_review"),
-      }))
-    : FALLBACK_TESTIMONIALS;
-  const configuredFallbackGallery = FALLBACK_GALLERY.map((image, index) => ({
-    ...image,
-    imageUrl: homeText(`homeGalleryFallback:${index}`, image.imageUrl),
-  }));
-  const galleryImages = (homeGalleryImages.length
-    ? [...homeGalleryImages, ...configuredFallbackGallery]
-    : [...work.map((item, index) => ({ id: index, imageUrl: item.image, altText: item.title, sortOrder: index })), ...configuredFallbackGallery])
-    .filter((image, index, images) => images.findIndex((candidate) => candidate.imageUrl === image.imageUrl) === index)
-    .slice(0, 8);
   const phoneHref = `tel:${businessPhone.replace(/[^\d+]/g, "")}`;
   const draftProjectLabel = isEs
     ? ({
@@ -570,7 +202,7 @@ export default function Home() {
     "",
     `${isEs ? "Nombre" : "Name"}: ${quickQuote.name.trim() || (isEs ? "Pendiente" : "Not provided")}`,
     ...(mailDraftContact ? [`${quickQuote.contactPreference === "call" ? (isEs ? "Teléfono" : "Phone") : (isEs ? "Correo" : "Email")}: ${mailDraftContact}`] : []),
-    ...(quickQuote.city.trim() ? [`${isEs ? "Ciudad" : "City"}: ${quickQuote.city.trim()}`] : []),
+    ...(quickQuote.zipCode.trim() ? [`ZIP code: ${quickQuote.zipCode.trim()}`] : []),
     `${isEs ? "Proyecto" : "Project"}: ${draftProjectLabel}`,
     ...(quickQuote.projectDetails.trim() ? [`${isEs ? "Detalles" : "Details"}: ${quickQuote.projectDetails.trim()}`] : []),
     `${isEs ? "Preferencia de contacto" : "Preferred contact"}: ${quickQuote.contactPreference === "call" ? (isEs ? "Llamada" : "Phone call") : (isEs ? "Correo electrónico" : "Email")}`,
@@ -647,7 +279,7 @@ export default function Home() {
           customerName: quickQuote.name.trim(),
           customerEmail: quickQuote.contactPreference === "email" ? quickQuote.email.trim() || undefined : undefined,
           customerPhone: quickQuote.contactPreference === "call" ? quickQuote.phone.trim() || undefined : undefined,
-          city: quickQuote.city.trim() || undefined,
+          zipCode: quickQuote.zipCode.trim() || undefined,
           projectType: quickQuote.project,
           notes: quickQuote.project === "Other" ? quickQuote.projectDetails.trim() || undefined : undefined,
           contactPreference: quickQuote.contactPreference,
@@ -677,6 +309,263 @@ export default function Home() {
     );
   };
 
+  return (
+    <main className="home-editorial-page" data-testid="home-content">
+      <section className="home-editorial-hero" aria-labelledby="home-editorial-title">
+        <div className="home-editorial-container home-editorial-hero-grid">
+          <div className="home-editorial-hero-copy" data-home-reveal>
+            <p className="home-editorial-eyebrow">{isEs ? "Portones personalizados · Hechos para tu propiedad" : "Custom gates · Made for your property"}</p>
+            <h1 id="home-editorial-title" data-testid="heading-home-hero">
+              {isEs ? <>Una entrada<br />mejor.<br /><em>Hecha para ti.</em></> : <>A better<br />entrance.<br /><em>Built around you.</em></>}
+            </h1>
+            <p className="home-editorial-hero-description">
+              {isEs
+                ? "Portones vehiculares y peatonales a medida. Diseñados, fabricados e instalados por Iron Transformation."
+                : "Custom driveway and pedestrian gates. Designed, fabricated and installed by Iron Transformation."}
+            </p>
+            <a className="home-editorial-button" href="#quote" data-testid="link-home-hero-quote">
+              {isEs ? "Cotiza tu portón" : "Get my gate estimate"} <ArrowUpRight aria-hidden="true" />
+            </a>
+            <a className="home-editorial-phone" href={phoneHref} data-testid="link-home-hero-phone">
+              <Phone aria-hidden="true" /> {isEs ? "Llama" : "Call"} {businessPhone}
+            </a>
+            <p className="home-editorial-note">{isEs ? "Moderno y ornamental · Medidas a medida · Cercas coordinadas" : "Modern & ornamental · Custom sizes · Matching fencing"}</p>
+          </div>
+          <div className="home-editorial-hero-photo" data-home-parallax data-home-reveal>
+            <img
+              src={`${BASE}/images/showroom-gate-gallery-example.webp`}
+              alt="Custom modern and ornamental iron gates displayed in the Iron Transformation showroom"
+              width={1024}
+              height={576}
+              fetchPriority="high"
+              data-testid="img-home-hero-gate"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section id="quote" className="home-editorial-container home-editorial-estimate" aria-labelledby="home-estimate-title" data-home-reveal>
+        <form
+          className="home-editorial-estimate-card"
+          onSubmit={handleQuickQuote}
+          onFocusCapture={handleQuickQuoteActivity}
+          onChangeCapture={handleQuickQuoteActivity}
+          onInvalidCapture={handleNativeQuoteValidation}
+          data-testid="form-home-quick-quote"
+        >
+          <div className="home-editorial-estimate-heading">
+            <div>
+              <h2 id="home-estimate-title" data-testid="heading-home-estimate">{isEs ? "Cuéntanos sobre tu proyecto." : "Tell us about your project."}</h2>
+              <p>{isEs ? "¿Aún no tienes un diseño? Te podemos ayudar." : "No design selected? We can help."}</p>
+            </div>
+            <span>{isEs ? "Solicitud sin compromiso" : "No-obligation request"}</span>
+          </div>
+          {quickQuoteSent ? (
+            <div className="home-editorial-success" role="status" data-testid="status-home-quote-success">
+              <Check aria-hidden="true" />
+              <div>
+                <strong>{isEs ? "Solicitud recibida" : "Request received"}</strong>
+                <p>{isEs ? "Recibimos tu solicitud. Nuestro equipo te contactará para revisar los detalles." : "We received your request. Our team will contact you to review the details."}</p>
+              </div>
+              <QuoteSubmissionSummary
+                appointmentSelection={appointmentSelection}
+                items={[
+                  { label: isEs ? "Nombre" : "Name", value: quickQuote.name },
+                  { label: isEs ? "Correo" : "Email", value: quickQuote.contactPreference === "email" ? quickQuote.email : "" },
+                  { label: isEs ? "Teléfono" : "Phone", value: quickQuote.contactPreference === "call" ? quickQuote.phone : "" },
+                  { label: isEs ? "Proyecto" : "Project", value: draftProjectLabel },
+                  { label: isEs ? "Código postal" : "ZIP code", value: quickQuote.zipCode },
+                ]}
+              />
+            </div>
+          ) : (
+            <>
+              <div className="home-editorial-form-grid">
+                <label>
+                  <span>{isEs ? "Nombre completo *" : "Full name *"}</span>
+                  <Input id="home-quote-name" required type="text" autoComplete="name" value={quickQuote.name} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, name: event.target.value })} data-testid="input-home-quote-name" />
+                </label>
+                <label>
+                  <span>{quickQuote.contactPreference === "call" ? (isEs ? "Teléfono *" : "Phone number *") : (isEs ? "Correo electrónico *" : "Email *")}</span>
+                  {quickQuote.contactPreference === "call" ? (
+                    <Input id="home-quote-phone" required type="tel" autoComplete="tel" inputMode="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, phone: event.target.value })} data-testid="input-home-quote-phone" />
+                  ) : (
+                    <Input id="home-quote-email" required type="email" autoComplete="email" inputMode="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, email: event.target.value })} data-testid="input-home-quote-email" />
+                  )}
+                </label>
+                <label>
+                  <span>{isEs ? "Código postal *" : "ZIP code *"}</span>
+                  <Input
+                    id="home-quote-zip"
+                    required
+                    type="text"
+                    autoComplete="postal-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{5}(-[0-9]{4})?"
+                    maxLength={10}
+                    value={quickQuote.zipCode}
+                    onFocus={handleFormInteraction}
+                    onChange={(event) => setQuickQuote({ ...quickQuote, zipCode: event.target.value })}
+                    data-testid="input-home-quote-zip"
+                  />
+                </label>
+                <label>
+                  <span>{isEs ? "Tipo de proyecto *" : "Project type *"}</span>
+                  <select value={quickQuote.project} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, project: event.target.value as QuickQuoteForm["project"] })} data-testid="select-home-quote-project">
+                    <option value="Gate">{isEs ? "Portón" : "Gate"}</option>
+                    <option value="Railing">{isEs ? "Barandal" : "Railing"}</option>
+                    <option value="Iron Door">{isEs ? "Puerta de hierro" : "Iron door"}</option>
+                    <option value="Fence">{isEs ? "Cerca" : "Fence"}</option>
+                    <option value="Stair Railing">{isEs ? "Barandal de escalera" : "Stair railing"}</option>
+                    <option value="Other">{isEs ? "Otro proyecto" : "Other project"}</option>
+                  </select>
+                </label>
+                {quickQuote.project === "Other" && (
+                  <label className="home-editorial-details">
+                    <span>{isEs ? "Cuéntanos qué tienes en mente (opcional)" : "Tell us what you have in mind (optional)"}</span>
+                    <textarea value={quickQuote.projectDetails} maxLength={3000} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, projectDetails: event.target.value })} data-testid="textarea-home-quote-details" />
+                  </label>
+                )}
+              </div>
+              <div className="home-editorial-contact-choice">
+                <span>{isEs ? "¿Cómo prefieres que te contactemos?" : "How should we contact you?"}</span>
+                <div>
+                  <Button type="button" variant={quickQuote.contactPreference === "call" ? "secondary" : "outline"} onClick={() => setQuickQuote({ ...quickQuote, contactPreference: "call" })} data-testid="button-home-contact-call">{isEs ? "Llamada" : "Call"}</Button>
+                  <Button type="button" variant={quickQuote.contactPreference === "email" ? "secondary" : "outline"} onClick={() => setQuickQuote({ ...quickQuote, contactPreference: "email" })} data-testid="button-home-contact-email">Email</Button>
+                </div>
+              </div>
+              <PublicConsentFields
+                idPrefix="home"
+                showOptionalNotice={false}
+                showTransactionalSmsConsent={false}
+                automatedVoiceCallConsent={quickQuote.automatedVoiceCallConsent}
+                transactionalSmsConsent={quickQuote.transactionalSmsConsent}
+                onAutomatedVoiceCallConsentChange={(checked) => setQuickQuote((current) => ({ ...current, automatedVoiceCallConsent: checked }))}
+                onTransactionalSmsConsentChange={(checked) => setQuickQuote((current) => ({ ...current, transactionalSmsConsent: checked }))}
+              />
+              {quickQuoteError && <p className="home-editorial-error" role="alert" data-testid="status-home-quote-error">{quickQuoteError}</p>}
+              <div className="home-editorial-form-submit">
+                <Button type="submit" disabled={createQuote.isPending} data-testid="button-home-quote-submit">
+                  {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Solicitar mi cotización" : "Request my estimate")}
+                  {!createQuote.isPending && <ArrowUpRight aria-hidden="true" />}
+                </Button>
+                <p>{isEs ? "Nuestro equipo revisará tu proyecto y te contactará." : "Our team will review your project and get in touch."}</p>
+              </div>
+              <div className="home-editorial-mail-link">
+                <a href={mailDraftHref} data-testid="link-home-prepare-email">
+                  <Mail aria-hidden="true" /> {isEs ? "O prepara un correo con estos datos" : "Or prepare an email with these details"}
+                </a>
+                <p>{isEs ? "Se abrirá tu aplicación de correo; pulsa Enviar para entregar la solicitud." : "Your email app will open; press Send to deliver the request."}</p>
+              </div>
+            </>
+          )}
+        </form>
+      </section>
+
+      <section id="gates" className="home-editorial-container home-editorial-section" aria-labelledby="home-gates-title">
+        <div className="home-editorial-section-heading" data-home-reveal>
+          <div>
+            <p className="home-editorial-eyebrow">{isEs ? "Tu entrada, tu estilo" : "Your entrance, your style"}</p>
+            <h2 id="home-gates-title" data-testid="heading-home-gates">{isEs ? "Encuentra el portón ideal para tu hogar." : "Find the right gate for your home."}</h2>
+            <p>{isEs ? "Elige un punto de partida. Cada diseño se fabrica para adaptarse." : "Choose a starting point. Every design is made to fit."}</p>
+          </div>
+        </div>
+        <div className="home-editorial-gate-grid">
+          {[
+            { key: "modern", en: "Modern driveway gates", es: "Portones modernos", descEn: "Clean, contemporary designs that enhance privacy and curb appeal.", descEs: "Diseños contemporáneos que elevan la privacidad y la fachada.", image: `${BASE}/images/showroom-reference/showroom-clean.png`, alt: "Modern custom iron driveway gate displayed at the Iron Transformation showroom" },
+            { key: "ornamental", en: "Ornamental gates", es: "Portones ornamentales", descEn: "Timeless decorative designs with strength and lasting character.", descEs: "Detalles decorativos atemporales, con fortaleza y carácter.", image: `${BASE}/images/showroom-gate-gallery-example.webp`, alt: "Ornamental wrought iron gate displayed at the Iron Transformation showroom" },
+            { key: "pedestrian", en: "Pedestrian gates", es: "Portones peatonales", descEn: "A welcoming entrance for walkways, side yards and courtyards.", descEs: "Una entrada acogedora para senderos, patios y pasillos laterales.", image: `${BASE}/images/showroom-entrance.png`, alt: "Custom iron pedestrian entry doors shown in the Iron Transformation showroom" },
+          ].map((gate, index) => (
+            <article className="home-editorial-gate-card" key={gate.key} data-home-reveal data-testid={`card-home-gate-${gate.key}`}>
+              <img src={gate.image} alt={gate.alt} loading="lazy" decoding="async" />
+              <div>
+                <p className="home-editorial-card-index">0{index + 1} / {isEs ? "Portones" : "Gates"}</p>
+                <h3>{isEs ? gate.es : gate.en}</h3>
+                <p>{isEs ? gate.descEs : gate.descEn}</p>
+                <a href="#quote" onClick={() => setQuickQuote((current) => ({ ...current, project: "Gate" }))} data-testid={`link-home-estimate-${gate.key}`}>
+                  {isEs ? "Cotiza este estilo" : "Get an estimate"} <ArrowUpRight aria-hidden="true" />
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="process" className="home-editorial-container home-editorial-process" aria-labelledby="home-process-title">
+        <div className="home-editorial-process-photo" data-home-parallax data-home-reveal>
+          <img src={`${BASE}/images/showroom-stair-railings-oct-2026.webp`} alt="Iron Transformation team member reviewing custom iron gates and stair railings in the workshop showroom" loading="lazy" decoding="async" />
+        </div>
+        <div className="home-editorial-process-copy" data-home-reveal>
+          <p className="home-editorial-eyebrow">{isEs ? "Hecho con intención" : "Made with purpose"}</p>
+          <h2 id="home-process-title">{isEs ? <>De tu idea<br />a la instalación.</> : <>From your idea<br />to installation.</>}</h2>
+          <p>{isEs ? "Un equipo para el diseño, la fabricación y la instalación." : "One team for design, fabrication and installation."}</p>
+          <ol>
+            {[
+              [isEs ? "Cuéntanos tu proyecto" : "Share your project", isEs ? "Dinos qué necesitas, tu estilo y el espacio." : "Tell us what you need, your style and your space."],
+              [isEs ? "Confirma diseño y medidas" : "Confirm design & measurements", isEs ? "Revisamos la abertura, materiales y detalles de instalación." : "We review the opening, materials and installation details with you."],
+              [isEs ? "Fabricación e instalación" : "Fabrication & installation", isEs ? "Fabricamos e instalamos tu pieza personalizada." : "Your custom metalwork is fabricated and installed for your property."],
+            ].map(([title, description], index) => (
+              <li key={title} data-testid={`step-home-process-${index + 1}`}>
+                <span>0{index + 1}</span>
+                <div><h3>{title}</h3><p>{description}</p></div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="home-editorial-container home-editorial-section home-editorial-services" aria-labelledby="home-services-title">
+        <div className="home-editorial-section-heading" data-home-reveal>
+          <div>
+            <p className="home-editorial-eyebrow">{isEs ? "Un enfoque completo" : "A complete approach"}</p>
+            <h2 id="home-services-title">{isEs ? "Completa el estilo de tu propiedad." : "Complete the look of your property."}</h2>
+          </div>
+        </div>
+        <div className="home-editorial-service-grid">
+          {[
+            { key: "fencing", titleEn: "Fencing", titleEs: "Cercas", image: `${BASE}/images/showroom-reference/showroom-clean.png`, alt: "Custom iron gate and matching perimeter fencing in the showroom" },
+            { key: "railings", titleEn: "Railings", titleEs: "Barandales", image: `${BASE}/images/showroom-stair-railings-oct-2026.webp`, alt: "Custom black iron stair railings featured in the Iron Transformation showroom" },
+            { key: "iron-doors", titleEn: "Entry doors", titleEs: "Puertas de entrada", image: `${BASE}/images/showroom-entrance.png`, alt: "Custom iron entry doors displayed at the Iron Transformation showroom" },
+            { key: "stairs", titleEn: "Staircases", titleEs: "Escaleras", image: `${BASE}/images/showroom-stair-railings-oct-2026.webp`, alt: "Custom iron spiral staircase and railings in the Iron Transformation showroom" },
+          ].map((service) => (
+            <Link href={`/${service.key}`} className="home-editorial-service-card" key={service.key} data-home-reveal data-testid={`link-home-service-${service.key}`}>
+              <img src={service.image} alt={service.alt} loading="lazy" decoding="async" />
+              <h3>{isEs ? service.titleEs : service.titleEn}<ArrowUpRight aria-hidden="true" /></h3>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section id="showroom" className="home-editorial-container home-editorial-showroom" aria-labelledby="home-showroom-title">
+        <div className="home-editorial-showroom-card" data-home-reveal>
+          <img src={`${BASE}/images/showroom-reference/showroom-clean.png`} alt="Iron Transformation virtual showroom featuring custom gates, entry doors and stair railings" loading="lazy" decoding="async" />
+          <div>
+            <p className="home-editorial-eyebrow">{isEs ? "Explora a tu ritmo" : "Explore at your own pace"}</p>
+            <h2 id="home-showroom-title">{isEs ? <>¿Buscas inspiración?<br /><em>Explora nuestro showroom.</em></> : <>Need inspiration?<br /><em>Explore our showroom.</em></>}</h2>
+            <p>{isEs ? "Descubre diseños modernos y ornamentales. Guarda tus ideas y cuéntanos qué tienes en mente." : "Browse modern and ornamental designs. Save your ideas, then tell us what you have in mind."}</p>
+            <Link href="/virtual-showroom" data-testid="link-home-virtual-showroom">
+              {isEs ? "Explorar el showroom" : "Explore the showroom"} <ArrowUpRight aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-editorial-closing" data-home-reveal>
+        <div className="home-editorial-container home-editorial-closing-inner">
+          <div>
+            <h2>{isEs ? "Construyamos tu entrada." : "Let’s build your entrance."}</h2>
+            <p>{isEs ? "Cuéntanos qué tienes en mente. Te ayudaremos con el siguiente paso." : "Tell us what you have in mind. We’ll help with the next step."}</p>
+          </div>
+          <div>
+            <a className="home-editorial-button" href="#quote" data-testid="link-home-closing-quote">{isEs ? "Solicitar cotización" : "Get a free estimate"} <ArrowUpRight aria-hidden="true" /></a>
+            <a href={phoneHref} data-testid="link-home-closing-phone">{isEs ? "Llama" : "Call"} {businessPhone}</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+
+  /*
   return (
     <div className="home-page w-full bg-background pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-foreground xl:pb-0">
       <section id="top" className="home-hero scroll-mt-20 border-b border-border bg-background">
@@ -1453,4 +1342,5 @@ export default function Home() {
 
     </div>
   );
+  */
 }
