@@ -110,6 +110,8 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
   const [submitted, setSubmitted] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [contactError, setContactError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<Array<{ name: string; url: string; previewUrl?: string }>>([]);
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
@@ -195,7 +197,11 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
       .catch(() => undefined);
   }, []);
 
-  const updateBrief = <K extends keyof Brief>(field: K, value: Brief[K]) => setBrief((previous) => ({ ...previous, [field]: value }));
+  const updateBrief = <K extends keyof Brief>(field: K, value: Brief[K]) => {
+    setBrief((previous) => ({ ...previous, [field]: value }));
+    setError("");
+    if (field === "name") setNameError("");
+  };
 
   const updateContact = (value: string) => {
     setContactValue(value);
@@ -207,6 +213,7 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
       contactPreference: emailLike ? "email" : "call",
     }));
     setError("");
+    setContactError("");
   };
 
   const handlePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -230,13 +237,15 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
   const submitBrief = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+    setNameError("");
+    setContactError("");
     const resolvedContact = resolveLeadContact(contactValue);
     if (brief.name.trim().length < 2) {
-      setError(isEs ? "Escribe tu nombre para continuar." : "Please enter your name to continue.");
+      setNameError(isEs ? "Escribe tu nombre para continuar." : "Please enter your name to continue.");
       return;
     }
     if (!resolvedContact) {
-      setError(isEs
+      setContactError(isEs
         ? "Escribe un teléfono válido o un correo electrónico válido."
         : "Enter a valid phone number or email address.");
       return;
@@ -450,11 +459,13 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
                   <div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: RUST }}>A short brief</div>
                   <div className="mt-7 grid gap-5">
                     <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "Tu nombre *" : "Your name *"}
-                      <input required minLength={2} maxLength={160} autoComplete="name" value={brief.name} onChange={(event) => updateBrief("name", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} data-testid="input-regional-name" />
+                      <input maxLength={160} autoComplete="name" value={brief.name} onChange={(event) => updateBrief("name", event.target.value)} aria-required="true" aria-invalid={Boolean(nameError)} aria-describedby={nameError ? "regional-name-error" : undefined} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} data-testid="input-regional-name" />
                     </label>
+                    {nameError && <p id="regional-name-error" className="text-xs text-red-700" role="alert">{nameError}</p>}
                     <label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>{isEs ? "Teléfono o correo electrónico *" : "Phone or email *"}
-                      <input required maxLength={254} autoComplete="email tel" type="text" value={contactValue} onChange={(event) => updateContact(event.target.value)} aria-invalid={Boolean(error && !resolveLeadContact(contactValue))} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} data-testid="input-regional-contact" />
+                      <input maxLength={254} autoComplete={contactValue.includes("@") ? "email" : "tel"} type="text" value={contactValue} onChange={(event) => updateContact(event.target.value)} aria-required="true" aria-invalid={Boolean(contactError)} aria-describedby={contactError ? "regional-contact-error" : undefined} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} data-testid="input-regional-contact" />
                     </label>
+                    {contactError && <p id="regional-contact-error" className="text-xs text-red-700" role="alert">{contactError}</p>}
                   </div>
                   <details className="mt-6 border-t pt-4" style={{ borderColor: LINE }}>
                     <summary className="cursor-pointer text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>

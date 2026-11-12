@@ -232,8 +232,8 @@ export default function ServiceLandingPage({
       ? "Demos el primer paso correcto."
       : "Let's make the right first move.",
     formIntro: isSpanish
-      ? "Cuéntanos dónde está el proyecto y qué imaginas."
-      : "Tell us where the project is and what you are imagining.",
+      ? "Los detalles del proyecto son opcionales."
+      : "Project details are optional.",
     studioDetails: isSpanish ? "Detalles del estudio" : "Studio details",
     location: isSpanish ? "Ubicación" : "Location",
     hours: isSpanish ? "Horario" : "Hours",
@@ -317,6 +317,7 @@ export default function ServiceLandingPage({
     projectDetails: "",
   });
   const [contactValue, setContactValue] = useState("");
+  const [nameError, setNameError] = useState("");
   const [contactError, setContactError] = useState("");
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   useLeadDraft({
@@ -435,9 +436,10 @@ export default function ServiceLandingPage({
     event.preventDefault();
     const resolvedContact = resolveLeadContact(contactValue);
     if (!formState.name.trim() || formState.name.trim().length < 2) {
-      setContactError(isSpanish ? "Escribe tu nombre para continuar." : "Please enter your name to continue.");
+      setNameError(isSpanish ? "Escribe tu nombre para continuar." : "Please enter your name to continue.");
       return;
     }
+    setNameError("");
     if (!resolvedContact) {
       setContactError(isSpanish
         ? "Escribe un teléfono válido o un correo electrónico válido."
@@ -473,6 +475,7 @@ export default function ServiceLandingPage({
 
   const updateForm = <K extends keyof typeof formState>(field: K, value: (typeof formState)[K]) => {
     setFormState((cur) => ({ ...cur, [field]: value }));
+    if (field === "name") setNameError("");
     if (formStatus !== "idle") setFormStatus("idle");
   };
 
@@ -681,24 +684,29 @@ export default function ServiceLandingPage({
                       <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.name} *</span>
                       <input
                         type="text"
-                        required
                         minLength={2}
                         maxLength={160}
                         value={formState.name}
                         onChange={(event) => updateForm("name", event.target.value)}
+                        aria-label={labels.name}
+                        aria-required="true"
+                        aria-invalid={Boolean(nameError)}
+                        aria-describedby={nameError ? "gate-hero-name-error" : undefined}
                         className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
                         data-testid="input-gate-hero-name"
                       />
                     </label>
+                    {nameError && <p id="gate-hero-name-error" className="text-xs leading-5 text-destructive sm:col-span-2" role="alert">{nameError}</p>}
                     <label className="block sm:col-span-2">
                       <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-foreground">{labels.contact} *</span>
                       <input
                         type="text"
-                        required
                         maxLength={254}
-                        autoComplete="email tel"
+                        autoComplete={contactValue.includes("@") ? "email" : "tel"}
                         value={contactValue}
                         onChange={(event) => updateContact(event.target.value)}
+                        aria-label={labels.contact}
+                        aria-required="true"
                         aria-invalid={Boolean(contactError)}
                         aria-describedby={contactError ? "gate-hero-contact-error" : undefined}
                         className="h-11 w-full border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring"
@@ -1133,6 +1141,7 @@ export default function ServiceLandingPage({
                       projectDetails: "",
                     });
                     setContactValue("");
+                        setNameError("");
                     setContactError("");
                     setAppointmentSelection(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
                   }}
@@ -1159,26 +1168,31 @@ export default function ServiceLandingPage({
                       </label>
                       <input
                         type="text"
-                        required
                         minLength={2}
                         maxLength={160}
                         value={formState.name}
                         onChange={(e) => updateForm("name", e.target.value)}
+                        aria-label={labels.name}
+                        aria-required="true"
+                        aria-invalid={Boolean(nameError)}
+                        aria-describedby={nameError ? "service-name-error" : undefined}
                         className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
                         data-testid="input-service-name"
                       />
                     </div>
+                    {nameError && <p id="service-name-error" className="text-sm text-destructive md:col-span-2" role="alert">{nameError}</p>}
                     <div className="group flex flex-col gap-2 md:col-span-2">
                       <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-focus-within:text-primary">
                         {labels.contact} *
                       </label>
                       <input
                         type="text"
-                        required
                         maxLength={254}
-                        autoComplete="email tel"
+                        autoComplete={contactValue.includes("@") ? "email" : "tel"}
                         value={contactValue}
                         onChange={(event) => updateContact(event.target.value)}
+                        aria-label={labels.contact}
+                        aria-required="true"
                         aria-invalid={Boolean(contactError)}
                         aria-describedby={contactError ? "service-contact-error" : undefined}
                         className="w-full border-b border-border bg-transparent pb-3 text-sm text-foreground transition-colors focus:border-ring focus:outline-none"
