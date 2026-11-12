@@ -1,5 +1,5 @@
 import { useLeadDraft } from "@/hooks/useLeadDraft";
-import { useEffect, useState, useRef, type ChangeEvent, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useState, useRef, useMemo, type ChangeEvent, type FormEvent, type MouseEvent } from "react";
 import { Link } from "wouter";
 import {
   ArrowUpRight,
@@ -22,14 +22,17 @@ import {
 } from "@workspace/iron-transformation-design-system/components/ui/select";
 import {
   getListTestimonialsQueryKey,
+  getListShowroomProductsQueryKey,
   useCreateQuote,
   getGetShowroomQueryKey,
   useGetSiteContentPage,
   useGetShowroom,
   useGetPublicMapSettings,
+  useListShowroomProducts,
   useListPortfolio,
   useListPublishedMapProjects,
   useListTestimonials,
+  type Product,
 } from "@workspace/api-client-react";
 import {
   DEFAULT_QUOTE_APPOINTMENT_SELECTION,
@@ -39,6 +42,7 @@ import {
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { useSEO } from "@/hooks/useSEO";
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useTranslation } from "react-i18next";
 import { createAnalyticsFlowId, trackEvent, type AnalyticsEventName } from "@/lib/analytics";
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
@@ -71,6 +75,19 @@ function gateProjectCover(project: { galleryImages?: readonly string[] | null; a
 }
 
 type HomePinFilter = "all" | "gates" | "doors" | "railings" | "fencing" | "lighting" | "stairs" | "other";
+type HomeCatalogProduct = Product & {
+  nameEn?: string;
+  nameEs?: string;
+  showroomSubcategory?: string;
+  showroomPinId?: string;
+  showroomPinIds?: string[];
+};
+type HomePinProductChoice = {
+  imageUrl: string;
+  displayName: string;
+  imageAlt: string;
+  exact: boolean;
+};
 
 const HOME_PIN_FILTERS: { key: HomePinFilter; en: string; es: string }[] = [
   { key: "all", en: "All pins", es: "Todos" },
@@ -108,6 +125,59 @@ function homeSceneName(scene: ShowroomScene, isEs: boolean) {
   return (isEs ? scene.nameI18n?.es : scene.nameI18n?.en)?.trim()
     || (isEs ? scene.titleI18n?.es : scene.titleI18n?.en)?.trim()
     || scene.title;
+}
+
+function normalizeHomeProductText(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function homeProductFitsPinCategory(category: HomePinFilter, product: HomeCatalogProduct) {
+  const productCategory = normalizeHomeProductText(product.category);
+  const productName = normalizeHomeProductText(product.name);
+  switch (category) {
+    case "gates":
+      return productCategory === "gates" || /\bgate\b/.test(productName);
+    case "doors":
+      return productCategory === "doors" || /\bdoor\b/.test(productName);
+    case "railings":
+      return productCategory === "railings"
+        || ((productCategory === "fencing" || productCategory === "fences") && /railing|balustrade/.test(productName));
+    case "fencing":
+      return productCategory === "fencing" || productCategory === "fences"
+        ? !/railing|balustrade/.test(productName)
+        : /\bfence\b/.test(productName);
+    case "stairs":
+      return /stair|step/.test(productName) && (productCategory === "railings" || /railing|balustrade/.test(productName));
+    case "lighting":
+      return /light|luminaire|lighting/.test(`${productCategory} ${productName}`);
+    case "other":
+      return productCategory === "decorative";
+    default:
+      return false;
+  }
+}
+
+function homeProductRelevance(pinLabel: string, subcategory: string | undefined, product: HomeCatalogProduct) {
+  const stopWords = new Set([
+    "explore", "explorar", "the", "and", "for", "with", "product", "custom", "iron", "metal",
+    "gate", "gates", "door", "doors", "railing", "railings", "fence", "fencing", "stair",
+    "stairs", "panel", "panels", "rail", "rails",
+  ]);
+  const requested = normalizeHomeProductText(`${pinLabel} ${subcategory ?? ""}`)
+    .split(" ")
+    .filter((word) => word.length > 2 && !stopWords.has(word));
+  const productName = normalizeHomeProductText(product.name);
+  const productDescription = normalizeHomeProductText(`${product.descriptionEn ?? ""} ${product.description ?? ""} ${product.category}`);
+  const normalizedSubcategory = normalizeHomeProductText(subcategory ?? "");
+  return requested.reduce((score, word) => score + (productName.includes(word) ? 8 : productDescription.includes(word) ? 2 : 0), 0)
+    + (normalizedSubcategory && productName.includes(normalizedSubcategory) ? 18 : 0);
+}
+
+function homeProductImageUrl(value: string | undefined) {
+  const imageUrl = value?.trim();
+  if (!imageUrl) return undefined;
+  if (/^(?:https?:|data:|blob:)/i.test(imageUrl) || imageUrl.startsWith("/")) return imageUrl;
+  return `/${imageUrl.replace(/^\.?\//, "")}`;
 }
 
 const SERVICE_AREA_COPY_MARKERS = [
@@ -168,6 +238,14 @@ export default function Home() {
       staleTime: 30_000,
     },
   });
+  const showroomProductsQuery = useListShowroomProducts({
+    query: {
+      queryKey: getListShowroomProductsQueryKey(),
+      refetchInterval: 60_000,
+      refetchOnWindowFocus: true,
+      staleTime: 30_000,
+    },
+  });
   const { data: publicMapSettings } = useGetPublicMapSettings();
   const { data: publishedMapProjects } = useListPublishedMapProjects();
   const testimonialsQuery = useListTestimonials({ query: { queryKey: getListTestimonialsQueryKey() } });
@@ -206,14 +284,69 @@ export default function Home() {
     return !unavailableHomeProjectIds.includes(project.id);
   }).slice(0, 6);
   const showroom = showroomQuery.data as unknown as ShowroomData | undefined;
-  const homePins = (showroom?.scenes ?? []).flatMap((scene) =>
+  const homePins = useMemo(() => (showroom?.scenes ?? []).flatMap((scene) =>
     scene.hotspots.filter((hotspot) => hotspot.visible).map((hotspot) => ({
       scene,
       hotspot,
       category: homePinCategory(scene, hotspot),
       key: `${scene.id}:${hotspot.id}`,
     })),
-  );
+  ), [showroom]);
+  const homePinProductChoices = useMemo(() => {
+    const presentations = new Map((showroom?.productPresentations ?? []).map((presentation) => [presentation.productId, presentation]));
+    const products = (showroomProductsQuery.data ?? []).filter((product) => product.isActive !== false && product.imageUrls?.length).map((product) => {
+      const source = product as HomeCatalogProduct;
+      const presentation = presentations.get(product.id);
+      const imageCandidates = [...(presentation?.imageUrls ?? []), ...product.imageUrls];
+      const imageUrl = imageCandidates.map(homeProductImageUrl).find(Boolean);
+      return imageUrl ? { product: source, presentation, imageUrl } : undefined;
+    }).filter((product): product is NonNullable<typeof product> => Boolean(product));
+    const choices = new Map<string, HomePinProductChoice>();
+    const usedRepresentativeIds = new Set<number>();
+    const sortByRelevance = (pin: (typeof homePins)[number], a: (typeof products)[number], b: (typeof products)[number]) =>
+      homeProductRelevance(homePinLabel(pin.scene, pin.hotspot, false), pin.hotspot.subcategory, b.product)
+        - homeProductRelevance(homePinLabel(pin.scene, pin.hotspot, false), pin.hotspot.subcategory, a.product)
+        || a.product.name.localeCompare(b.product.name);
+
+    for (const pin of homePins) {
+      const exactProducts = products.filter(({ product, presentation }) =>
+        pin.hotspot.productIds.includes(product.id)
+        || Boolean(presentation?.pinIds?.includes(pin.key))
+        || product.showroomPinId === pin.key
+        || Boolean(product.showroomPinIds?.includes(pin.key)),
+      ).sort((a, b) => sortByRelevance(pin, a, b));
+      const exactProduct = exactProducts[0];
+      const representativeProducts = products
+        .filter(({ product }) => homeProductFitsPinCategory(pin.category, product))
+        .sort((a, b) => sortByRelevance(pin, a, b));
+      const representative = exactProduct
+        ?? representativeProducts.find(({ product }) => !usedRepresentativeIds.has(product.id))
+        ?? representativeProducts[0];
+      if (!representative) continue;
+
+      usedRepresentativeIds.add(representative.product.id);
+      const presentationName = pin && (i18n.language.startsWith("es")
+        ? representative.presentation?.nameI18n?.es
+        : representative.presentation?.nameI18n?.en);
+      const localizedProduct = representative.product as HomeCatalogProduct;
+      const productName = presentationName?.trim()
+        || (i18n.language.startsWith("es") ? localizedProduct.nameEs?.trim() : localizedProduct.nameEn?.trim())
+        || representative.product.name;
+      choices.set(pin.key, {
+        imageUrl: representative.imageUrl,
+        displayName: productName,
+        imageAlt: englishImageAlt({
+          imageAltEn: (localizedProduct as HomeCatalogProduct & { imageAltEn?: string }).imageAltEn,
+          descriptionEn: representative.presentation?.descriptionI18n?.en || localizedProduct.descriptionEn,
+          description: representative.product.description,
+          nameEn: localizedProduct.nameEn,
+          name: representative.product.name,
+        }),
+        exact: Boolean(exactProduct),
+      });
+    }
+    return choices;
+  }, [homePins, i18n.language, showroom?.productPresentations, showroomProductsQuery.data]);
   const visibleHomePins = activePinFilter === "all"
     ? homePins
     : homePins.filter((pin) => pin.category === activePinFilter);
@@ -892,7 +1025,7 @@ export default function Home() {
               {isEs ? "Abrir showroom" : "Open showroom"} <ArrowUpRight aria-hidden="true" />
             </Link>
           </div>
-          {showroomQuery.isLoading ? (
+          {showroomQuery.isLoading || showroomProductsQuery.isLoading ? (
             <div className="home-editorial-pin-grid" aria-label={isEs ? "Cargando pines del showroom" : "Loading showroom pins"} data-testid="loading-home-showroom-pins">
               {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="aspect-[4/3] w-full" />)}
             </div>
@@ -905,6 +1038,14 @@ export default function Home() {
             </div>
           ) : homePins.length ? (
             <>
+              {showroomProductsQuery.isError && (
+                <div className="home-editorial-work-error" role="alert" data-testid="error-home-showroom-products">
+                  <p>{isEs ? "No se pudieron cargar las fotos de productos." : "Product photos could not be loaded."}</p>
+                  <Button type="button" variant="outline" onClick={() => void showroomProductsQuery.refetch()} data-testid="button-retry-home-showroom-products">
+                    {isEs ? "Reintentar" : "Try again"}
+                  </Button>
+                </div>
+              )}
               <div className="home-editorial-pin-filters" aria-label={isEs ? "Filtrar pines por categoría" : "Filter pins by category"} data-testid="filters-home-showroom-pins">
                 {HOME_PIN_FILTERS
                   .filter((filter) => filter.key === "all" || homePins.some((pin) => pin.category === filter.key))
@@ -933,26 +1074,51 @@ export default function Home() {
                 <div className="home-editorial-pin-grid" data-testid="grid-home-showroom-pins">
                   {visibleHomePins.map(({ scene, hotspot, category, key }, index) => {
                     const label = homePinLabel(scene, hotspot, isEs);
-                    const englishLabel = homePinLabel(scene, hotspot, false);
                     const roomName = homeSceneName(scene, isEs);
-                    const roomNameEn = homeSceneName(scene, false);
                     const categoryName = HOME_PIN_FILTERS.find((filter) => filter.key === category);
-                    const imageAlt = scene.descriptionI18n?.en?.trim() || `${englishLabel} in the ${roomNameEn} virtual showroom`;
+                    const productChoice = homePinProductChoices.get(key);
+                    const pinTestId = key.replace(/[^a-zA-Z0-9-]/g, "-");
                     return (
                       <article className="home-editorial-pin-card" key={key} data-testid={`card-home-showroom-pin-${key.replace(/[^a-zA-Z0-9-]/g, "-")}`}>
                         <Link href="/virtual-showroom" className="home-editorial-pin-card-link" aria-label={isEs ? `Explorar ${label} en el showroom` : `Explore ${label} in the showroom`}>
                           <div className="home-editorial-pin-image">
-                            <img
-                              src={scene.imageUrl}
-                              alt={imageAlt}
-                              loading={index < 8 ? "eager" : "lazy"}
-                              decoding="async"
-                            />
+                            {productChoice ? (
+                              <img
+                                src={productChoice.imageUrl}
+                                alt={productChoice.imageAlt}
+                                loading={index < 8 ? "eager" : "lazy"}
+                                decoding="async"
+                                data-testid={`img-home-showroom-product-${pinTestId}`}
+                              />
+                            ) : (
+                              <div
+                                className="home-editorial-pin-no-image"
+                                role="img"
+                                aria-label={category === "lighting"
+                                  ? (isEs ? "No hay productos de iluminación en el catálogo" : "No lighting products are in the catalog")
+                                  : (isEs ? "No hay un producto representativo disponible" : "No representative product is available")}
+                                data-testid={`empty-home-showroom-product-${pinTestId}`}
+                              >
+                                {category === "lighting"
+                                  ? (isEs ? "Añade productos de iluminación al catálogo" : "Add lighting products to the catalog")
+                                  : (isEs ? "No hay un producto de esta categoría" : "No product in this category")}
+                              </div>
+                            )}
                             <span>{String(index + 1).padStart(2, "0")}</span>
                           </div>
                           <div className="home-editorial-pin-copy">
                             <p>{isEs ? categoryName?.es : categoryName?.en}<span aria-hidden="true"> · </span>{roomName}</p>
                             <h3>{label}</h3>
+                            <div className="home-editorial-pin-product" data-testid={`text-home-showroom-product-${pinTestId}`}>
+                              <span className={productChoice?.exact ? "is-linked" : ""}>
+                                {productChoice
+                                  ? productChoice.exact
+                                    ? (isEs ? "Producto vinculado" : "Linked product")
+                                    : (isEs ? "Producto representativo" : "Representative product")
+                                  : (isEs ? "Producto pendiente" : "Product photo pending")}
+                              </span>
+                              {productChoice && <strong>{productChoice.displayName}</strong>}
+                            </div>
                             <span className="home-editorial-pin-cta">{isEs ? "Ver en el showroom" : "Explore in showroom"} <ArrowUpRight aria-hidden="true" /></span>
                           </div>
                         </Link>
