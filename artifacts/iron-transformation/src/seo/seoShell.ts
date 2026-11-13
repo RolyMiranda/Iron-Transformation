@@ -241,8 +241,8 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/virtual-showroom": {
     title: "Virtual Showroom | Iron Transformation",
-    description: "Explore Iron Transformation's custom gates, doors, railings, and ironwork in an interactive showroom.",
-    canonicalPath: "/",
+    description: "Explore custom iron gates, entry doors, fencing, and railings in Iron Transformation's interactive showroom. Browse product designs and request a project quote.",
+    canonicalPath: "/virtual-showroom",
     h1: "Explore the Iron Transformation showroom.",
     eyebrow: "Virtual showroom · Custom ironwork",
     lead: "Explore real pieces from our current catalog and continue to product details, quotes, or checkout.",

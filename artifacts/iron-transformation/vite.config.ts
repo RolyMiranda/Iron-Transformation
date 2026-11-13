@@ -281,7 +281,7 @@ function seoSlugForRequest(requestPath: string): string {
     ? pathname.slice(base.length) || "/"
     : pathname;
   const clean = stripped.replace(/^\/+|\/+$/g, "");
-  if (!clean) return "virtual-showroom";
+  if (!clean) return "home";
   return clean.startsWith("review/") ? "review/:token" : clean;
 }
 
