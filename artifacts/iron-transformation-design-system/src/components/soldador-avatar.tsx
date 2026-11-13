@@ -1,4 +1,5 @@
 import "./soldador-avatar.css";
+import type { CSSProperties } from "react";
 
 export type SoldadorAvatarState = "idle" | "thinking" | "talking" | "greeting";
 export type SoldadorAvatarSize = "mini" | "compact" | "small" | "large";
@@ -28,14 +29,14 @@ export function SoldadorAvatar({
         <span className="it-soldador-arm it-soldador-arm-right">
           <span className="it-soldador-torch">
             <span className="it-soldador-tip">
-              <i style={{ "--spark-x": "-2.6em", "--spark-y": "-2.4em", "--spark-delay": "0s" } as React.CSSProperties} />
-              <i style={{ "--spark-x": "2.4em", "--spark-y": "-2.8em", "--spark-delay": ".1s" } as React.CSSProperties} />
-              <i style={{ "--spark-x": "-1.2em", "--spark-y": "-3em", "--spark-delay": ".2s" } as React.CSSProperties} />
-              <i style={{ "--spark-x": "1.4em", "--spark-y": "-1.6em", "--spark-delay": ".3s" } as React.CSSProperties} />
-              <i style={{ "--spark-x": "3em", "--spark-y": "-1.2em", "--spark-delay": ".4s" } as React.CSSProperties} />
-              <i style={{ "--spark-x": "-3em", "--spark-y": "-1em", "--spark-delay": ".5s" } as React.CSSProperties} />
-              <i style={{ "--spark-x": ".4em", "--spark-y": "-3.4em", "--spark-delay": ".6s" } as React.CSSProperties} />
-              <i style={{ "--spark-x": "-.6em", "--spark-y": "-1.8em", "--spark-delay": ".15s" } as React.CSSProperties} />
+              <i style={{ "--spark-x": "-2.6em", "--spark-y": "-2.4em", "--spark-delay": "0s" } as CSSProperties} />
+              <i style={{ "--spark-x": "2.4em", "--spark-y": "-2.8em", "--spark-delay": ".1s" } as CSSProperties} />
+              <i style={{ "--spark-x": "-1.2em", "--spark-y": "-3em", "--spark-delay": ".2s" } as CSSProperties} />
+              <i style={{ "--spark-x": "1.4em", "--spark-y": "-1.6em", "--spark-delay": ".3s" } as CSSProperties} />
+              <i style={{ "--spark-x": "3em", "--spark-y": "-1.2em", "--spark-delay": ".4s" } as CSSProperties} />
+              <i style={{ "--spark-x": "-3em", "--spark-y": "-1em", "--spark-delay": ".5s" } as CSSProperties} />
+              <i style={{ "--spark-x": ".4em", "--spark-y": "-3.4em", "--spark-delay": ".6s" } as CSSProperties} />
+              <i style={{ "--spark-x": "-.6em", "--spark-y": "-1.8em", "--spark-delay": ".15s" } as CSSProperties} />
             </span>
           </span>
           <span className="it-soldador-glove" />

@@ -47,7 +47,8 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [avatarState, setAvatarState] = useState<SoldadorAvatarState>("greeting");
-  const avatarTimerRef = useRef<number | null>(null);
+  const greetingTimerRef = useRef<number | null>(null);
+  const talkingTimerRef = useRef<number | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
   const [knowledgeEntries, setKnowledgeEntries] = useState<MiaKnowledgeEntry[]>([]);
@@ -59,19 +60,19 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
   const [knowledgeError, setKnowledgeError] = useState("");
 
   useEffect(() => {
-    avatarTimerRef.current = window.setTimeout(() => setAvatarState("idle"), 2400);
+    greetingTimerRef.current = window.setTimeout(() => setAvatarState("idle"), 2400);
     return () => {
-      if (avatarTimerRef.current !== null) window.clearTimeout(avatarTimerRef.current);
+      if (greetingTimerRef.current !== null) window.clearTimeout(greetingTimerRef.current);
     };
   }, []);
 
   useEffect(() => {
-    if (avatarTimerRef.current !== null) window.clearTimeout(avatarTimerRef.current);
+    if (talkingTimerRef.current !== null) window.clearTimeout(talkingTimerRef.current);
     if (!loading && avatarState === "talking") {
-      avatarTimerRef.current = window.setTimeout(() => setAvatarState("idle"), 2400);
+      talkingTimerRef.current = window.setTimeout(() => setAvatarState("idle"), 2400);
     }
     return () => {
-      if (avatarTimerRef.current !== null) window.clearTimeout(avatarTimerRef.current);
+      if (talkingTimerRef.current !== null) window.clearTimeout(talkingTimerRef.current);
     };
   }, [avatarState, loading]);
 
@@ -173,6 +174,10 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
   const sendMessage = async (rawMessage = input) => {
     const message = rawMessage.trim();
     if (message.length < 2 || loading) return;
+    if (greetingTimerRef.current !== null) {
+      window.clearTimeout(greetingTimerRef.current);
+      greetingTimerRef.current = null;
+    }
     const history = messages.slice(-8).map(({ role, content }) => ({ role, content }));
     setMessages((current) => [...current, { role: "user", content: message }]);
     setInput("");

@@ -3,7 +3,8 @@
  * Streams responses from the active AI provider via /api/chat (SSE).
  */
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Bot, X, Send, Phone, Minimize2, ClipboardList, CheckCircle2, Bell, BellRing, Loader2 } from "lucide-react";
+import { X, Send, Phone, Minimize2, ClipboardList, CheckCircle2, Bell, BellRing, Loader2 } from "lucide-react";
+import { SoldadorAvatar, type SoldadorAvatarState } from "@workspace/iron-transformation-design-system/components/soldador-avatar";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
@@ -18,15 +19,6 @@ import { MIA_CHAT_OPEN_EVENT, type MiaQuoteHelpContext } from "@/lib/publicAssis
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PHONE = "+1 (813) 797-2316";
 const PHONE_TEL = "tel:+18137972316";
-
-function MiaAvatar() {
-  return (
-    <span className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center bg-primary text-primary-foreground" aria-hidden="true">
-      <span className="absolute inset-1 border border-primary-foreground/40 motion-safe:animate-pulse" />
-      <Bot className="relative h-5 w-5" strokeWidth={1.6} />
-    </span>
-  );
-}
 
 interface Message {
   id?: number;
@@ -88,6 +80,9 @@ export default function AISecretary() {
   const siteLanguage = i18n.language.toLowerCase().startsWith("es") ? "es" : "en";
   const greeting = siteLanguage === "es" ? GREETING_ES : GREETING_EN;
   const [open, setOpen] = useState(false);
+  const [avatarState, setAvatarState] = useState<SoldadorAvatarState>("idle");
+  const greetingTimerRef = useRef<number | null>(null);
+  const talkingTimerRef = useRef<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([greeting]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [input, setInput] = useState("");
@@ -117,6 +112,29 @@ export default function AISecretary() {
   const knownRemoteMessageIdsRef = useRef<Set<number>>(new Set());
   const observedConversationIdRef = useRef<string | null>(null);
   const openRef = useRef(open);
+
+  useEffect(() => {
+    if (greetingTimerRef.current !== null) window.clearTimeout(greetingTimerRef.current);
+    if (!open) {
+      setAvatarState("idle");
+      return;
+    }
+    setAvatarState("greeting");
+    greetingTimerRef.current = window.setTimeout(() => setAvatarState("idle"), 2400);
+    return () => {
+      if (greetingTimerRef.current !== null) window.clearTimeout(greetingTimerRef.current);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (talkingTimerRef.current !== null) window.clearTimeout(talkingTimerRef.current);
+    if (!loading && avatarState === "talking") {
+      talkingTimerRef.current = window.setTimeout(() => setAvatarState("idle"), 2400);
+    }
+    return () => {
+      if (talkingTimerRef.current !== null) window.clearTimeout(talkingTimerRef.current);
+    };
+  }, [avatarState, loading]);
 
   // Restore the visitor's conversation token. The token is random and does
   // not contain customer data, so it is safe to keep in localStorage.
@@ -211,11 +229,16 @@ export default function AISecretary() {
     const text = (suggestedText ?? input).trim();
     if (!text || loading) return;
 
+    if (greetingTimerRef.current !== null) {
+      window.clearTimeout(greetingTimerRef.current);
+      greetingTimerRef.current = null;
+    }
     setInput("");
     const userMsg: Message = { role: "user", content: text };
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
     setLoading(true);
+    setAvatarState("thinking");
 
     // Placeholder assistant message (will be streamed into)
     const assistantMsg: Message = { role: "assistant", content: "", streaming: true };
@@ -270,12 +293,14 @@ export default function AISecretary() {
             const data = JSON.parse(line.slice(6));
             if (data.error) {
               streamFinished = true;
+              setAvatarState("talking");
               finishAssistantMessage(
                 t("assistant.connectionError", { phone: PHONE }),
               );
               continue;
             }
             if (data.content) {
+              setAvatarState("talking");
               setMessages((prev) => {
                 const updated = [...prev];
                 const last = updated[updated.length - 1];
@@ -290,6 +315,7 @@ export default function AISecretary() {
             }
             if (data.done) {
               streamFinished = true;
+              setAvatarState("talking");
               finishAssistantMessage("");
               if (typeof data.conversationId === "string") {
                 setConversationId(data.conversationId);
@@ -311,12 +337,14 @@ export default function AISecretary() {
       // Never leave the typing indicator behind if the server closes the SSE
       // connection without a final event.
       if (!streamFinished) {
+        setAvatarState("talking");
         finishAssistantMessage(
           t("assistant.interrupted", { phone: PHONE }),
         );
       }
     } catch (err: any) {
       if (err.name !== "AbortError") {
+        setAvatarState("talking");
         setMessages((prev) => {
           const updated = [...prev];
           const last = updated[updated.length - 1];
@@ -451,6 +479,7 @@ export default function AISecretary() {
           content: "Thank you — your request is with our team. We'll contact you at your preferred number to arrange your free consultation.",
         },
       ]);
+      setAvatarState("talking");
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -459,6 +488,7 @@ export default function AISecretary() {
           content: t("assistant.saveError", { phone: PHONE }),
         },
       ]);
+      setAvatarState("talking");
     } finally {
       setLeadSaving(false);
     }
@@ -480,7 +510,7 @@ export default function AISecretary() {
           style={{ backgroundColor: "hsl(40 6% 10%)" }}>
           <div className="flex items-center gap-3">
             <div className="relative">
-              <MiaAvatar />
+              <SoldadorAvatar state={avatarState} size="compact" />
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-400 border-2 border-[#1C1B19] rounded-full" />
             </div>
             <div>
@@ -683,7 +713,7 @@ export default function AISecretary() {
         data-mia-floating
         data-mia-launcher
         onClick={() => open ? setOpen(false) : openChat("button")}
-        className={`fixed ${isShowroom ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[90] xl:bottom-48 xl:right-6" : "bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-6 z-50 xl:bottom-6"} flex h-14 w-14 items-center justify-center bg-primary text-primary-foreground shadow-2xl transition-all hover:scale-105 hover:bg-primary/90 group`}
+        className={`fixed ${isShowroom ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[90] xl:bottom-48 xl:right-6" : "bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-6 z-50 xl:bottom-6"} flex h-16 w-16 items-center justify-center bg-primary text-primary-foreground shadow-2xl transition-all hover:scale-105 hover:bg-primary/90 group`}
         title={t("assistant.open")}
         aria-label={open ? t("assistant.close") : t("assistant.open")}
       >
@@ -691,7 +721,7 @@ export default function AISecretary() {
           <X className="w-6 h-6" />
         ) : (
           <>
-            <Bot className="w-7 h-7" strokeWidth={1.6} />
+            <SoldadorAvatar state={avatarState} size="small" />
             {unread > 0 && (
               <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                 {unread}
