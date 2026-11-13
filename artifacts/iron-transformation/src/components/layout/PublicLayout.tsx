@@ -6,7 +6,7 @@ import { Menu, X, ArrowRight, Search, ShoppingCart, Facebook, Instagram, Youtube
 import { createContext, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
-import { configureGoogleAdsTracking, sendVisitorPresence, trackCatalogDownload, trackEvent } from "@/lib/analytics";
+import { configureGoogleAdsPhoneConversion, configureGoogleAdsTracking, sendVisitorPresence, trackCatalogDownload, trackEvent } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
 import SessionReplayRecorder from "@/components/SessionReplayRecorder";
 import PageTransition from "@/components/PageTransition";
@@ -236,6 +236,12 @@ export default function PublicLayout({ children, immersive = false }: { children
     if (validAnalyticsId) analyticsWindow.gtag("config", analyticsId);
     // The installation brief's base tag is already configured once in head.
     if (validGoogleAdsId && googleAdsId !== "AW-649651735") analyticsWindow.gtag("config", googleAdsId);
+    configureGoogleAdsPhoneConversion({
+      conversionId: googleAdsId,
+      phoneConversionLabel: publicSeoSettings.googleAdsPhoneConversionLabel,
+      phoneNumber: profile.businessPhone,
+      consented: analyticsConsent === true,
+    });
     const consentState = analyticsConsent === true ? "granted" : "denied";
     analyticsWindow.gtag("consent", "update", {
       ad_storage: consentState,
@@ -249,6 +255,7 @@ export default function PublicLayout({ children, immersive = false }: { children
     publicSeoSettings.googleAdsConversionId,
     publicSeoSettings.googleAdsPhoneConversionLabel,
     publicSeoSettings.googleAdsLeadConversionLabel,
+    profile.businessPhone,
   ]);
 
   useEffect(() => {
@@ -828,19 +835,6 @@ export default function PublicLayout({ children, immersive = false }: { children
           </div>
         </div>
       </footer>
-
-       {/* Desktop call button — left side so it doesn't overlap the AI secretary */}
-       {!isShowroomPage && <a
-         href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
-         onClick={() => trackEvent("phone_click", { page_source: location, placement: "floating_desktop" })}
-          className="group fixed bottom-6 left-6 z-50 hidden min-h-14 min-w-14 items-center justify-center gap-2 bg-primary px-4 text-primary-foreground shadow-2xl transition-all hover:scale-105 xl:flex xl:min-w-[180px] xl:justify-start"
-         title={t("footer.call")}
-         aria-label={t("footer.call")}
-         data-testid="button-floating-call"
-       >
-         <Phone className="h-7 w-7" />
-          <span className="hidden text-xs font-bold tracking-wide xl:inline">{profile.businessPhone}</span>
-       </a>}
 
         {/* Mobile conversion bar — shared across public pages. */}
          {!isQuotePage && !isShowroomPage && (

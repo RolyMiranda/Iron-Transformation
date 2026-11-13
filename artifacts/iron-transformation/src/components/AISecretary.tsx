@@ -11,8 +11,6 @@ import { registerPushSubscription, requestAndRegisterPushSubscription, revokePus
 import PublicConsentFields from "@/components/PublicConsentFields";
 import {
   getLauraPageContext,
-  getLauraProactivePrompt,
-  getLauraRepeatVisitPrompt,
   type LauraPageContext,
 } from "@/lib/lauraPageContext";
 import { MIA_CHAT_OPEN_EVENT, type MiaQuoteHelpContext } from "@/lib/publicAssistantEvents";
@@ -48,14 +46,6 @@ const GREETING_ES: Message = {
   content: "¡Hola! Soy Mía, la asistente virtual de Iron Transformation. ¿Cómo puedo ayudarte? Puedo responder preguntas sobre nuestros servicios, el proceso de cotización o programar una consulta gratis. 😊",
 };
 const CONVERSATION_STORAGE_KEY = "iron-transformation:laura-conversation";
-const PROACTIVE_LAST_SHOWN_KEY = "iron-transformation:laura-proactive-last-shown";
-const PROACTIVE_SESSION_KEY = "iron-transformation:laura-proactive-session";
-const PROJECT_VISITS_KEY = "iron-transformation:laura-project-visits";
-const PROACTIVE_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
-const REPEAT_PROJECT_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
-
-type ProjectVisitRecord = { count: number; lastVisitAt: number; promptedAt?: number };
-type ProjectVisitRegistry = Record<string, ProjectVisitRecord>;
 
 const MIA_QUOTE_PROJECT_LABELS: Record<MiaQuoteHelpContext["project"], { en: string; es: string }> = {
   gate: { en: "gate", es: "portón" },
@@ -90,23 +80,6 @@ function miaQuoteHelpPageContext(context: MiaQuoteHelpContext, language: "en" | 
   };
 }
 
-function readProjectVisits(): ProjectVisitRegistry {
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(PROJECT_VISITS_KEY) ?? "{}");
-    return parsed && typeof parsed === "object" ? parsed as ProjectVisitRegistry : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeProjectVisits(registry: ProjectVisitRegistry) {
-  try {
-    window.localStorage.setItem(PROJECT_VISITS_KEY, JSON.stringify(registry));
-  } catch {
-    // Persistent interest is an optional enhancement.
-  }
-}
-
 export default function AISecretary() {
   const [location] = useLocation();
   const { i18n, t } = useTranslation();
@@ -136,7 +109,6 @@ export default function AISecretary() {
   const [leadSaving, setLeadSaving] = useState(false);
   const [leadSaved, setLeadSaved] = useState(false);
   const [pushStatus, setPushStatus] = useState<"idle" | "working" | "enabled" | "denied" | "error">("idle");
-  const [proactiveVisible, setProactiveVisible] = useState(false);
   const [pageContext, setPageContext] = useState<LauraPageContext | null>(null);
   const [quickReplies, setQuickReplies] = useState<string[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -145,7 +117,6 @@ export default function AISecretary() {
   const knownRemoteMessageIdsRef = useRef<Set<number>>(new Set());
   const observedConversationIdRef = useRef<string | null>(null);
   const openRef = useRef(open);
-  const lastCountedProjectRef = useRef<string | null>(null);
 
   // Restore the visitor's conversation token. The token is random and does
   // not contain customer data, so it is safe to keep in localStorage.
@@ -159,106 +130,11 @@ export default function AISecretary() {
   }, []);
 
   useEffect(() => {
-    setProactiveVisible(false);
     setQuickReplies([]);
-
     const language = i18n.language.toLowerCase().startsWith("es") ? "es" : "en";
     const heading = document.querySelector("main h1")?.textContent ?? document.querySelector("h1")?.textContent;
-    const context = getLauraPageContext(location, language, heading);
-    setPageContext(context);
-    if (open || conversationId || window.localStorage.getItem(CONVERSATION_STORAGE_KEY)) return;
-    if (!context) return;
-
-    const projectVisits = readProjectVisits();
-    let projectVisit = projectVisits[context.pagePath];
-    if (context.pageType === "project" && lastCountedProjectRef.current !== context.pagePath) {
-      projectVisit = {
-        count: Math.max(0, Number(projectVisit?.count) || 0) + 1,
-        lastVisitAt: Date.now(),
-        ...(projectVisit?.promptedAt ? { promptedAt: projectVisit.promptedAt } : {}),
-      };
-      projectVisits[context.pagePath] = projectVisit;
-      writeProjectVisits(projectVisits);
-      lastCountedProjectRef.current = context.pagePath;
-    } else if (context.pageType !== "project") {
-      lastCountedProjectRef.current = null;
-    }
-
-    const repeatProjectInterest =
-      context.pageType === "project" &&
-      (projectVisit?.count ?? 0) >= 3 &&
-      (!projectVisit?.promptedAt || Date.now() - projectVisit.promptedAt >= REPEAT_PROJECT_COOLDOWN_MS);
-
-    if (window.sessionStorage.getItem(PROACTIVE_SESSION_KEY) === "shown") return;
-    const lastShown = Number(window.localStorage.getItem(PROACTIVE_LAST_SHOWN_KEY) ?? 0);
-    if (!repeatProjectInterest && Number.isFinite(lastShown) && Date.now() - lastShown < PROACTIVE_COOLDOWN_MS) return;
-
-    const prompt = repeatProjectInterest
-      ? getLauraRepeatVisitPrompt(context)
-      : getLauraProactivePrompt(context);
-    let activeDwellMs = 0;
-    let maximumScrollDepth = 0;
-    let shown = false;
-
-    const updateScrollDepth = () => {
-      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-      maximumScrollDepth = Math.max(
-        maximumScrollDepth,
-        scrollable <= 0 ? 1 : Math.min(1, window.scrollY / scrollable),
-      );
-    };
-
-    const showPrompt = () => {
-      if (shown || document.visibilityState !== "visible") return;
-      shown = true;
-      setPageContext(context);
-      setQuickReplies(prompt.quickReplies);
-      setMessages(current =>
-        current.length === 1 && current[0]?.content === greeting.content
-          ? [{ role: "assistant", content: prompt.message }]
-          : current,
-      );
-      setProactiveVisible(true);
-      setUnread(current => Math.max(current, 1));
-      window.sessionStorage.setItem(PROACTIVE_SESSION_KEY, "shown");
-      window.localStorage.setItem(PROACTIVE_LAST_SHOWN_KEY, String(Date.now()));
-      if (repeatProjectInterest) {
-        const registry = readProjectVisits();
-        registry[context.pagePath] = {
-          count: Math.max(3, registry[context.pagePath]?.count ?? 3),
-          lastVisitAt: registry[context.pagePath]?.lastVisitAt ?? Date.now(),
-          promptedAt: Date.now(),
-        };
-        writeProjectVisits(registry);
-      }
-      trackEvent("laura_proactive_prompt", {
-        page_source: context.pagePath,
-        page_type: context.pageType,
-        interest_signal: repeatProjectInterest ? "repeat_project_view" : "engaged_reading",
-      });
-    };
-
-    updateScrollDepth();
-    window.addEventListener("scroll", updateScrollDepth, { passive: true });
-    const interval = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      activeDwellMs += 1_000;
-      const engagedEnough = maximumScrollDepth >= 0.45;
-      const extendedReading = activeDwellMs >= prompt.minimumDwellMs + 18_000;
-      if (
-        activeDwellMs >= prompt.minimumDwellMs &&
-        (repeatProjectInterest || engagedEnough || extendedReading)
-      ) {
-        showPrompt();
-        window.clearInterval(interval);
-      }
-    }, 1_000);
-
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("scroll", updateScrollDepth);
-    };
-  }, [conversationId, i18n.language, location, open]);
+    setPageContext(getLauraPageContext(location, language, heading));
+  }, [i18n.language, location]);
 
   const syncConversation = useCallback(async () => {
     if (!conversationId || loading) return;
@@ -336,7 +212,6 @@ export default function AISecretary() {
     if (!text || loading) return;
 
     setInput("");
-    setProactiveVisible(false);
     const userMsg: Message = { role: "user", content: text };
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
@@ -467,9 +342,8 @@ export default function AISecretary() {
     }
   };
 
-  const openChat = useCallback((source: "button" | "proactive" | "quote-help", quoteHelp?: MiaQuoteHelpContext) => {
+  const openChat = useCallback((source: "button" | "quote-help", quoteHelp?: MiaQuoteHelpContext) => {
     setOpen(true);
-    setProactiveVisible(false);
     setUnread(0);
     trackEvent("laura_chat_opened", {
       page_source: quoteHelp ? "/quote" : location,
@@ -523,11 +397,6 @@ export default function AISecretary() {
     window.addEventListener(MIA_CHAT_OPEN_EVENT, handleQuoteHelpRequest);
     return () => window.removeEventListener(MIA_CHAT_OPEN_EVENT, handleQuoteHelpRequest);
   }, [conversationId, openChat, siteLanguage]);
-
-  const dismissProactivePrompt = () => {
-    setProactiveVisible(false);
-    setUnread(0);
-  };
 
   const enableVisitorPush = async () => {
     if (!conversationId) return;
@@ -808,26 +677,6 @@ export default function AISecretary() {
           </button>
         </div>
       </div>
-
-      {proactiveVisible && !open && (
-        <div data-mia-floating data-mia-suggestion className={`fixed ${isShowroom ? "bottom-[calc(9rem+env(safe-area-inset-bottom))] right-4 z-[90] xl:bottom-48 xl:right-6" : "bottom-[calc(8rem+env(safe-area-inset-bottom))] right-4 z-50 xl:bottom-24 xl:right-6"} w-[min(22rem,calc(100vw-2rem))] border border-border bg-card p-4 shadow-2xl`}>
-          <button
-            type="button"
-            onClick={dismissProactivePrompt}
-            className="absolute right-2 top-2 p-1 text-muted-foreground transition-colors hover:text-foreground"
-            aria-label={pageContext?.language === "es" ? "Cerrar sugerencia" : "Dismiss suggestion"}
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-          <button type="button" onClick={() => openChat("proactive")} className="block w-full pr-5 text-left">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Mía · Iron Transformation</p>
-            <p className="mt-2 text-sm leading-5 text-foreground">{messages[0]?.content}</p>
-            <span className="mt-3 inline-block text-[10px] font-bold uppercase tracking-widest text-primary">
-              {pageContext?.language === "es" ? "Responder a Mía" : "Reply to Mía"}
-            </span>
-          </button>
-        </div>
-      )}
 
       {/* ── FAB (floating button) ───────────────────────────────────────── */}
       <button

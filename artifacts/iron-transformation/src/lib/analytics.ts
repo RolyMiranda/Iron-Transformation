@@ -193,6 +193,7 @@ export interface GoogleAdsTrackingConfig {
 }
 
 let googleAdsTrackingConfig: GoogleAdsTrackingConfig = {};
+const configuredPhoneConversionTargets = new Set<string>();
 
 export function configureGoogleAdsTracking(config: GoogleAdsTrackingConfig) {
   googleAdsTrackingConfig = {
@@ -200,6 +201,28 @@ export function configureGoogleAdsTracking(config: GoogleAdsTrackingConfig) {
     phoneConversionLabel: config.phoneConversionLabel?.trim() || null,
     leadConversionLabel: config.leadConversionLabel?.trim() || null,
   };
+}
+
+export function configureGoogleAdsPhoneConversion(config: {
+  conversionId?: string | null;
+  phoneConversionLabel?: string | null;
+  phoneNumber?: string | null;
+  consented: boolean;
+}) {
+  if (!config.consented) return;
+  const conversionId = config.conversionId?.trim().match(/^AW-\d+$/i)?.[0] || GOOGLE_ADS_ID;
+  const label = config.phoneConversionLabel?.trim() || GOOGLE_ADS_CALL_LABEL;
+  const phoneNumber = config.phoneNumber?.trim();
+  if (!conversionId || !label || !phoneNumber) return;
+
+  const target = `${conversionId}/${label}`;
+  const signature = `${target}:${phoneNumber.replace(/\D/g, "")}`;
+  if (configuredPhoneConversionTargets.has(signature)) return;
+
+  const analyticsWindow = window as Window & { gtag?: (...args: unknown[]) => void };
+  if (!analyticsWindow.gtag) return;
+  analyticsWindow.gtag("config", target, { phone_conversion_number: phoneNumber });
+  configuredPhoneConversionTargets.add(signature);
 }
 
 function getCampaignAttribution(): Record<string, string> {

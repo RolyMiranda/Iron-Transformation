@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Toaster } from '@workspace/iron-transformation-design-system/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
@@ -9,94 +9,92 @@ import { useAdminAccess } from '@/context/AdminAccessContext';
 import { BrandSettingsProvider } from '@/context/BrandSettingsContext';
 
 import PublicLayout from '@/components/layout/PublicLayout';
-import AdminLayout from '@/components/layout/AdminLayout';
-
-import Catalog from '@/pages/Catalog';
+const AdminLayout = lazy(() => import('@/components/layout/AdminLayout'));
+const Catalog = lazy(() => import('@/pages/Catalog'));
 import Home from '@/pages/Home';
-import VirtualShowroom from '@/pages/VirtualShowroom';
-import ProductDetail from '@/pages/ProductDetail';
-import Portfolio from '@/pages/Portfolio';
-import DoorPortfolio from '@/pages/DoorPortfolio';
-import GatePortfolio from '@/pages/GatePortfolio';
-import CategoryPortfolio from '@/pages/CategoryPortfolio';
-import ProjectDetail from '@/pages/ProjectDetail';
-import QuoteConfigurator from '@/pages/QuoteConfigurator';
-import Shop from '@/pages/Shop';
-import Cart from '@/pages/Cart';
-import Checkout from '@/pages/Checkout';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
-import Account from '@/pages/Account';
-
-import AdminDashboard from '@/pages/admin/AdminDashboard';
-import AdminProducts from '@/pages/admin/AdminProducts';
-import AdminTechnicalSheets from '@/pages/admin/AdminTechnicalSheets';
-import AdminPortfolio from '@/pages/admin/AdminPortfolio';
-import AdminQuotes from '@/pages/admin/AdminQuotes';
-import AdminAppointments from '@/pages/AdminAppointments';
-import AdminLaura from '@/pages/admin/AdminLaura';
-import AdminLauraCalls from '@/pages/admin/AdminLauraCalls';
-import AdminOrders from '@/pages/admin/AdminOrders';
-import AdminProductionColors from '@/pages/admin/AdminProductionColors';
-import AdminProjects from '@/pages/admin/AdminProjects';
-import AdminCustomers from '@/pages/admin/AdminCustomers';
-import AdminReviews from '@/pages/admin/AdminReviews';
-import AdminSEO from '@/pages/admin/AdminSEO';
-import AdminSocial from '@/pages/admin/AdminSocial';
-import AdminAnalytics from '@/pages/admin/AdminAnalytics';
-import AdminLogin from '@/pages/admin/AdminLogin';
-import AdminHero from '@/pages/admin/AdminHero';
-import AdminHomeGallery from '@/pages/admin/AdminHomeGallery';
-import AdminMarketingPosts from '@/pages/admin/AdminMarketingPosts';
-import AdminReels from '@/pages/admin/AdminReels';
-import AdminConnections from '@/pages/admin/AdminConnections';
-import AdminRedirects from '@/pages/admin/AdminRedirects';
-import AdminEmailMarketing from '@/pages/admin/AdminEmailMarketing';
-import AdminCompletedProjects from '@/pages/admin/AdminCompletedProjects';
-import AdminMaintenance from '@/pages/admin/AdminMaintenance';
-import AdminGoogleAds from '@/pages/admin/AdminGoogleAds';
-import AdminApiConfiguration from '@/pages/admin/AdminApiConfiguration';
-import AdminInstallApp from '@/pages/admin/AdminInstallApp';
-import AdminSectionHub from '@/pages/admin/AdminSectionHub';
-import AdminSiteContent from '@/pages/admin/AdminSiteContent';
-import AdminDataBackups from '@/pages/admin/AdminDataBackups';
-import AdminBrandConfigurator from '@/pages/admin/AdminBrandConfigurator';
-import AdminDoorCatalog from '@/pages/admin/AdminDoorCatalog';
-import AdminGateCatalog from '@/pages/admin/AdminGateCatalog';
-import AdminGateDesigner from '@/pages/admin/AdminGateDesigner';
-import GateCatalogDetail from '@/pages/GateCatalogDetail';
-import FenceCatalogDetail from '@/pages/FenceCatalogDetail';
-import AdminFenceCatalog from '@/pages/admin/AdminFenceCatalog';
-import StairRailingCatalogDetail from '@/pages/StairRailingCatalogDetail';
-import AdminStairRailingCatalog from '@/pages/admin/AdminStairRailingCatalog';
-import AdminClientUploads from '@/pages/admin/AdminClientUploads';
-import AdminAccessRestricted from '@/pages/admin/AdminAccessRestricted';
-import AdminUserManagement from '@/pages/admin/AdminUserManagement';
-import ReviewPage from '@/pages/ReviewPage';
-import ClientUploadPortal from '@/pages/ClientUploadPortal';
-import CityServicePage from '@/pages/CityServicePage';
-import About from '@/pages/About';
-import Contact from '@/pages/Contact';
-import Help from '@/pages/Help';
-import TrackOrder from '@/pages/TrackOrder';
-import LegalPage from '@/pages/LegalPage';
-import ServiceLandingRoute from '@/pages/ServiceLandingRoute';
-import ServicesHub from '@/pages/ServicesHub';
+const VirtualShowroom = lazy(() => import('@/pages/VirtualShowroom'));
+const ProductDetail = lazy(() => import('@/pages/ProductDetail'));
+const Portfolio = lazy(() => import('@/pages/Portfolio'));
+const DoorPortfolio = lazy(() => import('@/pages/DoorPortfolio'));
+const GatePortfolio = lazy(() => import('@/pages/GatePortfolio'));
+const CategoryPortfolio = lazy(() => import('@/pages/CategoryPortfolio'));
+const ProjectDetail = lazy(() => import('@/pages/ProjectDetail'));
+const QuoteConfigurator = lazy(() => import('@/pages/QuoteConfigurator'));
+const Shop = lazy(() => import('@/pages/Shop'));
+const Cart = lazy(() => import('@/pages/Cart'));
+const Checkout = lazy(() => import('@/pages/Checkout'));
+const Login = lazy(() => import('@/pages/Login'));
+const Register = lazy(() => import('@/pages/Register'));
+const Account = lazy(() => import('@/pages/Account'));
+const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'));
+const AdminProducts = lazy(() => import('@/pages/admin/AdminProducts'));
+const AdminTechnicalSheets = lazy(() => import('@/pages/admin/AdminTechnicalSheets'));
+const AdminPortfolio = lazy(() => import('@/pages/admin/AdminPortfolio'));
+const AdminQuotes = lazy(() => import('@/pages/admin/AdminQuotes'));
+const AdminAppointments = lazy(() => import('@/pages/AdminAppointments'));
+const AdminLaura = lazy(() => import('@/pages/admin/AdminLaura'));
+const AdminLauraCalls = lazy(() => import('@/pages/admin/AdminLauraCalls'));
+const AdminOrders = lazy(() => import('@/pages/admin/AdminOrders'));
+const AdminProductionColors = lazy(() => import('@/pages/admin/AdminProductionColors'));
+const AdminProjects = lazy(() => import('@/pages/admin/AdminProjects'));
+const AdminCustomers = lazy(() => import('@/pages/admin/AdminCustomers'));
+const AdminReviews = lazy(() => import('@/pages/admin/AdminReviews'));
+const AdminSEO = lazy(() => import('@/pages/admin/AdminSEO'));
+const AdminSocial = lazy(() => import('@/pages/admin/AdminSocial'));
+const AdminAnalytics = lazy(() => import('@/pages/admin/AdminAnalytics'));
+const AdminLogin = lazy(() => import('@/pages/admin/AdminLogin'));
+const AdminHero = lazy(() => import('@/pages/admin/AdminHero'));
+const AdminHomeGallery = lazy(() => import('@/pages/admin/AdminHomeGallery'));
+const AdminMarketingPosts = lazy(() => import('@/pages/admin/AdminMarketingPosts'));
+const AdminReels = lazy(() => import('@/pages/admin/AdminReels'));
+const AdminConnections = lazy(() => import('@/pages/admin/AdminConnections'));
+const AdminRedirects = lazy(() => import('@/pages/admin/AdminRedirects'));
+const AdminEmailMarketing = lazy(() => import('@/pages/admin/AdminEmailMarketing'));
+const AdminCompletedProjects = lazy(() => import('@/pages/admin/AdminCompletedProjects'));
+const AdminMaintenance = lazy(() => import('@/pages/admin/AdminMaintenance'));
+const AdminGoogleAds = lazy(() => import('@/pages/admin/AdminGoogleAds'));
+const AdminApiConfiguration = lazy(() => import('@/pages/admin/AdminApiConfiguration'));
+const AdminInstallApp = lazy(() => import('@/pages/admin/AdminInstallApp'));
+const AdminSectionHub = lazy(() => import('@/pages/admin/AdminSectionHub'));
+const AdminSiteContent = lazy(() => import('@/pages/admin/AdminSiteContent'));
+const AdminDataBackups = lazy(() => import('@/pages/admin/AdminDataBackups'));
+const AdminBrandConfigurator = lazy(() => import('@/pages/admin/AdminBrandConfigurator'));
+const AdminDoorCatalog = lazy(() => import('@/pages/admin/AdminDoorCatalog'));
+const AdminGateCatalog = lazy(() => import('@/pages/admin/AdminGateCatalog'));
+const AdminGateDesigner = lazy(() => import('@/pages/admin/AdminGateDesigner'));
+const GateCatalogDetail = lazy(() => import('@/pages/GateCatalogDetail'));
+const FenceCatalogDetail = lazy(() => import('@/pages/FenceCatalogDetail'));
+const AdminFenceCatalog = lazy(() => import('@/pages/admin/AdminFenceCatalog'));
+const StairRailingCatalogDetail = lazy(() => import('@/pages/StairRailingCatalogDetail'));
+const AdminStairRailingCatalog = lazy(() => import('@/pages/admin/AdminStairRailingCatalog'));
+const AdminClientUploads = lazy(() => import('@/pages/admin/AdminClientUploads'));
+const AdminAccessRestricted = lazy(() => import('@/pages/admin/AdminAccessRestricted'));
+const AdminUserManagement = lazy(() => import('@/pages/admin/AdminUserManagement'));
+const ReviewPage = lazy(() => import('@/pages/ReviewPage'));
+const ClientUploadPortal = lazy(() => import('@/pages/ClientUploadPortal'));
+const CityServicePage = lazy(() => import('@/pages/CityServicePage'));
+const About = lazy(() => import('@/pages/About'));
+const Contact = lazy(() => import('@/pages/Contact'));
+const Help = lazy(() => import('@/pages/Help'));
+const TrackOrder = lazy(() => import('@/pages/TrackOrder'));
+const LegalPage = lazy(() => import('@/pages/LegalPage'));
+const ServiceLandingRoute = lazy(() => import('@/pages/ServiceLandingRoute'));
+const ServicesHub = lazy(() => import('@/pages/ServicesHub'));
 import ShopAvailabilityGate from '@/components/ShopAvailabilityGate';
-import CareersWelders from '@/pages/CareersWelders';
-import AdminHiring from '@/pages/admin/AdminHiring';
-import AdminDirectWorkers from '@/pages/admin/AdminDirectWorkers';
-import InstallerModule from '../../iron-admin-panel/src/components/installer-module';
-import ShowroomManagement from '../../iron-admin-panel/src/components/showroom-management';
-import QuoteReportPanel from '../../iron-admin-panel/src/components/quote-report';
+const CareersWelders = lazy(() => import('@/pages/CareersWelders'));
+const AdminHiring = lazy(() => import('@/pages/admin/AdminHiring'));
+const AdminDirectWorkers = lazy(() => import('@/pages/admin/AdminDirectWorkers'));
+const InstallerModule = lazy(() => import('../../iron-admin-panel/src/components/installer-module'));
+const ShowroomManagement = lazy(() => import('../../iron-admin-panel/src/components/showroom-management'));
+const QuoteReportPanel = lazy(() => import('../../iron-admin-panel/src/components/quote-report'));
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 import CallIntentModal from '@/components/CallIntentModal';
-import MaintenancePage from '@/pages/MaintenancePage';
-import Search from '@/pages/Search';
-import BulkOrnamentOrder from '@/pages/BulkOrnamentOrder';
-import RegionalLandingPage from '@/pages/RegionalLandingPage';
-import ScheduleAppointment from '@/pages/ScheduleAppointment';
+const MaintenancePage = lazy(() => import('@/pages/MaintenancePage'));
+const Search = lazy(() => import('@/pages/Search'));
+const BulkOrnamentOrder = lazy(() => import('@/pages/BulkOrnamentOrder'));
+const RegionalLandingPage = lazy(() => import('@/pages/RegionalLandingPage'));
+const ScheduleAppointment = lazy(() => import('@/pages/ScheduleAppointment'));
 
 const queryClient = new QueryClient();
 
@@ -535,10 +533,12 @@ function App() {
         <CartProvider>
           <TooltipProvider>
             <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-              <MaintenanceGate>
-                <Router />
-                <GlobalOverlays />
-              </MaintenanceGate>
+              <Suspense fallback={<BrandLoader />}>
+                <MaintenanceGate>
+                  <Router />
+                  <GlobalOverlays />
+                </MaintenanceGate>
+              </Suspense>
             </WouterRouter>
             <Toaster />
           </TooltipProvider>

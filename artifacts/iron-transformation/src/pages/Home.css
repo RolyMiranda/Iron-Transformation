@@ -1162,9 +1162,9 @@
 }
 
 .home-editorial-hero h1 {
-  max-width: 11ch;
-  font-size: clamp(2.75rem, 4.6vw, 4.75rem);
-  line-height: 1;
+  max-width: 18ch;
+  font-size: clamp(2.6rem, 4.2vw, 4.25rem);
+  line-height: 1.04;
   text-wrap: balance;
 }
 
@@ -2071,4 +2071,97 @@
 .home-editorial-hero-photo video {
   object-fit: contain;
   transform: translate3d(0, var(--home-parallax-offset, 0px), 0);
+}
+
+.home-editorial-hero-photo img {
+  object-fit: contain;
+  transform: translate3d(0, var(--home-parallax-offset, 0px), 0);
+}
+
+.home-editorial-hero-slogan {
+  position: absolute;
+  right: 1rem;
+  bottom: 3.5rem;
+  left: 1rem;
+  z-index: 1;
+  width: fit-content;
+  max-width: min(34rem, calc(100% - 2rem));
+  padding: .7rem 1rem;
+  background: hsl(var(--background) / .88);
+  color: hsl(var(--foreground));
+  font-family: var(--app-font-display);
+  font-size: clamp(1rem, 2vw, 1.6rem);
+  line-height: 1.15;
+}
+
+.home-editorial-hero-controls {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .55rem .7rem;
+  background: hsl(var(--background) / .88);
+}
+
+.home-editorial-hero-controls button {
+  width: .65rem;
+  height: .65rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 999px;
+  background: hsl(var(--muted));
+}
+
+.home-editorial-hero-controls button[aria-pressed="true"] {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary));
+}
+
+.home-editorial-hero-controls button:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 3px;
+}
+
+.home-editorial-hero-status {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 3;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  padding: .5rem .75rem;
+  background: hsl(var(--background) / .92);
+  color: hsl(var(--muted-foreground));
+  font-size: .75rem;
+}
+
+@media (max-width: 680px) {
+  .home-editorial-hero {
+    padding-top: 1rem;
+  }
+
+  .home-editorial-hero h1,
+  .home-editorial-hero-copy h1 {
+    max-width: 19ch;
+    font-size: clamp(2.5rem, 11vw, 3.8rem);
+    line-height: 1.03;
+  }
+
+  .home-editorial-hero-photo {
+    aspect-ratio: 16 / 9;
+  }
+
+  .home-editorial-hero-slogan {
+    bottom: 3rem;
+    left: .6rem;
+    padding: .5rem .65rem;
+  }
+
+  .home-editorial-hero-controls {
+    right: .6rem;
+    bottom: .6rem;
+  }
 }

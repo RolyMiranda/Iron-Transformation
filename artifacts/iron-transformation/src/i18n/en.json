@@ -80,7 +80,8 @@
     "bbb_accreditation": "BBB Accredited Business",
     "bbb_profile": "View our BBB profile",
     "catalog_download": "2026 Product Catalog (English PDF)",
-    "design_gallery_download": "2026 Design Gallery (English PDF)"
+    "design_gallery_download": "2026 Design Gallery (English PDF)",
+    "expanded_product_catalog_download": "Expanded Product Catalog 2026 (PDF)"
   },
   "cookies": {
     "aria_label": "Cookie preferences",
@@ -310,6 +311,10 @@
     "gallery_pdf_title": "Find a direction for your project.",
     "gallery_pdf_description": "Browse 119 design references for doors, gates, fences and railings. This 40-page English gallery complements our coded Product Catalog.",
     "gallery_pdf_button": "Download English Gallery PDF",
+    "expanded_pdf_eyebrow": "Expanded Product Catalog 2026",
+    "expanded_pdf_title": "Open the expanded 2026 product catalog.",
+    "expanded_pdf_description": "Download the expanded 54-page product catalog PDF from Iron Transformation.",
+    "expanded_pdf_button": "Download Expanded Catalog PDF",
     "banner_title": "Looking for ornaments or small accessories?",
     "banner_sub": "We have decorative pieces ready to buy and ship.",
     "banner_btn": "Go to Shop",
@@ -548,7 +553,7 @@
     "map_sub": "Explore selected completed projects. Send us your project details to get started."
   },
   "quote": {
-    "title": "Project Configurator",
+    "title": "Request a free estimate",
     "step_contact_final": "Contact & Submit",
     "contact_eyebrow": "A quick conversation",
     "contact_title_1": "Let's make it",
@@ -591,8 +596,8 @@
     "reply_time": "Office hours · Mon–Fri, 8:15–5 ET",
     "need_help": "Need help?",
     "brief_label": "Your project brief",
-    "brief_title": "Make a good first move.",
-    "brief_sub": "Answer three useful questions. We will turn the answers into a measured starting point.",
+    "brief_title": "Request a free estimate.",
+    "brief_sub": "Choose your project details first. Contact information is required only when you send the request.",
     "step_project": "Project type",
     "step_material_finish": "Material + finish",
     "step_context": "Your context",

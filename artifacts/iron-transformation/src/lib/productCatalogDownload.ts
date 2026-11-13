@@ -2,8 +2,16 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 const productCatalogFilename = "iron-transformation-product-catalog-2026-en.pdf";
 const designGalleryFilename = "iron-transformation-design-gallery-2026-en.pdf";
+const expandedProductCatalogFilename = "iron-transformation-product-catalog-2026-expanded.pdf";
 
 export const PRODUCT_CATALOG_DOWNLOADS = [
+  {
+    id: "expanded-product-catalog-2026",
+    downloadName: expandedProductCatalogFilename,
+    href: `${BASE}/api/storage/public-objects/catalogs/${expandedProductCatalogFilename}`,
+    pageTranslationPrefix: "catalog.expanded_pdf",
+    footerTranslationKey: "footer.expanded_product_catalog_download",
+  },
   {
     id: "product-catalog",
     downloadName: productCatalogFilename,

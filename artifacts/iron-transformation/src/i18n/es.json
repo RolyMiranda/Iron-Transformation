@@ -80,7 +80,8 @@
     "bbb_accreditation": "Empresa acreditada por BBB",
     "bbb_profile": "Ver nuestro perfil en BBB",
     "catalog_download": "Catálogo de productos 2026 (PDF en inglés)",
-    "design_gallery_download": "Galería de diseños 2026 (PDF en inglés)"
+    "design_gallery_download": "Galería de diseños 2026 (PDF en inglés)",
+    "expanded_product_catalog_download": "Catálogo ampliado de productos 2026 (PDF)"
   },
   "cookies": {
     "aria_label": "Preferencias de cookies",
@@ -310,6 +311,10 @@
     "gallery_pdf_title": "Encuentra una dirección para tu proyecto.",
     "gallery_pdf_description": "Explora 119 referencias para puertas de entrada, portones, cercas y barandas. Esta galería de 40 páginas en inglés complementa nuestro Catálogo de productos codificados.",
     "gallery_pdf_button": "Descargar galería en inglés",
+    "expanded_pdf_eyebrow": "Catálogo ampliado de productos 2026",
+    "expanded_pdf_title": "Abre el catálogo ampliado de productos 2026.",
+    "expanded_pdf_description": "Descarga el PDF ampliado de 54 páginas de Iron Transformation.",
+    "expanded_pdf_button": "Descargar catálogo ampliado PDF",
     "banner_title": "¿Buscas ornamentos o accesorios pequeños?",
     "banner_sub": "Tenemos piezas decorativas listas para comprar y enviar.",
     "banner_btn": "Ir a la Tienda",
@@ -547,7 +552,7 @@
     "map_sub": "Explora proyectos seleccionados. Envíanos los detalles de tu proyecto para comenzar."
   },
   "quote": {
-    "title": "Configurador de Proyecto",
+    "title": "Solicita una cotización gratis",
     "step_contact_final": "Contacto y Envío",
     "contact_eyebrow": "Una breve conversación",
     "contact_title_1": "Hagámoslo",
@@ -590,8 +595,8 @@
     "reply_time": "Horario de oficina · lun–vie, 8:15–5 ET",
     "need_help": "¿Necesitas ayuda?",
     "brief_label": "Resumen de tu proyecto",
-    "brief_title": "Comienza con el paso correcto.",
-    "brief_sub": "Responde tres preguntas útiles. Convertiremos tus respuestas en un punto de partida medido.",
+    "brief_title": "Solicita una cotización gratis.",
+    "brief_sub": "Elige primero los detalles del proyecto. Solo necesitas datos de contacto para enviar la solicitud.",
     "step_project": "Tipo de proyecto",
     "step_material_finish": "Material y acabado",
     "step_context": "Tu contexto",

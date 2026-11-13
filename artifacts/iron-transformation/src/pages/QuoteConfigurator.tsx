@@ -206,7 +206,7 @@ export default function QuoteConfigurator() {
                 : "gate";
 
   useSEO({
-    title: `${t("quote.title")} – Florida Service Area`,
+    title: `${t("quote.title")} | Iron Transformation`,
     description: t("quote.brief_sub"),
     canonical: "https://irontransformation.com/quote",
     seoSlug: i18n.language.startsWith("es") ? "cotizacion" : "quote",
@@ -1269,7 +1269,7 @@ export default function QuoteConfigurator() {
       <form id="quote-configurator-form" onSubmit={handleSubmit} onFocusCapture={handleInteraction} onChangeCapture={handleFirstResponse} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 xl:grid-cols-[220px_minmax(0,1fr)_330px]">
         <aside className="hidden border-r border-[#d8d0c2] bg-[#e9e3d8] px-8 py-12 xl:block">
           <div className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a07c5c]">{t("quote.brief_label")}</div>
-          <h1 className="mt-5 max-w-[150px] font-display text-4xl font-bold leading-[0.92] tracking-[-0.06em]">{t("quote.brief_title")}</h1>
+          <h1 className="mt-5 max-w-xs font-display text-3xl font-bold leading-tight tracking-[-0.04em] sm:text-4xl">{t("quote.brief_title")}</h1>
           <p className="mt-5 text-xs leading-5 text-muted-foreground">{t("quote.brief_sub")}</p>
           <div className="mt-14 border-t border-[#d2c8b9] pt-5">
             <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{isEs ? "Una sola página" : "One page"}</div>
@@ -1395,10 +1395,7 @@ export default function QuoteConfigurator() {
             </div>
           </section>
 
-          <p id="quote-contact-first-hint" className="sr-only">
-            {isEs ? "Completa tus datos de contacto requeridos antes de continuar." : "Complete the required contact details before continuing."}
-          </p>
-          <fieldset disabled={!preferredContactIsValid || !draftAutosave.contactSaved} aria-describedby={!preferredContactIsValid || !draftAutosave.contactSaved ? "quote-contact-first-hint" : undefined} className="min-w-0 border-0 p-0 disabled:opacity-50" data-testid="quote-project-fields">
+          <fieldset className="min-w-0 border-0 p-0" data-testid="quote-project-fields">
           {isDirectDoorQuote && (
             <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">

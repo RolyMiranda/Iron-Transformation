@@ -532,7 +532,7 @@ export default function ServiceLandingPage({
 
           <div className={`relative ${config.slug === "gates" ? "order-3" : ""}`}>
             <h1
-              className="max-w-xl font-display text-balance text-4xl leading-tight tracking-tight sm:text-5xl lg:text-6xl"
+              className="max-w-2xl break-words font-display text-balance text-4xl leading-tight tracking-tight sm:text-5xl lg:text-5xl xl:text-6xl"
               data-testid="text-service-title"
             >
               {config.title}

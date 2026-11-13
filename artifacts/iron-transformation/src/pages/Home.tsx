@@ -225,6 +225,21 @@ interface QuickQuoteForm {
   dimensions: string;
 }
 
+type HomeHeroSlide = {
+  id: number;
+  imageUrl: string;
+  mediaType: "image" | "video";
+  sloganEn?: string | null;
+  sloganEs?: string | null;
+  isActive?: boolean;
+  sortOrder?: number;
+};
+
+function homeHeroAssetUrl(path: string) {
+  if (/^(?:https?:|data:|blob:)/i.test(path)) return path;
+  return `${BASE}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 export default function Home() {
   const { t, i18n } = useTranslation();
   const isEs = i18n.language.startsWith("es");
@@ -253,6 +268,51 @@ export default function Home() {
   const [activePinFilter, setActivePinFilter] = useState<HomePinFilter>("all");
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const [heroAutoplayEnabled, setHeroAutoplayEnabled] = useState(false);
+  const [homeHeroSlides, setHomeHeroSlides] = useState<HomeHeroSlide[]>([]);
+  const [homeHeroSlidesLoaded, setHomeHeroSlidesLoaded] = useState(false);
+  const [homeHeroSlidesError, setHomeHeroSlidesError] = useState(false);
+  const [activeHeroSlideIndex, setActiveHeroSlideIndex] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${BASE}/api/hero-slides`, { signal: controller.signal, cache: "no-store" })
+      .then((response) => response.ok
+        ? response.json() as Promise<HomeHeroSlide[]>
+        : Promise.reject(new Error("Hero slides unavailable")))
+      .then((slides) => setHomeHeroSlides(
+        (Array.isArray(slides) ? slides : [])
+          .filter((slide) => slide.isActive !== false && typeof slide.imageUrl === "string" && slide.imageUrl.trim())
+          .sort((a, b) => (a.sortOrder ?? a.id) - (b.sortOrder ?? b.id)),
+      ))
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setHomeHeroSlidesError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setHomeHeroSlidesLoaded(true);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const heroSlideCount = homeHeroSlides.length + 1;
+  const activeAdminHeroSlide = activeHeroSlideIndex > 0
+    ? homeHeroSlides[activeHeroSlideIndex - 1]
+    : undefined;
+  const activeHeroMediaType = activeAdminHeroSlide?.mediaType ?? "video";
+  const activeHeroMediaUrl = activeAdminHeroSlide?.imageUrl
+    ? homeHeroAssetUrl(activeAdminHeroSlide.imageUrl)
+    : `${BASE}/videos/home-hero-reel.mp4`;
+  const activeHeroSlogan = isEs
+    ? activeAdminHeroSlide?.sloganEs?.trim()
+    : activeAdminHeroSlide?.sloganEn?.trim();
+  useEffect(() => {
+    if (!heroAutoplayEnabled || activeHeroSlideIndex === 0 || !activeAdminHeroSlide || activeHeroMediaType === "video") return;
+    const timer = window.setTimeout(
+      () => setActiveHeroSlideIndex((current) => (current + 1) % heroSlideCount),
+      6_500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [activeAdminHeroSlide, activeHeroMediaType, activeHeroSlideIndex, heroAutoplayEnabled, heroSlideCount]);
   const completedGateProjects = completedNewestFirst(
     (portfolioQuery.data ?? []).filter((project) =>
       project.installationStatus === "completed"
@@ -356,17 +416,16 @@ export default function Home() {
     || `${heroGateProject?.titleEn?.trim() || heroGateProject?.title || "Completed gate installation"} — completed gate installation`;
   const publicTestimonials = (testimonialsQuery.data ?? []).slice(0, 3);
   const homeContent = (savedHomePage?.page?.content ?? {}) as Record<string, unknown>;
-  const fallbackSeoTitle = savedHomePage?.page
-    ? "Iron Transformation"
-    : isEs
-      ? "Portones, barandas y puertas de hierro | Clearwater, FL"
-      : "Custom Iron Gates, Railings & Doors | Clearwater, FL";
+  const fallbackSeoTitle = isEs
+    ? "Portones y cercas a medida en Clearwater, FL | Iron Transformation"
+    : "Custom Gates & Fencing in Clearwater, FL | Iron Transformation";
   const fallbackSeoDescription = isEs
-    ? "Portones, barandas, puertas y herrería arquitectónica diseñados y fabricados en Clearwater. Cuéntanos sobre tu proyecto y nuestro equipo revisará los detalles contigo."
-    : "Custom gates, railings, doors, and architectural metalwork designed and fabricated in Clearwater. Tell us about your project and our team will review the details with you.";
-  const seoTitle = removeServiceAreaClaim(
-    siteText(homeContent, "seoTitle", isEs ? "es" : "en", fallbackSeoTitle),
-  ) || fallbackSeoTitle;
+    ? "Diseñamos portones, cercas y barandas de hierro en Clearwater y Tampa Bay. Cuéntanos tu idea y solicita una cotización sin compromiso."
+    : "Custom gates, fences, and railings designed and fabricated for Clearwater and Tampa Bay properties. Tell us about your project and request a free estimate.";
+  const configuredSeoTitle = siteText(homeContent, "seoTitle", isEs ? "es" : "en", fallbackSeoTitle).trim();
+  const seoTitle = /^iron transformation$/i.test(configuredSeoTitle)
+    ? fallbackSeoTitle
+    : removeServiceAreaClaim(configuredSeoTitle) || fallbackSeoTitle;
   const seoDescription = removeServiceAreaClaim(
     siteText(homeContent, "seoDescription", isEs ? "es" : "en", fallbackSeoDescription),
   ) || fallbackSeoDescription;
@@ -731,9 +790,11 @@ export default function Home() {
       <section className="home-editorial-hero" aria-labelledby="home-editorial-title">
         <div className="home-editorial-container home-editorial-hero-grid">
           <div className="home-editorial-hero-copy" data-home-reveal>
-            <p className="home-editorial-eyebrow">{isEs ? "Portones personalizados · Hechos para tu propiedad" : "Custom gates · Made for your property"}</p>
+            <p className="home-editorial-eyebrow">{isEs ? "Portones, cercas y barandas · Clearwater, Florida" : "Gates, fences & railings · Clearwater, Florida"}</p>
             <h1 id="home-editorial-title" data-testid="heading-home-hero">
-              {isEs ? <>Portones y rejas de hierro a medida.<br /><em>Hechos para llegar.</em></> : <>Custom iron gates and fencing.<br /><em>Made for arrival.</em></>}
+              {isEs
+                ? <>Portones, cercas y barandas<br />de hierro a medida en <em>Clearwater, FL.</em></>
+                : <>Custom iron gates, fences &amp;<br />railings in <em>Clearwater, FL.</em></>}
             </h1>
             <p className="home-editorial-hero-description">
               {isEs
@@ -752,21 +813,64 @@ export default function Home() {
             <p className="home-editorial-note">{isEs ? "Hierro arquitectónico para entradas, límites y espacios interiores." : "Architectural ironwork for entrances, boundaries and interior spaces."}</p>
           </div>
           <div className="home-editorial-hero-photo" data-home-parallax data-home-reveal>
-            <video
-              ref={heroVideoRef}
-              src={`${BASE}/videos/home-hero-reel.mp4`}
-              poster={heroPoster}
-              autoPlay={heroAutoplayEnabled}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              role="img"
-              aria-label={heroGateProject ? heroDescription : "Iron Transformation showroom featuring custom iron gate designs"}
-              width={1024}
-              height={576}
-              data-testid="img-home-hero-gate"
-            />
+            {activeHeroMediaType === "video" ? (
+              <video
+                key={activeAdminHeroSlide?.id ?? "home-hero-reel"}
+                ref={heroVideoRef}
+                src={activeHeroMediaUrl}
+                poster={heroPoster}
+                autoPlay={heroAutoplayEnabled}
+                muted
+                playsInline
+                preload="metadata"
+                onEnded={() => setActiveHeroSlideIndex((current) => (current + 1) % heroSlideCount)}
+                onError={() => setHomeHeroSlidesError(true)}
+                role="img"
+                aria-label={activeHeroSlogan || (heroGateProject ? heroDescription : "Custom ironwork in Clearwater, Florida")}
+                width={1024}
+                height={576}
+                data-testid="img-home-hero-gate"
+              />
+            ) : (
+              <img
+                key={activeAdminHeroSlide?.id}
+                src={activeHeroMediaUrl}
+                alt={activeHeroSlogan || (isEs ? "Portón de hierro personalizado en Clearwater, Florida" : "Custom iron gate in Clearwater, Florida")}
+                width={1024}
+                height={576}
+                loading={activeHeroSlideIndex === 1 ? "eager" : "lazy"}
+                fetchPriority={activeHeroSlideIndex === 1 ? "high" : "auto"}
+                decoding="async"
+                onError={() => {
+                  setHomeHeroSlidesError(true);
+                  setActiveHeroSlideIndex(0);
+                }}
+                data-testid="img-home-hero-gate"
+              />
+            )}
+            {activeHeroSlogan && <p className="home-editorial-hero-slogan">{activeHeroSlogan}</p>}
+            {homeHeroSlides.length > 0 && (
+              <div className="home-editorial-hero-controls" aria-label={isEs ? "Diapositivas del inicio" : "Homepage slides"}>
+                {Array.from({ length: heroSlideCount }, (_, index) => (
+                  <button
+                    key={index === 0 ? "video" : homeHeroSlides[index - 1]?.id}
+                    type="button"
+                    aria-label={index === 0
+                      ? (isEs ? "Mostrar video del inicio" : "Show homepage video")
+                      : `${isEs ? "Mostrar diapositiva" : "Show slide"} ${index}`}
+                    aria-pressed={activeHeroSlideIndex === index}
+                    onClick={() => setActiveHeroSlideIndex(index)}
+                  />
+                ))}
+              </div>
+            )}
+            {homeHeroSlidesLoaded && (homeHeroSlidesError || homeHeroSlides.length === 0) && (
+              <p className="home-editorial-hero-status" role="status">
+                {isEs
+                  ? homeHeroSlidesError ? "No se pudieron cargar las imágenes del inicio; mostramos el video." : "No hay imágenes activas; mostramos el video."
+                  : homeHeroSlidesError ? "Homepage images could not load; showing the video." : "No active homepage images; showing the video."}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -1349,10 +1453,6 @@ export default function Home() {
         )}
       </section>
 
-      <nav className="home-mobile-actions" aria-label={isEs ? "Acciones de contacto" : "Contact actions"}>
-        <a href={phoneHref} data-testid="link-home-mobile-call"><Phone aria-hidden="true" />{isEs ? "Llamar" : "Call"}</a>
-        <a href="#quote" data-testid="link-home-mobile-quote">{isEs ? "Cotizar" : "Request a quote"} <ArrowUpRight aria-hidden="true" /></a>
-      </nav>
     </main>
   );
 
