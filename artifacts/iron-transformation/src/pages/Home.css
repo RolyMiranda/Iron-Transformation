@@ -1205,7 +1205,7 @@
 
   .home-editorial-hero-photo {
     min-height: 0;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 9;
   }
 }
 
@@ -2059,4 +2059,16 @@
   .home-editorial-pin-card:hover .home-editorial-pin-image img {
     transform: none;
   }
+}
+
+/* Keep the 16:9 hero footage fully visible instead of cropping its edges. */
+.home-editorial-hero-photo {
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  align-self: center;
+}
+
+.home-editorial-hero-photo video {
+  object-fit: contain;
+  transform: translate3d(0, var(--home-parallax-offset, 0px), 0);
 }
