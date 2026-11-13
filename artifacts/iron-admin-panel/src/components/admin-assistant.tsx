@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Bot, CalendarDays, ClipboardList, Copy, LoaderCircle, MessageSquareText, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, CalendarDays, ClipboardList, Copy, LoaderCircle, MessageSquareText, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { SoldadorAvatar, type SoldadorAvatarState } from "@workspace/iron-transformation-design-system/components/soldador-avatar";
 import { adminApiUrl } from "@/lib/admin-api";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
@@ -36,16 +37,6 @@ const SUGGESTIONS = [
   { label: "Conversaciones nuevas", prompt: "Resume las conversaciones sin leer y sugiere el siguiente paso.", icon: MessageSquareText },
 ];
 
-function SecretaryAvatar() {
-  return (
-    <span className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#c9a66b]/60 bg-[#292722] text-[#c9a66b]">
-      <span className="absolute inset-1 border border-[#c9a66b]/30 motion-safe:animate-pulse" aria-hidden="true" />
-      <Bot className="relative h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
-      <span className="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full border-2 border-[#1a1714] bg-[#6d9a73]" />
-    </span>
-  );
-}
-
 export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -55,6 +46,8 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [avatarState, setAvatarState] = useState<SoldadorAvatarState>("greeting");
+  const avatarTimerRef = useRef<number | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
   const [knowledgeEntries, setKnowledgeEntries] = useState<MiaKnowledgeEntry[]>([]);
@@ -64,6 +57,23 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
   const [editingKnowledgeId, setEditingKnowledgeId] = useState<string | null>(null);
   const [knowledgeBusy, setKnowledgeBusy] = useState(false);
   const [knowledgeError, setKnowledgeError] = useState("");
+
+  useEffect(() => {
+    avatarTimerRef.current = window.setTimeout(() => setAvatarState("idle"), 2400);
+    return () => {
+      if (avatarTimerRef.current !== null) window.clearTimeout(avatarTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (avatarTimerRef.current !== null) window.clearTimeout(avatarTimerRef.current);
+    if (!loading && avatarState === "talking") {
+      avatarTimerRef.current = window.setTimeout(() => setAvatarState("idle"), 2400);
+    }
+    return () => {
+      if (avatarTimerRef.current !== null) window.clearTimeout(avatarTimerRef.current);
+    };
+  }, [avatarState, loading]);
 
   const loadKnowledge = async () => {
     try {
@@ -167,6 +177,7 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
     setMessages((current) => [...current, { role: "user", content: message }]);
     setInput("");
     setLoading(true);
+    setAvatarState("thinking");
     setError("");
     setCopied("");
 
@@ -193,7 +204,9 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
         throw new Error("La respuesta de Mía llegó incompleta. Inténtalo de nuevo.");
       }
       setMessages((current) => [...current, { role: "assistant", content: result.reply, result }]);
+      setAvatarState("talking");
     } catch (sendError) {
+      setAvatarState("idle");
       const messageText = sendError instanceof Error ? sendError.message : "No se pudo enviar el mensaje.";
       setError(messageText);
     } finally {
@@ -214,7 +227,7 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
   return (
     <section className="space-y-5" aria-label="Secretaria de administración">
       <div className="flex items-start gap-4 border border-[#38342e] bg-[#242321] p-5 sm:p-6">
-        <SecretaryAvatar />
+        <SoldadorAvatar state={avatarState} size="small" className="mt-0.5" />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Mía · Asistente administrativa</p>
           <h2 className="mt-2 text-lg font-semibold text-[#f4ede3]">Resúmenes, citas y seguimiento</h2>
@@ -341,7 +354,7 @@ export default function AdminAssistant({ onSessionExpired }: AdminAssistantProps
               }`}>
                 {message.role === "assistant" && (
                   <div className="mb-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[#c9a66b]">
-                    <Bot className="h-3.5 w-3.5" strokeWidth={1.7} /> Mía
+                    <SoldadorAvatar state="idle" size="mini" /> Mía
                   </div>
                 )}
                 <p className="whitespace-pre-wrap text-[13px] leading-6">{message.content}</p>
