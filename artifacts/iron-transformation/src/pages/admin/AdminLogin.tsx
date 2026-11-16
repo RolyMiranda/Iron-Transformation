@@ -4,6 +4,7 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
 import { Lock, Eye, EyeOff } from "lucide-react";
+import { shouldOpenQuotesOnDailyLogin } from "@/lib/dailyAdminQuotesLanding";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -60,13 +61,25 @@ export default function AdminLogin() {
         credentials: "include",
       });
       if (res.ok) {
+        const loginData = await res.json().catch(() => ({})) as {
+          account?: "master" | { id?: number; email?: string; role?: string };
+        };
         window.sessionStorage.setItem("iron-admin-just-authenticated", "1");
         const requestedPath = new URLSearchParams(window.location.search).get("returnTo");
+        const account = loginData.account;
+        const dailyLandingAccount = account === "master"
+          ? "master"
+          : account && account.role !== "installer" && Number.isInteger(account.id)
+            ? `admin-${account.id}`
+            : null;
+        const firstDailyLogin = dailyLandingAccount
+          ? shouldOpenQuotesOnDailyLogin(dailyLandingAccount)
+          : false;
         // Only allow internal admin destinations. Never turn this redirect
         // parameter into an open redirect.
         const destination = requestedPath?.startsWith("/admin/") && requestedPath !== "/admin/login"
           ? requestedPath
-          : "/admin";
+          : firstDailyLogin ? "/admin/quotes" : "/admin";
         setLocation(destination);
       } else {
         const data = await res.json().catch(() => ({}));

@@ -61,6 +61,19 @@ function getNotificationKind(notification: AdminNotification): {
   tone: string;
 } | null {
   const source = notification.metadata?.source;
+  if (notification.type.startsWith("email_") || notification.type.startsWith("marketing_email_")) {
+    const isFailure = notification.type.includes("failed")
+      || notification.type.includes("bounced")
+      || notification.type.includes("complained");
+    const isOpened = notification.type.includes("opened");
+    return {
+      label: isFailure ? "CORREO · REVISAR" : isOpened ? "CORREO ABIERTO" : "CORREO",
+      icon: Mail,
+      tone: isFailure
+        ? "border-destructive/30 bg-destructive/5 text-destructive"
+        : "border-primary/30 bg-primary/10 text-primary",
+    };
+  }
   if (notification.type === "voice_call_lead" || (notification.type === "chat_lead" && source === "laura-vapi-call")) {
     return { label: "COTIZACIÓN POR LLAMADA", icon: PhoneCall, tone: "border-primary/30 bg-primary/10 text-primary" };
   }
@@ -456,12 +469,17 @@ export default function AdminNotifications() {
               {notifications.map((notification) => {
                 const notificationKind = getNotificationKind(notification);
                 const NotificationIcon = notificationKind?.icon ?? CATEGORY_META[notification.category ?? activeCategory]?.icon ?? activeMeta.icon;
+                const isEmailNotification = notification.type.startsWith("email_") || notification.type.startsWith("marketing_email_");
                 const canOpenEmailDetails = notification.type === "email_sent"
                   && typeof notification.metadata?.text === "string";
                 const content = (
                   <>
                     <div className="flex items-start gap-3">
-                      <NotificationIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <NotificationIcon
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${isEmailNotification ? "text-sky-600 dark:text-sky-400" : "text-primary"}`}
+                        aria-hidden="true"
+                        data-testid={isEmailNotification ? "icon-email-notification" : undefined}
+                      />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
