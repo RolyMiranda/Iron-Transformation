@@ -5,9 +5,12 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { QuoteUpdateCustomerType } from './quoteUpdateCustomerType';
 
 export interface QuoteUpdate {
   status?: string;
+  /** @nullable */
+  customerType?: QuoteUpdateCustomerType;
   notes?: string;
   adminNotes?: string;
 }

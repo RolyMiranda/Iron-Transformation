@@ -729,6 +729,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     siteState: input.siteState?.trim() || null,
     zipCode: input.zipCode?.trim() || null,
     projectType: input.projectType.trim(),
+    customerType: input.customerType ?? null,
     style: input.style?.trim() || null,
     material: input.material?.trim() || null,
     finish: input.finish?.trim() || (selectedFinishColor?.nameEn ?? null),

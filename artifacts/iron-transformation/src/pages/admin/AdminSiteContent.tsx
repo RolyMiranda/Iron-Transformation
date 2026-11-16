@@ -279,6 +279,105 @@ function ContentFields({
         <LocalizedField label="Introducción del hero" value={contentValue(content, "heroSub")} onChange={(value) => setLocalized("heroSub", value)} multiline />
         <ImageField id="image-home-hero" label="Imagen alternativa del hero" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
         <LocalizedField label="Alt de la imagen del hero" value={contentValue(content, "heroImageAlt")} onChange={(value) => setLocalized("heroImageAlt", value)} />
+        <details open className="space-y-5 border border-primary/30 bg-primary/5 p-4 sm:p-5" data-testid="home-editorial-admin-fields">
+          <summary className="cursor-pointer text-sm font-bold uppercase tracking-widest text-primary">Contenido de las secciones del Home</summary>
+          <p className="text-xs leading-5 text-muted-foreground">Estos textos aparecen en la página principal en inglés o español. Los pines, proyectos, reseñas, mapa e imágenes siguen usando sus datos administrables actuales.</p>
+          <section className="space-y-4 border-t border-border pt-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest">Confianza y ubicación</h3>
+            {[1, 2, 3].map((index) => (
+              <LocalizedField key={index} label={`Mensaje de confianza ${index}`} value={contentValue(content, `trustItem${index}`)} onChange={(value) => setLocalized(`trustItem${index}`, value)} />
+            ))}
+            <LocalizedField label="Enlace a zonas de servicio" value={contentValue(content, "areasCta")} onChange={(value) => setLocalized("areasCta", value)} />
+            <LocalizedField label="Enlace al portfolio desde el mapa" value={contentValue(content, "mapCta")} onChange={(value) => setLocalized("mapCta", value)} />
+            <LocalizedField label="Enlace a todos los trabajos" value={contentValue(content, "completedCta")} onChange={(value) => setLocalized("completedCta", value)} />
+          </section>
+          <section className="space-y-4 border-t border-border pt-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest">Cotización y tipo de cliente</h3>
+            <LocalizedField label="Título del formulario" value={contentValue(content, "quoteTitle")} onChange={(value) => setLocalized("quoteTitle", value)} />
+            <LocalizedField label="Texto introductorio" value={contentValue(content, "quoteIntro")} onChange={(value) => setLocalized("quoteIntro", value)} />
+            <label className="flex items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={content.customerTypeEnabled !== false}
+                onChange={(event) => setContent({ ...content, customerTypeEnabled: event.target.checked })}
+              />
+              Mostrar y pedir si el cliente es propietario o contratista
+            </label>
+            <LocalizedField label="Etiqueta del selector" value={contentValue(content, "customerTypeLabel")} onChange={(value) => setLocalized("customerTypeLabel", value)} />
+            <div className="grid gap-4 md:grid-cols-2">
+              <LocalizedField label="Opción: propietario" value={contentValue(content, "homeownerOption")} onChange={(value) => setLocalized("homeownerOption", value)} />
+              <LocalizedField label="Opción: contratista" value={contentValue(content, "contractorOption")} onChange={(value) => setLocalized("contractorOption", value)} />
+            </div>
+          </section>
+          <section className="space-y-4 border-t border-border pt-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest">Para profesionales</h3>
+            <LocalizedField label="Etiqueta" value={contentValue(content, "tradeEyebrow")} onChange={(value) => setLocalized("tradeEyebrow", value)} />
+            <LocalizedField label="Título" value={contentValue(content, "tradeTitle")} onChange={(value) => setLocalized("tradeTitle", value)} />
+            <LocalizedField label="Introducción" value={contentValue(content, "tradeIntro")} onChange={(value) => setLocalized("tradeIntro", value)} multiline />
+            {[1, 2, 3].map((index) => (
+              <div key={index} className="grid gap-4 border border-border p-3">
+                <LocalizedField label={`Tarjeta ${index}: título`} value={contentValue(content, `tradeCard${index}Title`)} onChange={(value) => setLocalized(`tradeCard${index}Title`, value)} />
+                <LocalizedField label={`Tarjeta ${index}: texto`} value={contentValue(content, `tradeCard${index}Body`)} onChange={(value) => setLocalized(`tradeCard${index}Body`, value)} multiline />
+              </div>
+            ))}
+          </section>
+          <section className="space-y-4 border-t border-border pt-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest">Colección en vivo del showroom</h3>
+            <LocalizedField label="Etiqueta" value={contentValue(content, "showroomEyebrow")} onChange={(value) => setLocalized("showroomEyebrow", value)} />
+            <LocalizedField label="Título" value={contentValue(content, "showroomTitle")} onChange={(value) => setLocalized("showroomTitle", value)} />
+            <LocalizedField label="Texto introductorio" value={contentValue(content, "showroomIntro")} onChange={(value) => setLocalized("showroomIntro", value)} multiline />
+          </section>
+          <section className="space-y-4 border-t border-border pt-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest">Proceso y cotización</h3>
+            <LocalizedField label="Etiqueta del proceso" value={contentValue(content, "processEyebrow")} onChange={(value) => setLocalized("processEyebrow", value)} />
+            <LocalizedField label="Título del proceso" value={contentValue(content, "processTitle")} onChange={(value) => setLocalized("processTitle", value)} />
+            <LocalizedField label="Introducción del proceso" value={contentValue(content, "processIntro")} onChange={(value) => setLocalized("processIntro", value)} />
+            <ImageField id="image-home-process" label="Fotografía del proceso" value={typeof content.processImageUrl === "string" ? content.processImageUrl : ""} onChange={(value) => setString("processImageUrl", value)} />
+            <LocalizedField label="Alt de la fotografía del proceso" value={contentValue(content, "processImageAlt")} onChange={(value) => setLocalized("processImageAlt", value)} />
+            {[1, 2, 3, 4].map((index) => (
+              <div key={index} className="grid gap-4 border border-border p-3">
+                <LocalizedField label={`Paso ${index}: título`} value={contentValue(content, `processStep${index}Title`)} onChange={(value) => setLocalized(`processStep${index}Title`, value)} />
+                <LocalizedField label={`Paso ${index}: descripción`} value={contentValue(content, `processStep${index}Body`)} onChange={(value) => setLocalized(`processStep${index}Body`, value)} multiline />
+              </div>
+            ))}
+            <LocalizedField label="Etiqueta de factores de cotización" value={contentValue(content, "estimateEyebrow")} onChange={(value) => setLocalized("estimateEyebrow", value)} />
+            <LocalizedField label="Título de factores de cotización" value={contentValue(content, "estimateTitle")} onChange={(value) => setLocalized("estimateTitle", value)} />
+            <LocalizedField label="Introducción de factores" value={contentValue(content, "estimateIntro")} onChange={(value) => setLocalized("estimateIntro", value)} multiline />
+            {[1, 2, 3, 4].map((index) => (
+              <LocalizedField key={index} label={`Factor ${index}`} value={contentValue(content, `estimateFactor${index}`)} onChange={(value) => setLocalized(`estimateFactor${index}`, value)} />
+            ))}
+          </section>
+          <section className="space-y-4 border-t border-border pt-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest">Servicios y tarjetas</h3>
+            <LocalizedField label="Etiqueta de servicios" value={contentValue(content, "servicesEyebrow")} onChange={(value) => setLocalized("servicesEyebrow", value)} />
+            <p className="text-xs leading-5 text-muted-foreground">Los títulos, detalles e imágenes de cada tarjeta se editan en “Tarjetas de servicios” más abajo.</p>
+          </section>
+          <section className="space-y-4 border-t border-border pt-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest">Mapa, zonas e instalaciones</h3>
+            <LocalizedField label="Etiqueta del mapa" value={contentValue(content, "mapEyebrow")} onChange={(value) => setLocalized("mapEyebrow", value)} />
+            <LocalizedField label="Título del mapa" value={contentValue(content, "mapTitle")} onChange={(value) => setLocalized("mapTitle", value)} />
+            <LocalizedField label="Introducción del mapa" value={contentValue(content, "mapIntro")} onChange={(value) => setLocalized("mapIntro", value)} />
+            <LocalizedField label="Enlace del mapa" value={contentValue(content, "mapCta")} onChange={(value) => setLocalized("mapCta", value)} />
+            <LocalizedField label="Etiqueta de zonas" value={contentValue(content, "areasEyebrow")} onChange={(value) => setLocalized("areasEyebrow", value)} />
+            <LocalizedField label="Título de zonas" value={contentValue(content, "areasTitle")} onChange={(value) => setLocalized("areasTitle", value)} />
+            <LocalizedField label="Texto de zonas" value={contentValue(content, "areasIntro")} onChange={(value) => setLocalized("areasIntro", value)} multiline />
+            <ImageField id="image-home-areas" label="Fotografía de zonas" value={typeof content.areasImageUrl === "string" ? content.areasImageUrl : ""} onChange={(value) => setString("areasImageUrl", value)} />
+            <LocalizedField label="Alt de la fotografía de zonas" value={contentValue(content, "areasImageAlt")} onChange={(value) => setLocalized("areasImageAlt", value)} />
+            <LocalizedField label="Etiqueta de instalaciones" value={contentValue(content, "completedEyebrow")} onChange={(value) => setLocalized("completedEyebrow", value)} />
+            <LocalizedField label="Título de instalaciones" value={contentValue(content, "completedTitle")} onChange={(value) => setLocalized("completedTitle", value)} />
+            <LocalizedField label="Introducción de instalaciones" value={contentValue(content, "completedIntro")} onChange={(value) => setLocalized("completedIntro", value)} />
+            <LocalizedField label="Enlace de todas las instalaciones" value={contentValue(content, "completedCta")} onChange={(value) => setLocalized("completedCta", value)} />
+          </section>
+          <section className="space-y-4 border-t border-border pt-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest">Reseñas y llamada final</h3>
+            <LocalizedField label="Etiqueta de reseñas" value={contentValue(content, "testimonialsEyebrow")} onChange={(value) => setLocalized("testimonialsEyebrow", value)} />
+            <LocalizedField label="Título de reseñas" value={contentValue(content, "testimonialsTitle")} onChange={(value) => setLocalized("testimonialsTitle", value)} />
+            <LocalizedField label="Título de llamada final" value={contentValue(content, "closingTitle")} onChange={(value) => setLocalized("closingTitle", value)} />
+            <LocalizedField label="Texto de llamada final" value={contentValue(content, "closingIntro")} onChange={(value) => setLocalized("closingIntro", value)} multiline />
+            <LocalizedField label="Botón de cotización" value={contentValue(content, "closingQuoteCta")} onChange={(value) => setLocalized("closingQuoteCta", value)} />
+            <LocalizedField label="Enlace de llamada" value={contentValue(content, "closingPhoneCta")} onChange={(value) => setLocalized("closingPhoneCta", value)} />
+          </section>
+        </details>
         <DesignReferenceFields content={content} setContent={setContent} />
         <div className="space-y-5 border-t border-border pt-6">
           <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Tarjetas de servicios</div>
@@ -294,6 +393,7 @@ function ContentFields({
               <LocalizedField label="Título" value={contentValue(content, `serviceCard:${slug}:title`)} onChange={(value) => setLocalized(`serviceCard:${slug}:title`, value)} />
               <LocalizedField label="Detalle" value={contentValue(content, `serviceCard:${slug}:detail`)} onChange={(value) => setLocalized(`serviceCard:${slug}:detail`, value)} />
               <ImageField id={`image-home-service-${slug}`} label="Imagen" value={typeof content[`serviceCard:${slug}:imageUrl`] === "string" ? content[`serviceCard:${slug}:imageUrl`] as string : ""} onChange={(value) => setString(`serviceCard:${slug}:imageUrl`, value)} />
+              <LocalizedField label="Texto alternativo" value={contentValue(content, `serviceCard:${slug}:alt`)} onChange={(value) => setLocalized(`serviceCard:${slug}:alt`, value)} />
             </div>
           ))}
         </div>
@@ -323,6 +423,7 @@ function ContentFields({
           </div>
         </div>
         <div className="border-t border-border pt-6">
+          <LocalizedField label="Etiqueta de servicios" value={contentValue(content, "servicesEyebrow")} onChange={(value) => setLocalized("servicesEyebrow", value)} />
           <LocalizedField label="Título de servicios" value={contentValue(content, "servicesTitle")} onChange={(value) => setLocalized("servicesTitle", value)} />
           <div className="mt-4">
             <LocalizedField label="Subtítulo de servicios" value={contentValue(content, "servicesSub")} onChange={(value) => setLocalized("servicesSub", value)} multiline />

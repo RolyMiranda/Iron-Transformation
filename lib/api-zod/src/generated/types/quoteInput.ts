@@ -7,6 +7,7 @@
  */
 import type { QuoteInputAppointmentPreference } from './quoteInputAppointmentPreference';
 import type { QuoteInputContactPreference } from './quoteInputContactPreference';
+import type { QuoteInputCustomerType } from './quoteInputCustomerType';
 import type { QuoteInputFulfillmentOption } from './quoteInputFulfillmentOption';
 
 /**
@@ -52,6 +53,7 @@ export interface QuoteInput {
      * @maxLength 160
      */
   projectType: string;
+  customerType?: QuoteInputCustomerType;
   /** @maxLength 40 */
   gateCatalogCode?: string;
   /** @maxLength 160 */

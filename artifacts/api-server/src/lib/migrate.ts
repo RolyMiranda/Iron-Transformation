@@ -1533,6 +1533,10 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ON quote_follow_up_updates(quote_id, created_at);`,
   },
   {
+    name: "add_quote_customer_type",
+    sql: `ALTER TABLE quotes ADD COLUMN IF NOT EXISTS customer_type TEXT;`,
+  },
+  {
     name: "add_twilio_messaging_and_global_sms_opt_out",
     sql: `CREATE TABLE IF NOT EXISTS twilio_sms_preferences (
             id SERIAL PRIMARY KEY,

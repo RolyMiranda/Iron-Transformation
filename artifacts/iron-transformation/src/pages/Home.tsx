@@ -231,6 +231,7 @@ interface QuickQuoteForm {
   email: string;
   phone: string;
   zipCode: string;
+  customerType: "" | "homeowner" | "contractor";
   project: "Gate" | "Railing" | "Iron Door" | "Fence" | "Stair Railing" | "Other";
   projectDetails: string;
   dimensions: string;
@@ -431,6 +432,9 @@ export default function Home() {
     || `${heroGateProject?.titleEn?.trim() || heroGateProject?.title || "Completed gate installation"} — completed gate installation`;
   const publicTestimonials = (testimonialsQuery.data ?? []).slice(0, 3);
   const homeContent = (savedHomePage?.page?.content ?? {}) as Record<string, unknown>;
+  const homeCopy = (key: string, fallbackEn: string, fallbackEs: string) =>
+    siteText(homeContent, key, isEs ? "es" : "en", isEs ? fallbackEs : fallbackEn);
+  const customerTypeEnabled = homeContent.customerTypeEnabled !== false;
   const fallbackSeoTitle = isEs
     ? "Portones y cercas a medida en Clearwater, FL | Iron Transformation"
     : "Custom Gates & Fencing in Clearwater, FL | Iron Transformation";
@@ -450,6 +454,7 @@ export default function Home() {
     email: "",
     phone: "",
     zipCode: "",
+    customerType: "",
     project: "Gate",
     projectDetails: "",
     dimensions: "",
@@ -463,7 +468,7 @@ export default function Home() {
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
   useLeadDraft({
     name: quickQuote.name, phone: quickQuote.phone, email: quickQuote.email,
-    zipCode: quickQuote.zipCode, project: quickQuote.project, source: "home",
+    zipCode: quickQuote.zipCode, project: quickQuote.project, customerType: quickQuote.customerType, source: "home",
     contactPreference: quickQuote.email.trim() ? "email" : quickQuote.phone.trim() ? "call" : undefined,
     notes: [
       quickQuote.projectDetails.trim(),
@@ -740,6 +745,7 @@ export default function Home() {
     const validZip = /^[0-9]{5}(?:-[0-9]{4})?$/.test(quickQuote.zipCode.trim());
     if (
       quickQuote.name.trim().length < 2
+      || (customerTypeEnabled && !quickQuote.customerType)
       || !hasReachableContact
       || (email && !validEmail)
       || (phone && !validPhone)
@@ -747,8 +753,8 @@ export default function Home() {
     ) {
       setQuickQuoteStep(1);
       setQuickQuoteError(isEs
-        ? "Revisa tu nombre, un correo electrónico o teléfono válido y el código postal."
-        : "Check your name, a valid email address or phone number, and ZIP code.");
+        ? "Revisa tu nombre, el tipo de cliente, un correo electrónico o teléfono válido y el código postal."
+        : "Check your name, customer type, a valid email address or phone number, and ZIP code.");
       trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
       return;
     }
@@ -766,6 +772,7 @@ export default function Home() {
           customerPhone: phone || undefined,
           zipCode: quickQuote.zipCode.trim() || undefined,
           projectType: quickQuote.project,
+          ...(customerTypeEnabled && quickQuote.customerType ? { customerType: quickQuote.customerType } : {}),
           notes: [
             quickQuote.projectDetails.trim(),
             quickQuote.dimensions.trim()
@@ -893,10 +900,10 @@ export default function Home() {
       <section className="home-editorial-trust" aria-label={isEs ? "Experiencia de Iron Transformation" : "Iron Transformation experience"}>
         <div className="home-editorial-container home-editorial-trust-list">
           <a href="https://www.bbb.org/us/fl/clearwater/profile/metal-fabrication/iron-transformation-llc-0653-90377330" target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">01</span><strong>{isEs ? "Empresa acreditada por BBB" : "BBB Accredited Business"}</strong>
+            <span aria-hidden="true">01</span><strong>{homeCopy("trustItem1", "BBB Accredited Business", "Empresa acreditada por BBB")}</strong>
           </a>
-          <div><span aria-hidden="true">02</span><strong>{isEs ? "Herrería reconocida en 2018, 2023 y 2024" : "Award-winning ironwork · 2018, 2023 & 2024"}</strong></div>
-          <div><span aria-hidden="true">03</span><strong>{isEs ? "Diseño, fabricación e instalación" : "Design, fabrication and installation"}</strong></div>
+          <div><span aria-hidden="true">02</span><strong>{homeCopy("trustItem2", "Award-winning ironwork · 2018, 2023 & 2024", "Herrería reconocida en 2018, 2023 y 2024")}</strong></div>
+          <div><span aria-hidden="true">03</span><strong>{homeCopy("trustItem3", "Design, fabrication and installation", "Diseño, fabricación e instalación")}</strong></div>
           {publicMapSettings?.enabled && publishedMapProjects?.length ? (
             <div><span aria-hidden="true">04</span><strong>{isEs ? `${publishedMapProjects.length} instalaciones en el mapa` : `${publishedMapProjects.length} completed installations on the map`}</strong></div>
           ) : null}
@@ -914,8 +921,8 @@ export default function Home() {
         >
           <div className="home-editorial-estimate-heading">
             <div>
-              <h2 id="home-estimate-title" data-testid="heading-home-estimate">{isEs ? "Cuéntanos sobre tu proyecto." : "Tell us about your project."}</h2>
-              <p>{isEs ? "¿Aún no tienes un diseño? Te podemos ayudar." : "No design selected? We can help."}</p>
+              <h2 id="home-estimate-title" data-testid="heading-home-estimate">{homeCopy("quoteTitle", "Tell us about your project.", "Cuéntanos sobre tu proyecto.")}</h2>
+              <p>{homeCopy("quoteIntro", "No design selected? We can help.", "¿Aún no tienes un diseño? Te podemos ayudar.")}</p>
             </div>
             <span>{isEs ? "Solicitud sin compromiso" : "No-obligation request"}</span>
           </div>
@@ -1020,6 +1027,24 @@ export default function Home() {
                     </SelectContent>
                   </Select>
                 </label>
+                {customerTypeEnabled && (
+                  <label>
+                    <span>{homeCopy("customerTypeLabel", "I am a… *", "Soy… *")}</span>
+                    <select
+                      id="home-quote-customer-type"
+                      required
+                      value={quickQuote.customerType}
+                      onFocus={handleFormInteraction}
+                      onChange={(event) => setQuickQuote({ ...quickQuote, customerType: event.target.value as QuickQuoteForm["customerType"] })}
+                      className="home-editorial-select"
+                      data-testid="select-home-quote-customer-type"
+                    >
+                      <option value="" disabled>{isEs ? "Selecciona una opción" : "Choose one"}</option>
+                      <option value="homeowner">{homeCopy("homeownerOption", "Homeowner", "Propietario")}</option>
+                      <option value="contractor">{homeCopy("contractorOption", "Contractor", "Contratista")}</option>
+                    </select>
+                  </label>
+                )}
                 </div>
               )}
               {quickQuoteStep === 2 && (
@@ -1097,6 +1122,7 @@ export default function Home() {
                     {quickQuote.email.trim() && <div><dt>{isEs ? "Correo" : "Email"}</dt><dd>{quickQuote.email}</dd></div>}
                     {quickQuote.phone.trim() && <div><dt>{isEs ? "Teléfono" : "Phone"}</dt><dd>{quickQuote.phone}</dd></div>}
                     <div><dt>{isEs ? "Proyecto" : "Project"}</dt><dd>{draftProjectLabel}</dd></div>
+                    {quickQuote.customerType && <div><dt>{isEs ? "Tipo de cliente" : "Customer type"}</dt><dd>{quickQuote.customerType === "contractor" ? homeCopy("contractorOption", "Contractor", "Contratista") : homeCopy("homeownerOption", "Homeowner", "Propietario")}</dd></div>}
                     <div><dt>{isEs ? "Código postal" : "ZIP code"}</dt><dd>{quickQuote.zipCode}</dd></div>
                     {quickQuote.projectDetails.trim() && <div><dt>{isEs ? "Detalles" : "Details"}</dt><dd>{quickQuote.projectDetails}</dd></div>}
                     {quickQuote.dimensions.trim() && <div><dt>{isEs ? "Medidas aproximadas" : "Approximate dimensions"}</dt><dd>{quickQuote.dimensions}</dd></div>}
@@ -1147,29 +1173,27 @@ export default function Home() {
         <div className="home-editorial-container">
           <div className="home-editorial-trade-heading" data-home-reveal>
             <div>
-              <p className="home-editorial-eyebrow">{isEs ? "Para contratistas, constructores y diseñadores" : "For contractors, builders & designers"}</p>
-              <h2 id="home-trade-title">{isEs ? <>Tu aliado para herrería,<br /><em>a tiempo.</em></> : <>Your ironwork partner,<br /><em>on schedule.</em></>}</h2>
+              <p className="home-editorial-eyebrow">{homeCopy("tradeEyebrow", "For contractors, builders & designers", "Para contratistas, constructores y diseñadores")}</p>
+              <h2 id="home-trade-title">{homeCopy("tradeTitle", "Your ironwork partner, on schedule.", "Tu aliado para herrería, a tiempo.")}</h2>
             </div>
-            <p>{isEs
-              ? "Proyectos residenciales y comerciales en Tampa Bay. Cuéntanos qué espacio quieres resolver y te ayudamos con el siguiente paso."
-              : "Residential and commercial projects across Tampa Bay. Tell us what the space needs and we’ll help with the next step."}</p>
+            <p>{homeCopy("tradeIntro", "Residential and commercial projects across Tampa Bay. Tell us what the space needs and we’ll help with the next step.", "Proyectos residenciales y comerciales en Tampa Bay. Cuéntanos qué espacio quieres resolver y te ayudamos con el siguiente paso.")}</p>
           </div>
           <div className="home-editorial-trade-grid">
             {[
               {
                 number: "01",
-                title: isEs ? "Alcance aprobado primero" : "Scope agreed first",
-                text: isEs ? "Revisamos el diseño y los detalles antes de comenzar la fabricación." : "We review the design and scope together before fabrication begins.",
+                title: homeCopy("tradeCard1Title", "Scope agreed first", "Alcance aprobado primero"),
+                text: homeCopy("tradeCard1Body", "We review the design and scope together before fabrication begins.", "Revisamos el diseño y los detalles antes de comenzar la fabricación."),
               },
               {
                 number: "02",
-                title: isEs ? "Un equipo de principio a fin" : "One team from start to finish",
-                text: isEs ? "El mismo equipo coordina el diseño, la fabricación y la instalación." : "The same team coordinates design, fabrication and installation.",
+                title: homeCopy("tradeCard2Title", "One team from start to finish", "Un equipo de principio a fin"),
+                text: homeCopy("tradeCard2Body", "The same team coordinates design, fabrication and installation.", "El mismo equipo coordina el diseño, la fabricación y la instalación."),
               },
               {
                 number: "03",
-                title: isEs ? "Diseños para especificar" : "Designs to explore",
-                text: isEs ? "Explora opciones reales en la colección del showroom y comparte tus favoritas." : "Explore real options in the live showroom collection and share your favorites.",
+                title: homeCopy("tradeCard3Title", "Designs to explore", "Diseños para especificar"),
+                text: homeCopy("tradeCard3Body", "Explore real options in the live showroom collection and share your favorites.", "Explora opciones reales en la colección del showroom y comparte tus favoritas."),
               },
             ].map((item) => (
               <article className="home-editorial-trade-card" key={item.number} data-home-reveal>
@@ -1188,11 +1212,11 @@ export default function Home() {
         <div className="home-editorial-container">
           <div className="home-editorial-section-heading" data-home-reveal>
             <div>
-              <p className="home-editorial-eyebrow">{isEs ? "Colección actual del showroom" : "The live showroom collection"}</p>
+              <p className="home-editorial-eyebrow">{homeCopy("showroomEyebrow", "The live showroom collection", "Colección actual del showroom")}</p>
               <h2 id="home-showroom-pins-title" data-testid="heading-home-showroom-pins">
-                {isEs ? <>Empieza con un pin.<br /><em>Encuentra tu estilo.</em></> : <>Start with a pin.<br /><em>Find your direction.</em></>}
+                {homeCopy("showroomTitle", "Start with a pin. Find your direction.", "Empieza con un pin. Encuentra tu estilo.")}
               </h2>
-              <p>{isEs ? "Estos diseños corresponden a los pines visibles ahora mismo en el showroom." : "Browse the designs currently pinned in the virtual showroom."}</p>
+              <p>{homeCopy("showroomIntro", "Browse the designs currently pinned in the virtual showroom.", "Estos diseños corresponden a los pines visibles ahora mismo en el showroom.")}</p>
             </div>
             <Link href="/virtual-showroom" className="home-editorial-all-work" data-testid="link-home-showroom-all-pins">
               {isEs ? "Abrir showroom" : "Open showroom"} <ArrowUpRight aria-hidden="true" />
@@ -1318,14 +1342,14 @@ export default function Home() {
           <div className="home-editorial-container">
             <div className="home-editorial-map-heading">
               <div>
-                <p className="home-editorial-eyebrow">{t("studio_home.map_label")}</p>
-                <h2 id="home-map-title">{t("studio_home.map_title")}</h2>
-                <p>{t("studio_home.map_sub")}</p>
+                <p className="home-editorial-eyebrow">{homeCopy("mapEyebrow", "08 / Completed installations", "08 / Instalaciones terminadas")}</p>
+                <h2 id="home-map-title">{homeCopy("mapTitle", "Completed installations.", "Instalaciones completadas.")}</h2>
+                <p>{homeCopy("mapIntro", "Explore selected completed projects. Send us your project details to get started.", "Explora proyectos seleccionados. Envíanos los detalles de tu proyecto para comenzar.")}</p>
               </div>
               <div className="home-editorial-map-actions">
                 <span><MapPin aria-hidden="true" />{t("portfolio.projects_count", { count: publishedMapProjects.length })}</span>
                 <Link href="/portfolio" data-testid="link-home-map-portfolio">
-                  {t("studio_home.gallery_view")} <ArrowUpRight aria-hidden="true" />
+                  {homeCopy("mapCta", "View the portfolio", "Ver el portfolio")} <ArrowUpRight aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -1336,18 +1360,25 @@ export default function Home() {
 
       <section id="process" className="home-editorial-container home-editorial-process" aria-labelledby="home-process-title">
         <div className="home-editorial-process-photo" data-home-parallax data-home-reveal>
-          <img src={`${BASE}/images/showroom-stair-railings-oct-2026.webp`} alt="Iron Transformation team member reviewing custom iron gates and stair railings in the workshop showroom" loading="lazy" decoding="async" />
+          <img
+            src={typeof homeContent.processImageUrl === "string" && homeContent.processImageUrl
+              ? homeContent.processImageUrl
+              : `${BASE}/images/showroom-stair-railings-oct-2026.webp`}
+            alt={homeCopy("processImageAlt", "Iron Transformation team member reviewing custom iron gates and stair railings in the workshop showroom", "Integrante del equipo de Iron Transformation revisando portones de hierro y barandales en el showroom")}
+            loading="lazy"
+            decoding="async"
+          />
         </div>
         <div className="home-editorial-process-copy" data-home-reveal>
-          <p className="home-editorial-eyebrow">{isEs ? "Hecho con intención" : "Made with purpose"}</p>
-          <h2 id="home-process-title">{isEs ? <>De tu idea<br />a la instalación.</> : <>From your idea<br />to installation.</>}</h2>
-          <p>{isEs ? "Un equipo para el diseño, la fabricación y la instalación." : "One team for design, fabrication and installation."}</p>
+          <p className="home-editorial-eyebrow">{homeCopy("processEyebrow", "Made with purpose", "Hecho con intención")}</p>
+          <h2 id="home-process-title">{homeCopy("processTitle", "From your idea to installation.", "De tu idea a la instalación.")}</h2>
+          <p>{homeCopy("processIntro", "One team for design, fabrication and installation.", "Un equipo para el diseño, la fabricación y la instalación.")}</p>
           <ol>
             {[
-              [isEs ? "Comparte tu idea" : "Share your idea", isEs ? "Cuéntanos qué necesitas; puedes incluir fotos de referencia." : "Tell us what you need and include reference photos if you have them."],
-              [isEs ? "Revisamos el espacio" : "Review the space", isEs ? "Confirmamos medidas, materiales y detalles de instalación." : "We confirm dimensions, materials and installation details."],
-              [isEs ? "Diseño y aprobación" : "Design and approval", isEs ? "Acordamos el diseño y el alcance antes de fabricar." : "We agree on the design and scope before fabrication."],
-              [isEs ? "Fabricación e instalación" : "Fabrication and installation", isEs ? "Fabricamos la pieza y coordinamos su instalación." : "We fabricate the piece and coordinate its installation."],
+              [homeCopy("processStep1Title", "Share your idea", "Comparte tu idea"), homeCopy("processStep1Body", "Tell us what you need and include reference photos if you have them.", "Cuéntanos qué necesitas; puedes incluir fotos de referencia.")],
+              [homeCopy("processStep2Title", "Review the space", "Revisamos el espacio"), homeCopy("processStep2Body", "We confirm dimensions, materials and installation details.", "Confirmamos medidas, materiales y detalles de instalación.")],
+              [homeCopy("processStep3Title", "Design and approval", "Diseño y aprobación"), homeCopy("processStep3Body", "We agree on the design and scope before fabrication.", "Acordamos el diseño y el alcance antes de fabricar.")],
+              [homeCopy("processStep4Title", "Fabrication and installation", "Fabricación e instalación"), homeCopy("processStep4Body", "We fabricate the piece and coordinate its installation.", "Fabricamos la pieza y coordinamos su instalación.")],
             ].map(([title, description], index) => (
               <li key={title} data-testid={`step-home-process-${index + 1}`}>
                 <span>0{index + 1}</span>
@@ -1360,15 +1391,15 @@ export default function Home() {
 
       <section className="home-editorial-container home-editorial-estimate-factors" aria-labelledby="home-estimate-factors-title" data-home-reveal>
         <div>
-          <p className="home-editorial-eyebrow">{isEs ? "Qué influye en la cotización" : "What shapes an estimate"}</p>
-          <h2 id="home-estimate-factors-title">{isEs ? "Cada proyecto tiene sus propias medidas." : "Every project has its own dimensions."}</h2>
-          <p>{isEs ? "El alcance y el costo dependen de las condiciones de tu propiedad y de las decisiones de diseño. No publicamos precios genéricos porque cada pieza se fabrica a medida." : "Scope and cost depend on your property conditions and design choices. We do not publish generic prices because each piece is made to measure."}</p>
+          <p className="home-editorial-eyebrow">{homeCopy("estimateEyebrow", "What shapes an estimate", "Qué influye en la cotización")}</p>
+          <h2 id="home-estimate-factors-title">{homeCopy("estimateTitle", "Every project has its own dimensions.", "Cada proyecto tiene sus propias medidas.")}</h2>
+          <p>{homeCopy("estimateIntro", "Scope and cost depend on your property conditions and design choices. We do not publish generic prices because each piece is made to measure.", "El alcance y el costo dependen de las condiciones de tu propiedad y de las decisiones de diseño. No publicamos precios genéricos porque cada pieza se fabrica a medida.")}</p>
         </div>
         <ul>
-          <li>{isEs ? "Ancho, altura, pendiente y condiciones de montaje" : "Opening width, height, grade and mounting conditions"}</li>
-          <li>{isEs ? "Material, acabado y nivel de detalle" : "Material, finish and level of detail"}</li>
-          <li>{isEs ? "Herrajes, automatización y requisitos de acceso" : "Hardware, automation and access requirements"}</li>
-          <li>{isEs ? "Preparación del sitio y alcance de instalación" : "Site preparation and installation scope"}</li>
+          <li>{homeCopy("estimateFactor1", "Opening width, height, grade and mounting conditions", "Ancho, altura, pendiente y condiciones de montaje")}</li>
+          <li>{homeCopy("estimateFactor2", "Material, finish and level of detail", "Material, acabado y nivel de detalle")}</li>
+          <li>{homeCopy("estimateFactor3", "Hardware, automation and access requirements", "Herrajes, automatización y requisitos de acceso")}</li>
+          <li>{homeCopy("estimateFactor4", "Site preparation and installation scope", "Preparación del sitio y alcance de instalación")}</li>
         </ul>
         <a href="#quote" className="home-editorial-inline-cta">{isEs ? "Cuéntanos qué necesitas" : "Tell us what you need"} <ArrowUpRight aria-hidden="true" /></a>
       </section>
@@ -1376,8 +1407,8 @@ export default function Home() {
       {(publicTestimonials.length > 0 || testimonialsQuery.isLoading || testimonialsQuery.isError) && (
         <section className="home-editorial-testimonials" aria-labelledby="home-testimonials-title" data-home-reveal>
           <div className="home-editorial-container">
-            <p className="home-editorial-eyebrow">{isEs ? "Opiniones de clientes" : "Customer words"}</p>
-            <h2 id="home-testimonials-title">{isEs ? "Una experiencia contada por quienes ya nos contactaron." : "A customer’s experience, in their own words."}</h2>
+          <p className="home-editorial-eyebrow">{homeCopy("testimonialsEyebrow", "Customer words", "Opiniones de clientes")}</p>
+            <h2 id="home-testimonials-title">{homeCopy("testimonialsTitle", "A customer’s experience, in their own words.", "Una experiencia contada por quienes ya nos contactaron.")}</h2>
             {testimonialsQuery.isLoading ? (
               <div className="home-editorial-testimonial-grid" aria-label={isEs ? "Cargando opiniones" : "Loading testimonials"}>
                 {[0, 1].map((item) => <Skeleton key={item} className="h-40 w-full" />)}
@@ -1408,9 +1439,10 @@ export default function Home() {
       <section id="services" className="home-editorial-container home-editorial-section home-editorial-services" aria-labelledby="home-services-title">
         <div className="home-editorial-section-heading" data-home-reveal>
           <div>
-            <p className="home-editorial-eyebrow">{isEs ? "Un enfoque completo" : "A complete approach"}</p>
-            <h2 id="home-services-title">{isEs ? "Completa el estilo de tu propiedad." : "Complete the look of your property."}</h2>
+            <p className="home-editorial-eyebrow">{homeCopy("servicesEyebrow", "A complete approach", "Un enfoque completo")}</p>
+            <h2 id="home-services-title">{homeCopy("servicesTitle", "Complete the look of your property.", "Completa el estilo de tu propiedad.")}</h2>
           </div>
+          {homeCopy("servicesSub", "", "").trim() && <p>{homeCopy("servicesSub", "", "")}</p>}
         </div>
         <div className="home-editorial-service-grid">
           {[
@@ -1421,8 +1453,18 @@ export default function Home() {
             { key: "stairs", titleEn: "Staircases", titleEs: "Escaleras", image: `${BASE}/images/stairs/modern-geometric-stair-01.jpg`, alt: "Modern interior staircase with custom iron geometric railings" },
           ].map((service) => (
             <Link href={`/${service.key}`} className="home-editorial-service-card" key={service.key} data-home-reveal data-testid={`link-home-service-${service.key}`}>
-              <img src={service.image} alt={service.alt} loading="lazy" decoding="async" />
-              <h3>{isEs ? service.titleEs : service.titleEn}<ArrowUpRight aria-hidden="true" /></h3>
+              <img
+                src={typeof homeContent[`serviceCard:${service.key}:imageUrl`] === "string" && homeContent[`serviceCard:${service.key}:imageUrl`]
+                  ? homeContent[`serviceCard:${service.key}:imageUrl`] as string
+                  : service.image}
+                alt={homeCopy(`serviceCard:${service.key}:alt`, service.alt, service.alt)}
+                loading="lazy"
+                decoding="async"
+              />
+              <h3>{homeCopy(`serviceCard:${service.key}:title`, service.titleEn, service.titleEs)}<ArrowUpRight aria-hidden="true" /></h3>
+              {homeCopy(`serviceCard:${service.key}:detail`, "", "").trim() && (
+                <p>{homeCopy(`serviceCard:${service.key}:detail`, "", "")}</p>
+              )}
             </Link>
           ))}
         </div>
@@ -1431,13 +1473,20 @@ export default function Home() {
       <section id="areas" className="home-editorial-areas" aria-labelledby="home-areas-title">
         <div className="home-editorial-container home-editorial-areas-grid">
           <div data-home-reveal>
-            <p className="home-editorial-eyebrow">{isEs ? "Dónde trabajamos" : "Where we work"}</p>
-            <h2 id="home-areas-title">{isEs ? <>Hecho en Clearwater.<br /><em>Instalado en Tampa Bay.</em></> : <>Built in Clearwater.<br /><em>Installed across Tampa Bay.</em></>}</h2>
-            <p>{isEs ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN}</p>
-            <Link href="/services" className="home-editorial-areas-link">{isEs ? "Ver áreas de servicio" : "See service areas"} <ArrowUpRight aria-hidden="true" /></Link>
+            <p className="home-editorial-eyebrow">{homeCopy("areasEyebrow", "Where we work", "Dónde trabajamos")}</p>
+            <h2 id="home-areas-title">{homeCopy("areasTitle", "Built in Clearwater. Installed across Tampa Bay.", "Hecho en Clearwater. Instalado en Tampa Bay.")}</h2>
+            <p>{homeCopy("areasIntro", SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES)}</p>
+            <Link href="/services" className="home-editorial-areas-link">{homeCopy("areasCta", "See service areas", "Ver áreas de servicio")} <ArrowUpRight aria-hidden="true" /></Link>
           </div>
           <div className="home-editorial-areas-photo" data-home-reveal data-home-parallax>
-            <img src={`${BASE}/images/gate-entrance-01.jpg`} alt="Custom iron entrance gate installed at a Tampa Bay property" loading="lazy" decoding="async" />
+            <img
+              src={typeof homeContent.areasImageUrl === "string" && homeContent.areasImageUrl
+                ? homeContent.areasImageUrl
+                : `${BASE}/images/gate-entrance-01.jpg`}
+              alt={homeCopy("areasImageAlt", "Custom iron entrance gate installed at a Tampa Bay property", "Portón de entrada de hierro instalado en una propiedad de Tampa Bay")}
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </div>
       </section>
@@ -1459,12 +1508,12 @@ export default function Home() {
       <section className="home-editorial-closing" data-home-reveal>
         <div className="home-editorial-container home-editorial-closing-inner">
           <div>
-            <h2>{isEs ? "Construyamos tu entrada." : "Let’s build your entrance."}</h2>
-            <p>{isEs ? "Cuéntanos qué tienes en mente. Te ayudaremos con el siguiente paso." : "Tell us what you have in mind. We’ll help with the next step."}</p>
+            <h2>{homeCopy("closingTitle", "Let’s build your entrance.", "Construyamos tu entrada.")}</h2>
+            <p>{homeCopy("closingIntro", "Tell us what you have in mind. We’ll help with the next step.", "Cuéntanos qué tienes en mente. Te ayudaremos con el siguiente paso.")}</p>
           </div>
           <div>
-            <a className="home-editorial-button" href="#quote" data-testid="link-home-closing-quote">{isEs ? "Solicitar cotización" : "Request a quote"} <ArrowUpRight aria-hidden="true" /></a>
-            <a href={phoneHref} data-testid="link-home-closing-phone">{isEs ? "Llama" : "Call"} {businessPhone}</a>
+            <a className="home-editorial-button" href="#quote" data-testid="link-home-closing-quote">{homeCopy("closingQuoteCta", "Request a quote", "Solicitar cotización")} <ArrowUpRight aria-hidden="true" /></a>
+            <a href={phoneHref} data-testid="link-home-closing-phone">{homeCopy("closingPhoneCta", "Call", "Llama")} {businessPhone}</a>
           </div>
         </div>
       </section>
@@ -1472,12 +1521,12 @@ export default function Home() {
       <section id="completed-work" className="home-editorial-container home-editorial-section" aria-labelledby="home-completed-work-title">
         <div className="home-editorial-section-heading" data-home-reveal>
           <div>
-            <p className="home-editorial-eyebrow">{isEs ? "Instalaciones completadas" : "Completed installations"}</p>
-            <h2 id="home-completed-work-title" data-testid="heading-home-completed-work">{isEs ? "Trabajo real, en propiedades reales." : "Real work, on real properties."}</h2>
-            <p>{isEs ? "Proyectos recientes terminados por nuestro equipo." : "Recent projects completed by our team."}</p>
+            <p className="home-editorial-eyebrow">{homeCopy("completedEyebrow", "Completed installations", "Instalaciones completadas")}</p>
+            <h2 id="home-completed-work-title" data-testid="heading-home-completed-work">{homeCopy("completedTitle", "Real work, on real properties.", "Trabajo real, en propiedades reales.")}</h2>
+            <p>{homeCopy("completedIntro", "Recent projects completed by our team.", "Proyectos recientes terminados por nuestro equipo.")}</p>
           </div>
           <Link href="/portfolio" className="home-editorial-all-work" data-testid="link-home-all-work">
-            {isEs ? "Ver todos los trabajos" : "View all completed work"} <ArrowUpRight aria-hidden="true" />
+            {homeCopy("completedCta", "View all completed work", "Ver todos los trabajos")} <ArrowUpRight aria-hidden="true" />
           </Link>
         </div>
         {portfolioQuery.isLoading ? (

@@ -4,7 +4,7 @@ import { useQuoteDraftAutosave } from "./useQuoteDraftAutosave";
 // Shared by the compact quote forms, which otherwise only submit final quotes.
 export function useLeadDraft(contact: {
   name: string; phone: string; email: string; city?: string; zipCode?: string;
-  project: string; source: string; notes?: string;
+  project: string; source: string; notes?: string; customerType?: string;
   contactPreference?: "call" | "email";
   step?: number;
   uploadedPhotos?: { name: string; url: string }[];
@@ -23,6 +23,7 @@ export function useLeadDraft(contact: {
       customerEmail: contact.email, city: contact.city || "",
       zipCode: contact.zipCode || "",
       projectType: contact.project, pageSource: contact.source,
+      ...(contact.customerType ? { customerType: contact.customerType } : {}),
       notes: contact.notes || "",
       contactPreference: contact.contactPreference ?? (contact.phone.trim() ? "call" : "email"),
     },

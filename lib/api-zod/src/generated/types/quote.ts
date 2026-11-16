@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { QuoteChatHistoryItem } from './quoteChatHistoryItem';
+import type { QuoteCustomerType } from './quoteCustomerType';
 import type { QuoteFollowUpStatus } from './quoteFollowUpStatus';
 
 export interface Quote {
@@ -28,6 +29,8 @@ export interface Quote {
   /** @nullable */
   zipCode?: string | null;
   projectType: string;
+  /** @nullable */
+  customerType?: QuoteCustomerType;
   /** @maxLength 40 */
   gateCatalogCode?: string;
   /** @maxLength 160 */

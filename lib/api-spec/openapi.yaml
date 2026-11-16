@@ -5793,6 +5793,9 @@ components:
           type: ["string", "null"]
         projectType:
           type: string
+        customerType:
+          type: ["string", "null"]
+          enum: [homeowner, contractor, null]
         gateCatalogCode:
           type: string
           maxLength: 40
@@ -6054,6 +6057,9 @@ components:
           type: string
           minLength: 2
           maxLength: 160
+        customerType:
+          type: string
+          enum: [homeowner, contractor]
         gateCatalogCode:
           type: string
           maxLength: 40
@@ -6143,6 +6149,9 @@ components:
       properties:
         status:
           type: string
+        customerType:
+          type: ["string", "null"]
+          enum: [homeowner, contractor, null]
         notes:
           type: string
         adminNotes:

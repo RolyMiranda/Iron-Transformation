@@ -56,6 +56,7 @@ const quoteDraftFieldLabels: Record<string, string> = {
   siteAddress: "Dirección del proyecto",
   siteState: "Estado",
   projectType: "Tipo de proyecto",
+  customerType: "Tipo de cliente",
   quickProjectType: "Tipo de proyecto",
   quickRequestMode: "Tipo de solicitud",
   width: "Ancho",
@@ -271,6 +272,8 @@ function QuoteDetails({
   timezone,
   onSaveNotes,
   isSavingNotes,
+  onUpdateCustomerType,
+  isUpdatingCustomerType,
   onSendReviewEmail,
   isSendingReviewEmail,
   onCreateProjectDossier,
@@ -280,6 +283,8 @@ function QuoteDetails({
   timezone: string;
   onSaveNotes: (id: number, adminNotes: string) => Promise<boolean>;
   isSavingNotes: boolean;
+  onUpdateCustomerType: (id: number, customerType: "homeowner" | "contractor" | null) => Promise<boolean>;
+  isUpdatingCustomerType: boolean;
   onSendReviewEmail: (id: number, templateId: ReviewEmailTemplateId, language: ReviewEmailLanguage, subject: string, message: string) => Promise<boolean>;
   isSendingReviewEmail: boolean;
   onCreateProjectDossier: (quote: Quote) => Promise<void>;
@@ -368,6 +373,7 @@ function QuoteDetails({
           <div className="grid grid-cols-1 gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
             {[
               ["Servicio", quote.projectType],
+              ["Tipo de cliente", quote.customerType === "contractor" ? "Contratista" : quote.customerType === "homeowner" ? "Propietario" : null],
               ["Estilo", quote.style],
               ["Material", quote.material],
               ["Acabado", quote.finish],
@@ -380,7 +386,24 @@ function QuoteDetails({
               <div key={label} className="min-w-0 bg-background px-3 py-3">
                 <dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{label}</dt>
                 <dd className="mt-1 min-w-0 break-words text-sm font-semibold">
-                  {label === "Acabado"
+                  {label === "Tipo de cliente"
+                    ? (
+                      <select
+                        aria-label={`Tipo de cliente de ${quote.customerName}`}
+                        value={quote.customerType ?? ""}
+                        disabled={isUpdatingCustomerType}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          void onUpdateCustomerType(quote.id, value === "homeowner" || value === "contractor" ? value : null);
+                        }}
+                        className="min-h-9 w-full border border-input bg-background px-2 text-sm"
+                      >
+                        <option value="">Sin especificar</option>
+                        <option value="homeowner">Propietario</option>
+                        <option value="contractor">Contratista</option>
+                      </select>
+                    )
+                    : label === "Acabado"
                     ? <QuoteFinishDisplay finish={quote.finish} colorHex={quote.finishColorHex} testId={`quote-finish-display-${quote.id}`} />
                     : value || "—"}
                 </dd>
@@ -749,6 +772,19 @@ export default function AdminQuotes() {
         return true;
       })
       .catch(() => false);
+  };
+
+  const handleUpdateCustomerType = async (
+    id: number,
+    customerType: "homeowner" | "contractor" | null,
+  ) => {
+    try {
+      const updatedQuote = await updateQuote.mutateAsync({ id, data: { customerType } });
+      applyQuoteToCache(updatedQuote);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const handleSendReviewEmail = async (id: number, templateId: "reviewed" | "site-visit" | "follow-up", language: "es" | "en", subject: string, message: string) => {
@@ -1144,6 +1180,8 @@ export default function AdminQuotes() {
                                 timezone={appointmentTimezone}
                                onSaveNotes={handleSaveNotes}
                                isSavingNotes={updateQuote.isPending}
+                               onUpdateCustomerType={handleUpdateCustomerType}
+                               isUpdatingCustomerType={updateQuote.isPending}
                                onSendReviewEmail={handleSendReviewEmail}
                                isSendingReviewEmail={sendReviewEmail.isPending}
                                onCreateProjectDossier={handleCreateProjectDossier}
@@ -1255,6 +1293,8 @@ export default function AdminQuotes() {
                    timezone={appointmentTimezone}
                    onSaveNotes={handleSaveNotes}
                    isSavingNotes={updateQuote.isPending}
+                   onUpdateCustomerType={handleUpdateCustomerType}
+                   isUpdatingCustomerType={updateQuote.isPending}
                    onSendReviewEmail={handleSendReviewEmail}
                    isSendingReviewEmail={sendReviewEmail.isPending}
                     onCreateProjectDossier={handleCreateProjectDossier}

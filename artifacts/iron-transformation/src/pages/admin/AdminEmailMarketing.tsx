@@ -362,6 +362,18 @@ export default function AdminEmailMarketing() {
         .some((value) => value!.toLowerCase().includes(query)),
     );
   }, [recipientSearch, subscribedContacts]);
+  const visibleRecipientIds = visibleRecipientContacts.map((contact) => contact.id);
+  const allVisibleRecipientsSelected = visibleRecipientIds.length > 0
+    && visibleRecipientIds.every((id) => selectedContactIds.includes(id));
+  const toggleVisibleRecipients = () => {
+    setSelectedContactIds((current) => {
+      if (allVisibleRecipientsSelected) {
+        const visibleIds = new Set(visibleRecipientIds);
+        return current.filter((id) => !visibleIds.has(id));
+      }
+      return [...new Set([...current, ...visibleRecipientIds])];
+    });
+  };
   const leadRadar = data?.leadRadar ?? EMPTY_RADAR;
   const radarCounts = leadRadar.counts ?? {};
   const radarQueueItems = leadRadar.queue ?? [];
@@ -572,7 +584,7 @@ export default function AdminEmailMarketing() {
 
   const sendCampaign = async (campaign: Campaign) => {
     const recipientCount = campaign.totalRecipients || eligibleCount;
-     if (!confirm(`¿Enviar "${campaign.name}" a ${recipientCount} destinatario(s)?`)) return;
+       if (!confirm(`¿Enviar "${campaign.name}" a ${recipientCount} destinatario(s) en una sola campaña? Cada persona recibirá su propio correo.`)) return;
     try {
       const result = await requestJSON(`/api/email-marketing/campaigns/${campaign.id}/send`, { method: "POST" });
        toast({ title: "Campaña procesada", description: `${result.sent} enviados, ${result.failed} fallidos.` }); await load();
@@ -1403,7 +1415,7 @@ export default function AdminEmailMarketing() {
          <form onSubmit={createCampaign} className="bg-card border border-border p-5 space-y-4">
             <div className="grid gap-4 md:grid-cols-2"><Field label="Nombre de la campaña"><Input required value={campaignForm.name} onChange={e => setCampaignForm({ ...campaignForm, name: e.target.value })} className="rounded-none" /></Field><Field label="Asunto"><Input required value={campaignForm.subject} onChange={e => setCampaignForm({ ...campaignForm, subject: e.target.value })} className="rounded-none" /></Field></div>
            <div className="border border-border bg-background p-4 space-y-4">
-              <div><p className="text-xs uppercase tracking-widest font-bold">Destinatarios</p><p className="text-sm text-muted-foreground mt-1">Elige exactamente quién debe recibir esta campaña. Los contactos deben estar suscritos.</p></div>
+               <div><p className="text-xs uppercase tracking-widest font-bold">Destinatarios</p><p className="text-sm text-muted-foreground mt-1">Selecciona varios contactos y guarda una sola campaña. Se enviará en lote, con un correo independiente para cada persona.</p></div>
               {subscribedCount === 0 && data.contacts.length > 0 && <div className="border border-amber-500/30 bg-amber-500/5 p-4"><p className="text-sm font-bold">Todavía no hay contactos suscritos.</p><p className="mt-1 text-xs text-muted-foreground">Confirmaste anteriormente que estos contactos comerciales pueden recibir marketing. Confirma esa decisión antes de activarlos.</p><Button type="button" variant="outline" onClick={() => void subscribeAllContacts()} disabled={bulkSubscribing} className="mt-3 rounded-none uppercase tracking-widest text-xs font-bold gap-2"><ShieldCheck className="w-4 h-4" />{bulkSubscribing ? "Actualizando…" : `Suscribir los ${data.contacts.length} contactos`}</Button></div>}
              <div className="grid gap-2 sm:grid-cols-2">
                <label className={`flex cursor-pointer items-start gap-3 border p-3 ${recipientMode === "subscribed" ? "border-primary bg-primary/5" : "border-border"}`}>
@@ -1417,6 +1429,17 @@ export default function AdminEmailMarketing() {
              </div>
              {recipientMode === "selected" && <div className="space-y-3">
                <Input value={recipientSearch} onChange={e => setRecipientSearch(e.target.value)} placeholder="Buscar por nombre, empresa, email o ciudad" className="rounded-none" />
+                <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card p-3">
+                  <span className="text-xs text-muted-foreground">{selectedContactIds.length} seleccionados · {visibleRecipientContacts.length} visibles</span>
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={toggleVisibleRecipients}>
+                      {allVisibleRecipientsSelected ? "Quitar selección visible" : `Seleccionar los ${visibleRecipientIds.length} visibles`}
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setSelectedContactIds([])} disabled={!selectedContactIds.length}>
+                      Limpiar
+                    </Button>
+                  </div>
+                </div>
                <div className="max-h-64 overflow-y-auto border border-border divide-y divide-border">
                  {visibleRecipientContacts.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No hay contactos suscritos que coincidan con esta búsqueda.</p> : visibleRecipientContacts.map(contact => <label key={contact.id} className="flex cursor-pointer items-center gap-3 p-3 hover:bg-primary/5"><input type="checkbox" checked={selectedContactIds.includes(contact.id)} onChange={() => setSelectedContactIds(current => current.includes(contact.id) ? current.filter(id => id !== contact.id) : [...current, contact.id])} /><span className="min-w-0"><span className="block text-sm font-bold truncate">{contact.name || "Contacto sin nombre"}</span><span className="block text-xs text-muted-foreground truncate">{contact.company || contact.email} · {contact.email}</span></span></label>)}
                </div>
@@ -1424,7 +1447,10 @@ export default function AdminEmailMarketing() {
            </div>
            <Field label="Cuerpo HTML"><Textarea required value={campaignForm.htmlBody} onChange={e => setCampaignForm({ ...campaignForm, htmlBody: e.target.value })} className="rounded-none min-h-48 font-mono text-xs" placeholder="Pega o escribe aquí el HTML del correo." /></Field>
            <Field label="Texto plano de respaldo"><Textarea value={campaignForm.textBody} onChange={e => setCampaignForm({ ...campaignForm, textBody: e.target.value })} className="rounded-none" /></Field>
-           <Button type="submit" disabled={(recipientMode === "subscribed" ? subscribedCount : selectedContactIds.length) === 0} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Save className="w-4 h-4" /> Guardar borrador con destinatarios</Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit" disabled={(recipientMode === "subscribed" ? subscribedCount : selectedContactIds.length) === 0} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Save className="w-4 h-4" /> Guardar borrador para {recipientMode === "subscribed" ? subscribedCount : selectedContactIds.length} contacto(s)</Button>
+              <span className="text-xs text-muted-foreground">Al enviar, cada contacto recibe un mensaje privado; no tendrás que abrirlos uno por uno.</span>
+            </div>
          </form>
           <div className="space-y-3">{data.campaigns.length === 0 ? <div className="border border-dashed border-border p-8 text-center text-muted-foreground">Todavía no hay campañas.</div> : data.campaigns.map(campaign => { const recipientCount = recipientCountForCampaign(campaign); const blockReason = getCampaignBlockReason(campaign); return <div key={campaign.id} className="bg-card border border-border p-5 flex flex-col md:flex-row md:items-center gap-4"><div className="flex-1"><p className="font-bold">{campaign.name}</p><p className="text-sm text-muted-foreground">{campaign.subject}</p>{blockReason && <p className="mt-2 text-xs text-amber-700">{blockReason}</p>}</div><span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{CAMPAIGN_STATUS_LABELS[campaign.status] ?? campaign.status} · {campaign.deliveredCount}/{recipientCount} destinatarios</span><Button disabled={Boolean(blockReason)} onClick={() => void sendCampaign(campaign)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Send className="w-4 h-4" /> Enviar</Button></div>; })}</div>
       </section>}

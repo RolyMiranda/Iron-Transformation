@@ -1832,6 +1832,17 @@ export interface MarketingPostOrder {
   sortOrder: number;
 }
 
+/**
+ * @nullable
+ */
+export type QuoteCustomerType = typeof QuoteCustomerType[keyof typeof QuoteCustomerType] | null;
+
+
+export const QuoteCustomerType = {
+  homeowner: 'homeowner',
+  contractor: 'contractor',
+} as const;
+
 export type QuoteFollowUpStatus = typeof QuoteFollowUpStatus[keyof typeof QuoteFollowUpStatus];
 
 
@@ -1872,6 +1883,8 @@ export interface Quote {
   /** @nullable */
   zipCode?: string | null;
   projectType: string;
+  /** @nullable */
+  customerType?: QuoteCustomerType;
   /** @maxLength 40 */
   gateCatalogCode?: string;
   /** @maxLength 160 */
@@ -2105,6 +2118,14 @@ export interface QuoteColorPaletteInput {
   colors: QuoteColorOption[];
 }
 
+export type QuoteInputCustomerType = typeof QuoteInputCustomerType[keyof typeof QuoteInputCustomerType];
+
+
+export const QuoteInputCustomerType = {
+  homeowner: 'homeowner',
+  contractor: 'contractor',
+} as const;
+
 export type QuoteInputFulfillmentOption = typeof QuoteInputFulfillmentOption[keyof typeof QuoteInputFulfillmentOption];
 
 
@@ -2175,6 +2196,7 @@ export interface QuoteInput {
      * @maxLength 160
      */
   projectType: string;
+  customerType?: QuoteInputCustomerType;
   /** @maxLength 40 */
   gateCatalogCode?: string;
   /** @maxLength 160 */
@@ -2231,8 +2253,21 @@ export interface QuoteSubmissionFiltered {
   filtered: true;
 }
 
+/**
+ * @nullable
+ */
+export type QuoteUpdateCustomerType = typeof QuoteUpdateCustomerType[keyof typeof QuoteUpdateCustomerType] | null;
+
+
+export const QuoteUpdateCustomerType = {
+  homeowner: 'homeowner',
+  contractor: 'contractor',
+} as const;
+
 export interface QuoteUpdate {
   status?: string;
+  /** @nullable */
+  customerType?: QuoteUpdateCustomerType;
   notes?: string;
   adminNotes?: string;
 }
