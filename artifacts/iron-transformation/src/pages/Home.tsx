@@ -49,6 +49,7 @@ import { hasAnalyticsConsent } from "@/lib/cookieConsent";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { siteText } from "@/lib/siteContent";
 import type { ShowroomData, ShowroomScene } from "./showroom/model";
+import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
 import "./Home.css";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -60,6 +61,16 @@ function completedNewestFirst<T extends { id: number; completedAt?: string | nul
     const dateDifference = Date.parse(b.completedAt || "") - Date.parse(a.completedAt || "");
     return (Number.isFinite(dateDifference) ? dateDifference : 0) || b.id - a.id;
   });
+}
+
+type HomeProjectFilter = "all" | "Gates" | "Stairs" | "Railings";
+
+function homeProjectCategory(type: string, collectionSlugs: readonly string[] = []): Exclude<HomeProjectFilter, "all"> | null {
+  const searchable = `${type} ${collectionSlugs.join(" ")}`.toLowerCase();
+  if (/stair|escal/.test(searchable)) return "Stairs";
+  if (/rail|barand|balustr/.test(searchable)) return "Railings";
+  if (isGateProject(type, collectionSlugs)) return "Gates";
+  return null;
 }
 
 function gateProjectCover(project: { galleryImages?: readonly string[] | null; afterImages?: readonly string[] | null } | null | undefined) {
@@ -266,6 +277,7 @@ export default function Home() {
   const testimonialsQuery = useListTestimonials({ query: { queryKey: getListTestimonialsQueryKey() } });
   const [unavailableHomeProjectIds, setUnavailableHomeProjectIds] = useState<number[]>([]);
   const [activePinFilter, setActivePinFilter] = useState<HomePinFilter>("all");
+  const [activeProjectFilter, setActiveProjectFilter] = useState<HomeProjectFilter>("all");
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const [heroAutoplayEnabled, setHeroAutoplayEnabled] = useState(false);
   const [homeHeroSlides, setHomeHeroSlides] = useState<HomeHeroSlide[]>([]);
@@ -343,6 +355,9 @@ export default function Home() {
     seenCompletedProjectCovers.add(cover);
     return !unavailableHomeProjectIds.includes(project.id);
   }).slice(0, 6);
+  const filteredCompletedProjects = activeProjectFilter === "all"
+    ? visibleCompletedProjects
+    : visibleCompletedProjects.filter((project) => homeProjectCategory(project.type, project.collectionSlugs) === activeProjectFilter);
   const showroom = showroomQuery.data as unknown as ShowroomData | undefined;
   const homePins = useMemo(() => (showroom?.scenes ?? []).flatMap((scene) =>
     scene.hotspots.filter((hotspot) => hotspot.visible).map((hotspot) => ({
@@ -798,8 +813,8 @@ export default function Home() {
             </h1>
             <p className="home-editorial-hero-description">
               {isEs
-                ? "Diseño, fabricación e instalación de un solo equipo en Clearwater."
-                : "Designed, fabricated and installed by one team in Clearwater."}
+                 ? "Diseño, fabricación e instalación de un solo equipo en Clearwater para hogares, constructores y diseñadores de Tampa Bay."
+                 : "Designed, fabricated and installed by one team in Clearwater for homeowners, builders and designers across Tampa Bay."}
             </p>
             <a className="home-editorial-button" href="#quote" data-testid="link-home-hero-quote">
               {isEs ? "Solicitar cotización" : "Request a quote"} <ArrowUpRight aria-hidden="true" />
@@ -872,6 +887,19 @@ export default function Home() {
               </p>
             )}
           </div>
+        </div>
+      </section>
+
+      <section className="home-editorial-trust" aria-label={isEs ? "Experiencia de Iron Transformation" : "Iron Transformation experience"}>
+        <div className="home-editorial-container home-editorial-trust-list">
+          <a href="https://www.bbb.org/us/fl/clearwater/profile/metal-fabrication/iron-transformation-llc-0653-90377330" target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">01</span><strong>{isEs ? "Empresa acreditada por BBB" : "BBB Accredited Business"}</strong>
+          </a>
+          <div><span aria-hidden="true">02</span><strong>{isEs ? "Herrería reconocida en 2018, 2023 y 2024" : "Award-winning ironwork · 2018, 2023 & 2024"}</strong></div>
+          <div><span aria-hidden="true">03</span><strong>{isEs ? "Diseño, fabricación e instalación" : "Design, fabrication and installation"}</strong></div>
+          {publicMapSettings?.enabled && publishedMapProjects?.length ? (
+            <div><span aria-hidden="true">04</span><strong>{isEs ? `${publishedMapProjects.length} instalaciones en el mapa` : `${publishedMapProjects.length} completed installations on the map`}</strong></div>
+          ) : null}
         </div>
       </section>
 
@@ -1115,6 +1143,47 @@ export default function Home() {
         </form>
       </section>
 
+      <section id="trade" className="home-editorial-trade" aria-labelledby="home-trade-title">
+        <div className="home-editorial-container">
+          <div className="home-editorial-trade-heading" data-home-reveal>
+            <div>
+              <p className="home-editorial-eyebrow">{isEs ? "Para contratistas, constructores y diseñadores" : "For contractors, builders & designers"}</p>
+              <h2 id="home-trade-title">{isEs ? <>Tu aliado para herrería,<br /><em>a tiempo.</em></> : <>Your ironwork partner,<br /><em>on schedule.</em></>}</h2>
+            </div>
+            <p>{isEs
+              ? "Proyectos residenciales y comerciales en Tampa Bay. Cuéntanos qué espacio quieres resolver y te ayudamos con el siguiente paso."
+              : "Residential and commercial projects across Tampa Bay. Tell us what the space needs and we’ll help with the next step."}</p>
+          </div>
+          <div className="home-editorial-trade-grid">
+            {[
+              {
+                number: "01",
+                title: isEs ? "Alcance aprobado primero" : "Scope agreed first",
+                text: isEs ? "Revisamos el diseño y los detalles antes de comenzar la fabricación." : "We review the design and scope together before fabrication begins.",
+              },
+              {
+                number: "02",
+                title: isEs ? "Un equipo de principio a fin" : "One team from start to finish",
+                text: isEs ? "El mismo equipo coordina el diseño, la fabricación y la instalación." : "The same team coordinates design, fabrication and installation.",
+              },
+              {
+                number: "03",
+                title: isEs ? "Diseños para especificar" : "Designs to explore",
+                text: isEs ? "Explora opciones reales en la colección del showroom y comparte tus favoritas." : "Explore real options in the live showroom collection and share your favorites.",
+              },
+            ].map((item) => (
+              <article className="home-editorial-trade-card" key={item.number} data-home-reveal>
+                <span>{item.number}</span><h3>{item.title}</h3><p>{item.text}</p>
+              </article>
+            ))}
+          </div>
+          <div className="home-editorial-trade-actions" data-home-reveal>
+            <a href="#quote" className="home-editorial-button">{isEs ? "Cuéntanos tu proyecto" : "Tell us about your project"} <ArrowUpRight aria-hidden="true" /></a>
+            <Link href="/virtual-showroom">{isEs ? "Explorar diseños" : "Explore designs"} <ArrowUpRight aria-hidden="true" /></Link>
+          </div>
+        </div>
+      </section>
+
       <section id="gates" className="home-editorial-pins" aria-labelledby="home-showroom-pins-title">
         <div className="home-editorial-container">
           <div className="home-editorial-section-heading" data-home-reveal>
@@ -1345,6 +1414,7 @@ export default function Home() {
         </div>
         <div className="home-editorial-service-grid">
           {[
+            { key: "gates", titleEn: "Gates", titleEs: "Portones", image: `${BASE}/images/gate-hero-verified.jpg`, alt: "Custom iron driveway gate at a Clearwater-area property" },
             { key: "fencing", titleEn: "Fencing", titleEs: "Cercas", image: `${BASE}/images/showroom-v5/scenes/fencing.webp`, alt: "Custom iron perimeter fencing and matching walkway fence at a Florida property" },
             { key: "railings", titleEn: "Railings", titleEs: "Barandales", image: `${BASE}/images/railing-staircase-01.jpg`, alt: "Installed custom iron stair railing with decorative scrollwork" },
             { key: "iron-doors", titleEn: "Entry doors", titleEs: "Puertas de entrada", image: `${BASE}/images/door-hero-verified.jpg`, alt: "Installed custom iron double entry door with glass and scrollwork" },
@@ -1355,6 +1425,20 @@ export default function Home() {
               <h3>{isEs ? service.titleEs : service.titleEn}<ArrowUpRight aria-hidden="true" /></h3>
             </Link>
           ))}
+        </div>
+      </section>
+
+      <section id="areas" className="home-editorial-areas" aria-labelledby="home-areas-title">
+        <div className="home-editorial-container home-editorial-areas-grid">
+          <div data-home-reveal>
+            <p className="home-editorial-eyebrow">{isEs ? "Dónde trabajamos" : "Where we work"}</p>
+            <h2 id="home-areas-title">{isEs ? <>Hecho en Clearwater.<br /><em>Instalado en Tampa Bay.</em></> : <>Built in Clearwater.<br /><em>Installed across Tampa Bay.</em></>}</h2>
+            <p>{isEs ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN}</p>
+            <Link href="/services" className="home-editorial-areas-link">{isEs ? "Ver áreas de servicio" : "See service areas"} <ArrowUpRight aria-hidden="true" /></Link>
+          </div>
+          <div className="home-editorial-areas-photo" data-home-reveal data-home-parallax>
+            <img src={`${BASE}/images/gate-entrance-01.jpg`} alt="Custom iron entrance gate installed at a Tampa Bay property" loading="lazy" decoding="async" />
+          </div>
         </div>
       </section>
 
@@ -1408,8 +1492,35 @@ export default function Home() {
             </Button>
           </div>
         ) : visibleCompletedProjects.length ? (
-          <div className="home-editorial-gate-grid" data-testid="grid-home-completed-work">
-            {visibleCompletedProjects.map((project, index) => {
+          <>
+            <div className="home-editorial-project-filters" role="group" aria-label={isEs ? "Filtrar instalaciones" : "Filter completed projects"} data-testid="filters-home-completed-work">
+              {([
+                { key: "all", en: "All", es: "Todos" },
+                { key: "Gates", en: "Gates", es: "Portones" },
+                { key: "Stairs", en: "Stairs", es: "Escaleras" },
+                { key: "Railings", en: "Railings", es: "Barandales" },
+              ] as const)
+                .filter((filter) => filter.key === "all"
+                  || visibleCompletedProjects.some((project) => homeProjectCategory(project.type, project.collectionSlugs) === filter.key))
+                .map((filter) => (
+                <button
+                  key={filter.key}
+                  type="button"
+                  aria-pressed={activeProjectFilter === filter.key}
+                  className="home-editorial-project-filter"
+                  onClick={() => setActiveProjectFilter(filter.key)}
+                  data-testid={`button-home-project-filter-${String(filter.key).toLowerCase()}`}
+                >
+                  {isEs ? filter.es : filter.en}
+                  <small>{filter.key === "all"
+                    ? visibleCompletedProjects.length
+                    : visibleCompletedProjects.filter((project) => homeProjectCategory(project.type, project.collectionSlugs) === filter.key).length}</small>
+                </button>
+              ))}
+            </div>
+            {filteredCompletedProjects.length ? (
+              <div className="home-editorial-gate-grid" data-testid="grid-home-completed-work">
+                {filteredCompletedProjects.map((project, index) => {
               const title = (isEs ? project.titleEs : project.titleEn)?.trim() || project.title;
               const englishAlt = project.descriptionEn?.trim() || `${project.titleEn?.trim() || project.title} — completed ${project.type || "ironwork"} installation`;
               const cover = gateProjectCover(project);
@@ -1444,7 +1555,13 @@ export default function Home() {
                 </article>
               );
             })}
-          </div>
+              </div>
+            ) : (
+              <div className="home-editorial-work-empty" data-testid="empty-home-completed-work-filter">
+                <p>{isEs ? "No hay instalaciones en esta categoría entre los trabajos recientes." : "There are no recent installations in this category."}</p>
+              </div>
+            )}
+          </>
         ) : (
           <div className="home-editorial-work-empty" data-testid="empty-home-completed-work">
             <p>{isEs ? "Estamos preparando las fotos de instalaciones completadas para esta galería." : "Completed installation photography is being prepared for this gallery."}</p>
