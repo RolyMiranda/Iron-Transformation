@@ -37,6 +37,13 @@ import {
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
+type QuoteCustomerType = "homeowner" | "contractor" | "designer" | "business";
+const quoteCustomerTypeLabels: Record<QuoteCustomerType, string> = {
+  homeowner: "Propietario",
+  contractor: "Contratista / constructor",
+  designer: "Diseñador / arquitecto",
+  business: "Empresa / HOA",
+};
 type QuoteDraftRecord = {
   id: number;
   projectId: string;
@@ -97,8 +104,11 @@ function formatQuoteDraftFieldLabel(field: string) {
     ?? field.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ").replace(/^./, (letter) => letter.toLocaleUpperCase());
 }
 
-function formatQuoteDraftFieldValue(value: string | boolean) {
+function formatQuoteDraftFieldValue(value: string | boolean, field?: string) {
   if (typeof value === "boolean") return value ? "Sí" : "No";
+  if (field === "customerType" && Object.hasOwn(quoteCustomerTypeLabels, value)) {
+    return quoteCustomerTypeLabels[value as QuoteCustomerType];
+  }
   return value.trim();
 }
 
@@ -283,7 +293,7 @@ function QuoteDetails({
   timezone: string;
   onSaveNotes: (id: number, adminNotes: string) => Promise<boolean>;
   isSavingNotes: boolean;
-  onUpdateCustomerType: (id: number, customerType: "homeowner" | "contractor" | null) => Promise<boolean>;
+  onUpdateCustomerType: (id: number, customerType: QuoteCustomerType | null) => Promise<boolean>;
   isUpdatingCustomerType: boolean;
   onSendReviewEmail: (id: number, templateId: ReviewEmailTemplateId, language: ReviewEmailLanguage, subject: string, message: string) => Promise<boolean>;
   isSendingReviewEmail: boolean;
@@ -373,7 +383,7 @@ function QuoteDetails({
           <div className="grid grid-cols-1 gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
             {[
               ["Servicio", quote.projectType],
-              ["Tipo de cliente", quote.customerType === "contractor" ? "Contratista" : quote.customerType === "homeowner" ? "Propietario" : null],
+              ["Tipo de cliente", quote.customerType ? quoteCustomerTypeLabels[quote.customerType] : null],
               ["Estilo", quote.style],
               ["Material", quote.material],
               ["Acabado", quote.finish],
@@ -394,13 +404,19 @@ function QuoteDetails({
                         disabled={isUpdatingCustomerType}
                         onChange={(event) => {
                           const value = event.target.value;
-                          void onUpdateCustomerType(quote.id, value === "homeowner" || value === "contractor" ? value : null);
+                          void onUpdateCustomerType(
+                            quote.id,
+                            value === "homeowner" || value === "contractor" || value === "designer" || value === "business"
+                              ? value
+                              : null,
+                          );
                         }}
                         className="min-h-9 w-full border border-input bg-background px-2 text-sm"
                       >
                         <option value="">Sin especificar</option>
-                        <option value="homeowner">Propietario</option>
-                        <option value="contractor">Contratista</option>
+                        {Object.entries(quoteCustomerTypeLabels).map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
                       </select>
                     )
                     : label === "Acabado"
@@ -776,7 +792,7 @@ export default function AdminQuotes() {
 
   const handleUpdateCustomerType = async (
     id: number,
-    customerType: "homeowner" | "contractor" | null,
+    customerType: QuoteCustomerType | null,
   ) => {
     try {
       const updatedQuote = await updateQuote.mutateAsync({ id, data: { customerType } });
@@ -1444,7 +1460,7 @@ export default function AdminQuotes() {
                 ? "Llamada telefónica"
                 : "No indicada";
             const entries = Object.entries(selectedQuoteDraft.formData)
-              .map(([key, value]) => ({ key, value: formatQuoteDraftFieldValue(value) }))
+              .map(([key, value]) => ({ key, value: formatQuoteDraftFieldValue(value, key) }))
               .filter(({ key, value }) => {
                 if (!value.length || ["customerPhone", "customerEmail", "contactPreference", "style", "fulfillmentOption", "finishColorId"].includes(key)) return false;
                 if (key === "sections" && value === "1") return false;

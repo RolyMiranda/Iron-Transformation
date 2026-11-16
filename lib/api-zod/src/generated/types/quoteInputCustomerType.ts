@@ -12,4 +12,6 @@ export type QuoteInputCustomerType = typeof QuoteInputCustomerType[keyof typeof 
 export const QuoteInputCustomerType = {
   homeowner: 'homeowner',
   contractor: 'contractor',
+  designer: 'designer',
+  business: 'business',
 } as const;

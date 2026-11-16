@@ -537,6 +537,71 @@
   line-height: 1.6;
 }
 
+.home-editorial-customer-fieldset {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.home-editorial-customer-fieldset legend {
+  margin-bottom: .55rem;
+  color: hsl(var(--foreground));
+  font-size: .72rem;
+  font-weight: 600;
+}
+
+.home-editorial-customer-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+
+.home-editorial-customer-types label {
+  display: inline-flex;
+  min-height: 2.85rem;
+  align-items: center;
+  gap: .55rem;
+  border: 1px solid hsl(var(--input));
+  padding: .55rem .85rem;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease;
+}
+
+.home-editorial-customer-types label.is-selected {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / .07);
+}
+
+.home-editorial-customer-types label:focus-within {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+
+.home-editorial-customer-types input[type="radio"] {
+  width: 1rem;
+  min-height: 1rem;
+  flex: 0 0 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: hsl(var(--primary));
+}
+
+.home-editorial-customer-types label > span {
+  display: inline;
+  margin: 0;
+  font-size: .72rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.home-editorial-project-type {
+  grid-column: span 3;
+}
+
 .home-editorial-form-submit {
   display: flex;
   align-items: center;
@@ -976,6 +1041,10 @@
   .home-editorial-form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .home-editorial-project-type {
+    grid-column: span 2;
+  }
 }
 
 @media (max-width: 680px) {
@@ -1051,6 +1120,20 @@
     min-height: 2.8rem;
     padding-inline: .55rem;
     font-size: .68rem;
+  }
+
+  .home-editorial-customer-types {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-editorial-customer-types label {
+    min-width: 0;
+    padding-inline: .55rem;
+  }
+
+  .home-editorial-customer-types label > span {
+    white-space: normal;
   }
 
   .home-editorial-form-submit {

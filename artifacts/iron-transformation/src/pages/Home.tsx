@@ -231,11 +231,18 @@ interface QuickQuoteForm {
   email: string;
   phone: string;
   zipCode: string;
-  customerType: "" | "homeowner" | "contractor";
+  customerType: "" | "homeowner" | "contractor" | "designer" | "business";
   project: "Gate" | "Railing" | "Iron Door" | "Fence" | "Stair Railing" | "Other";
   projectDetails: string;
   dimensions: string;
 }
+
+const CUSTOMER_TYPE_OPTIONS = [
+  { value: "homeowner", contentKey: "homeownerOption", labelEn: "Homeowner", labelEs: "Propietario" },
+  { value: "contractor", contentKey: "contractorOption", labelEn: "Contractor / builder", labelEs: "Contratista / constructor" },
+  { value: "designer", contentKey: "designerOption", labelEn: "Designer / architect", labelEs: "Diseñador / arquitecto" },
+  { value: "business", contentKey: "businessOption", labelEn: "Business / HOA", labelEs: "Empresa / HOA" },
+] as const;
 
 type HomeHeroSlide = {
   id: number;
@@ -434,6 +441,12 @@ export default function Home() {
   const homeContent = (savedHomePage?.page?.content ?? {}) as Record<string, unknown>;
   const homeCopy = (key: string, fallbackEn: string, fallbackEs: string) =>
     siteText(homeContent, key, isEs ? "es" : "en", isEs ? fallbackEs : fallbackEn);
+  const getCustomerTypeLabel = (customerType: Exclude<QuickQuoteForm["customerType"], "">) => {
+    const option = CUSTOMER_TYPE_OPTIONS.find((item) => item.value === customerType);
+    return option
+      ? homeCopy(option.contentKey, option.labelEn, option.labelEs)
+      : customerType;
+  };
   const customerTypeEnabled = homeContent.customerTypeEnabled !== false;
   const fallbackSeoTitle = isEs
     ? "Portones y cercas a medida en Clearwater, FL | Iron Transformation"
@@ -971,6 +984,34 @@ export default function Home() {
             <>
               {quickQuoteStep === 1 && (
                 <div className="home-editorial-form-grid">
+                {customerTypeEnabled && (
+                  <fieldset className="home-editorial-customer-fieldset">
+                    <legend>{homeCopy("customerTypeLabel", "I am a", "Soy")}</legend>
+                    <div className="home-editorial-customer-types" role="radiogroup" aria-label={homeCopy("customerTypeLabel", "I am a", "Soy")}>
+                      {CUSTOMER_TYPE_OPTIONS.map((option) => (
+                        <label
+                          key={option.value}
+                          className={quickQuote.customerType === option.value ? "is-selected" : ""}
+                        >
+                          <input
+                            type="radio"
+                            name="home-quote-customer-type"
+                            value={option.value}
+                            required
+                            checked={quickQuote.customerType === option.value}
+                            onFocus={handleFormInteraction}
+                            onChange={(event) => setQuickQuote({
+                              ...quickQuote,
+                              customerType: event.target.value as Exclude<QuickQuoteForm["customerType"], "">,
+                            })}
+                            data-testid={`radio-home-quote-customer-type-${option.value}`}
+                          />
+                          <span>{homeCopy(option.contentKey, option.labelEn, option.labelEs)}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
                 <label>
                   <span>{isEs ? "Nombre completo *" : "Full name *"}</span>
                       <Input id="home-quote-name" required minLength={2} maxLength={160} type="text" autoComplete="name" value={quickQuote.name} onFocus={handleFormInteraction} onChange={(event) => setQuickQuote({ ...quickQuote, name: event.target.value })} data-testid="input-home-quote-name" />
@@ -1002,7 +1043,7 @@ export default function Home() {
                     data-testid="input-home-quote-zip"
                   />
                 </label>
-                <label>
+                <label className="home-editorial-project-type">
                   <span>{isEs ? "Tipo de proyecto *" : "Project type *"}</span>
                   <Select
                     value={quickQuote.project}
@@ -1027,24 +1068,6 @@ export default function Home() {
                     </SelectContent>
                   </Select>
                 </label>
-                {customerTypeEnabled && (
-                  <label>
-                    <span>{homeCopy("customerTypeLabel", "I am a… *", "Soy… *")}</span>
-                    <select
-                      id="home-quote-customer-type"
-                      required
-                      value={quickQuote.customerType}
-                      onFocus={handleFormInteraction}
-                      onChange={(event) => setQuickQuote({ ...quickQuote, customerType: event.target.value as QuickQuoteForm["customerType"] })}
-                      className="home-editorial-select"
-                      data-testid="select-home-quote-customer-type"
-                    >
-                      <option value="" disabled>{isEs ? "Selecciona una opción" : "Choose one"}</option>
-                      <option value="homeowner">{homeCopy("homeownerOption", "Homeowner", "Propietario")}</option>
-                      <option value="contractor">{homeCopy("contractorOption", "Contractor", "Contratista")}</option>
-                    </select>
-                  </label>
-                )}
                 </div>
               )}
               {quickQuoteStep === 2 && (
@@ -1122,7 +1145,7 @@ export default function Home() {
                     {quickQuote.email.trim() && <div><dt>{isEs ? "Correo" : "Email"}</dt><dd>{quickQuote.email}</dd></div>}
                     {quickQuote.phone.trim() && <div><dt>{isEs ? "Teléfono" : "Phone"}</dt><dd>{quickQuote.phone}</dd></div>}
                     <div><dt>{isEs ? "Proyecto" : "Project"}</dt><dd>{draftProjectLabel}</dd></div>
-                    {quickQuote.customerType && <div><dt>{isEs ? "Tipo de cliente" : "Customer type"}</dt><dd>{quickQuote.customerType === "contractor" ? homeCopy("contractorOption", "Contractor", "Contratista") : homeCopy("homeownerOption", "Homeowner", "Propietario")}</dd></div>}
+                    {quickQuote.customerType && <div><dt>{isEs ? "Tipo de cliente" : "Customer type"}</dt><dd>{getCustomerTypeLabel(quickQuote.customerType)}</dd></div>}
                     <div><dt>{isEs ? "Código postal" : "ZIP code"}</dt><dd>{quickQuote.zipCode}</dd></div>
                     {quickQuote.projectDetails.trim() && <div><dt>{isEs ? "Detalles" : "Details"}</dt><dd>{quickQuote.projectDetails}</dd></div>}
                     {quickQuote.dimensions.trim() && <div><dt>{isEs ? "Medidas aproximadas" : "Approximate dimensions"}</dt><dd>{quickQuote.dimensions}</dd></div>}

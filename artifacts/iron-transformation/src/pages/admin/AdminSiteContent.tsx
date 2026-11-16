@@ -55,6 +55,18 @@ function contentValue(content: ContentRecord, key: string): Localized {
   return asLocalized(content[key]);
 }
 
+function contentValueOr(
+  content: ContentRecord,
+  key: string,
+  fallback: Localized,
+): Localized {
+  const value = contentValue(content, key);
+  return {
+    en: value.en.trim() ? value.en : fallback.en,
+    es: value.es.trim() ? value.es : fallback.es,
+  };
+}
+
 function updateContent(content: ContentRecord, key: string, value: Localized): ContentRecord {
   return { ...content, [key]: value };
 }
@@ -301,12 +313,14 @@ function ContentFields({
                 checked={content.customerTypeEnabled !== false}
                 onChange={(event) => setContent({ ...content, customerTypeEnabled: event.target.checked })}
               />
-              Mostrar y pedir si el cliente es propietario o contratista
+              Mostrar y pedir el tipo de cliente en el formulario de cotización
             </label>
-            <LocalizedField label="Etiqueta del selector" value={contentValue(content, "customerTypeLabel")} onChange={(value) => setLocalized("customerTypeLabel", value)} />
+            <LocalizedField label="Etiqueta del grupo" value={contentValueOr(content, "customerTypeLabel", { en: "I am a", es: "Soy" })} onChange={(value) => setLocalized("customerTypeLabel", value)} />
             <div className="grid gap-4 md:grid-cols-2">
-              <LocalizedField label="Opción: propietario" value={contentValue(content, "homeownerOption")} onChange={(value) => setLocalized("homeownerOption", value)} />
-              <LocalizedField label="Opción: contratista" value={contentValue(content, "contractorOption")} onChange={(value) => setLocalized("contractorOption", value)} />
+              <LocalizedField label="Opción: propietario" value={contentValueOr(content, "homeownerOption", { en: "Homeowner", es: "Propietario" })} onChange={(value) => setLocalized("homeownerOption", value)} />
+              <LocalizedField label="Opción: contratista / constructor" value={contentValueOr(content, "contractorOption", { en: "Contractor / builder", es: "Contratista / constructor" })} onChange={(value) => setLocalized("contractorOption", value)} />
+              <LocalizedField label="Opción: diseñador / arquitecto" value={contentValueOr(content, "designerOption", { en: "Designer / architect", es: "Diseñador / arquitecto" })} onChange={(value) => setLocalized("designerOption", value)} />
+              <LocalizedField label="Opción: empresa / HOA" value={contentValueOr(content, "businessOption", { en: "Business / HOA", es: "Empresa / HOA" })} onChange={(value) => setLocalized("businessOption", value)} />
             </div>
           </section>
           <section className="space-y-4 border-t border-border pt-4">

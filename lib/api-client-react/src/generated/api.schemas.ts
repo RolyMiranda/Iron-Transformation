@@ -1841,6 +1841,8 @@ export type QuoteCustomerType = typeof QuoteCustomerType[keyof typeof QuoteCusto
 export const QuoteCustomerType = {
   homeowner: 'homeowner',
   contractor: 'contractor',
+  designer: 'designer',
+  business: 'business',
 } as const;
 
 export type QuoteFollowUpStatus = typeof QuoteFollowUpStatus[keyof typeof QuoteFollowUpStatus];
@@ -2124,6 +2126,8 @@ export type QuoteInputCustomerType = typeof QuoteInputCustomerType[keyof typeof 
 export const QuoteInputCustomerType = {
   homeowner: 'homeowner',
   contractor: 'contractor',
+  designer: 'designer',
+  business: 'business',
 } as const;
 
 export type QuoteInputFulfillmentOption = typeof QuoteInputFulfillmentOption[keyof typeof QuoteInputFulfillmentOption];
@@ -2262,6 +2266,8 @@ export type QuoteUpdateCustomerType = typeof QuoteUpdateCustomerType[keyof typeo
 export const QuoteUpdateCustomerType = {
   homeowner: 'homeowner',
   contractor: 'contractor',
+  designer: 'designer',
+  business: 'business',
 } as const;
 
 export interface QuoteUpdate {
