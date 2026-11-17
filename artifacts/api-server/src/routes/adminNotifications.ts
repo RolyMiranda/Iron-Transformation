@@ -29,6 +29,11 @@ router.get("/admin/notifications", adminAuth, async (req, res): Promise<void> =>
   res.json({
     notifications: notifications.map((notification) => ({
       ...notification,
+      href: notification.entityId && notification.entityType === "quote"
+        ? `/admin/quotes?quoteId=${notification.entityId}`
+        : notification.entityId && notification.entityType === "voice_call"
+          ? `/admin?callId=${notification.entityId}`
+          : notification.href,
       category: getAdminNotificationCategory(notification.type, notification.metadata),
       createdAt: notification.createdAt.toISOString(),
       readAt: notification.readAt?.toISOString() ?? null,

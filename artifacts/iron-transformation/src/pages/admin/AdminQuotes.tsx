@@ -868,7 +868,13 @@ export default function AdminQuotes() {
 
   const handleStatusChange = async (quote: Quote, newStatus: string) => {
     if (newStatus === "rejected") {
-      requestQuoteDeletion(quote);
+      if (!window.confirm("¿Rechazar esta cotización? Se conservarán el registro y su historial.")) return;
+      try {
+        await updateQuote.mutateAsync({id:quote.id,data:{status:"rejected"}});
+        void queryClient.invalidateQueries({queryKey:["/api/quotes"]});
+      } catch(error) {
+        setDeleteQuoteError(error instanceof Error ? error.message : "No se pudo rechazar.");
+      }
       return;
     }
     try {

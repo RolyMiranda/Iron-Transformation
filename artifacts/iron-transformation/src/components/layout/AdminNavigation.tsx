@@ -94,7 +94,7 @@ export default function AdminNavigation({ location, routes, mode, onNavigate, on
 
   return (
     <nav
-      className={mode === "desktop" ? "hidden min-h-0 flex-1 overflow-y-auto px-3 py-5 lg:flex lg:flex-col" : "min-h-0 flex-1 overflow-y-auto px-3 py-4"}
+      className={mode === "desktop" ? "flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-5" : "min-h-0 flex-1 overflow-y-auto px-3 py-4"}
       aria-label="Navegación administrativa"
     >
       {primary.length > 0 && (

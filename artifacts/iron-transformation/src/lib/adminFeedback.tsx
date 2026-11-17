@@ -21,6 +21,7 @@ export function isSessionExpired(error: unknown) {
 /** Success toast. When `onUndo` is provided the change is reversible for 5 seconds. */
 export function notifySaved(title: string, onUndo?: () => void) {
   toast({
+    className: "ops-toast",
     title,
     duration: UNDO_WINDOW_MS,
     action: onUndo ? (
@@ -36,6 +37,7 @@ export function notifyFailed(error: unknown, onRetry?: () => void) {
     return;
   }
   toast({
+    className: "ops-toast",
     variant: "destructive",
     title: "No se pudo guardar",
     description: errorMessage(error, "Revisa la conexión e inténtalo otra vez."),

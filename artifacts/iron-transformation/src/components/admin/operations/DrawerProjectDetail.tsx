@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/iron-transformation-design-system/components/ui/select";
-import { useDelayedFlag } from "@/lib/adminFeedback";
+import { useDelayedFlag, readDraft, useDraftPersistence, clearDraft } from "@/lib/adminFeedback";
 import { useRecordDrawer } from "@/lib/adminOperations";
 import { useWorkshopUpdate } from "@/lib/useWorkshopUpdate";
 import { WORKSHOP_COLUMNS, WORKSHOP_STATUS_LABELS, workshopColumnFor } from "@/lib/workshop";
@@ -32,12 +32,14 @@ export default function DrawerProjectDetail({ id }: { id: number }) {
 
   useEffect(() => {
     if (!data) return;
-    setNotes(data.productionNotes ?? "");
-    setProgress(String(data.completionPercent ?? 0));
-    setInstallDate(data.plannedInstallDate ? data.plannedInstallDate.slice(0, 10) : "");
+    const draft = readDraft<{notes:string;progress:string;installDate:string}>(`workshop-${id}`);
+    setNotes(draft?.notes ?? data.productionNotes ?? "");
+    setProgress(draft?.progress ?? String(data.completionPercent ?? 0));
+    setInstallDate(draft?.installDate ?? (data.plannedInstallDate ? data.plannedInstallDate.slice(0, 10) : ""));
     // Initialise once per record so a background refetch never overwrites typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.id]);
+  useDraftPersistence(`workshop-${id}`,{notes,progress,installDate},!!data);
 
   if (dossier.isLoading) return showSkeleton ? <DrawerState kind="loading" /> : null;
   if (dossier.isError) return <DrawerState kind="error" onRetry={() => void dossier.refetch()} />;

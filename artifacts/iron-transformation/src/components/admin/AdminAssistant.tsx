@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { OPEN_ASSISTANT_EVENT } from "@/lib/adminOperations";
 import { useLocation } from "wouter";
 import { ArrowRight, Bot, ChevronDown, Loader2, Mic, MicOff, Send, Sparkles, Volume2, X } from "lucide-react";
 
@@ -453,9 +454,10 @@ export default function AdminAssistant({ accountName = "Administrador" }: { acco
       </div>
 
       <button
+        hidden
         type="button"
         onClick={() => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 0); }}
-        className={`fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom)+0.5rem)] z-50 mx-auto flex h-11 w-[calc(100vw-1rem)] items-center justify-between border border-primary bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-lg transition-all hover:bg-primary/90 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:mx-0 sm:w-auto sm:justify-start sm:gap-2 sm:px-4 ${open ? "pointer-events-none translate-y-4 opacity-0" : "opacity-100"}`}
+        className="hidden"
         aria-expanded={open}
         aria-label="Abrir Mía"
         aria-hidden={open}

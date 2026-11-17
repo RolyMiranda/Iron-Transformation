@@ -9,6 +9,7 @@ type Vars = { id: number; data: QuoteUpdate; previous?: QuoteUpdate; label?: str
 export function useQuotePatch() {
   const queryClient = useQueryClient();
   const mutation = useMutation({
+    networkMode: "always",
     mutationFn: ({ id, data }: Vars) => updateQuote(id, data),
     onMutate: async ({ id, data }: Vars) => {
       await queryClient.cancelQueries({ queryKey: ["/api/quotes"] });

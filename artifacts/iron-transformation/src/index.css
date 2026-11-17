@@ -769,6 +769,39 @@ main.public-layout-main:has(> .page-transition > :is(
   position: relative;
 }
 
+/* Operational pages are visible at first paint. Only state changes transition. */
+.admin-shell .admin-route-transition,
+.admin-shell [data-reveal] {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+.ops-hover { transition: background-color 150ms, border-color 150ms, color 150ms; }
+.ops-bar { transform-origin: left; transition: transform 300ms, width 300ms; }
+.ops-drawer[data-state="open"] { animation-duration: 220ms !important; }
+.ops-drawer[data-state="closed"] { animation-duration: 180ms !important; }
+.ops-dialog { animation-duration: 180ms !important; }
+.ops-dialog[data-state="open"] { --tw-enter-scale: .98; }
+.ops-dialog[data-state="closed"] { --tw-exit-scale: .98; }
+.ops-inbox-row { transition: opacity 200ms, max-height 200ms, padding 200ms; }
+.ops-toast { animation-duration: 200ms !important; }
+.ops-fresh { animation: ops-highlight 1500ms ease-out; }
+.ops-counter { animation: ops-highlight 400ms ease-out; }
+[data-testid="operations-quotes"] td [id^="quote-stage-help"],
+[data-testid="operations-quotes"] td [id^="quote-stage-help"] + p { display: none; }
+@media (min-width: 1280px) {
+  [data-testid="week-visits"] { grid-template-columns: repeat(7,minmax(0,1fr)); }
+  [data-testid="workshop-board"] { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@keyframes ops-highlight { from { background-color: hsl(var(--primary) / .25); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *, .ops-drawer, .ops-dialog, .ops-toast, [data-radix-popper-content-wrapper] * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 .page-transition__line {
   position: fixed;
   top: 0;

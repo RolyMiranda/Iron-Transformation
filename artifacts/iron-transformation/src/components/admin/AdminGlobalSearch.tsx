@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
+import { toDrawerLocation } from "@/lib/adminOperations";
 import {
   getSearchAdminRecordsQueryKey,
   useSearchAdminRecords,
@@ -40,7 +41,7 @@ const recordLabels: Record<SearchAdminRecords200ResultsItem["kind"], string> = {
 };
 
 export default function AdminGlobalSearch({ open, onOpenChange, isFullAdmin }: Props) {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -85,7 +86,7 @@ export default function AdminGlobalSearch({ open, onOpenChange, isFullAdmin }: P
   const records = canSearchRecords ? (search.data?.results ?? []).slice(0, 12) : [];
   const openHref = (href: string) => {
     onOpenChange(false);
-    setLocation(href);
+    setLocation(toDrawerLocation(href,location));
   };
 
   return (

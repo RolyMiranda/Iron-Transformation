@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CheckCheck, ChevronRight, CircleAlert, FileText, Inbox, Loader2, Mail, MessageCircle, PhoneCall, RefreshCw, ClipboardList, Settings2, X, type LucideIcon } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { toDrawerLocation } from "@/lib/adminOperations";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { notifyFailed, notifySaved } from "@/lib/adminFeedback";
 import {
   readAdminAlertPreferences,
   writeAdminAlertPreferences,
@@ -26,7 +28,7 @@ export type AdminNotification = {
   metadata?: Record<string, unknown>;
 };
 
-type NotificationCategory = "general" | "calls" | "quotes" | "laura" | "email";
+type NotificationCategory = "all" | "general" | "calls" | "quotes" | "laura" | "email";
 type NotificationPayload = {
   notifications: AdminNotification[];
   unreadCount: number;
@@ -38,6 +40,7 @@ const CATEGORY_META: Record<NotificationCategory, {
   description: string;
   icon: LucideIcon;
 }> = {
+  all: {label:"Todo",description:"Toda la actividad administrativa",icon:Bell},
   general: { label: "Generales", description: "Actividad general del taller", icon: Bell },
   calls: { label: "Llamadas", description: "Llamadas nuevas de Mía", icon: PhoneCall },
   quotes: { label: "Cotizaciones", description: "Nuevas solicitudes y cotizaciones", icon: ClipboardList },
@@ -137,8 +140,9 @@ async function patchRead(id: number | string) {
 }
 
 export default function AdminNotifications() {
+  const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<NotificationCategory>("general");
+  const [activeCategory, setActiveCategory] = useState<NotificationCategory>("all");
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [unreadByCategory, setUnreadByCategory] = useState<Partial<Record<NotificationCategory, number>>>({});
   const [loading, setLoading] = useState(true);
@@ -232,13 +236,27 @@ export default function AdminNotifications() {
     if (!selected || selected.readAt || busy) return;
     setBusy(true);
     setError("");
+    const before = notifications;
+    setNotifications(current => current.map(n => n.id === id ? {...n,readAt:new Date().toISOString()} : n));
     try {
       await patchRead(id);
       setNotifications((current) =>
         current.map((notification) => notification.id === id ? { ...notification, readAt: new Date().toISOString() } : notification),
       );
+      notifySaved("Notificación leída.",() => {
+        const undo = async () => {
+          try {
+            const response = await fetch(`${BASE}/api/admin/notifications/${id}/unread`,{method:"PATCH",credentials:"include"});
+            if(!response.ok) throw new Error("No se pudo deshacer.");
+            setNotifications(current => current.map(n => n.id === id ? {...n,readAt:null} : n));
+          } catch(error) {notifyFailed(error,() => void undo());}
+        };
+        void undo();
+      });
     } catch (markError) {
+      setNotifications(before);
       setError(markError instanceof Error ? markError.message : "No se pudo marcar la notificación.");
+      notifyFailed(markError,() => void markRead(id));
     } finally {
       setBusy(false);
     }
@@ -255,10 +273,10 @@ export default function AdminNotifications() {
   return (
     <div ref={rootRef} className="relative" data-testid="admin-notifications">
       <div className="flex items-center gap-1" role="group" aria-label="Canales de notificaciones">
-        {(Object.keys(CATEGORY_META) as NotificationCategory[]).map((category) => {
+        {(["all"] as NotificationCategory[]).map((category) => {
           const meta = CATEGORY_META[category];
           const Icon = meta.icon;
-          const count = unreadByCategory[category] ?? 0;
+          const count = totalUnreadCount;
           const selected = activeCategory === category && isOpen;
           return (
             <button
@@ -271,8 +289,6 @@ export default function AdminNotifications() {
                 setIsOpen(true);
               }}
               className={`relative flex h-9 w-9 items-center justify-center border bg-card transition-colors ${
-                category !== "general" ? "hidden sm:flex" : ""
-              } ${
                 selected ? "border-primary bg-primary/[0.08] text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-primary"
               }`}
               data-testid={`button-open-notifications-${category}`}
@@ -299,7 +315,7 @@ export default function AdminNotifications() {
             data-testid="button-dismiss-notifications-mobile"
           />
           <section
-            className="absolute right-0 top-12 z-50 w-[min(370px,calc(100vw-2rem))] overflow-hidden border border-border bg-card shadow-[0_18px_45px_hsl(var(--foreground)/0.14)] max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-[calc(3.5rem+env(safe-area-inset-top))] max-sm:z-[60] max-sm:flex max-sm:w-full max-sm:flex-col max-sm:border-x-0 max-sm:border-b-0 max-sm:shadow-2xl"
+            className="ops-drawer fixed inset-y-0 right-0 z-[60] flex w-full max-w-lg flex-col overflow-hidden border-l border-border bg-card shadow-xl"
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-notifications-title"
@@ -399,7 +415,7 @@ export default function AdminNotifications() {
             </section>
           )}
 
-          <div className="flex overflow-x-auto border-b border-border sm:hidden" role="tablist" aria-label="Categorías de actividad">
+          <div className="flex shrink-0 overflow-x-auto border-b border-border" role="tablist" aria-label="Categorías de actividad">
             {(Object.keys(CATEGORY_META) as NotificationCategory[]).map((category) => {
               const meta = CATEGORY_META[category];
               const Icon = meta.icon;
@@ -515,7 +531,7 @@ export default function AdminNotifications() {
                     {content}
                   </button>
                 ) : notification.href ? (
-                  <Link key={notification.id} href={notification.href} onClick={() => { void markRead(notification.id); setIsOpen(false); }} className={`block border-l-2 px-4 py-3 transition-colors hover:bg-secondary/60 ${notificationTone(notification.severity)} ${notification.readAt ? "opacity-60" : ""}`} data-testid={`link-notification-${notification.id}`}>
+                  <Link key={notification.id} href={toDrawerLocation(notification.href,location)} onClick={() => { void markRead(notification.id); setIsOpen(false); }} className={`block border-l-2 px-4 py-3 transition-colors hover:bg-secondary/60 ${notificationTone(notification.severity)} ${notification.readAt ? "opacity-60" : ""}`} data-testid={`link-notification-${notification.id}`}>
                     {content}
                   </Link>
                 ) : (

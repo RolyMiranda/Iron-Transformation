@@ -27,6 +27,11 @@ const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const Account = lazy(() => import('@/pages/Account'));
 const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'));
+const OperationsToday = lazy(() => import('@/pages/admin/OperationsToday'));
+const OperationsQuotes = lazy(() => import('@/pages/admin/OperationsQuotes'));
+const OperationsVisits = lazy(() => import('@/pages/admin/OperationsVisits'));
+const OperationsWorkshop = lazy(() => import('@/pages/admin/OperationsWorkshop'));
+const OperationsAnalytics = lazy(() => import('@/pages/admin/OperationsAnalytics'));
 const AdminProducts = lazy(() => import('@/pages/admin/AdminProducts'));
 const AdminTechnicalSheets = lazy(() => import('@/pages/admin/AdminTechnicalSheets'));
 const AdminPortfolio = lazy(() => import('@/pages/admin/AdminPortfolio'));
@@ -37,7 +42,6 @@ const AdminLauraCalls = lazy(() => import('@/pages/admin/AdminLauraCalls'));
 const AdminOrders = lazy(() => import('@/pages/admin/AdminOrders'));
 const AdminProductionColors = lazy(() => import('@/pages/admin/AdminProductionColors'));
 const AdminProjects = lazy(() => import('@/pages/admin/AdminProjects'));
-const AdminWorkshop = lazy(() => import('@/pages/admin/AdminWorkshop'));
 const AdminCustomers = lazy(() => import('@/pages/admin/AdminCustomers'));
 const AdminReviews = lazy(() => import('@/pages/admin/AdminReviews'));
 const AdminSEO = lazy(() => import('@/pages/admin/AdminSEO'));
@@ -172,7 +176,7 @@ function Router() {
         {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/users"><AdminUserManagement /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin">
-        {() => <LayoutWrapper path="/admin"><AdminDashboard /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><OperationsToday /></LayoutWrapper>}
       </Route>
       <Route path="/admin/products">
         {() => <LayoutWrapper path="/admin"><AdminProducts /></LayoutWrapper>}
@@ -199,13 +203,16 @@ function Router() {
         {() => <LayoutWrapper path="/admin"><AdminPortfolio /></LayoutWrapper>}
       </Route>
       <Route path="/admin/quotes">
-        {() => <LayoutWrapper path="/admin"><AdminQuotes /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin">{new URLSearchParams(window.location.search).get("view") === "classic" ? <AdminQuotes/> : <OperationsQuotes />}</LayoutWrapper>}
       </Route>
       <Route path="/admin/quote-report">
         {() => <LayoutWrapper path="/admin"><AdminQuoteReport /></LayoutWrapper>}
       </Route>
       <Route path="/admin/appointments">
-        {() => <LayoutWrapper path="/admin"><AdminAppointments /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin">{new URLSearchParams(window.location.search).get("view") === "classic" ? <AdminAppointments/> : <OperationsVisits />}</LayoutWrapper>}
+      </Route>
+      <Route path="/admin/workshop">
+        {() => <LayoutWrapper path="/admin"><OperationsWorkshop /></LayoutWrapper>}
       </Route>
       <Route path="/admin/laura">
         {() => <LayoutWrapper path="/admin"><AdminLaura /></LayoutWrapper>}
@@ -218,9 +225,6 @@ function Router() {
       </Route>
       <Route path="/admin/production-colors">
         {() => <LayoutWrapper path="/admin"><AdminProductionColors /></LayoutWrapper>}
-      </Route>
-      <Route path="/admin/workshop">
-        {() => <LayoutWrapper path="/admin"><AdminWorkshop /></LayoutWrapper>}
       </Route>
       <Route path="/admin/projects">
         {() => <LayoutWrapper path="/admin"><AdminProjects /></LayoutWrapper>}
@@ -235,7 +239,7 @@ function Router() {
         {() => <LayoutWrapper path="/admin"><AdminClientUploads /></LayoutWrapper>}
       </Route>
       <Route path="/admin/analytics">
-        {() => <LayoutWrapper path="/admin"><AdminAnalytics /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin">{new URLSearchParams(window.location.search).get("view") === "classic" ? <AdminAnalytics/> : <OperationsAnalytics />}</LayoutWrapper>}
       </Route>
       <Route path="/admin/reviews">
         {() => <LayoutWrapper path="/admin"><AdminReviews /></LayoutWrapper>}

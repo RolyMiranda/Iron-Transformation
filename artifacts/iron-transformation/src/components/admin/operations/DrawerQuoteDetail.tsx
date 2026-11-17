@@ -41,6 +41,7 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
   const [rejecting, setRejecting] = useState<Quote | null>(null);
   const [scheduling, setScheduling] = useState(false);
   const [adminNotes, setAdminNotes] = useState("");
+  const [notesReady,setNotesReady] = useState(false);
   const [editing, setEditing] = useState(false);
   const [contact, setContact] = useState({ customerName: "", customerPhone: "", customerEmail: "", projectType: "", city: "" });
   const [contactError, setContactError] = useState("");
@@ -49,13 +50,18 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
   const quote = quotes.data?.find((candidate) => candidate.id === id);
   const savedNotes = (quote as (Quote & { adminNotes?: string | null }) | undefined)?.adminNotes ?? "";
   const notesDraftKey = `quote-notes-${id}`;
+  useDraftPersistence(`quote-contact-${id}`,contact,editing);
   // Initialise notes once per record; restore an unsaved draft left by an expired session.
   useEffect(() => {
     if (!quote) return;
-    setAdminNotes(readDraft<string>(notesDraftKey) ?? savedNotes);
+    const draft = readDraft<{text?:string;baseline?:string} | string>(notesDraftKey);
+    const pendingText = typeof draft === "object" && draft !== null && draft.baseline === savedNotes
+      ? draft.text : typeof draft === "string" && draft.trim() ? draft : undefined;
+    setAdminNotes(pendingText ?? savedNotes);
+    setNotesReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, Boolean(quote)]);
-  useDraftPersistence(notesDraftKey, adminNotes, Boolean(quote) && adminNotes !== savedNotes);
+  useDraftPersistence(notesDraftKey, {text:adminNotes,baseline:savedNotes}, notesReady && Boolean(quote) && adminNotes !== savedNotes);
 
   if (quotes.isLoading) return showSkeleton ? <DrawerState kind="loading" /> : null;
   if (quotes.isError) return <DrawerState kind="error" onRetry={() => void quotes.refetch()} />;
@@ -69,12 +75,11 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
   };
 
   const saveNotes = () => {
-    clearDraft(notesDraftKey);
-    updateQuote.mutate({ id: quote.id, data: { adminNotes }, previous: { adminNotes: savedNotes }, label: "Nota guardada." });
+    updateQuote.mutate({ id: quote.id, data: { adminNotes }, previous: { adminNotes: savedNotes }, label: "Nota guardada." },{onSuccess:() => clearDraft(notesDraftKey)});
   };
 
   const startEdit = () => {
-    setContact({
+    setContact(readDraft<typeof contact>(`quote-contact-${id}`) ?? {
       customerName: quote.customerName,
       customerPhone: quote.customerPhone ?? "",
       customerEmail: quote.customerEmail ?? "",

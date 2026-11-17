@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Lock,
   ChevronRight,
@@ -30,6 +31,9 @@ import AdminConfettiCelebration from "@/components/admin/AdminConfettiCelebratio
 import { resolveBrandAssetUrl, useBrandSettings } from "@/context/BrandSettingsContext";
 import AdminNavigation from "./AdminNavigation";
 import AdminDesktopSidebar from "@/components/admin/AdminDesktopSidebar";
+import RecordDrawer from "@/components/admin/operations/RecordDrawer";
+import NewQuoteDialog from "@/components/admin/operations/NewQuoteDialog";
+import { OPEN_NEW_QUOTE_EVENT, OPEN_ASSISTANT_EVENT } from "@/lib/adminOperations";
 import {
   ADMIN_ROUTE_CONFIG,
   getActiveAdminRoute,
@@ -44,6 +48,7 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 type AuthState = "loading" | "authenticated" | "unauthenticated";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const brand = useBrandSettings();
   const [location, setLocation] = useLocation();
   const [authState, setAuthState] = useState<AuthState>("loading");
@@ -53,11 +58,23 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [isInstaller, setIsInstaller] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminSearchOpen, setAdminSearchOpen] = useState(false);
+  const [newQuoteOpen, setNewQuoteOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setNewQuoteOpen(true);
+    window.addEventListener(OPEN_NEW_QUOTE_EVENT, open);
+    return () => window.removeEventListener(OPEN_NEW_QUOTE_EVENT, open);
+  }, []);
   const [showConfetti, setShowConfetti] = useState(false);
   const mainContentRef = useRef<HTMLElement | null>(null);
   const previousLocationRef = useRef(location);
 
   const openMobileMenu = () => setMobileMenuOpen(true);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 900px)");
+    const close = () => { if(desktop.matches)setMobileMenuOpen(false); };
+    desktop.addEventListener("change",close);
+    return () => desktop.removeEventListener("change",close);
+  }, []);
 
   const handleMobileNavigation = () => {
     setMobileMenuOpen(false);
@@ -94,7 +111,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             : "";
         setLocation(`/admin/login${returnTo}`);
       });
-  }, [location, setLocation]);
+  }, [setLocation]);
 
   useEffect(() => {
     if (authState !== "authenticated" || isInstaller) return;
@@ -167,12 +184,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     [isFullAdmin, isInstaller],
   );
   const mobilePrimaryRoutes = useMemo(
-    () => visibleRoutes.filter((route) => MOBILE_PRIMARY_ROUTE_HREFS.has(route.href)),
-    [visibleRoutes],
+    () => visibleRoutes.filter((route) => MOBILE_PRIMARY_ROUTE_HREFS.has(route.href) && (isInstaller || route.href !== "/admin/installations")),
+    [visibleRoutes,isInstaller],
   );
 
   const handleLogout = async () => {
     await fetch(`${BASE}/api/admin/logout`, { method: "POST", credentials: "include" });
+    queryClient.clear();
     setLocation("/admin/login");
   };
 
@@ -204,7 +222,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <AdminAccessProvider isMasterAdmin={isMasterAdmin} isFullAdmin={isFullAdmin}>
       <>
       {!isInstaller && <AdminActivityAlertSound />}
-      {!isInstaller && showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
       <div className="admin-shell min-h-dvh bg-sidebar text-foreground">
       <AdminDesktopSidebar
         location={location}
@@ -215,12 +232,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         onLogout={() => void handleLogout()}
       />
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
-      <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card pt-[env(safe-area-inset-top)] lg:left-64">
+      <header data-ops-topbar className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card pt-[env(safe-area-inset-top)] min-[900px]:left-64">
         <div className="mx-auto flex h-14 min-w-0 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
           {/* Wordmark */}
           <Link
             href="/admin"
-            className="relative z-40 min-w-0 shrink-0 lg:hidden"
+            className="relative z-40 min-w-0 shrink-0 min-[900px]:hidden"
             aria-label="Ir al inicio del panel de administración"
             data-testid="link-admin-logo"
           >
@@ -231,14 +248,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             />
           </Link>
 
-          <div className="relative z-40 min-w-0 flex-1 lg:hidden" aria-live="polite">
-            <p className="truncate text-xs font-bold uppercase tracking-wider text-primary">Panel privado</p>
-            <p className="truncate text-xs font-semibold">{activeRoute.label}</p>
+          <div className="relative z-40 min-w-0 flex-1" aria-live="polite">
+            <p className="truncate text-sm font-semibold">{activeRoute.label}</p>
           </div>
 
           {/* Right actions */}
           <div className="relative z-40 flex min-w-0 shrink-0 items-center gap-1 sm:gap-2 lg:ml-auto">
-            {!isInstaller && location !== "/admin" && (
+            {false && !isInstaller && location !== "/admin" && (
               <Button
                 asChild
                 variant="outline"
@@ -266,15 +282,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <span className="hidden sm:inline">Buscar</span>
               <kbd className="hidden border border-border px-1 py-0.5 font-mono text-xs text-muted-foreground md:inline">⌘K</kbd>
             </Button>}
-            {!isInstaller && isMasterAdmin && (
+            {false && !isInstaller && isMasterAdmin && (
               <span className="hidden xl:block">
                 <AdminLiveVisitorsWidget />
               </span>
             )}
-            {!isInstaller && <span className="max-[380px]:hidden">
-              <AdminPushNotifications />
-            </span>}
             {!isInstaller && <AdminNotifications />}
+            {!isInstaller && <Button size="sm" className="h-9 text-xs" onClick={() => setNewQuoteOpen(true)} data-testid="button-new-quote-topbar">+ <span className="hidden sm:inline">Nueva cotización</span><span className="sm:hidden">Nueva</span></Button>}
             <Link
               href="/"
               className="hidden text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground lg:block"
@@ -287,7 +301,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               variant="outline"
               size="icon"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="h-9 w-9 lg:hidden"
+              className="h-9 w-9 min-[900px]:hidden"
               aria-label={mobileMenuOpen ? "Cerrar menú de administración" : "Abrir menú de administración"}
               aria-expanded={mobileMenuOpen}
               aria-controls={mobileMenuOpen ? "admin-mobile-navigation" : undefined}
@@ -303,7 +317,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <SheetContent
           id="admin-mobile-navigation"
           side="left"
-          className="z-[60] flex h-full flex-col gap-0 overflow-hidden border-r border-border bg-card p-0 xl:hidden"
+          className="ops-drawer flex h-full flex-col gap-0 overflow-hidden border-r border-border bg-card p-0 min-[900px]:hidden"
           aria-label="Navegación del panel"
         >
           <SheetHeader className="shrink-0 border-b border-border px-5 py-4 pr-12 text-left">
@@ -316,6 +330,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             routes={visibleRoutes}
             mode="mobile"
             onNavigate={handleMobileNavigation}
+            onOpenAssistant={() => {setMobileMenuOpen(false);window.dispatchEvent(new Event(OPEN_ASSISTANT_EVENT));}}
           />
           <div className="shrink-0 border-t border-border px-5 py-4">
             <Button
@@ -336,7 +351,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </Sheet>
 
       {/* ── Breadcrumb bar ─────────────────────────────────────────── */}
-      <div className="fixed inset-x-0 top-14 z-20 hidden h-9 border-b border-border bg-card/95 backdrop-blur-sm sm:block lg:left-64">
+      <div className="hidden">
         <div className="mx-auto flex h-full max-w-screen-2xl items-center px-4 sm:px-6">
           <span className="text-xs uppercase tracking-wide text-muted-foreground">
             {activeSection}
@@ -352,7 +367,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <main
         ref={mainContentRef}
         tabIndex={-1}
-        className="admin-shell-content min-h-dvh bg-background pt-[calc(3.5rem+env(safe-area-inset-top))] sm:pt-[92px] lg:ml-64"
+        className="admin-shell-content min-h-dvh bg-background pt-[calc(3.5rem+env(safe-area-inset-top))] min-[900px]:ml-64"
       >
         <div
           className="min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10"
@@ -417,12 +432,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      {!isInstaller && location !== "/admin" && (
+      {false && !isInstaller && location !== "/admin" && (
         <div className="pointer-events-none fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom))] right-4 z-[45] flex max-h-[calc(100vh-10rem)] w-[min(360px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto [&>*]:pointer-events-auto sm:bottom-[5.25rem] sm:right-6 sm:max-h-[calc(100vh-7rem)]">
           <PendingQuotesAlert embedded />
         </div>
       )}
       {!isInstaller && <AdminAssistant accountName={adminAccountName} />}
+      {!isInstaller && <RecordDrawer/>}
+      {!isInstaller && <NewQuoteDialog open={newQuoteOpen} onOpenChange={setNewQuoteOpen}/>}
       {!isInstaller && <AdminGlobalSearch
         open={adminSearchOpen}
         onOpenChange={setAdminSearchOpen}

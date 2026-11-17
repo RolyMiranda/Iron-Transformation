@@ -6,6 +6,8 @@ import {
   type QuoteFollowUpUpdateInput,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { notifyFailed, notifySaved } from "@/lib/adminFeedback";
+import { ADMIN_INBOX_QUERY_KEY } from "@/lib/adminOperations";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import {
   Dialog,
@@ -40,7 +42,7 @@ export default function QuoteCommercialStageControl({
   onDecisionChange,
 }: QuoteCommercialStageControlProps) {
   const queryClient = useQueryClient();
-  const createUpdate = useCreateQuoteFollowUpUpdate();
+  const createUpdate = useCreateQuoteFollowUpUpdate({mutation:{networkMode:"always"}});
   const [scheduledVisitDialogOpen, setScheduledVisitDialogOpen] = useState(false);
   const [scheduledVisitAt, setScheduledVisitAt] = useState("");
   const [error, setError] = useState("");
@@ -53,11 +55,15 @@ export default function QuoteCommercialStageControl({
   const persistStage = async (
     followUpStatus: Exclude<QuoteCommercialStage, QuoteDecision>,
     visitAt: string | null = null,
+    undo = false,
   ) => {
     setError("");
     setNotice("");
     setIsSaving(true);
     const data: QuoteFollowUpUpdateInput = { followUpStatus, visitAt };
+    await queryClient.cancelQueries({queryKey:["/api/quotes"]});
+    const snapshots = queryClient.getQueriesData<Quote[]>({queryKey:["/api/quotes"]});
+    queryClient.setQueriesData<Quote[]>({queryKey:["/api/quotes"]}, old => Array.isArray(old) ? old.map(q => q.id === quote.id ? {...q,followUpStatus,followUpVisitAt:visitAt} : q) : old);
     try {
       await createUpdate.mutateAsync({ id: quote.id, data });
       await Promise.all([
@@ -65,11 +71,15 @@ export default function QuoteCommercialStageControl({
         queryClient.invalidateQueries({
           queryKey: getListQuoteFollowUpUpdatesQueryKey(quote.id),
         }),
+        queryClient.invalidateQueries({queryKey:ADMIN_INBOX_QUERY_KEY}),
       ]);
       setNotice("Etapa guardada.");
+      notifySaved(undo ? "Cambio deshecho." : "Etapa guardada.", undo ? undefined : () => void persistStage((quote.followUpStatus || "needs_review") as Exclude<QuoteCommercialStage, QuoteDecision>,quote.followUpVisitAt || null,true));
       setScheduledVisitDialogOpen(false);
-    } catch {
+    } catch (error) {
+      for(const [key,value] of snapshots) queryClient.setQueryData(key,value);
       setError("No se pudo guardar la etapa. Inténtalo de nuevo.");
+      notifyFailed(error,() => void persistStage(followUpStatus,visitAt,undo));
     } finally {
       setIsSaving(false);
     }
@@ -126,7 +136,7 @@ export default function QuoteCommercialStageControl({
         Indica el paso actual: contactar, visitar, preparar el precio o esperar respuesta.
       </p>
       <p className="text-[10px] leading-4 text-muted-foreground">
-        Si eliges Rechazada, se pedirá confirmación y la solicitud se eliminará.
+        Al rechazar se pide confirmación; el historial se conserva.
       </p>
       {isTerminal && (
         <p className="text-[10px] leading-4 text-muted-foreground">

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
@@ -9,6 +10,7 @@ import { shouldOpenQuotesOnDailyLogin } from "@/lib/dailyAdminQuotesLanding";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 export default function AdminLogin() {
+  const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
@@ -61,6 +63,7 @@ export default function AdminLogin() {
         credentials: "include",
       });
       if (res.ok) {
+        queryClient.clear();
         const loginData = await res.json().catch(() => ({})) as {
           account?: "master" | { id?: number; email?: string; role?: string };
         };
@@ -77,7 +80,7 @@ export default function AdminLogin() {
           : false;
         // Only allow internal admin destinations. Never turn this redirect
         // parameter into an open redirect.
-        const destination = requestedPath?.startsWith("/admin/") && requestedPath !== "/admin/login"
+        const destination = (requestedPath === "/admin" || requestedPath?.startsWith("/admin?") || requestedPath?.startsWith("/admin/")) && requestedPath !== "/admin/login"
           ? requestedPath
           : firstDailyLogin ? "/admin/quotes" : "/admin";
         setLocation(destination);

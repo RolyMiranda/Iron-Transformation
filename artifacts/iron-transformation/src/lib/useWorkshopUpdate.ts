@@ -12,7 +12,13 @@ type Vars = { id: number; data: ProjectDossierUpdate; previous?: ProjectDossierU
 export function useWorkshopUpdate() {
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: ({ id, data }: Vars) => updateProjectDossier(id, data),
+    networkMode: "always",
+    mutationFn: ({ id, data }: Vars) => {
+      const detail = queryClient.getQueryData<{updatedAt?:string}>(getGetProjectDossierQueryKey(id));
+      const row = queryClient.getQueryData<AdminInboxPayload>(ADMIN_INBOX_QUERY_KEY)?.workshop.find(row => row.id === id);
+      const updatedAt = data.updatedAt ?? detail?.updatedAt ?? (typeof row?.updatedAt === "string" ? row.updatedAt : undefined);
+      return updateProjectDossier(id, {...data,...(updatedAt ? {updatedAt} : {})});
+    },
     onMutate: async ({ id, data }: Vars) => {
       await queryClient.cancelQueries({ queryKey: ADMIN_INBOX_QUERY_KEY });
       const previousInbox = queryClient.getQueryData<AdminInboxPayload>(ADMIN_INBOX_QUERY_KEY);
@@ -31,6 +37,8 @@ export function useWorkshopUpdate() {
       notifyFailed(error, () => mutation.mutate(vars));
     },
     onSuccess: (_result, vars) => {
+      queryClient.setQueryData(getGetProjectDossierQueryKey(vars.id),_result);
+      queryClient.setQueryData<AdminInboxPayload>(ADMIN_INBOX_QUERY_KEY,old => old ? {...old,workshop:old.workshop.map(row => row.id === vars.id ? {...row,..._result} : row)} : old);
       notifySaved(vars.label ?? "Trabajo actualizado.", vars.previous ? () => mutation.mutate({ id: vars.id, data: vars.previous as ProjectDossierUpdate, label: "Cambio deshecho." }) : undefined);
     },
     onSettled: (_r, _e, vars) => {

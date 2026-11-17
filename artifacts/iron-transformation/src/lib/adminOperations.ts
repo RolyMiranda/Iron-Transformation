@@ -107,6 +107,7 @@ type InboxActionVars = { key: string; action: "done" | "snooze" | "reopen"; snoo
 export function useInboxAction() {
   const queryClient = useQueryClient();
   const mutation = useMutation({
+    networkMode: "always",
     mutationFn: ({ key, action, snoozedUntil }: InboxActionVars) =>
       updateAdminOperationsInbox(key, snoozedUntil ? { action, snoozedUntil } : { action }),
     onMutate: async (vars: InboxActionVars) => {
@@ -151,6 +152,7 @@ export type OperationsQuoteInput = {
 export function useCreateOperationsQuote() {
   const invalidate = useInvalidateOperations();
   return useMutation({
+    networkMode: "always",
     mutationFn: (data: OperationsQuoteInput) =>
       createAdminOperationsQuote(data) as Promise<{ id?: number; quote?: { id: number } }>,
     onSuccess: invalidate,
@@ -160,6 +162,7 @@ export function useCreateOperationsQuote() {
 export function useScheduleOperationsAppointment() {
   const invalidate = useInvalidateOperations();
   return useMutation({
+    networkMode: "always",
     mutationFn: (data: { quoteId: number; date: string; startTime: string }) =>
       createAdminOperationsAppointment(data),
     onSuccess: invalidate,

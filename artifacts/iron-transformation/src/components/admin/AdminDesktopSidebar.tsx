@@ -31,7 +31,7 @@ export default function AdminDesktopSidebar({
 
   return (
     <aside
-      className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex"
+      className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground min-[900px]:flex"
       aria-label="Navegación del panel"
     >
       <div className="flex min-h-20 items-center gap-3 border-b border-sidebar-border px-5 py-4">

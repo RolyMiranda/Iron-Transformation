@@ -1,4 +1,5 @@
 import { useLocation } from "wouter";
+import { toDrawerLocation } from "@/lib/adminOperations";
 import { CalendarClock, ClipboardList, FolderKanban, Package, RefreshCw } from "lucide-react";
 import { getGetCustomerTimelineQueryKey, useGetCustomerTimeline } from "@workspace/api-client-react";
 import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
@@ -33,7 +34,7 @@ const typeIcons = {
 } as const;
 
 export default function CustomerTimelinePanel({ open, customerId, customerName, onOpenChange }: Props) {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const timeline = useGetCustomerTimeline(customerId ?? 0, {
     query: {
       enabled: open && customerId !== null,
@@ -43,7 +44,7 @@ export default function CustomerTimelinePanel({ open, customerId, customerName, 
 
   const openRelatedRecord = (href: string) => {
     onOpenChange(false);
-    setLocation(href);
+    setLocation(toDrawerLocation(href,location));
   };
 
   return (
