@@ -1,14 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
 import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@workspace/iron-transformation-design-system/components/ui/navigation-menu";
-import {
   ADMIN_NAV_GROUPS,
   ADMIN_SECTIONS,
   MOBILE_PRIMARY_ROUTE_HREFS,
@@ -24,36 +16,15 @@ type AdminNavigationProps = {
   onNavigate?: () => void;
 };
 
-const DESKTOP_NAVBAR_MENUS: {
-  value: string;
-  label: string;
-  groups: { section: SectionId; group: string }[];
-}[] = [
-  {
-    value: "catalogs",
-    label: "Catálogos",
-    groups: [{ section: "Negocio", group: "Catálogos" }],
-  },
-  {
-    value: "more",
-    label: "Más áreas",
-    groups: [
-      { section: "Negocio", group: "Resumen y actividad" },
-      { section: "Negocio", group: "Clientes y ventas" },
-      { section: "Negocio", group: "Producción y entrega" },
-      { section: "Negocio", group: "Portafolio y reputación" },
-      { section: "Contenido", group: "Sitio público" },
-      { section: "Contenido", group: "Visibilidad y campañas" },
-    ],
-  },
-  {
-    value: "settings",
-    label: "Ajustes",
-    groups: [{ section: "Sistema", group: "Administración" }, { section: "Sistema", group: "Ajustes" }],
-  },
-];
-
-const DAILY_ROUTE_HREFS = new Set(["/admin", "/admin/quotes", "/admin/appointments", "/admin/orders", "/admin/customers"]);
+const DAILY_ROUTE_HREFS = new Set([
+  "/admin",
+  "/admin/quotes",
+  "/admin/appointments",
+  "/admin/orders",
+  "/admin/customers",
+  "/admin/laura-calls",
+  "/admin/installations",
+]);
 
 function RouteLink({
   route,
@@ -76,13 +47,13 @@ function RouteLink({
         mode === "mobile"
           ? `flex min-h-11 w-full items-center gap-3 px-3 text-sm font-sans transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
               isActive
-                ? "bg-primary text-primary-foreground"
-                : "text-foreground hover:bg-secondary"
+                ? "bg-sidebar-accent text-sidebar-primary"
+                : "text-sidebar-foreground hover:bg-sidebar-accent"
             }`
-          : `flex min-h-8 min-w-0 w-full items-center gap-2 px-2 text-xs font-sans transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+          : `flex min-h-9 min-w-0 w-full items-center gap-3 border-l-2 px-3 text-sm font-sans transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-ring ${
               isActive
-                ? "bg-primary text-primary-foreground"
-                : "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                ? "border-sidebar-primary bg-sidebar-accent text-sidebar-primary"
+                : "border-transparent text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
             }`
       }
       aria-current={isActive ? "page" : undefined}
@@ -91,7 +62,7 @@ function RouteLink({
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{route.label}</span>
-      {isActive && (
+        {isActive && mode === "mobile" && (
         <span className="shrink-0 font-mono text-[10px] uppercase tracking-wide">
           Activa
         </span>
@@ -99,11 +70,7 @@ function RouteLink({
     </Link>
   );
 
-  return mode === "desktop" ? (
-    <NavigationMenuLink asChild>{link}</NavigationMenuLink>
-  ) : (
-    link
-  );
+  return link;
 }
 
 function RouteGroup({
@@ -130,7 +97,7 @@ function RouteGroup({
         className={
           mode === "mobile"
             ? "mb-1 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-            : "mb-1 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          : "mb-1 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50"
         }
       >
         {group}
@@ -151,64 +118,6 @@ function RouteGroup({
   );
 }
 
-function DesktopDropdown({
-  menu,
-  routes,
-  location,
-}: {
-  menu: (typeof DESKTOP_NAVBAR_MENUS)[number];
-  routes: AdminRouteConfig[];
-  location: string;
-}) {
-  const menuRoutes = routes.filter((route) =>
-    !DAILY_ROUTE_HREFS.has(route.href) && menu.groups.some(
-      (group) => route.section === group.section && route.group === group.group,
-    ),
-  );
-  if (menuRoutes.length === 0) return null;
-  const isActive = menuRoutes.some((route) => isActiveAdminRoute(location, route.href));
-
-  return (
-    <NavigationMenuItem value={menu.value}>
-      <NavigationMenuTrigger
-        className={`h-9 rounded-none border-b-2 px-2.5 text-[10px] font-bold uppercase tracking-wide sm:px-3 ${
-          isActive
-            ? "border-primary text-foreground"
-            : "border-transparent text-muted-foreground"
-        }`}
-        data-testid={`button-admin-menu-${menu.value}`}
-      >
-        {menu.label}
-      </NavigationMenuTrigger>
-      <NavigationMenuContent className="z-[70] !w-[min(92vw,36rem)] !min-w-[min(92vw,36rem)] max-h-[calc(100dvh-4.5rem)] overflow-y-auto">
-        <div className="border border-border bg-popover p-3 text-popover-foreground shadow-lg sm:p-4">
-          <header className="mb-3 flex items-center justify-between gap-3 border-b border-border px-2 pb-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              {menu.label}
-            </h2>
-            <span className="font-mono text-[10px] text-muted-foreground">
-              {menuRoutes.length.toString().padStart(2, "0")}
-              <span className="sr-only"> destinos</span>
-            </span>
-          </header>
-          <div className={menu.groups.length > 1 ? "grid grid-cols-1 gap-x-4 sm:grid-cols-2" : "grid grid-cols-1"}>
-            {menu.groups.map(({ section, group }) => (
-              <RouteGroup
-                key={`${section}-${group}`}
-                section={section}
-                group={group}
-                routes={menuRoutes}
-                location={location}
-                mode="desktop"
-              />
-            ))}
-          </div>
-        </div>
-      </NavigationMenuContent>
-    </NavigationMenuItem>
-  );
-}
-
 function DesktopNavigation({
   location,
   routes,
@@ -217,46 +126,46 @@ function DesktopNavigation({
   routes: AdminRouteConfig[];
 }) {
   return (
-    <nav className="hidden min-w-0 flex-1 lg:block" aria-label="Navegación administrativa">
-      <NavigationMenu className="relative z-10 flex h-14 w-full max-w-none items-center justify-center">
-        <NavigationMenuList className="flex w-full flex-1 list-none items-center justify-center gap-0">
-          {[
-            { href: "/admin", label: "Hoy" },
-            { href: "/admin/quotes", label: "Cotizaciones" },
-            { href: "/admin/appointments", label: "Visitas" },
-            { href: "/admin/orders", label: "Órdenes" },
-            { href: "/admin/customers", label: "Clientes" },
-          ].map((item) => {
-            const route = routes.find((candidate) => candidate.href === item.href);
-            if (!route) return null;
-            const isActive = isActiveAdminRoute(location, item.href);
-            return (
-              <NavigationMenuItem key={item.href} value={item.href}>
-                <NavigationMenuLink asChild>
-                  <Link
-                    href={item.href}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`flex h-9 items-center border-b-2 px-2 text-[10px] font-bold uppercase tracking-wide transition-colors xl:px-2.5 ${
-                      isActive ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-                    }`}
-                    data-testid={`desktop-tab-${item.href.split("/").pop() || "today"}`}
-                  >
-                    {item.label}
-                  </Link>
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-            );
-          })}
-          {DESKTOP_NAVBAR_MENUS.map((menu) => (
-            <DesktopDropdown
-              key={menu.value}
-              menu={menu}
-              routes={routes}
-              location={location}
-            />
-          ))}
-        </NavigationMenuList>
-      </NavigationMenu>
+    <nav className="hidden min-h-0 flex-1 overflow-y-auto px-3 py-5 lg:flex lg:flex-col" aria-label="Navegación administrativa">
+      <div className="space-y-5">
+        <section aria-labelledby="admin-daily-navigation">
+          <h2 id="admin-daily-navigation" className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50">
+            Trabajo diario
+          </h2>
+          <ul className="space-y-1">
+            {routes.filter((route) => DAILY_ROUTE_HREFS.has(route.href)).map((route) => (
+              <li key={route.href}>
+                <RouteLink route={route} location={location} mode="desktop" />
+              </li>
+            ))}
+          </ul>
+        </section>
+        {ADMIN_SECTIONS.map((section) => {
+          const sectionRoutes = routes.filter(
+            (route) => route.section === section && !DAILY_ROUTE_HREFS.has(route.href),
+          );
+          if (sectionRoutes.length === 0) return null;
+          return (
+            <section key={section} aria-labelledby={`admin-desktop-${section}`}>
+              <h2 id={`admin-desktop-${section}`} className="mb-2 border-b border-sidebar-border px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-primary">
+                {section}
+              </h2>
+              <div className="space-y-4">
+                {ADMIN_NAV_GROUPS[section].map((group) => (
+                  <RouteGroup
+                    key={group}
+                    section={section}
+                    group={group}
+                    routes={sectionRoutes}
+                    location={location}
+                    mode="desktop"
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </nav>
   );
 }

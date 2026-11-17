@@ -29,6 +29,7 @@ import AdminAssistant from "@/components/admin/AdminAssistant";
 import AdminConfettiCelebration from "@/components/admin/AdminConfettiCelebration";
 import { resolveBrandAssetUrl, useBrandSettings } from "@/context/BrandSettingsContext";
 import AdminNavigation from "./AdminNavigation";
+import AdminDesktopSidebar from "@/components/admin/AdminDesktopSidebar";
 import {
   ADMIN_ROUTE_CONFIG,
   getActiveAdminRoute,
@@ -179,7 +180,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   if (authState === "loading") {
     return (
-      <div className="admin-shell min-h-screen bg-background flex items-center justify-center">
+      <div className="admin-shell flex min-h-dvh items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4 text-muted-foreground">
           <Lock className="w-8 h-8 animate-pulse" />
           <p className="text-sm uppercase tracking-widest">Verificando acceso…</p>
@@ -193,7 +194,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
   if (isInstaller && location !== "/admin/installations") {
     return (
-      <div className="admin-shell min-h-screen bg-background flex items-center justify-center">
+      <div className="admin-shell flex min-h-dvh items-center justify-center bg-background">
         <p className="text-sm uppercase tracking-widest text-muted-foreground">Abriendo Montajes…</p>
       </div>
     );
@@ -204,14 +205,22 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <>
       {!isInstaller && <AdminActivityAlertSound />}
       {!isInstaller && showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
-      <div className="admin-shell min-h-dvh bg-background text-foreground">
+      <div className="admin-shell min-h-dvh bg-sidebar text-foreground">
+      <AdminDesktopSidebar
+        location={location}
+        routes={visibleRoutes}
+        accountName={adminAccountName}
+        logoUrl={resolveBrandAssetUrl(brand.adminLogoUrl)}
+        siteName={brand.siteName}
+        onLogout={() => void handleLogout()}
+      />
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
-      <header className="admin-shell-topbar fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
-        <div className="admin-shell-topbar-inner mx-auto flex h-14 min-w-0 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+      <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card pt-[env(safe-area-inset-top)] lg:left-64">
+        <div className="mx-auto flex h-14 min-w-0 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
           {/* Wordmark */}
           <Link
             href="/admin"
-            className="relative z-40 min-w-0 shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition-colors hover:text-primary sm:text-[12px] sm:tracking-[0.22em]"
+            className="relative z-40 min-w-0 shrink-0 lg:hidden"
             aria-label="Ir al inicio del panel de administración"
             data-testid="link-admin-logo"
           >
@@ -222,21 +231,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             />
           </Link>
 
-          <AdminNavigation location={location} routes={visibleRoutes} mode="desktop" />
-
-          <div className="relative z-40 min-w-0 flex-1 xl:hidden" aria-live="polite">
-            <p className="truncate text-[9px] font-bold uppercase tracking-[0.22em] text-primary">Panel privado</p>
+          <div className="relative z-40 min-w-0 flex-1 lg:hidden" aria-live="polite">
+            <p className="truncate text-xs font-bold uppercase tracking-wider text-primary">Panel privado</p>
             <p className="truncate text-xs font-semibold">{activeRoute.label}</p>
           </div>
 
           {/* Right actions */}
-          <div className="relative z-40 flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="relative z-40 flex min-w-0 shrink-0 items-center gap-1 sm:gap-2 lg:ml-auto">
             {!isInstaller && location !== "/admin" && (
               <Button
                 asChild
                 variant="outline"
                 size="sm"
-                className="h-8 gap-2 px-2 text-xs sm:px-3"
+                className="h-9 gap-2 px-2 text-xs sm:px-3"
                 data-testid="link-admin-dashboard-home"
               >
                 <Link href="/admin" aria-label="Volver al dashboard de administración">
@@ -250,14 +257,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               variant="outline"
               size="sm"
               onClick={() => setAdminSearchOpen(true)}
-              className="h-8 gap-2 rounded-none px-2 text-xs"
+              className="h-9 gap-2 px-2 text-xs sm:px-3"
               aria-label="Buscar en el panel (Ctrl+K)"
               aria-keyshortcuts="Control+K Meta+K"
               data-testid="button-admin-global-search"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Buscar</span>
-              <kbd className="hidden border border-border px-1 py-0.5 font-mono text-[9px] text-muted-foreground md:inline">⌘K</kbd>
+              <kbd className="hidden border border-border px-1 py-0.5 font-mono text-xs text-muted-foreground md:inline">⌘K</kbd>
             </Button>}
             {!isInstaller && isMasterAdmin && (
               <span className="hidden xl:block">
@@ -270,31 +277,24 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             {!isInstaller && <AdminNotifications />}
             <Link
               href="/"
-              className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground transition-colors xl:block"
+              className="hidden text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground lg:block"
               data-testid="link-exit-admin"
             >
-              Salir
+              Sitio público
             </Link>
-            <button
+            <Button
               type="button"
-              onClick={handleLogout}
-              className="hidden h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary xl:flex"
-              aria-label="Cerrar sesión"
-              data-testid="button-admin-logout"
-            >
-              <LogOut className="h-[15px] w-[15px]" strokeWidth={1.8} />
-            </button>
-            <button
-              type="button"
+              variant="outline"
+              size="icon"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary xl:hidden"
+              className="h-9 w-9 lg:hidden"
               aria-label={mobileMenuOpen ? "Cerrar menú de administración" : "Abrir menú de administración"}
               aria-expanded={mobileMenuOpen}
               aria-controls={mobileMenuOpen ? "admin-mobile-navigation" : undefined}
               data-testid="button-admin-mobile-menu"
             >
               {mobileMenuOpen ? <X className="h-[17px] w-[17px]" aria-hidden="true" /> : <Menu className="h-[17px] w-[17px]" aria-hidden="true" />}
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -318,15 +318,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             onNavigate={handleMobileNavigation}
           />
           <div className="shrink-0 border-t border-border px-5 py-4">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => void handleLogout()}
-              className="flex min-h-11 w-full items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="flex h-11 w-full justify-start gap-3 rounded-none px-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
               data-testid="button-mobile-admin-logout"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>Cerrar sesión</span>
-            </button>
+            </Button>
             <p className="mt-3 px-3 text-[11px] leading-5 text-muted-foreground">
               Instala el panel desde Sistema → Operación técnica → Instalar app para recibir avisos y abrirlo como una aplicación.
             </p>
@@ -335,13 +336,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </Sheet>
 
       {/* ── Breadcrumb bar ─────────────────────────────────────────── */}
-      <div className="admin-shell-crumbbar fixed inset-x-0 top-14 z-20 hidden h-9 border-b border-border bg-background/80 backdrop-blur-sm sm:block">
+      <div className="fixed inset-x-0 top-14 z-20 hidden h-9 border-b border-border bg-card/95 backdrop-blur-sm sm:block lg:left-64">
         <div className="mx-auto flex h-full max-w-screen-2xl items-center px-4 sm:px-6">
-          <span className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <span className="text-xs uppercase tracking-wide text-muted-foreground">
             {activeSection}
           </span>
           <ChevronRight className="mx-2 h-3 w-3 text-muted-foreground/40" />
-          <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-primary">
+          <span className="text-xs font-medium uppercase tracking-wide text-primary">
             {activeRoute.label}
           </span>
         </div>
@@ -351,20 +352,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <main
         ref={mainContentRef}
         tabIndex={-1}
-        className="admin-shell-content pt-[calc(3.5rem+env(safe-area-inset-top))] sm:pt-[92px]"
+        className="admin-shell-content min-h-dvh bg-background pt-[calc(3.5rem+env(safe-area-inset-top))] sm:pt-[92px] lg:ml-64"
       >
         <div
-          className="admin-shell-workspace min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10"
+          className="min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10"
           data-admin-path={location.split("?")[0]}
         >
           <div className={`mx-auto w-full ${location === "/admin/appointments" ? "max-w-none" : "max-w-6xl"}`}>
-            <div className="admin-shell-frame border border-border bg-card/40">
-              <div className="admin-route-surface min-w-0 px-3 py-4 sm:px-5 sm:py-6">
+              <div className="min-w-0">
                 <div key={location} className="admin-route-transition">
                   {children}
                 </div>
               </div>
-            </div>
           </div>
         </div>
       </main>
@@ -392,16 +391,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 data-testid={`mobile-tab-${route.href.split("/").pop() || "dashboard"}`}
               >
                 <span className={`flex h-7 w-9 items-center justify-center ${isActive ? "bg-sidebar-accent" : ""}`}>
-                  <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span className="max-w-full truncate">{route.mobilePrimaryLabel ?? route.label}</span>
               </Link>
             );
           })}
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={openMobileMenu}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] font-bold uppercase tracking-[0.08em] transition-colors ${
+            className={`h-full min-h-0 min-w-0 flex-col justify-center gap-1 rounded-none px-1 py-1 text-xs font-bold uppercase tracking-wide transition-colors hover:bg-sidebar-accent ${
               mobileMenuOpen ? "text-sidebar-primary" : "text-sidebar-foreground/70"
             }`}
             aria-label="Abrir más secciones"
@@ -410,10 +410,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             data-testid="mobile-tab-more"
           >
             <span className={`flex h-7 w-9 items-center justify-center ${mobileMenuOpen ? "bg-sidebar-accent" : ""}`}>
-              <MoreHorizontal className="h-[19px] w-[19px]" aria-hidden="true" />
+              <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
             </span>
             <span>Más</span>
-          </button>
+          </Button>
         </div>
       </nav>
 
