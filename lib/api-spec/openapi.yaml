@@ -49,6 +49,95 @@ tags:
   - name: gate-designer
     description: Full-admin-only parametric gate design drafts.
 paths:
+  /admin/notifications/{id}/unread:
+    patch:
+      operationId: unreadAdminOperationsNotification
+      tags: [admin]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          description: Marked unread to undo an action
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+  /admin/inbox:
+    get:
+      operationId: getAdminOperationsInbox
+      tags: [admin]
+      responses:
+        "200":
+          description: Consolidated authorized operations inbox
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOperationsInbox"
+  /admin/inbox/{key}:
+    patch:
+      operationId: updateAdminOperationsInbox
+      tags: [admin]
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminInboxAction"
+      responses:
+        "200":
+          description: Saved action
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+  /admin/operations/preview:
+    get:
+      operationId: getAdminOperationsPreview
+      tags: [admin]
+      responses:
+        "200":
+          description: Read-only impact preview; never migrates records
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+  /admin/operations/quotes:
+    post:
+      operationId: createAdminOperationsQuote
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminOperationsQuoteInput"
+      responses:
+        "201":
+          description: Quote created without creating a production job
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+  /admin/operations/appointments:
+    post:
+      operationId: createAdminOperationsAppointment
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminOperationsAppointmentInput"
+      responses:
+        "201":
+          description: Appointment booked or rescheduled
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
   /admin/gate-designer/assist:
     post:
       operationId: proposeAdminGateDesignerEdit
@@ -3223,7 +3312,7 @@ paths:
                       properties:
                         kind:
                           type: string
-                          enum: [customer, quote, order, dossier]
+                          enum: [customer, quote, order, dossier, call]
                         id:
                           type: number
                         title:
@@ -4174,6 +4263,84 @@ paths:
 
 components:
   schemas:
+    AdminOperationsQuoteInput:
+      type: object
+      required: [customerName, projectType]
+      properties:
+        customerName: { type: string, minLength: 1, maxLength: 200 }
+        customerPhone: { type: string, maxLength: 60 }
+        customerEmail: { type: string, maxLength: 320 }
+        projectType: { type: string, minLength: 1, maxLength: 200 }
+        notes: { type: string, maxLength: 10000 }
+    AdminOperationsAppointmentInput:
+      type: object
+      required: [quoteId, date, startTime]
+      properties:
+        quoteId: { type: number }
+        date: { type: string }
+        startTime: { type: string }
+    AdminInboxAction:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [done, snooze, reopen] }
+        snoozedUntil: { type: string }
+    AdminOperationsInboxItem:
+      type: object
+      required: [key, kind, entityId, quoteId, customerName, phone, email, title, summary, source, status, date, dueAt, overdue, relatedKeys, actionState, snoozedUntil]
+      properties:
+        key: { type: string }
+        kind: { type: string, enum: [quote, call, appointment] }
+        entityId: { type: number }
+        quoteId: { type: [number, "null"] }
+        customerName: { type: string }
+        phone: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        title: { type: string }
+        summary: { type: string }
+        source: { type: string }
+        status: { type: string }
+        date: { type: string }
+        dueAt: { type: [string, "null"] }
+        overdue: { type: boolean }
+        relatedKeys: { type: array, items: { type: string } }
+        relatedKinds:
+          type: array
+          items: { type: string, enum: [quote, call, appointment] }
+        sourceVersion: { type: string }
+        actionState: { type: string, enum: [open, done, snoozed] }
+        snoozedUntil: { type: [string, "null"] }
+    AdminOperationsInbox:
+      type: object
+      required: [items, drafts, workshop, appointments, metrics, rulesPreview]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminOperationsInboxItem" }
+        drafts:
+          type: array
+          items: { type: object, additionalProperties: true }
+        workshop:
+          type: array
+          items: { type: object, additionalProperties: true }
+        appointments:
+          type: array
+          items: { type: object, additionalProperties: true }
+        metrics:
+          type: object
+          required: [leads, calls, visits, overdue]
+          properties:
+            leads: { type: number }
+            calls: { type: number }
+            visits: { type: number }
+            overdue: { type: number }
+        rulesPreview:
+          type: object
+          required: [requiresApproval, unacceptedOrders, unacceptedDossiers]
+          properties:
+            requiresApproval: { type: boolean }
+            unacceptedOrders: { type: number }
+            unacceptedDossiers: { type: number }
     LedInquiryContactInput:
       type: object
       required: [name, email]
@@ -6147,6 +6314,23 @@ components:
     QuoteUpdate:
       type: object
       properties:
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customerPhone:
+          type: [string, "null"]
+          maxLength: 60
+        customerEmail:
+          type: [string, "null"]
+          maxLength: 254
+        projectType:
+          type: string
+          minLength: 1
+          maxLength: 200
+        city:
+          type: [string, "null"]
+          maxLength: 200
         status:
           type: string
         customerType:

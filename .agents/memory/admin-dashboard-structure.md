@@ -10,6 +10,7 @@ La usuaria también pidió resumir la información en tarjetas con badges de not
 El alcance de esta preferencia es todo el Dashboard, no solo la bandeja de llamadas.
 La usuaria quiere reestructurar todas las vistas móviles del panel `/admin` según sus referencias, adaptadas con los colores y datos de Iron Transformation; no basta con cambiar el dashboard. Siempre debe existir un regreso visible al inicio del panel.
 El alcance de este rediseño es el panel de administración; no cambiar el sitio público.
+El contenido del panel debe verse completo al cargar: no usar animaciones de entrada de página ni de aparición al hacer scroll. Las transiciones de acciones deben ser breves y desactivarse con movimiento reducido; las acciones son asíncronas y los errores no deben borrar lo escrito.
 En la bandeja de llamadas, separar claramente quién llamó, qué pidió y cuál es el siguiente paso; no inferir el nombre desde frases conversacionales.
 
 **Why:** La usuaria indicó que la pantalla actual concentra demasiada información, resulta agobiante y no parece un dashboard profesional; el 13 de octubre de 2026 compartió una lista cuyo objetivo es que la secretaria use el panel sin perderse, con menos ruido y más claridad.

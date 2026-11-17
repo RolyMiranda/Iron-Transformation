@@ -74,7 +74,7 @@
 - [Campañas manuales de reseñas](manual-review-campaigns.md) — los contactos manuales usan consentimiento explícito, 24 h + tres recordatorios de 72 h y el mismo token rastreable.
 - [Notificaciones administrativas](admin-notifications-and-email-opens.md) — actividad persistente; cotizaciones viejas se marcan como leídas y se ocultan después de ayer.
 - [Actualización en vivo de expedientes](project-dossier-realtime.md) — difundir cambios entre procesos con PostgreSQL y conservar la versión inicial de cada borrador para detectar conflictos.
-- [Eliminación de cotizaciones rechazadas](rejected-quote-retention.md) — rechazar desde administración requiere confirmación y elimina la cotización; la limpieza de 24 h queda como respaldo.
+- [Retención de cotizaciones rechazadas](rejected-quote-retention.md) — rechazar requiere confirmación y conserva historial; no eliminar automáticamente ni aplicar limpieza de 24 horas.
 - [Captcha local](local-captcha.md) — la protección anti-bot debe vivir en la API y no depender de proveedores externos.
 - [Compartir proyectos](social-project-sharing.md) — Facebook comparte la URL y Open Graph; Instagram requiere Web Share o respaldo de copiar caption y descargar imagen.
 - [Pruebas nativas del API](native-node-tests.md) — el runner Node con TypeScript requiere imports locales explícitos y una opción de compilador compatible.

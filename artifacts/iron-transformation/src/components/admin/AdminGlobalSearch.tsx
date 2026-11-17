@@ -36,6 +36,7 @@ const recordLabels: Record<SearchAdminRecords200ResultsItem["kind"], string> = {
   quote: "Cotización",
   order: "Orden",
   dossier: "Expediente",
+  call: "Llamada",
 };
 
 export default function AdminGlobalSearch({ open, onOpenChange, isFullAdmin }: Props) {

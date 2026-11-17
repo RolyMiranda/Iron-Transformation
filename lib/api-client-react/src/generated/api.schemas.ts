@@ -5,6 +5,127 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+export interface AdminOperationsQuoteInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  customerName: string;
+  /** @maxLength 60 */
+  customerPhone?: string;
+  /** @maxLength 320 */
+  customerEmail?: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  projectType: string;
+  /** @maxLength 10000 */
+  notes?: string;
+}
+
+export interface AdminOperationsAppointmentInput {
+  quoteId: number;
+  date: string;
+  startTime: string;
+}
+
+export type AdminInboxActionAction = typeof AdminInboxActionAction[keyof typeof AdminInboxActionAction];
+
+
+export const AdminInboxActionAction = {
+  done: 'done',
+  snooze: 'snooze',
+  reopen: 'reopen',
+} as const;
+
+export interface AdminInboxAction {
+  action: AdminInboxActionAction;
+  snoozedUntil?: string;
+}
+
+export type AdminOperationsInboxItemKind = typeof AdminOperationsInboxItemKind[keyof typeof AdminOperationsInboxItemKind];
+
+
+export const AdminOperationsInboxItemKind = {
+  quote: 'quote',
+  call: 'call',
+  appointment: 'appointment',
+} as const;
+
+export type AdminOperationsInboxItemRelatedKindsItem = typeof AdminOperationsInboxItemRelatedKindsItem[keyof typeof AdminOperationsInboxItemRelatedKindsItem];
+
+
+export const AdminOperationsInboxItemRelatedKindsItem = {
+  quote: 'quote',
+  call: 'call',
+  appointment: 'appointment',
+} as const;
+
+export type AdminOperationsInboxItemActionState = typeof AdminOperationsInboxItemActionState[keyof typeof AdminOperationsInboxItemActionState];
+
+
+export const AdminOperationsInboxItemActionState = {
+  open: 'open',
+  done: 'done',
+  snoozed: 'snoozed',
+} as const;
+
+export interface AdminOperationsInboxItem {
+  key: string;
+  kind: AdminOperationsInboxItemKind;
+  entityId: number;
+  /** @nullable */
+  quoteId: number | null;
+  customerName: string;
+  /** @nullable */
+  phone: string | null;
+  /** @nullable */
+  email: string | null;
+  title: string;
+  summary: string;
+  source: string;
+  status: string;
+  date: string;
+  /** @nullable */
+  dueAt: string | null;
+  overdue: boolean;
+  relatedKeys: string[];
+  relatedKinds?: AdminOperationsInboxItemRelatedKindsItem[];
+  sourceVersion?: string;
+  actionState: AdminOperationsInboxItemActionState;
+  /** @nullable */
+  snoozedUntil: string | null;
+}
+
+export type AdminOperationsInboxDraftsItem = { [key: string]: unknown };
+
+export type AdminOperationsInboxWorkshopItem = { [key: string]: unknown };
+
+export type AdminOperationsInboxAppointmentsItem = { [key: string]: unknown };
+
+export type AdminOperationsInboxMetrics = {
+  leads: number;
+  calls: number;
+  visits: number;
+  overdue: number;
+};
+
+export type AdminOperationsInboxRulesPreview = {
+  requiresApproval: boolean;
+  unacceptedOrders: number;
+  unacceptedDossiers: number;
+};
+
+export interface AdminOperationsInbox {
+  items: AdminOperationsInboxItem[];
+  drafts: AdminOperationsInboxDraftsItem[];
+  workshop: AdminOperationsInboxWorkshopItem[];
+  appointments: AdminOperationsInboxAppointmentsItem[];
+  metrics: AdminOperationsInboxMetrics;
+  rulesPreview: AdminOperationsInboxRulesPreview;
+}
+
 export interface LedInquiryContactInput {
   /**
      * @minLength 1
@@ -2271,6 +2392,31 @@ export const QuoteUpdateCustomerType = {
 } as const;
 
 export interface QuoteUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  customerName?: string;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  customerPhone?: string | null;
+  /**
+     * @maxLength 254
+     * @nullable
+     */
+  customerEmail?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  projectType?: string;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  city?: string | null;
   status?: string;
   /** @nullable */
   customerType?: QuoteUpdateCustomerType;
@@ -4230,6 +4376,16 @@ export interface AdminGateDesignerDesignResponse {
   design: AdminGateDesignerDesign;
 }
 
+export type UnreadAdminOperationsNotification200 = { [key: string]: unknown };
+
+export type UpdateAdminOperationsInbox200 = { [key: string]: unknown };
+
+export type GetAdminOperationsPreview200 = { [key: string]: unknown };
+
+export type CreateAdminOperationsQuote201 = { [key: string]: unknown };
+
+export type CreateAdminOperationsAppointment201 = { [key: string]: unknown };
+
 export type ListShowroomProducts200Item = Product & {
   sourceId?: number;
   sourceType?: string;
@@ -4488,6 +4644,7 @@ export const SearchAdminRecords200ResultsItemKind = {
   quote: 'quote',
   order: 'order',
   dossier: 'dossier',
+  call: 'call',
 } as const;
 
 export type SearchAdminRecords200ResultsItem = {

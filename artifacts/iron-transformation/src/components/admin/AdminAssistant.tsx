@@ -71,6 +71,11 @@ function normalizeAssistantReply(value: string): string {
 export default function AdminAssistant({ accountName = "Administrador" }: { accountName?: string }) {
   const [location, setLocation] = useLocation();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const openFromSidebar = () => setOpen(true);
+    window.addEventListener(OPEN_ASSISTANT_EVENT, openFromSidebar);
+    return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, openFromSidebar);
+  }, []);
   const [input, setInput] = useState("");
   const [result, setResult] = useState<AssistantResult | null>(null);
   const [loading, setLoading] = useState(false);

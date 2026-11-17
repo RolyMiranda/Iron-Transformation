@@ -37,6 +37,7 @@ const AdminLauraCalls = lazy(() => import('@/pages/admin/AdminLauraCalls'));
 const AdminOrders = lazy(() => import('@/pages/admin/AdminOrders'));
 const AdminProductionColors = lazy(() => import('@/pages/admin/AdminProductionColors'));
 const AdminProjects = lazy(() => import('@/pages/admin/AdminProjects'));
+const AdminWorkshop = lazy(() => import('@/pages/admin/AdminWorkshop'));
 const AdminCustomers = lazy(() => import('@/pages/admin/AdminCustomers'));
 const AdminReviews = lazy(() => import('@/pages/admin/AdminReviews'));
 const AdminSEO = lazy(() => import('@/pages/admin/AdminSEO'));
@@ -217,6 +218,9 @@ function Router() {
       </Route>
       <Route path="/admin/production-colors">
         {() => <LayoutWrapper path="/admin"><AdminProductionColors /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/workshop">
+        {() => <LayoutWrapper path="/admin"><AdminWorkshop /></LayoutWrapper>}
       </Route>
       <Route path="/admin/projects">
         {() => <LayoutWrapper path="/admin"><AdminProjects /></LayoutWrapper>}

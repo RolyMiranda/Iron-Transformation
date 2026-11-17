@@ -14,4 +14,5 @@ export const SearchAdminRecords200ResultsItemKind = {
   quote: 'quote',
   order: 'order',
   dossier: 'dossier',
+  call: 'call',
 } as const;

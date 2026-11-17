@@ -8,6 +8,31 @@
 import type { QuoteUpdateCustomerType } from './quoteUpdateCustomerType';
 
 export interface QuoteUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  customerName?: string;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  customerPhone?: string | null;
+  /**
+     * @maxLength 254
+     * @nullable
+     */
+  customerEmail?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  projectType?: string;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  city?: string | null;
   status?: string;
   /** @nullable */
   customerType?: QuoteUpdateCustomerType;

@@ -82,6 +82,7 @@ export async function ensureProjectDossierForQuote(
       id: quotesTable.id,
       orderId: quotesTable.orderId,
       status: quotesTable.status,
+      pageSource: quotesTable.pageSource,
       customerName: quotesTable.customerName,
       customerEmail: quotesTable.customerEmail,
       customerPhone: quotesTable.customerPhone,
@@ -98,6 +99,9 @@ export async function ensureProjectDossierForQuote(
     .limit(1);
   if (!quote) return null;
   if (!canCreateProjectDossier(quote.status)) return null;
+  // New operational leads have no workshop job until accepted. Keep legacy
+  // public-quote behavior untouched while its impact preview awaits approval.
+  if (quote.pageSource === "admin-manual" && quote.status !== "accepted") return null;
 
   const resolvedOrderId = orderId ?? quote.orderId ?? null;
   const initialStatus =

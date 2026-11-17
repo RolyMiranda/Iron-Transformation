@@ -10,6 +10,7 @@ import {
   FilePenLine,
   Film,
   FolderKanban,
+  Hammer,
   HardHat,
   Image as ImageIcon,
   Layers,
@@ -70,9 +71,10 @@ export const ADMIN_ROUTE_CONFIG: AdminRouteConfig[] = [
   { href: "/admin/negocio", label: "Vista general", section: "Negocio", group: "Resumen y actividad", icon: LayoutDashboard, description: "Abre el índice central de las áreas de negocio.", actionLabel: "Ver áreas" },
   { href: "/admin/quotes", label: "Cotizaciones", section: "Negocio", group: "Clientes y ventas", icon: ClipboardList, mobilePrimaryLabel: "Cotiz.", description: "Revisa solicitudes, responde al cliente y avanza oportunidades.", actionLabel: "Revisar solicitudes" },
   { href: "/admin/quote-report", label: "Reporte de cotizaciones", section: "Negocio", group: "Clientes y ventas", icon: ClipboardList, description: "Exporta a PDF cotizaciones recibidas y borradores abandonados por rango de fechas.", actionLabel: "Generar reporte PDF" },
-  { href: "/admin/appointments", label: "Visitas de sitio", section: "Negocio", group: "Clientes y ventas", icon: CalendarDays, description: "Gestiona invitaciones, reservas y cambios de las visitas de sitio.", actionLabel: "Gestionar visitas" },
+  { href: "/admin/appointments", label: "Visitas", section: "Negocio", group: "Clientes y ventas", icon: CalendarDays, description: "Gestiona invitaciones, reservas y cambios de las visitas de sitio.", actionLabel: "Gestionar visitas" },
   { href: "/admin/laura", label: "Mía IA", section: "Negocio", group: "Clientes y ventas", icon: MessageCircle, mobilePrimaryLabel: "Mía", description: "Lee conversaciones y revisa llamadas que necesitan seguimiento.", actionLabel: "Abrir conversaciones" },
   { href: "/admin/laura-calls", label: "Llamadas nuevas", section: "Negocio", group: "Clientes y ventas", icon: PhoneCall, masterOnly: true, mobilePrimaryLabel: "Llamadas", description: "Abre directamente la bandeja de llamadas que todavía no se han revisado.", actionLabel: "Revisar llamadas" },
+  { href: "/admin/workshop", label: "Taller", section: "Negocio", group: "Producción y entrega", icon: Hammer, mobilePrimaryLabel: "Taller", description: "Tablero de cuatro columnas con los trabajos aceptados en producción.", actionLabel: "Abrir taller" },
   { href: "/admin/orders", label: "Órdenes", section: "Negocio", group: "Producción y entrega", icon: Package, mobilePrimaryLabel: "Órdenes", description: "Revisa órdenes de proyectos y de tienda sin mezclar sus estados comerciales, de producción ni de envío.", actionLabel: "Abrir órdenes" },
   { href: "/admin/production-colors", label: "Colores de producción", section: "Negocio", group: "Producción y entrega", icon: Palette, description: "Configura los acabados disponibles para nuevos trabajos del taller.", actionLabel: "Configurar colores" },
   { href: "/admin/projects", label: "Expedientes", section: "Negocio", group: "Producción y entrega", icon: FolderKanban, description: "Consulta expedientes, seguimiento y líneas de fabricación importadas.", actionLabel: "Abrir tablero" },
@@ -120,10 +122,26 @@ export const MOBILE_PRIMARY_ROUTE_HREFS = new Set([
   "/admin",
   "/admin/quotes",
   "/admin/appointments",
-  "/admin/laura-calls",
-  "/admin/orders",
+  "/admin/workshop",
+  "/admin/customers",
   "/admin/installations",
 ]);
+
+/** The five daily destinations, in sidebar order. */
+export const PRIMARY_ROUTE_HREFS = ["/admin", "/admin/quotes", "/admin/appointments", "/admin/workshop", "/admin/customers"];
+
+export type NavArea = "Analytics y Ads" | "Catálogos" | "Ajustes" | "Más herramientas";
+export const NAV_AREAS: NavArea[] = ["Analytics y Ads", "Catálogos", "Ajustes", "Más herramientas"];
+
+const ANALYTICS_HREFS = new Set(["/admin/analytics", "/admin/google-ads", "/admin/email-marketing", "/admin/seo", "/admin/quote-report"]);
+
+export function navAreaFor(route: AdminRouteConfig): NavArea | null {
+  if (PRIMARY_ROUTE_HREFS.includes(route.href)) return null;
+  if (ANALYTICS_HREFS.has(route.href)) return "Analytics y Ads";
+  if (route.group === "Catálogos") return "Catálogos";
+  if (route.section === "Sistema") return "Ajustes";
+  return "Más herramientas";
+}
 export const MOBILE_PRIMARY_ROUTES = ADMIN_ROUTE_CONFIG.filter((route) => MOBILE_PRIMARY_ROUTE_HREFS.has(route.href));
 
 export function isActiveAdminRoute(location: string, href: string) {

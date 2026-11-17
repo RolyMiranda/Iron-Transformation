@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { LogOut } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import AdminNavigation from "@/components/layout/AdminNavigation";
+import { OPEN_ASSISTANT_EVENT } from "@/lib/adminOperations";
 import type { AdminRouteConfig } from "@/components/layout/adminNavigationConfig";
 
 type AdminDesktopSidebarProps = {
@@ -52,7 +53,7 @@ export default function AdminDesktopSidebar({
           </span>
         </Link>
       </div>
-      <AdminNavigation location={location} routes={routes} mode="desktop" />
+      <AdminNavigation location={location} routes={routes} mode="desktop" onOpenAssistant={onLogout === undefined ? undefined : () => window.dispatchEvent(new Event(OPEN_ASSISTANT_EVENT))} />
       <div className="shrink-0 border-t border-sidebar-border px-4 py-4">
         <div className="flex items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center border border-sidebar-border bg-sidebar-accent text-xs font-semibold text-sidebar-primary" aria-hidden="true">

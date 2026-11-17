@@ -767,7 +767,6 @@ main.public-layout-main:has(> .page-transition > :is(
 
 .admin-route-transition {
   position: relative;
-  animation: admin-route-enter 220ms ease-out both;
 }
 
 .page-transition__line {

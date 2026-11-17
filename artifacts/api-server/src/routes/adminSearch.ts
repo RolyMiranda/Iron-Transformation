@@ -1,13 +1,14 @@
 import { Router, type IRouter } from "express";
-import { desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import {
   db,
   customersTable,
   ordersTable,
   projectDossiersTable,
   quotesTable,
+  lauraVoiceCallsTable,
 } from "@workspace/db";
-import { adminAuth } from "../middleware/adminAuth";
+import { adminAuth, isFullAdminRequest } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
 
@@ -30,7 +31,8 @@ router.get("/admin/search", adminAuth, async (req, res): Promise<void> => {
   const numericId = /^\#?\d+$/.test(query) ? Number(query.replace(/^#/, "")) : null;
 
   try {
-    const [customers, quotes, orders, dossiers] = await Promise.all([
+    const fullAdmin = await isFullAdminRequest(req);
+    const [customers, quotes, orders, dossiers, calls] = await Promise.all([
       db.select({
         id: customersTable.id,
         name: customersTable.name,
@@ -112,9 +114,34 @@ router.get("/admin/search", adminAuth, async (req, res): Promise<void> => {
         ilike(projectDossiersTable.city, pattern),
         ...(numericId === null ? [] : [eq(projectDossiersTable.id, numericId)]),
       )).orderBy(desc(projectDossiersTable.updatedAt)).limit(5),
+      fullAdmin ? db.select({
+        id: lauraVoiceCallsTable.id,
+        phone: lauraVoiceCallsTable.phone,
+        summary: lauraVoiceCallsTable.summaryEs,
+        status: lauraVoiceCallsTable.status,
+        leadDraft: lauraVoiceCallsTable.leadDraft,
+        updatedAt: lauraVoiceCallsTable.updatedAt,
+      }).from(lauraVoiceCallsTable).where(and(
+        isNull(lauraVoiceCallsTable.deletedAt),
+        or(
+          ilike(lauraVoiceCallsTable.phone, pattern),
+          ilike(lauraVoiceCallsTable.summaryEs, pattern),
+          ilike(lauraVoiceCallsTable.summary, pattern),
+          sql`${lauraVoiceCallsTable.leadDraft}::text ILIKE ${pattern}`,
+          ...(numericId === null ? [] : [eq(lauraVoiceCallsTable.id, numericId)]),
+        ),
+      )).orderBy(desc(lauraVoiceCallsTable.updatedAt)).limit(5) : Promise.resolve([]),
     ]);
 
     const results = [
+      ...calls.map((call) => ({
+        kind: "call" as const,
+        id: call.id,
+        title: call.leadDraft?.customerName || call.phone,
+        subtitle: ["Llamada · Mía", call.leadDraft?.projectType, call.status, call.phone].filter(Boolean).join(" · "),
+        href: `/admin?callId=${call.id}`,
+        updatedAt: asIso(call.updatedAt),
+      })),
       ...customers.map((customer) => ({
         kind: "customer" as const,
         id: customer.id,

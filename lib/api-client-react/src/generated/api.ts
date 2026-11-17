@@ -32,6 +32,10 @@ import type {
   AdminGateDesignerDesignList,
   AdminGateDesignerDesignResponse,
   AdminGateDesignerReferenceList,
+  AdminInboxAction,
+  AdminOperationsAppointmentInput,
+  AdminOperationsInbox,
+  AdminOperationsQuoteInput,
   AdminStairRailingCatalogDesign,
   AdminStairRailingCatalogListResponse,
   AdminStats,
@@ -56,6 +60,8 @@ import type {
   ClientUploadedFile,
   CompleteGoogleBusinessProfileOAuthParams,
   ConfirmClientUpload200,
+  CreateAdminOperationsAppointment201,
+  CreateAdminOperationsQuote201,
   Customer,
   DirectWorker,
   DirectWorkerDocumentAnalysis,
@@ -69,6 +75,7 @@ import type {
   FenceCatalogListResponse,
   FenceCatalogUpdate,
   FetchReplaySessionEventsParams,
+  GetAdminOperationsPreview200,
   GetAdminShowroom200,
   GetAnalyticsSummary200,
   GetCatalogCrossReferencesParams,
@@ -201,6 +208,8 @@ import type {
   TwilioMessageCancellation,
   TwilioMessageInput,
   TwilioMessageReceipt,
+  UnreadAdminOperationsNotification200,
+  UpdateAdminOperationsInbox200,
   UpdateShippingConfig200,
   UploadConfirmationRequest,
   UploadConfirmationResponse,
@@ -238,6 +247,463 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getUnreadAdminOperationsNotificationUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/notifications/${id}/unread`
+}
+
+export const unreadAdminOperationsNotification = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<UnreadAdminOperationsNotification200> => {
+
+  return customFetch<UnreadAdminOperationsNotification200>(getUnreadAdminOperationsNotificationUrl(id),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnreadAdminOperationsNotificationMutationKey = () => ['unreadAdminOperationsNotification'] as const;
+
+export const getUnreadAdminOperationsNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unreadAdminOperationsNotification>>, TError,UnreadAdminOperationsNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unreadAdminOperationsNotification>>, TError,UnreadAdminOperationsNotificationMutationVariables, TContext> => {
+
+const mutationKey = getUnreadAdminOperationsNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unreadAdminOperationsNotification>>, UnreadAdminOperationsNotificationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  unreadAdminOperationsNotification(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnreadAdminOperationsNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof unreadAdminOperationsNotification>>>
+
+    export type UnreadAdminOperationsNotificationMutationError = ErrorType<unknown>
+    export type UnreadAdminOperationsNotificationMutationVariables = {id: number}
+
+    export const useUnreadAdminOperationsNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unreadAdminOperationsNotification>>, TError,UnreadAdminOperationsNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof unreadAdminOperationsNotification>>,
+        TError,
+        UnreadAdminOperationsNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnreadAdminOperationsNotificationMutationOptions(options));
+    }
+
+export const getGetAdminOperationsInboxUrl = () => {
+
+
+
+
+  return `/api/admin/inbox`
+}
+
+export const getAdminOperationsInbox = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminOperationsInbox> => {
+
+  return customFetch<AdminOperationsInbox>(getGetAdminOperationsInboxUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminOperationsInboxQueryKey = () => {
+    return [
+    `/api/admin/inbox`
+    ] as const;
+    }
+
+
+export const getGetAdminOperationsInboxQueryOptions = <TData = Awaited<ReturnType<typeof getAdminOperationsInbox>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOperationsInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminOperationsInboxQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminOperationsInbox>>> = ({ signal }) => getAdminOperationsInbox({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminOperationsInbox>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminOperationsInboxQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminOperationsInbox>>>
+export type GetAdminOperationsInboxQueryError = ErrorType<unknown>
+
+
+
+export function useGetAdminOperationsInbox<TData = Awaited<ReturnType<typeof getAdminOperationsInbox>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOperationsInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminOperationsInboxQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminOperationsInboxUrl = (key: string,) => {
+
+
+
+
+  return `/api/admin/inbox/${key}`
+}
+
+export const updateAdminOperationsInbox = async (key: string,
+    adminInboxAction: AdminInboxAction, options?: Parameters<typeof customFetch>[1]): Promise<UpdateAdminOperationsInbox200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<UpdateAdminOperationsInbox200>(getUpdateAdminOperationsInboxUrl(key),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminInboxAction)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminOperationsInboxMutationKey = () => ['updateAdminOperationsInbox'] as const;
+
+export const getUpdateAdminOperationsInboxMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOperationsInbox>>, TError,UpdateAdminOperationsInboxMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminOperationsInbox>>, TError,UpdateAdminOperationsInboxMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminOperationsInboxMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminOperationsInbox>>, UpdateAdminOperationsInboxMutationVariables> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  updateAdminOperationsInbox(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminOperationsInboxMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminOperationsInbox>>>
+    export type UpdateAdminOperationsInboxMutationBody = BodyType<AdminInboxAction>
+    export type UpdateAdminOperationsInboxMutationError = ErrorType<unknown>
+    export type UpdateAdminOperationsInboxMutationVariables = {key: string;data: BodyType<AdminInboxAction>}
+
+    export const useUpdateAdminOperationsInbox = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOperationsInbox>>, TError,UpdateAdminOperationsInboxMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminOperationsInbox>>,
+        TError,
+        UpdateAdminOperationsInboxMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminOperationsInboxMutationOptions(options));
+    }
+
+export const getGetAdminOperationsPreviewUrl = () => {
+
+
+
+
+  return `/api/admin/operations/preview`
+}
+
+export const getAdminOperationsPreview = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetAdminOperationsPreview200> => {
+
+  return customFetch<GetAdminOperationsPreview200>(getGetAdminOperationsPreviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminOperationsPreviewQueryKey = () => {
+    return [
+    `/api/admin/operations/preview`
+    ] as const;
+    }
+
+
+export const getGetAdminOperationsPreviewQueryOptions = <TData = Awaited<ReturnType<typeof getAdminOperationsPreview>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOperationsPreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminOperationsPreviewQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminOperationsPreview>>> = ({ signal }) => getAdminOperationsPreview({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminOperationsPreview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminOperationsPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminOperationsPreview>>>
+export type GetAdminOperationsPreviewQueryError = ErrorType<unknown>
+
+
+
+export function useGetAdminOperationsPreview<TData = Awaited<ReturnType<typeof getAdminOperationsPreview>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOperationsPreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminOperationsPreviewQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminOperationsQuoteUrl = () => {
+
+
+
+
+  return `/api/admin/operations/quotes`
+}
+
+export const createAdminOperationsQuote = async (adminOperationsQuoteInput: AdminOperationsQuoteInput, options?: Parameters<typeof customFetch>[1]): Promise<CreateAdminOperationsQuote201> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CreateAdminOperationsQuote201>(getCreateAdminOperationsQuoteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminOperationsQuoteInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminOperationsQuoteMutationKey = () => ['createAdminOperationsQuote'] as const;
+
+export const getCreateAdminOperationsQuoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminOperationsQuote>>, TError,CreateAdminOperationsQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminOperationsQuote>>, TError,CreateAdminOperationsQuoteMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminOperationsQuoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminOperationsQuote>>, CreateAdminOperationsQuoteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminOperationsQuote(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminOperationsQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminOperationsQuote>>>
+    export type CreateAdminOperationsQuoteMutationBody = BodyType<AdminOperationsQuoteInput>
+    export type CreateAdminOperationsQuoteMutationError = ErrorType<unknown>
+    export type CreateAdminOperationsQuoteMutationVariables = {data: BodyType<AdminOperationsQuoteInput>}
+
+    export const useCreateAdminOperationsQuote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminOperationsQuote>>, TError,CreateAdminOperationsQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminOperationsQuote>>,
+        TError,
+        CreateAdminOperationsQuoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminOperationsQuoteMutationOptions(options));
+    }
+
+export const getCreateAdminOperationsAppointmentUrl = () => {
+
+
+
+
+  return `/api/admin/operations/appointments`
+}
+
+export const createAdminOperationsAppointment = async (adminOperationsAppointmentInput: AdminOperationsAppointmentInput, options?: Parameters<typeof customFetch>[1]): Promise<CreateAdminOperationsAppointment201> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CreateAdminOperationsAppointment201>(getCreateAdminOperationsAppointmentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminOperationsAppointmentInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminOperationsAppointmentMutationKey = () => ['createAdminOperationsAppointment'] as const;
+
+export const getCreateAdminOperationsAppointmentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminOperationsAppointment>>, TError,CreateAdminOperationsAppointmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminOperationsAppointment>>, TError,CreateAdminOperationsAppointmentMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminOperationsAppointmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminOperationsAppointment>>, CreateAdminOperationsAppointmentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminOperationsAppointment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminOperationsAppointmentMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminOperationsAppointment>>>
+    export type CreateAdminOperationsAppointmentMutationBody = BodyType<AdminOperationsAppointmentInput>
+    export type CreateAdminOperationsAppointmentMutationError = ErrorType<unknown>
+    export type CreateAdminOperationsAppointmentMutationVariables = {data: BodyType<AdminOperationsAppointmentInput>}
+
+    export const useCreateAdminOperationsAppointment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminOperationsAppointment>>, TError,CreateAdminOperationsAppointmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminOperationsAppointment>>,
+        TError,
+        CreateAdminOperationsAppointmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminOperationsAppointmentMutationOptions(options));
+    }
 
 export const getProposeAdminGateDesignerEditUrl = () => {
 

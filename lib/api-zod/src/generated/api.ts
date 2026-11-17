@@ -8,6 +8,99 @@
 import * as zod from 'zod';
 
 
+export const UnreadAdminOperationsNotificationParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UnreadAdminOperationsNotificationResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const GetAdminOperationsInboxResponse = zod.object({
+  "items": zod.array(zod.object({
+  "key": zod.string(),
+  "kind": zod.enum(['quote', 'call', 'appointment']),
+  "entityId": zod.number(),
+  "quoteId": zod.number().nullable(),
+  "customerName": zod.string(),
+  "phone": zod.string().nullable(),
+  "email": zod.string().nullable(),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "source": zod.string(),
+  "status": zod.string(),
+  "date": zod.string(),
+  "dueAt": zod.string().nullable(),
+  "overdue": zod.boolean(),
+  "relatedKeys": zod.array(zod.string()),
+  "relatedKinds": zod.array(zod.enum(['quote', 'call', 'appointment'])).optional(),
+  "sourceVersion": zod.string().optional(),
+  "actionState": zod.enum(['open', 'done', 'snoozed']),
+  "snoozedUntil": zod.string().nullable()
+})),
+  "drafts": zod.array(zod.record(zod.string(), zod.unknown())),
+  "workshop": zod.array(zod.record(zod.string(), zod.unknown())),
+  "appointments": zod.array(zod.record(zod.string(), zod.unknown())),
+  "metrics": zod.object({
+  "leads": zod.number(),
+  "calls": zod.number(),
+  "visits": zod.number(),
+  "overdue": zod.number()
+}),
+  "rulesPreview": zod.object({
+  "requiresApproval": zod.boolean(),
+  "unacceptedOrders": zod.number(),
+  "unacceptedDossiers": zod.number()
+})
+})
+
+
+export const UpdateAdminOperationsInboxParams = zod.object({
+  "key": zod.coerce.string()
+})
+
+export const UpdateAdminOperationsInboxBody = zod.object({
+  "action": zod.enum(['done', 'snooze', 'reopen']),
+  "snoozedUntil": zod.string().optional()
+})
+
+export const UpdateAdminOperationsInboxResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const GetAdminOperationsPreviewResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const createAdminOperationsQuoteBodyCustomerNameMax = 200;
+
+export const createAdminOperationsQuoteBodyCustomerPhoneMax = 60;
+
+export const createAdminOperationsQuoteBodyCustomerEmailMax = 320;
+
+export const createAdminOperationsQuoteBodyProjectTypeMax = 200;
+
+export const createAdminOperationsQuoteBodyNotesMax = 10000;
+
+
+
+export const CreateAdminOperationsQuoteBody = zod.object({
+  "customerName": zod.string().min(1).max(createAdminOperationsQuoteBodyCustomerNameMax),
+  "customerPhone": zod.string().max(createAdminOperationsQuoteBodyCustomerPhoneMax).optional(),
+  "customerEmail": zod.string().max(createAdminOperationsQuoteBodyCustomerEmailMax).optional(),
+  "projectType": zod.string().min(1).max(createAdminOperationsQuoteBodyProjectTypeMax),
+  "notes": zod.string().max(createAdminOperationsQuoteBodyNotesMax).optional()
+})
+
+export const CreateAdminOperationsQuoteResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const CreateAdminOperationsAppointmentBody = zod.object({
+  "quoteId": zod.number(),
+  "date": zod.string(),
+  "startTime": zod.string()
+})
+
+export const CreateAdminOperationsAppointmentResponse = zod.record(zod.string(), zod.unknown())
+
+
 /**
  * @summary Propose validated changes to a parametric gate design using AI
  */
@@ -3480,7 +3573,24 @@ export const UpdateQuoteParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const updateQuoteBodyCustomerNameMax = 200;
+
+export const updateQuoteBodyCustomerPhoneMax = 60;
+
+export const updateQuoteBodyCustomerEmailMax = 254;
+
+export const updateQuoteBodyProjectTypeMax = 200;
+
+export const updateQuoteBodyCityMax = 200;
+
+
+
 export const UpdateQuoteBody = zod.object({
+  "customerName": zod.string().min(1).max(updateQuoteBodyCustomerNameMax).optional(),
+  "customerPhone": zod.string().max(updateQuoteBodyCustomerPhoneMax).nullish(),
+  "customerEmail": zod.string().max(updateQuoteBodyCustomerEmailMax).nullish(),
+  "projectType": zod.string().min(1).max(updateQuoteBodyProjectTypeMax).optional(),
+  "city": zod.string().max(updateQuoteBodyCityMax).nullish(),
   "status": zod.string().optional(),
   "customerType": zod.union([zod.literal('homeowner'),zod.literal('contractor'),zod.literal('designer'),zod.literal('business'),zod.literal(null)]).nullish(),
   "notes": zod.string().optional(),
@@ -5838,7 +5948,7 @@ export const SearchAdminRecordsQueryParams = zod.object({
 
 export const SearchAdminRecordsResponse = zod.object({
   "results": zod.array(zod.object({
-  "kind": zod.enum(['customer', 'quote', 'order', 'dossier']),
+  "kind": zod.enum(['customer', 'quote', 'order', 'dossier', 'call']),
   "id": zod.number(),
   "title": zod.string(),
   "subtitle": zod.string(),

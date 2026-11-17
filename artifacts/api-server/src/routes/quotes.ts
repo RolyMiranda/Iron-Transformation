@@ -1805,6 +1805,21 @@ router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
+  // Keep edits functional without allowing a valid lead to lose its contact.
+  const [currentQuote] = await db.select().from(quotesTable).where(eq(quotesTable.id, params.data.id)).limit(1);
+  if (!currentQuote) { res.status(404).json({ error: "Quote not found" }); return; }
+  const edits = parsed.data;
+  if (edits.customerName !== undefined && !edits.customerName.trim()
+    || edits.projectType !== undefined && !edits.projectType.trim()) {
+    res.status(400).json({ error: "El nombre y tipo de proyecto no pueden estar vacíos." }); return;
+  }
+  if (edits.customerPhone !== undefined || edits.customerEmail !== undefined) {
+    const phone = edits.customerPhone === undefined ? currentQuote.customerPhone : edits.customerPhone;
+    const email = edits.customerEmail === undefined ? currentQuote.customerEmail : edits.customerEmail;
+    if (!isValidQuotePhone(phone ?? "") && !isValidQuoteContactEmail(email, true)) {
+      res.status(400).json({ error: "Conserva al menos un teléfono o correo válido." }); return;
+    }
+  }
   const existingStatus = parsed.data.status;
   const shouldMarkReviewed = existingStatus === "reviewed"
     || existingStatus === "accepted"

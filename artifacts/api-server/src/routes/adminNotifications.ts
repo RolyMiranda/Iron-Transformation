@@ -1,5 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
+import { eq } from "drizzle-orm";
+import { db, adminNotificationsTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import {
   ADMIN_NOTIFICATION_CATEGORIES,
@@ -10,6 +12,14 @@ import {
 } from "../lib/adminNotifications";
 
 const router: IRouter = Router();
+
+router.patch("/admin/notifications/:id/unread", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) { res.status(400).json({ error: "Notificación inválida." }); return; }
+  const result = await db.update(adminNotificationsTable).set({ readAt: null }).where(eq(adminNotificationsTable.id, id)).returning({ id: adminNotificationsTable.id });
+  if (!result.length) { res.status(404).json({ error: "Notificación no encontrada." }); return; }
+  res.json({ id, readAt: null });
+});
 
 router.get("/admin/notifications", adminAuth, async (req, res): Promise<void> => {
   const parsed = z.coerce.number().int().min(1).max(100).default(25).safeParse(req.query.limit);
