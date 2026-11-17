@@ -27,6 +27,19 @@ type Contact = {
 };
 type Template = { id: number; name: string; subject: string; preheader: string | null; htmlBody: string; textBody: string | null; category: string; isSystem: boolean };
 type Campaign = { id: number; name: string; subject: string; htmlBody: string; textBody: string | null; status: string; audience: string; totalRecipients: number; deliveredCount: number; failedCount: number; createdAt: string };
+type CampaignRecipient = {
+  contactId: number;
+  name: string | null;
+  email: string;
+  company: string | null;
+  phone: string | null;
+  status: string;
+  error: string | null;
+  sentAt: string | null;
+  openedAt: string | null;
+  lastOpenedAt: string | null;
+  openCount: number;
+};
 type RadarStatus = "pending" | "approved" | "dismissed" | "contacted" | "replied" | "do_not_contact";
 type DeliverabilityStatus = "unknown" | "deliverable" | "bounced";
 type RadarContact = Contact & {
@@ -189,6 +202,14 @@ function formatRadarDateTime(value: string | null | undefined) {
     : date.toLocaleString("es-US", { dateStyle: "medium", timeStyle: "short" });
 }
 
+function formatCampaignActivityDate(value: string | null | undefined) {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleString("es-US", { dateStyle: "medium", timeStyle: "short" });
+}
+
 async function requestJSON(path: string, options?: RequestInit) {
   const response = await fetch(`${BASE}${path}`, {
     ...options,
@@ -230,6 +251,10 @@ export default function AdminEmailMarketing() {
   const [recipientMode, setRecipientMode] = useState<"subscribed" | "selected">("subscribed");
   const [selectedContactIds, setSelectedContactIds] = useState<number[]>([]);
   const [recipientSearch, setRecipientSearch] = useState("");
+  const [campaignRecipients, setCampaignRecipients] = useState<Record<number, CampaignRecipient[]>>({});
+  const [expandedCampaignId, setExpandedCampaignId] = useState<number | null>(null);
+  const [loadingCampaignRecipientsId, setLoadingCampaignRecipientsId] = useState<number | null>(null);
+  const [sendingCampaignId, setSendingCampaignId] = useState<number | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [automationSaving, setAutomationSaving] = useState(false);
@@ -333,12 +358,16 @@ export default function AdminEmailMarketing() {
 
   useEffect(() => { void load(); }, []);
 
-  const subscribedCount = useMemo(() => data?.contacts.filter((contact) => contact.consentStatus === "subscribed").length ?? 0, [data]);
-  const eligibleCount = subscribedCount;
   const subscribedContacts = useMemo(
-    () => (data?.contacts ?? []).filter((contact) => contact.consentStatus === "subscribed"),
+    () => (data?.contacts ?? []).filter((contact) =>
+      contact.consentStatus === "subscribed"
+        && contact.isActive !== false
+        && contact.deliverabilityStatus !== "bounced",
+    ),
     [data],
   );
+  const subscribedCount = subscribedContacts.length;
+  const eligibleCount = subscribedCount;
   const contactGroupCounts = useMemo(() => {
     const counts: Record<Contact["researchGroup"], number> = {
       builders: 0,
@@ -584,11 +613,46 @@ export default function AdminEmailMarketing() {
 
   const sendCampaign = async (campaign: Campaign) => {
     const recipientCount = campaign.totalRecipients || eligibleCount;
-       if (!confirm(`¿Enviar "${campaign.name}" a ${recipientCount} destinatario(s) en una sola campaña? Cada persona recibirá su propio correo.`)) return;
+    if (sendingCampaignId !== null) return;
+    if (!confirm(`¿Enviar "${campaign.name}" a ${recipientCount} destinatario(s) con una sola acción? Cada persona recibirá su propio correo privado.`)) return;
+    setSendingCampaignId(campaign.id);
     try {
       const result = await requestJSON(`/api/email-marketing/campaigns/${campaign.id}/send`, { method: "POST" });
-       toast({ title: "Campaña procesada", description: `${result.sent} enviados, ${result.failed} fallidos.` }); await load();
-     } catch (error) { toast({ title: "Campaña bloqueada", description: error instanceof Error ? error.message : "Verifica primero el proveedor de correo y el consentimiento.", variant: "destructive" }); }
+      toast({ title: "Campaña procesada", description: `${result.sent} enviados, ${result.failed} fallidos.` });
+      setCampaignRecipients((current) => {
+        const next = { ...current };
+        delete next[campaign.id];
+        return next;
+      });
+      await load();
+    } catch (error) {
+      toast({ title: "Campaña bloqueada", description: error instanceof Error ? error.message : "Verifica primero el proveedor de correo y el consentimiento.", variant: "destructive" });
+    } finally {
+      setSendingCampaignId(null);
+    }
+  };
+
+  const toggleCampaignRecipients = async (campaign: Campaign) => {
+    if (expandedCampaignId === campaign.id) {
+      setExpandedCampaignId(null);
+      return;
+    }
+    setExpandedCampaignId(campaign.id);
+    if (Object.prototype.hasOwnProperty.call(campaignRecipients, campaign.id)) return;
+    setLoadingCampaignRecipientsId(campaign.id);
+    try {
+      const result = await requestJSON(`/api/email-marketing/campaigns/${campaign.id}/recipients`);
+      setCampaignRecipients((current) => ({ ...current, [campaign.id]: result.recipients ?? [] }));
+    } catch (error) {
+      setExpandedCampaignId(null);
+      toast({
+        title: "No se pudo cargar la lista de destinatarios",
+        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingCampaignRecipientsId(null);
+    }
   };
 
   const sendLedFollowups = async () => {
@@ -660,6 +724,7 @@ export default function AdminEmailMarketing() {
   const getCampaignBlockReason = (campaign: Campaign) => {
      if (!data) return "Cargando disponibilidad de la campaña.";
      if (campaign.status === "sending") return "El envío está en curso.";
+      if (campaign.status === "sent") return "Esta campaña ya se envió.";
      if (!data.email.ready) return data.email.missing[0] || "Completa la configuración del remitente de correo.";
      if (recipientCountForCampaign(campaign) === 0) return "No hay destinatarios suscritos guardados para esta campaña.";
     return null;
@@ -1447,12 +1512,76 @@ export default function AdminEmailMarketing() {
            </div>
            <Field label="Cuerpo HTML"><Textarea required value={campaignForm.htmlBody} onChange={e => setCampaignForm({ ...campaignForm, htmlBody: e.target.value })} className="rounded-none min-h-48 font-mono text-xs" placeholder="Pega o escribe aquí el HTML del correo." /></Field>
            <Field label="Texto plano de respaldo"><Textarea value={campaignForm.textBody} onChange={e => setCampaignForm({ ...campaignForm, textBody: e.target.value })} className="rounded-none" /></Field>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" disabled={(recipientMode === "subscribed" ? subscribedCount : selectedContactIds.length) === 0} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Save className="w-4 h-4" /> Guardar borrador para {recipientMode === "subscribed" ? subscribedCount : selectedContactIds.length} contacto(s)</Button>
-              <span className="text-xs text-muted-foreground">Al enviar, cada contacto recibe un mensaje privado; no tendrás que abrirlos uno por uno.</span>
-            </div>
+             <div className="flex flex-wrap items-center gap-3">
+               <Button type="submit" disabled={(recipientMode === "subscribed" ? subscribedCount : selectedContactIds.length) === 0} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Save className="w-4 h-4" /> Guardar campaña para {recipientMode === "subscribed" ? subscribedCount : selectedContactIds.length} contacto(s)</Button>
+               <span className="text-xs text-muted-foreground">Después podrás enviar a toda esta selección con un solo botón. Cada destinatario recibe un correo privado.</span>
+             </div>
          </form>
-          <div className="space-y-3">{data.campaigns.length === 0 ? <div className="border border-dashed border-border p-8 text-center text-muted-foreground">Todavía no hay campañas.</div> : data.campaigns.map(campaign => { const recipientCount = recipientCountForCampaign(campaign); const blockReason = getCampaignBlockReason(campaign); return <div key={campaign.id} className="bg-card border border-border p-5 flex flex-col md:flex-row md:items-center gap-4"><div className="flex-1"><p className="font-bold">{campaign.name}</p><p className="text-sm text-muted-foreground">{campaign.subject}</p>{blockReason && <p className="mt-2 text-xs text-amber-700">{blockReason}</p>}</div><span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{CAMPAIGN_STATUS_LABELS[campaign.status] ?? campaign.status} · {campaign.deliveredCount}/{recipientCount} destinatarios</span><Button disabled={Boolean(blockReason)} onClick={() => void sendCampaign(campaign)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Send className="w-4 h-4" /> Enviar</Button></div>; })}</div>
+          <div className="space-y-3">
+            {data.campaigns.length === 0
+              ? <div className="border border-dashed border-border p-8 text-center text-muted-foreground">Todavía no hay campañas.</div>
+              : data.campaigns.map((campaign) => {
+                const recipientCount = recipientCountForCampaign(campaign);
+                const blockReason = getCampaignBlockReason(campaign);
+                const recipients = campaignRecipients[campaign.id] ?? [];
+                const isExpanded = expandedCampaignId === campaign.id;
+                return <div key={campaign.id} className="overflow-hidden border border-border bg-card">
+                  <div className="flex flex-col gap-4 p-5 md:flex-row md:items-center">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold">{campaign.name}</p>
+                      <p className="text-sm text-muted-foreground">{campaign.subject}</p>
+                      {blockReason && <p className="mt-2 text-xs text-amber-700">{blockReason}</p>}
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                      {CAMPAIGN_STATUS_LABELS[campaign.status] ?? campaign.status} · {campaign.deliveredCount}/{recipientCount} destinatarios
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" onClick={() => void toggleCampaignRecipients(campaign)} disabled={loadingCampaignRecipientsId === campaign.id} className="rounded-none gap-2 text-xs font-bold uppercase tracking-widest">
+                        <Users className="h-4 w-4" />
+                        {loadingCampaignRecipientsId === campaign.id ? "Cargando…" : isExpanded ? "Cerrar contactos" : `Ver contactos (${recipientCount})`}
+                      </Button>
+                      <Button disabled={Boolean(blockReason) || sendingCampaignId !== null} onClick={() => void sendCampaign(campaign)} className="rounded-none gap-2 text-xs font-bold uppercase tracking-widest">
+                        <Send className="h-4 w-4" />
+                        {sendingCampaignId === campaign.id ? "Enviando…" : `Enviar a ${recipientCount}`}
+                      </Button>
+                    </div>
+                  </div>
+                  {isExpanded && <div className="border-t border-border">
+                    <div className="flex flex-col gap-1 border-b border-border bg-muted/30 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-xs font-bold uppercase tracking-widest">Destinatarios y aperturas</p>
+                      <p className="text-[11px] text-muted-foreground">La apertura se registra cuando el correo permite cargar imágenes.</p>
+                    </div>
+                    {loadingCampaignRecipientsId === campaign.id
+                      ? <p className="p-5 text-sm text-muted-foreground">Cargando destinatarios…</p>
+                      : recipients.length === 0
+                        ? <p className="p-5 text-sm text-muted-foreground">Esta campaña no tiene destinatarios registrados.</p>
+                        : <div className="divide-y divide-border">
+                          {recipients.map((recipient) => {
+                            const status = recipient.status === "sent" ? "Enviado"
+                              : recipient.status === "delivered" ? "Entregado"
+                                : recipient.status === "bounced" ? "Rebotado"
+                                  : recipient.status === "complained" ? "Marcado como spam"
+                                    : recipient.status === "failed" ? "Falló"
+                                      : "En cola";
+                            return <div key={recipient.contactId} className="flex flex-col gap-2 px-5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold">{recipient.name || "Contacto sin nombre"}</p>
+                                <p className="truncate text-xs text-muted-foreground">{recipient.email}{recipient.phone ? ` · ${recipient.phone}` : ""}{recipient.company ? ` · ${recipient.company}` : ""}</p>
+                                {recipient.error && <p className="mt-1 text-xs text-red-700">{recipient.error}</p>}
+                              </div>
+                              <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px]">
+                                <span className={`border px-2 py-1 font-semibold uppercase tracking-wide ${recipient.status === "failed" || recipient.status === "bounced" || recipient.status === "complained" ? "border-red-500/30 bg-red-500/10 text-red-700" : "border-border bg-background text-muted-foreground"}`}>{status}</span>
+                                {recipient.openedAt
+                                  ? <span className="inline-flex items-center gap-1 border border-sky-600/25 bg-sky-600/10 px-2 py-1 text-sky-800" title={recipient.lastOpenedAt ? `Última apertura: ${formatCampaignActivityDate(recipient.lastOpenedAt)}` : undefined}><Eye className="h-3.5 w-3.5" /> Abierto · {recipient.openCount}× · {formatCampaignActivityDate(recipient.openedAt)}</span>
+                                  : <span className="text-muted-foreground">Sin apertura registrada</span>}
+                              </div>
+                            </div>;
+                          })}
+                        </div>}
+                  </div>}
+                </div>;
+              })}
+          </div>
       </section>}
     </div>
   );

@@ -95,16 +95,19 @@ export async function listAdminNotifications(limit = 25, category: AdminNotifica
       .where(isNull(adminNotificationsTable.readAt)),
   ]);
   const visibleNotifications = allNotifications.filter((notification) =>
-    !isQuoteAdminNotification(notification.type)
-      || notification.createdAt >= retentionCutoff,
+    // Opens are campaign-level contact activity, not actionable admin alerts.
+    notification.type !== "email_opened"
+      && (!isQuoteAdminNotification(notification.type)
+        || notification.createdAt >= retentionCutoff),
   );
+  const visibleUnread = unread.filter((notification) => notification.type !== "email_opened");
   const notifications = category === "all"
     ? visibleNotifications.slice(0, safeLimit)
     : visibleNotifications.filter((notification) =>
       getAdminNotificationCategory(notification.type, notification.metadata) === category,
     ).slice(0, safeLimit);
   const unreadByCategory = ADMIN_NOTIFICATION_CATEGORIES.reduce<Record<AdminNotificationCategory, number>>((counts, item) => {
-    counts[item] = unread.filter((notification) =>
+    counts[item] = visibleUnread.filter((notification) =>
       getAdminNotificationCategory(notification.type, notification.metadata) === item
         && (!isQuoteAdminNotification(notification.type)
           || notification.createdAt >= retentionCutoff),
@@ -114,7 +117,7 @@ export async function listAdminNotifications(limit = 25, category: AdminNotifica
 
   return {
     notifications,
-    unreadCount: category === "all" ? unread.length : unreadByCategory[category],
+    unreadCount: category === "all" ? visibleUnread.length : unreadByCategory[category],
     unreadByCategory,
   };
 }

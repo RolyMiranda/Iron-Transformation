@@ -16,7 +16,6 @@ import { emailConfigReady, getEmailConfig, getEmailOpenToken, getResendAuthSourc
 import { PARTNER_PROSPECTS, type ProspectGroup } from "../data/partnerProspects";
 import { RESEARCHED_PARTNER_PROSPECTS } from "../data/researchedPartnerProspects";
 import { z } from "zod";
-import { notifyAdmin } from "../lib/adminNotifications";
 import { processResendWebhookEvent } from "../lib/marketingProviderEvents";
 import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import {
@@ -414,6 +413,42 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
   });
 });
 
+router.get("/email-marketing/campaigns/:id/recipients", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "Invalid campaign id." });
+    return;
+  }
+  const [campaign] = await db.select({ id: marketingCampaignsTable.id })
+    .from(marketingCampaignsTable)
+    .where(eq(marketingCampaignsTable.id, id))
+    .limit(1);
+  if (!campaign) {
+    res.status(404).json({ error: "Campaign not found." });
+    return;
+  }
+
+  const recipients = await db.select({
+    contactId: marketingCampaignRecipientsTable.contactId,
+    name: marketingContactsTable.name,
+    email: marketingContactsTable.email,
+    company: marketingContactsTable.company,
+    phone: marketingContactsTable.phone,
+    status: marketingCampaignRecipientsTable.status,
+    error: marketingCampaignRecipientsTable.error,
+    sentAt: marketingCampaignRecipientsTable.sentAt,
+    openedAt: marketingCampaignRecipientsTable.openedAt,
+    lastOpenedAt: marketingCampaignRecipientsTable.lastOpenedAt,
+    openCount: marketingCampaignRecipientsTable.openCount,
+  })
+    .from(marketingCampaignRecipientsTable)
+    .innerJoin(marketingContactsTable, eq(marketingCampaignRecipientsTable.contactId, marketingContactsTable.id))
+    .where(eq(marketingCampaignRecipientsTable.campaignId, id))
+    .orderBy(asc(marketingContactsTable.name), asc(marketingContactsTable.email));
+
+  res.json({ recipients: recipients.map(serializeDates) });
+});
+
 router.post("/email-marketing/led-inquiries/import", adminAuth, async (req, res): Promise<void> => {
   const parsed = ImportLedInquiryContactsBody.safeParse(req.body);
   if (!parsed.success) {
@@ -631,19 +666,6 @@ router.get("/email-marketing/open/:campaignId/:contactId/:token", async (req, re
       openCount: sql`${marketingCampaignRecipientsTable.openCount} + 1`,
     }).where(eq(marketingCampaignRecipientsTable.id, recipient.id));
 
-    if (!recipient.openedAt) {
-      await notifyAdmin({
-        type: "email_opened",
-        title: "Email abierto",
-        body: "Un contacto abrió un email de marketing.",
-        severity: "info",
-        href: "/admin/email-marketing",
-        entityType: "campaign_recipient",
-        entityId: recipient.id,
-        metadata: { campaignId, contactId },
-        dedupeKey: `email-open:${recipient.id}`,
-      });
-    }
   } catch (error) {
     console.error("marketing email open tracking failed", error);
   }
@@ -863,6 +885,7 @@ router.post("/email-marketing/campaigns", adminAuth, async (req, res): Promise<v
   const recipientConditions = [
     eq(marketingContactsTable.isActive, true),
     eq(marketingContactsTable.consentStatus, "subscribed"),
+    sql`${marketingContactsTable.deliverabilityStatus} <> 'bounced'`,
     ...(audience === "selected" ? [inArray(marketingContactsTable.id, requestedContactIds)] : []),
   ];
   const recipients = await db.select({ id: marketingContactsTable.id })

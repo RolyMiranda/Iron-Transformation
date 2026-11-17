@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   db,
   marketingCampaignRecipientsTable,
@@ -47,6 +47,11 @@ export async function sendMarketingCampaign(campaignId: number) {
     .from(marketingCampaignsTable)
     .where(eq(marketingCampaignsTable.id, campaignId));
   if (!campaign) throw new Error("Campaign not found.");
+  if (campaign.status === "sending") throw new Error("This campaign is already sending.");
+  if (campaign.status === "sent") throw new Error("This campaign has already been sent.");
+  if (campaign.status !== "draft" && campaign.status !== "failed") {
+    throw new Error("This campaign is not available to send.");
+  }
 
   const config = await getEmailConfig();
   const domainStatus = config.provider === "resend" ? await getResendDomainStatus(config.domain) : undefined;
@@ -73,16 +78,20 @@ export async function sendMarketingCampaign(campaignId: number) {
   }
   const savedContactIds = [...new Set(
     savedRecipients
-      .filter((recipient) => recipient.status !== "sent")
+      .filter((recipient) => !["sent", "delivered", "bounced", "complained"].includes(recipient.status))
       .map((recipient) => recipient.contactId),
   )];
+  if (!savedContactIds.length) {
+    return { campaign, sent: 0, failed: 0, contactsCount: 0 };
+  }
   const contacts = await db
     .select()
     .from(marketingContactsTable)
     .where(and(
       eq(marketingContactsTable.isActive, true),
       eq(marketingContactsTable.consentStatus, "subscribed"),
-      ...(savedContactIds.length ? [inArray(marketingContactsTable.id, savedContactIds)] : []),
+      sql`${marketingContactsTable.deliverabilityStatus} <> 'bounced'`,
+      inArray(marketingContactsTable.id, savedContactIds),
     ));
 
   if (!contacts.length) {
@@ -93,11 +102,17 @@ export async function sendMarketingCampaign(campaignId: number) {
     throw new Error("No subscribed contacts are eligible for this campaign.");
   }
 
-  await db.update(marketingCampaignsTable).set({
+  const [claimedCampaign] = await db.update(marketingCampaignsTable).set({
     status: "sending",
     totalRecipients: contacts.length,
     updatedAt: new Date(),
-  }).where(eq(marketingCampaignsTable.id, campaignId));
+  }).where(and(
+    eq(marketingCampaignsTable.id, campaignId),
+    eq(marketingCampaignsTable.status, campaign.status),
+  )).returning({ id: marketingCampaignsTable.id });
+  if (!claimedCampaign) {
+    throw new Error("This campaign was already claimed by another send request.");
+  }
 
   let sent = 0;
   let failed = 0;
