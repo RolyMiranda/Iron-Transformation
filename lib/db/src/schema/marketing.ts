@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, boolean, integer, uniqueIndex, jsonb, index } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, boolean, integer, uniqueIndex, jsonb, index, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -75,6 +75,10 @@ export const marketingCampaignRecipientsTable = pgTable("marketing_campaign_reci
   openedAt: timestamp("opened_at", { withTimezone: true }),
   openCount: integer("open_count").notNull().default(0),
   lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
+  responseStatus: text("response_status").notNull().default("no_response"), // no_response | replied | interested | not_interested | converted
+  responseNote: text("response_note"),
+  respondedAt: timestamp("responded_at", { withTimezone: true }),
+  followUpDate: date("follow_up_date", { mode: "string" }),
 }, (table) => ({
   campaignContactUnique: uniqueIndex("marketing_campaign_recipient_unique").on(table.campaignId, table.contactId),
 }));

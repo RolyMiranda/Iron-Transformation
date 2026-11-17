@@ -388,11 +388,45 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
   for (const event of ledFollowupEvents) {
     if (!ledFollowups.has(event.contactId)) ledFollowups.set(event.contactId, event.createdAt.toISOString());
   }
+  const campaignStats = await db.select({
+    campaignId: marketingCampaignRecipientsTable.campaignId,
+    sentCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.status} IN ('sent', 'delivered', 'bounced', 'complained'))`,
+    deliveredCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.status} = 'delivered')`,
+    openedCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.openedAt} IS NOT NULL)`,
+    repliedCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.responseStatus} <> 'no_response')`,
+    interestedCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.responseStatus} = 'interested')`,
+    convertedCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.responseStatus} = 'converted')`,
+    noResponseCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.responseStatus} = 'no_response' AND ${marketingCampaignRecipientsTable.status} IN ('sent', 'delivered'))`,
+    followUpDueCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.followUpDate} <= CURRENT_DATE AND ${marketingCampaignRecipientsTable.followUpDate} IS NOT NULL AND ${marketingCampaignRecipientsTable.responseStatus} NOT IN ('converted', 'not_interested'))`,
+    bouncedCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.status} IN ('bounced', 'complained'))`,
+    failedCount: sql<number>`count(*) FILTER (WHERE ${marketingCampaignRecipientsTable.status} = 'failed')`,
+  })
+    .from(marketingCampaignRecipientsTable)
+    .groupBy(marketingCampaignRecipientsTable.campaignId);
+  const campaignStatsById = new Map(campaignStats.map((stats) => [stats.campaignId, {
+    sentCount: Number(stats.sentCount),
+    deliveredCount: Number(stats.deliveredCount),
+    openedCount: Number(stats.openedCount),
+    repliedCount: Number(stats.repliedCount),
+    interestedCount: Number(stats.interestedCount),
+    convertedCount: Number(stats.convertedCount),
+    noResponseCount: Number(stats.noResponseCount),
+    followUpDueCount: Number(stats.followUpDueCount),
+    bouncedCount: Number(stats.bouncedCount),
+    failedCount: Number(stats.failedCount),
+  }]));
   res.json({
     contacts: contacts.map(serializeDates),
     ledFollowups: Object.fromEntries(ledFollowups),
     templates: templates.map(serializeDates),
-    campaigns: campaigns.map(serializeDates),
+    campaigns: campaigns.map((campaign) => ({
+      ...serializeDates(campaign),
+      stats: campaignStatsById.get(campaign.id) ?? {
+        sentCount: 0, deliveredCount: 0, openedCount: 0, repliedCount: 0,
+        interestedCount: 0, convertedCount: 0, noResponseCount: 0, followUpDueCount: 0,
+        bouncedCount: 0, failedCount: 0,
+      },
+    })),
     email: {
       provider: config.provider,
       configured: emailConfigReady(config),
@@ -440,6 +474,10 @@ router.get("/email-marketing/campaigns/:id/recipients", adminAuth, async (req, r
     openedAt: marketingCampaignRecipientsTable.openedAt,
     lastOpenedAt: marketingCampaignRecipientsTable.lastOpenedAt,
     openCount: marketingCampaignRecipientsTable.openCount,
+    responseStatus: marketingCampaignRecipientsTable.responseStatus,
+    responseNote: marketingCampaignRecipientsTable.responseNote,
+    respondedAt: marketingCampaignRecipientsTable.respondedAt,
+    followUpDate: marketingCampaignRecipientsTable.followUpDate,
   })
     .from(marketingCampaignRecipientsTable)
     .innerJoin(marketingContactsTable, eq(marketingCampaignRecipientsTable.contactId, marketingContactsTable.id))
@@ -447,6 +485,57 @@ router.get("/email-marketing/campaigns/:id/recipients", adminAuth, async (req, r
     .orderBy(asc(marketingContactsTable.name), asc(marketingContactsTable.email));
 
   res.json({ recipients: recipients.map(serializeDates) });
+});
+
+const campaignRecipientFollowupSchema = z.object({
+  responseStatus: z.enum(["no_response", "replied", "interested", "not_interested", "converted"]),
+  responseNote: z.string().max(2000).nullable().optional(),
+  followUpDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+});
+
+router.patch("/email-marketing/campaigns/:id/recipients/:contactId", adminAuth, async (req, res): Promise<void> => {
+  const campaignId = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
+  const contactId = Number(Array.isArray(req.params.contactId) ? req.params.contactId[0] : req.params.contactId);
+  const parsed = campaignRecipientFollowupSchema.safeParse(req.body);
+  if (!Number.isInteger(campaignId) || campaignId <= 0 || !Number.isInteger(contactId) || contactId <= 0 || !parsed.success) {
+    res.status(400).json({ error: "Invalid recipient follow-up data." });
+    return;
+  }
+  if (parsed.data.followUpDate && Number.isNaN(Date.parse(`${parsed.data.followUpDate}T00:00:00.000Z`))) {
+    res.status(400).json({ error: "Invalid follow-up date." });
+    return;
+  }
+
+  const [existing] = await db.select({
+    id: marketingCampaignRecipientsTable.id,
+    responseStatus: marketingCampaignRecipientsTable.responseStatus,
+  }).from(marketingCampaignRecipientsTable).where(and(
+    eq(marketingCampaignRecipientsTable.campaignId, campaignId),
+    eq(marketingCampaignRecipientsTable.contactId, contactId),
+  )).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Campaign recipient not found." });
+    return;
+  }
+
+  const nextStatus = parsed.data.responseStatus;
+  const now = new Date();
+  const [updated] = await db.update(marketingCampaignRecipientsTable).set({
+    responseStatus: nextStatus,
+    responseNote: parsed.data.responseNote?.trim() || null,
+    followUpDate: parsed.data.followUpDate ?? null,
+    respondedAt: nextStatus === "no_response"
+      ? null
+      : existing.responseStatus === "no_response"
+        ? now
+        : undefined,
+  }).where(eq(marketingCampaignRecipientsTable.id, existing.id)).returning({
+    responseStatus: marketingCampaignRecipientsTable.responseStatus,
+    responseNote: marketingCampaignRecipientsTable.responseNote,
+    respondedAt: marketingCampaignRecipientsTable.respondedAt,
+    followUpDate: marketingCampaignRecipientsTable.followUpDate,
+  });
+  res.json(serializeDates(updated));
 });
 
 router.post("/email-marketing/led-inquiries/import", adminAuth, async (req, res): Promise<void> => {

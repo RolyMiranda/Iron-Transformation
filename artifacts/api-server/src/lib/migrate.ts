@@ -1340,6 +1340,14 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     `,
   },
   {
+    name: "add_marketing_campaign_recipient_followup",
+    sql: `ALTER TABLE marketing_campaign_recipients
+            ADD COLUMN IF NOT EXISTS response_status TEXT NOT NULL DEFAULT 'no_response',
+            ADD COLUMN IF NOT EXISTS response_note TEXT,
+            ADD COLUMN IF NOT EXISTS responded_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS follow_up_date DATE;`,
+  },
+  {
     name: "add_fence_catalog",
     sql: `CREATE TABLE IF NOT EXISTS fence_catalog (
             id SERIAL PRIMARY KEY,
