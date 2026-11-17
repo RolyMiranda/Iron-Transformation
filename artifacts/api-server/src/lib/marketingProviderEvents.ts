@@ -6,6 +6,7 @@ import {
   marketingContactsTable,
   marketingEmailProviderEventsTable,
   marketingLeadRadarEventsTable,
+  quotesTable,
 } from "@workspace/db";
 import { notifyAdmin } from "./adminNotifications";
 
@@ -27,6 +28,7 @@ const SUPPORTED_EVENTS = new Map([
   ["email.delivered", "delivered"],
   ["email.bounced", "bounced"],
   ["email.complained", "complained"],
+  ["email.failed", "failed"],
 ]);
 
 function providerMessageId(payload: ResendWebhookPayload): string | null {
@@ -65,6 +67,36 @@ export async function processResendWebhookEvent(
   const now = new Date();
   const reason = eventReason(payload);
   const subject = eventSubject(payload);
+  const [quote] = await db.select({
+    id: quotesTable.id,
+    salesEmailMessageId: quotesTable.salesEmailMessageId,
+  }).from(quotesTable).where(eq(quotesTable.salesEmailMessageId, messageId)).limit(1);
+  if (quote) {
+    const delivered = eventKind === "delivered";
+    await db.update(quotesTable).set({
+      salesEmailStatus: delivered ? "delivered" : "failed",
+      salesEmailDeliveredAt: delivered ? now : null,
+      salesEmailError: delivered ? null : (reason ?? `Resend reportó el evento ${normalizedType}.`),
+      updatedAt: now,
+    }).where(eq(quotesTable.id, quote.id));
+    if (!delivered) {
+      await notifyAdmin({
+        type: "quote_email_failed",
+        title: "No se entregó el aviso de una cotización",
+        body: `Resend reportó un problema con el aviso de la cotización #${quote.id}. Revisa y reenvíalo desde Cotizaciones.`,
+        severity: "error",
+        href: `/admin/quotes?quoteId=${quote.id}`,
+        entityType: "quote",
+        entityId: quote.id,
+        metadata: { providerEventId, providerMessageId: messageId, reason },
+        dedupeKey: `quote:${quote.id}:sales-email:${providerEventId}`,
+      });
+    }
+    return { accepted: true, duplicate: false, supported: true, matched: true, quoteId: quote.id, eventKind };
+  }
+  if (eventKind === "failed") {
+    return { accepted: true, duplicate: false, supported: true, matched: false };
+  }
   const leadEvent = (await db.select({
     contactId: marketingLeadRadarEventsTable.contactId,
     fromStatus: marketingLeadRadarEventsTable.toStatus,

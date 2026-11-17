@@ -288,6 +288,9 @@ function QuoteDetails({
   isSendingReviewEmail,
   onCreateProjectDossier,
   isCreatingProjectDossier,
+  onRetrySalesNotification,
+  isRetryingSalesNotification,
+  salesEmailNotice,
 }: {
   quote: Quote;
   timezone: string;
@@ -299,6 +302,9 @@ function QuoteDetails({
   isSendingReviewEmail: boolean;
   onCreateProjectDossier: (quote: Quote) => Promise<void>;
   isCreatingProjectDossier: boolean;
+  onRetrySalesNotification: (id: number) => Promise<boolean>;
+  isRetryingSalesNotification: boolean;
+  salesEmailNotice: { kind: "success" | "error"; text: string } | null;
 }) {
   const startVoiceCall = useStartManualQuoteVoiceCall();
   const [voiceCallNotice, setVoiceCallNotice] = useState("");
@@ -311,6 +317,24 @@ function QuoteDetails({
   const [notesSaved, setNotesSaved] = useState(false);
   const hasBeenReviewed = Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status);
   const isBulkOrnamentQuote = quote.pageSource === "ornament-bulk-order";
+  const salesMail = quote as Quote & {
+    updatedAt?: string;
+    salesEmailStatus?: string;
+    salesEmailAttempts?: number;
+    salesEmailAcceptedAt?: string | null;
+    salesEmailDeliveredAt?: string | null;
+    salesEmailError?: string | null;
+  };
+  const salesEmailStatusLabel: Record<string, string> = {
+    not_tracked: "Sin seguimiento (cotización anterior)",
+    pending: "Pendiente de aviso",
+    sending: "Enviando a ventas",
+    accepted: "Aceptado por el proveedor; falta confirmar entrega",
+    delivered: "Confirmado como entregado",
+    failed: "No se entregó; requiere reenvío",
+  };
+  const sendingIsStale = salesMail.salesEmailStatus === "sending"
+    && Date.now() - new Date(salesMail.updatedAt ?? quote.createdAt).getTime() > 10 * 60 * 1000;
 
   useEffect(() => {
     const draft = getReviewEmailDraft(quote, "reviewed", "es");
@@ -348,6 +372,51 @@ function QuoteDetails({
 
   return (
     <div className="min-w-0 space-y-8">
+      <section className="border border-border bg-card p-4 sm:p-5" data-testid={`quote-sales-email-status-${quote.id}`}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-primary/15 text-primary"><Mail className="h-4 w-4" /></div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Aviso interno a Sales</p>
+              <p className="mt-1 text-sm font-semibold text-foreground">
+                {salesEmailStatusLabel[salesMail.salesEmailStatus ?? "not_tracked"] ?? "Estado pendiente de revisión"}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Destino: sales@irontransformation.com
+                {salesMail.salesEmailAttempts ? ` · Intentos: ${salesMail.salesEmailAttempts}` : ""}
+                {salesMail.salesEmailDeliveredAt ? ` · Entregado ${new Date(salesMail.salesEmailDeliveredAt).toLocaleString("es-US")}` : ""}
+              </p>
+              {salesMail.salesEmailError && (
+                <p role="alert" className="mt-2 break-words text-xs text-destructive">{salesMail.salesEmailError}</p>
+              )}
+              {salesEmailNotice && (
+                <p role={salesEmailNotice.kind === "error" ? "alert" : "status"} className={`mt-2 text-xs font-semibold ${salesEmailNotice.kind === "error" ? "text-destructive" : "text-emerald-600"}`}>
+                  {salesEmailNotice.text}
+                </p>
+              )}
+            </div>
+          </div>
+          {(salesMail.salesEmailStatus !== "sending" || sendingIsStale) && salesMail.salesEmailStatus !== "delivered" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void onRetrySalesNotification(quote.id)}
+              disabled={isRetryingSalesNotification || (!quote.customerEmail?.trim() && !quote.customerPhone?.trim())}
+              data-testid={`button-resend-sales-notification-${quote.id}`}
+            >
+              <Send className="mr-2 h-3.5 w-3.5" />
+              {isRetryingSalesNotification ? "Enviando…" : "Reenviar aviso"}
+            </Button>
+          )}
+        </div>
+        {!quote.customerEmail?.trim() && !quote.customerPhone?.trim() && (
+          <p className="mt-3 text-xs text-destructive">No se puede reenviar: esta cotización no tiene datos de contacto.</p>
+        )}
+        {salesMail.salesEmailAcceptedAt && salesMail.salesEmailStatus === "accepted" && (
+          <p className="mt-2 text-[11px] text-muted-foreground">La aceptación del proveedor no confirma que el correo llegó a la bandeja; la entrega se marca cuando Resend la confirma.</p>
+        )}
+      </section>
       {(quote.status === "reviewed" || quote.status === "accepted") && (
         <div className="flex flex-col justify-between gap-4 border-2 border-primary/40 bg-primary/10 p-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
@@ -677,6 +746,8 @@ export default function AdminQuotes() {
   const [deleteQuoteError, setDeleteQuoteError] = useState<string | null>(null);
   const [quoteDrafts, setQuoteDrafts] = useState<QuoteDraftRecord[]>([]);
   const [selectedQuoteDraft, setSelectedQuoteDraft] = useState<QuoteDraftRecord | null>(null);
+  const [retryingSalesEmailId, setRetryingSalesEmailId] = useState<number | null>(null);
+  const [salesEmailNotices, setSalesEmailNotices] = useState<Record<number, { kind: "success" | "error"; text: string }>>({});
 
   useEffect(() => {
     let active = true;
@@ -715,6 +786,33 @@ export default function AdminQuotes() {
     void queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
     void queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
     void queryClient.invalidateQueries({ queryKey: ["/api/project-dossiers"] });
+  };
+
+  const handleRetrySalesNotification = async (id: number) => {
+    setRetryingSalesEmailId(id);
+    setSalesEmailNotices((current) => ({ ...current, [id]: { kind: "success", text: "Solicitando reenvío…" } }));
+    try {
+      const response = await fetch(`${BASE}/api/quotes/${id}/resend-notification`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const payload = await response.json().catch(() => null) as { message?: string; error?: string } | null;
+      if (!response.ok) throw new Error(payload?.error ?? "No se pudo reenviar el aviso a ventas.");
+      setSalesEmailNotices((current) => ({
+        ...current,
+        [id]: { kind: "success", text: payload?.message ?? "El proveedor aceptó el reenvío; falta confirmar la entrega." },
+      }));
+      await queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      return true;
+    } catch (error) {
+      setSalesEmailNotices((current) => ({
+        ...current,
+        [id]: { kind: "error", text: error instanceof Error ? error.message : "No se pudo reenviar el aviso a ventas." },
+      }));
+      return false;
+    } finally {
+      setRetryingSalesEmailId(null);
+    }
   };
 
   const requestQuoteDeletion = (quote: Quote) => {
@@ -1202,6 +1300,9 @@ export default function AdminQuotes() {
                                isSendingReviewEmail={sendReviewEmail.isPending}
                                onCreateProjectDossier={handleCreateProjectDossier}
                                isCreatingProjectDossier={creatingDossierId === quote.id}
+                                onRetrySalesNotification={handleRetrySalesNotification}
+                                isRetryingSalesNotification={retryingSalesEmailId === quote.id}
+                                salesEmailNotice={salesEmailNotices[quote.id] ?? null}
                              />
                           </td>
                         </tr>
@@ -1315,6 +1416,9 @@ export default function AdminQuotes() {
                    isSendingReviewEmail={sendReviewEmail.isPending}
                     onCreateProjectDossier={handleCreateProjectDossier}
                     isCreatingProjectDossier={creatingDossierId === selectedMobileQuote.id}
+                    onRetrySalesNotification={handleRetrySalesNotification}
+                    isRetryingSalesNotification={retryingSalesEmailId === selectedMobileQuote.id}
+                    salesEmailNotice={salesEmailNotices[selectedMobileQuote.id] ?? null}
                  />
               </div>
 

@@ -58,6 +58,12 @@ export const quotesTable = pgTable("quotes", {
   wbraid: text("wbraid"),
   imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
   chatHistory: jsonb("chat_history").$type<Array<{ role: "user" | "assistant"; content: string }>>(),
+  salesEmailStatus: text("sales_email_status").notNull().default("not_tracked"),
+  salesEmailAttempts: integer("sales_email_attempts").notNull().default(0),
+  salesEmailAcceptedAt: timestamp("sales_email_accepted_at", { withTimezone: true }),
+  salesEmailDeliveredAt: timestamp("sales_email_delivered_at", { withTimezone: true }),
+  salesEmailMessageId: text("sales_email_message_id"),
+  salesEmailError: text("sales_email_error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

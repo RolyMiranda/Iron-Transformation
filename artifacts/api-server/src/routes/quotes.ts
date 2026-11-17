@@ -811,6 +811,8 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       .insert(quotesTable)
       .values({
         ...quoteValues,
+        salesEmailStatus: "pending",
+        salesEmailAttempts: 0,
         serviceZone: serviceArea?.serviceZone ?? null,
         travelMiles: serviceArea?.travelMiles ?? null,
         travelMinutes: serviceArea?.travelMinutes ?? null,
@@ -959,17 +961,33 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
 
   let emailNotification: { sent: boolean; messageId?: string } = { sent: false };
   try {
+    await db.update(quotesTable)
+      .set({
+        salesEmailStatus: "sending",
+        salesEmailAttempts: sql`${quotesTable.salesEmailAttempts} + 1`,
+        salesEmailError: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(quotesTable.id, quote.id));
     const result = await sendQuoteNotificationEmail({
       ...quote,
       quoteId: quote.id,
       orderNumber: order.orderNumber,
       createdAt: quote.createdAt,
+      idempotencyKey: `quote:${quote.id}:sales-notification`,
     });
     emailNotification = { sent: true, messageId: result.messageId };
+    await db.update(quotesTable).set({
+      salesEmailStatus: "accepted",
+      salesEmailAcceptedAt: new Date(),
+      salesEmailMessageId: result.messageId,
+      salesEmailError: null,
+      updatedAt: new Date(),
+    }).where(eq(quotesTable.id, quote.id));
     await notifyAdmin({
       type: "email_sent",
-      title: "Email administrativo enviado",
-      body: `La notificación de la cotización #${quote.id} se envió correctamente.`,
+      title: "Aviso de cotización aceptado",
+      body: `El proveedor aceptó el aviso de la cotización #${quote.id}; la entrega se confirmará por separado.`,
       severity: "success",
       href: "/admin/quotes",
       entityType: "quote",
@@ -983,6 +1001,14 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       dedupeKey: `quote:${quote.id}:email-notification`,
     });
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "El proveedor no aceptó el correo.";
+    await db.update(quotesTable).set({
+      salesEmailStatus: "failed",
+      salesEmailError: errorMessage.slice(0, 1000),
+      updatedAt: new Date(),
+    }).where(eq(quotesTable.id, quote.id)).catch((trackingError) => {
+      req.log.error({ err: trackingError, quoteId: quote.id }, "Could not save quote email failure status");
+    });
     req.log.error({ err: error, quoteId: quote.id }, "Quote notification email failed");
   }
 
@@ -1255,6 +1281,84 @@ router.get("/quotes", adminAuth, async (req, res): Promise<void> => {
     orderNumber: orderNumber ?? null,
     createdAt: quote.createdAt.toISOString(),
   })));
+});
+
+router.post("/quotes/:id/resend-notification", adminAuth, async (req, res): Promise<void> => {
+  const params = UpdateQuoteParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [quoteRow] = await db
+    .select({ quote: quotesTable, orderNumber: ordersTable.orderNumber })
+    .from(quotesTable)
+    .leftJoin(ordersTable, eq(ordersTable.quoteId, quotesTable.id))
+    .where(eq(quotesTable.id, params.data.id))
+    .limit(1);
+  if (!quoteRow) {
+    res.status(404).json({ error: "No se encontró la cotización." });
+    return;
+  }
+  const { quote, orderNumber } = quoteRow;
+  if (!quote.customerEmail?.trim() && !quote.customerPhone?.trim()) {
+    res.status(409).json({ error: "Solo se puede notificar una cotización que tenga correo o teléfono de contacto." });
+    return;
+  }
+  const sendingIsStale = quote.salesEmailStatus === "sending"
+    && Date.now() - quote.updatedAt.getTime() > 10 * 60 * 1000;
+  if (quote.salesEmailStatus === "sending" && !sendingIsStale) {
+    res.status(409).json({ error: "El aviso de esta cotización ya se está enviando." });
+    return;
+  }
+
+  const nextAttempt = quote.salesEmailAttempts + 1;
+  const [claimedQuote] = await db.update(quotesTable).set({
+    salesEmailStatus: "sending",
+    salesEmailAttempts: nextAttempt,
+    salesEmailError: null,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(quotesTable.id, quote.id),
+    sql`${quotesTable.salesEmailStatus} <> 'sending' OR ${quotesTable.updatedAt} < ${new Date(Date.now() - 10 * 60 * 1000)}`,
+  )).returning({ id: quotesTable.id });
+  if (!claimedQuote) {
+    res.status(409).json({ error: "El aviso de esta cotización ya se está enviando." });
+    return;
+  }
+
+  try {
+    const result = await sendQuoteNotificationEmail({
+      ...quote,
+      quoteId: quote.id,
+      orderNumber,
+      idempotencyKey: `quote:${quote.id}:sales-notification:attempt:${nextAttempt}`,
+    });
+    const acceptedAt = new Date();
+    await db.update(quotesTable).set({
+      salesEmailStatus: "accepted",
+      salesEmailAcceptedAt: acceptedAt,
+      salesEmailMessageId: result.messageId,
+      salesEmailError: null,
+      updatedAt: acceptedAt,
+    }).where(eq(quotesTable.id, quote.id));
+    res.json({
+      ok: true,
+      status: "accepted",
+      attempts: nextAttempt,
+      acceptedAt: acceptedAt.toISOString(),
+      messageId: result.messageId,
+      message: "El proveedor aceptó el reenvío. La entrega se actualizará cuando llegue su confirmación.",
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "El proveedor no aceptó el correo.";
+    await db.update(quotesTable).set({
+      salesEmailStatus: "failed",
+      salesEmailError: errorMessage.slice(0, 1000),
+      updatedAt: new Date(),
+    }).where(eq(quotesTable.id, quote.id));
+    req.log.error({ err: error, quoteId: quote.id }, "Manual quote notification retry failed");
+    res.status(502).json({ error: errorMessage });
+  }
 });
 
 router.get("/quotes/follow-up-alerts", adminAuth, async (_req, res): Promise<void> => {

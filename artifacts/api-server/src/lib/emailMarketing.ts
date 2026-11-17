@@ -616,6 +616,7 @@ export async function sendQuoteNotificationEmail(input: {
   quoteId?: number | null;
   orderNumber?: string | null;
   createdAt?: Date | string;
+  idempotencyKey?: string;
 }) {
   const config = await getEmailConfig();
   const emailContext = await loadQuoteEmailContext(input, config);
@@ -710,6 +711,7 @@ export async function sendQuoteNotificationEmail(input: {
     subject,
     html,
     text,
+    idempotencyKey: input.idempotencyKey,
   });
   return { ...result, subject, text };
 }
