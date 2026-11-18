@@ -54,13 +54,13 @@ export default function AdminPushNotifications() {
     }
   };
 
-  if (status === "unsupported") return null;
+  if (status === "unsupported") return <p className="text-xs text-muted-foreground">Este navegador no admite avisos móviles. En iPhone, agrega el sitio a la pantalla de inicio, abre la aplicación instalada y activa los avisos desde allí.</p>;
 
   if (status === "enabled") {
     return (
       <button type="button" onClick={() => void disable()} className="flex h-8 items-center gap-1.5 px-1.5 text-[10px] uppercase tracking-widest text-primary transition-colors hover:text-primary/70" title="Desactivar avisos móviles en este dispositivo" data-testid="button-disable-admin-push">
         <BellRing className="h-4 w-4" />
-        <span className="hidden xl:inline">Avisos activos</span>
+        <span>Avisos activos</span>
       </button>
     );
   }
@@ -76,7 +76,7 @@ export default function AdminPushNotifications() {
       data-testid="button-enable-admin-push"
     >
       {status === "working" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
-      <span className="hidden sm:inline">{status === "denied" ? "Avisos bloqueados" : "Activar avisos"}</span>
+      <span>{status === "denied" ? "Avisos bloqueados" : "Activar avisos"}</span>
     </button>
     {status === "denied" && (
       <button

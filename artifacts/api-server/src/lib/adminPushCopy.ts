@@ -3,6 +3,11 @@ export type AdminPushCopy = {
   body: string;
 };
 
+/** A new saved event must not replace an earlier notification of the same type. */
+export function getAdminPushTag(type: string, id?: number): string {
+  return id === undefined ? `admin-${type}` : `admin-${type}-${id}`;
+}
+
 export function getAdminPushCopy(type: string): AdminPushCopy {
   if (type === "voice_call_lead") {
     return {

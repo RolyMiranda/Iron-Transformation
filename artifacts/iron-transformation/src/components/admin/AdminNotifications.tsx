@@ -8,6 +8,7 @@ import { Checkbox } from "@workspace/iron-transformation-design-system/component
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { QuoteImageGallery } from "@/components/admin/QuoteImageGallery";
+import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
 import { notifyFailed, notifySaved } from "@/lib/adminFeedback";
 import {
   readAdminAlertPreferences,
@@ -403,6 +404,11 @@ export default function AdminNotifications() {
             </div>
           </div>
 
+          <div className="space-y-2 border-b border-border px-4 py-3">
+            <p className="text-sm font-semibold">Avisos en este teléfono</p>
+            <p className="text-xs text-muted-foreground">Recibe un aviso por cada cotización nueva, aunque el panel esté cerrado.</p>
+            <AdminPushNotifications />
+          </div>
           {showAlertPreferences && (
             <section id="admin-alert-preferences" className="space-y-3 border-b border-border bg-secondary/30 px-4 py-3" aria-label="Preferencias de sonido">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em]">Sonidos de este navegador</p>

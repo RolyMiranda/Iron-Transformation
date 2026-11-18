@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getAdminPushCopy } from "./adminPushCopy.ts";
+import { getAdminPushCopy, getAdminPushTag } from "./adminPushCopy.ts";
 
 test("admin push distinguishes new calls from new quotes without exposing customer data", () => {
   const call = getAdminPushCopy("voice_call_new");
@@ -38,4 +38,10 @@ test("an abandoned quote is clearly labeled as an unsubmitted attempt", () => {
   assert.match(copy.title, /Intento de cotización/);
   assert.match(copy.title, /sin enviar/);
   assert.match(copy.body, /no completó el envío/);
+});
+
+test("each new quote has its own push tag and a retry keeps the same tag", () => {
+  assert.notEqual(getAdminPushTag("quote_created",101),getAdminPushTag("quote_created",102));
+  assert.equal(getAdminPushTag("quote_created",101),getAdminPushTag("quote_created",101));
+  assert.equal(getAdminPushTag("quote_created",101),"admin-quote_created-101");
 });

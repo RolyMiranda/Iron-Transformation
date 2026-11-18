@@ -3,7 +3,7 @@ import webpush, { type PushSubscription as WebPushSubscription } from "web-push"
 import { and, eq, inArray } from "drizzle-orm";
 import { db, pushSubscriptionsTable } from "@workspace/db";
 import { logger } from "./logger";
-import { getAdminPushCopy } from "./adminPushCopy";
+import { getAdminPushCopy, getAdminPushTag } from "./adminPushCopy";
 
 type PushAudience = "admin" | "visitor";
 
@@ -129,7 +129,8 @@ export async function sendPushToAudience(audience: PushAudience, payload: PushPa
     };
     try {
       await webpush.sendNotification(webPushSubscription, JSON.stringify(payload), {
-        TTL: 60,
+        TTL: audience === "admin" ? 24 * 60 * 60 : 60,
+        timeout: 5_000,
         urgency: "normal",
       });
       sent += 1;
@@ -151,14 +152,14 @@ export async function sendPushToAudience(audience: PushAudience, payload: PushPa
   return { sent, removed: invalidIds.length };
 }
 
-export async function sendAdminPushForNotification(input: { type: string; href?: string | null }) {
+export async function sendAdminPushForNotification(input: { id?: number; type: string; href?: string | null }) {
   const url = input.href && input.href.startsWith("/") && !input.href.startsWith("//")
     ? input.href
     : "/admin";
   return sendPushToAudience("admin", {
     ...getAdminPushCopy(input.type),
     url,
-    tag: `admin-${input.type}`,
+    tag: getAdminPushTag(input.type,input.id),
   });
 }
 

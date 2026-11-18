@@ -50,9 +50,12 @@ export async function notifyAdmin(input: AdminNotificationInput) {
   }).onConflictDoNothing({ target: adminNotificationsTable.dedupeKey }).returning();
 
   if (created) {
-    void sendAdminPushForNotification(created).catch((error) => {
+    const delivery = sendAdminPushForNotification(created).catch((error) => {
       console.error("[push] admin notification delivery failed", error);
     });
+    // Finish the provider request before acknowledging a new quote submission.
+    // Other notifications keep their existing asynchronous delivery behavior.
+    if (input.type === "quote_created") await delivery;
   }
   return created ?? null;
 }

@@ -937,7 +937,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     title: "Nueva cotización",
     body: `${quote.customerName} solicitó una cotización para ${quote.projectType}${quote.city ? ` en ${quote.city}` : ""}.`,
     severity: "success",
-    href: "/admin/quotes",
+    href: `/admin/quotes?quoteId=${quote.id}`,
     entityType: "quote",
     entityId: quote.id,
     metadata: { customerEmail: quote.customerEmail, projectType: quote.projectType },

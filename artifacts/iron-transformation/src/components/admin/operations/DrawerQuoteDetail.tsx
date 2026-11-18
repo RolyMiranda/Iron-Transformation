@@ -19,6 +19,7 @@ import { QUOTE_FOLLOW_UP_STATUSES } from "@/lib/quoteFollowUp";
 import { useInvalidateOperations, useRecordDrawer } from "@/lib/adminOperations";
 import { clearDraft, notifyFailed, readDraft, useDelayedFlag, useDraftPersistence } from "@/lib/adminFeedback";
 import { useQuotePatch } from "@/lib/useQuotePatch";
+import { quoteDisplayNotes, quoteReferenceImages } from "@/lib/quoteReferenceImages";
 import DrawerInboxActions from "./DrawerInboxActions";
 import DrawerState from "./DrawerState";
 import RejectQuoteDialog from "./RejectQuoteDialog";
@@ -130,7 +131,14 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
     }
   };
 
-  const images = (quote.imageUrls ?? []).map((src, index) => ({ src, label: `Foto ${index + 1}`, pdf: /\.pdf($|\?)/i.test(src) }));
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const images = (quote.imageUrls ?? []).map((url, index) => ({
+    src: url.includes("/objects/") ? `${base}/api/quotes/${quote.id}/attachments/${index}` : url,
+    label: `Foto del cliente ${index + 1}`,
+    pdf: /\.pdf($|\?)/i.test(url),
+  }));
+  const references = quoteReferenceImages(quote.notes).map((src,index) => ({src,label:`Referencia del catálogo ${index+1}`}));
+  const displayNotes = quoteDisplayNotes(quote.notes,quote.imageUrls ?? []);
 
   return (
     <div className="space-y-5" data-testid={`drawer-quote-${quote.id}`}>
@@ -171,11 +179,21 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
         {quote.customerPhone && <a className="flex items-center gap-2 text-primary underline-offset-4 hover:underline" href={`tel:${quote.customerPhone}`}><Phone className="h-4 w-4" aria-hidden="true" />{quote.customerPhone}</a>}
         {quote.customerEmail && <a className="flex items-center gap-2 text-primary underline-offset-4 hover:underline" href={`mailto:${quote.customerEmail}`}><Mail className="h-4 w-4" aria-hidden="true" />{quote.customerEmail}</a>}
         {(quote.siteAddress || quote.city) && <p className="text-muted-foreground">{[quote.siteAddress, quote.city, quote.zipCode].filter(Boolean).join(", ")}</p>}
-        {(quote.estimatedMin || quote.estimatedMax) && (
-          <p className="font-mono text-xs">Estimado: ${quote.estimatedMin?.toLocaleString() ?? "?"} – ${quote.estimatedMax?.toLocaleString() ?? "?"}</p>
-        )}
-        {quote.notes && <p className="whitespace-pre-wrap border-l-2 border-primary pl-3 text-muted-foreground">{quote.notes}</p>}
+        {displayNotes && <p className="whitespace-pre-wrap border-l-2 border-primary pl-3 text-muted-foreground">{displayNotes}</p>}
       </section>
+      )}
+
+      {images.length > 0 && (
+        <section className="space-y-2" data-testid="drawer-quote-photos">
+          <h3 className="text-sm font-semibold">Fotos del cliente · {images.length}</h3>
+          <QuoteImageGallery images={images} />
+        </section>
+      )}
+      {references.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Referencias del catálogo</h3>
+          <QuoteImageGallery images={references} />
+        </section>
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -211,12 +229,6 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
         <Button size="sm" variant="outline" onClick={saveNotes} disabled={updateQuote.isPending || adminNotes === savedNotes} data-testid="button-drawer-save-notes">Guardar notas</Button>
       </section>
 
-      {images.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Fotos y archivos</h3>
-          <QuoteImageGallery images={images} compact />
-        </section>
-      )}
 
       <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Seguimiento y cronología</h3>
