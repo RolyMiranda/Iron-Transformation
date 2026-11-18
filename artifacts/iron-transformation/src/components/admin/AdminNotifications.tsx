@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CheckCheck, ChevronRight, CircleAlert, FileText, Inbox, Loader2, Mail, MessageCircle, PhoneCall, RefreshCw, ClipboardList, Settings2, X, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { useListQuotes } from "@workspace/api-client-react";
 import { toDrawerLocation } from "@/lib/adminOperations";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { QuoteImageGallery } from "@/components/admin/QuoteImageGallery";
 import { notifyFailed, notifySaved } from "@/lib/adminFeedback";
 import {
   readAdminAlertPreferences,
@@ -139,6 +141,43 @@ async function patchRead(id: number | string) {
   if (!response.ok) throw new Error("No se pudo marcar la notificación.");
 }
 
+function quoteIdForEmail(notification: AdminNotification | null, emailText: string): number | null {
+  if (!notification) return null;
+  if (notification.href) {
+    try {
+      const id = Number(new URL(notification.href, window.location.origin).searchParams.get("quoteId"));
+      if (Number.isSafeInteger(id) && id > 0) return id;
+    } catch {
+      // Older notifications may contain only the quote number in their email text.
+    }
+  }
+  const match = emailText.match(/\bQuote:\s*#?(\d+)\b/i);
+  const id = match ? Number(match[1]) : NaN;
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function hidePrivatePhotoPaths(text: string): string {
+  let inCustomerPhotos = false;
+  return text.split(/\r?\n/).filter((line) => {
+    if (/^\s*Customer photos:\s*$/i.test(line)) {
+      inCustomerPhotos = true;
+      return true;
+    }
+    if (inCustomerPhotos && !line.trim()) return true;
+    if (inCustomerPhotos && /^\s*(?:\/objects\/private\/quote\/|\/api\/quotes\/\d+\/attachments\/|https?:\/\/\S+\.(?:jpe?g|png|webp|gif|heic|pdf)(?:\?\S*)?$)/i.test(line)) {
+      return false;
+    }
+    if (line.trim()) inCustomerPhotos = false;
+    return true;
+  }).join("\n");
+}
+
+function quotePhotoUrl(quoteId: number, index: number, storedUrl: string): string | null {
+  if (storedUrl.includes("/objects/")) return `${BASE}/api/quotes/${quoteId}/attachments/${index}`;
+  if (/^https:\/\//i.test(storedUrl) || storedUrl.startsWith("/images/")) return storedUrl;
+  return null;
+}
+
 export default function AdminNotifications() {
   const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -269,6 +308,14 @@ export default function AdminNotifications() {
   const emailText = typeof emailDetails?.text === "string" ? emailDetails.text : "";
   const emailSubject = typeof emailDetails?.subject === "string" ? emailDetails.subject : "Sin asunto";
   const emailRecipient = typeof emailDetails?.recipient === "string" ? emailDetails.recipient : "Destinatario no disponible";
+  const emailQuoteId = quoteIdForEmail(selectedEmailNotification, emailText);
+  const emailQuotes = useListQuotes(undefined, { query: { enabled: Boolean(emailQuoteId), staleTime: 60_000 } });
+  const emailQuote = emailQuotes.data?.find((quote) => quote.id === emailQuoteId);
+  const emailPhotoImages = (emailQuote?.imageUrls ?? []).flatMap((url, index) => {
+    const src = quotePhotoUrl(emailQuote.id, index, url);
+    return src ? [{ src, label: `Foto del cliente ${index + 1}`, pdf: /\.pdf(?:$|\?)/i.test(url) }] : [];
+  });
+  const visibleEmailText = hidePrivatePhotoPaths(emailText);
 
   return (
     <div ref={rootRef} className="relative" data-testid="admin-notifications">
@@ -568,9 +615,20 @@ export default function AdminNotifications() {
               <div>
                 <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Texto del correo</div>
                 <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words border border-border bg-secondary/40 p-4 font-sans text-xs leading-5 text-foreground">
-                  {emailText || "El texto del correo no está disponible."}
+                  {visibleEmailText || "El texto del correo no está disponible."}
                 </pre>
               </div>
+              {emailQuoteId && (
+                <section className="space-y-3" aria-label="Fotos adjuntas a la cotización">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Fotos de la cotización #{emailQuoteId}</div>
+                    {emailQuotes.isLoading && <p className="mt-2 text-sm text-muted-foreground">Cargando fotos…</p>}
+                    {emailQuotes.isError && <p className="mt-2 text-sm text-destructive">No se pudieron cargar las fotos. Abre la cotización para volver a intentarlo.</p>}
+                    {!emailQuotes.isLoading && !emailQuotes.isError && emailPhotoImages.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Esta cotización no tiene archivos adjuntos disponibles.</p>}
+                  </div>
+                  {emailPhotoImages.length > 0 && <QuoteImageGallery images={emailPhotoImages} />}
+                </section>
+              )}
               {selectedEmailNotification.href && (
                 <Link
                   href={selectedEmailNotification.href}
