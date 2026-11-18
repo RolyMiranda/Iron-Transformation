@@ -9,6 +9,7 @@ import { Button } from "@workspace/iron-transformation-design-system/components/
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { useToast } from "@workspace/iron-transformation-design-system/hooks/use-toast";
+import CampaignOrganization from "@/components/admin/CampaignOrganization";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const RESEND_DOMAIN = "irontransformation.com";
@@ -666,9 +667,9 @@ export default function AdminEmailMarketing() {
   };
 
   const sendCampaign = async (campaign: Campaign) => {
-    const recipientCount = campaign.totalRecipients || eligibleCount;
+    const recipientCount = campaign.totalRecipients;
     if (sendingCampaignId !== null) return;
-    if (!confirm(`¿Enviar "${campaign.name}" a ${recipientCount} destinatario(s) con una sola acción? Cada persona recibirá su propio correo privado.`)) return;
+    if (!confirm(`"${campaign.name}" tiene ${recipientCount} contacto(s) asignados. Solo se enviará a los activos, suscritos y sin rebotes; cada persona recibirá su correo privado. ¿Confirmar el envío?`)) return;
     setSendingCampaignId(campaign.id);
     try {
       const result = await requestJSON(`/api/email-marketing/campaigns/${campaign.id}/send`, { method: "POST" });
@@ -833,13 +834,13 @@ export default function AdminEmailMarketing() {
      toast({ title: "Plantilla cargada", description: "Puedes personalizarla antes de guardar la campaña." });
   };
 
-  const recipientCountForCampaign = (campaign: Campaign) =>
-    campaign.totalRecipients || (campaign.status === "draft" ? eligibleCount : 0);
+  const recipientCountForCampaign = (campaign: Campaign) => campaign.totalRecipients;
 
   const getCampaignBlockReason = (campaign: Campaign) => {
      if (!data) return "Cargando disponibilidad de la campaña.";
      if (campaign.status === "sending") return "El envío está en curso.";
       if (campaign.status === "sent") return "Esta campaña ya se envió.";
+     if (!campaign.subject.trim() || !campaign.htmlBody.trim()) return "Prepara y guarda el asunto y el contenido antes de enviar.";
      if (!data.email.ready) return data.email.missing[0] || "Completa la configuración del remitente de correo.";
      if (recipientCountForCampaign(campaign) === 0) return "No hay destinatarios suscritos guardados para esta campaña.";
     return null;
@@ -1610,6 +1611,13 @@ export default function AdminEmailMarketing() {
               </div>;
             })}
           </div>
+          <CampaignOrganization campaigns={data.campaigns} contacts={data.contacts} templates={data.templates} onSaved={async () => {
+            setCampaignRecipients({});
+            setExpandedCampaignId(null);
+            await load();
+          }} />
+          <details className="border border-border bg-card p-4">
+          <summary className="cursor-pointer text-sm font-bold">Creación avanzada: contenido y destinatarios en un solo paso</summary>
          <form onSubmit={createCampaign} className="bg-card border border-border p-5 space-y-4">
             <div className="grid gap-4 md:grid-cols-2"><Field label="Nombre de la campaña"><Input required value={campaignForm.name} onChange={e => setCampaignForm({ ...campaignForm, name: e.target.value })} className="rounded-none" /></Field><Field label="Asunto"><Input required value={campaignForm.subject} onChange={e => setCampaignForm({ ...campaignForm, subject: e.target.value })} className="rounded-none" /></Field></div>
            <div className="border border-border bg-background p-4 space-y-4">
@@ -1650,6 +1658,7 @@ export default function AdminEmailMarketing() {
                <span className="text-xs text-muted-foreground">Después podrás enviar a toda esta selección con un solo botón. Cada destinatario recibe un correo privado.</span>
              </div>
          </form>
+          </details>
           <div className="grid gap-3 border border-border bg-card p-4 md:grid-cols-[minmax(0,1fr)_220px]">
             <label className="relative block">
               <span className="sr-only">Buscar campañas</span>
@@ -1705,7 +1714,7 @@ export default function AdminEmailMarketing() {
                       </Button>
                       <Button disabled={Boolean(blockReason) || sendingCampaignId !== null} onClick={() => void sendCampaign(campaign)} className="rounded-none gap-2 text-xs font-bold uppercase tracking-widest">
                         <Send className="h-4 w-4" />
-                        {sendingCampaignId === campaign.id ? "Enviando…" : `Enviar a ${recipientCount}`}
+                        {sendingCampaignId === campaign.id ? "Enviando…" : "Enviar campaña"}
                       </Button>
                     </div>
                   </div>

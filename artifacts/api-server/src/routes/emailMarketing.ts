@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import marketingCampaignOrganizationRouter from "./marketingCampaignOrganization";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { ImportLedInquiryContactsBody, ImportLedInquiryContactsResponse } from "@workspace/api-zod";
 import {
@@ -36,6 +37,7 @@ import {
 } from "../lib/leadRadarRules";
 
 const router: IRouter = Router();
+router.use(marketingCampaignOrganizationRouter);
 const OPEN_PIXEL = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 
 function escapeHtml(value: unknown): string {
@@ -469,6 +471,9 @@ router.get("/email-marketing/campaigns/:id/recipients", adminAuth, async (req, r
     company: marketingContactsTable.company,
     phone: marketingContactsTable.phone,
     status: marketingCampaignRecipientsTable.status,
+    consentStatus: marketingContactsTable.consentStatus,
+    isActive: marketingContactsTable.isActive,
+    deliverabilityStatus: marketingContactsTable.deliverabilityStatus,
     error: marketingCampaignRecipientsTable.error,
     sentAt: marketingCampaignRecipientsTable.sentAt,
     openedAt: marketingCampaignRecipientsTable.openedAt,

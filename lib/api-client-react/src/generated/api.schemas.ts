@@ -5,6 +5,65 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+export interface MarketingCampaignGroupInput {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+}
+
+export interface MarketingCampaignImportContact {
+  /**
+     * Valid email address; validated on the server
+     * @maxLength 320
+     */
+  email: string;
+  /** @maxLength 160 */
+  name?: string;
+  /** @maxLength 160 */
+  company?: string;
+  /** @maxLength 160 */
+  city?: string;
+}
+
+export interface MarketingCampaignOrganizationInput {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name?: string;
+  /** @maxLength 240 */
+  subject?: string;
+  /** @maxLength 500000 */
+  htmlBody?: string;
+  /** @maxLength 500000 */
+  textBody?: string;
+  /**
+     * @maxItems 5000
+     * @items.minimum 1
+     */
+  addContactIds?: number[];
+  /**
+     * @maxItems 5000
+     * @items.minimum 1
+     */
+  removeContactIds?: number[];
+  /**
+     * @minItems 1
+     * @maxItems 1000
+     */
+  contacts?: MarketingCampaignImportContact[];
+  /** Explicit administrator confirmation for NEW contacts only; existing consent is never changed */
+  newContactsSubscribed?: boolean;
+}
+
+export interface MarketingCampaignOrganizationResult {
+  campaignId: number;
+  assignedCount: number;
+  importedCount: number;
+}
+
 export interface AdminOperationsQuoteInput {
   /**
      * @minLength 1

@@ -122,6 +122,9 @@ import type {
   ListSeoContentDraftsParams,
   ListShowroomProducts200Item,
   ManualProjectDossierInput,
+  MarketingCampaignGroupInput,
+  MarketingCampaignOrganizationInput,
+  MarketingCampaignOrganizationResult,
   MarketingPost,
   MarketingPostInput,
   MarketingPostOrder,
@@ -15792,5 +15795,182 @@ export const useImportLedInquiryContacts = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getImportLedInquiryContactsMutationOptions(options));
+    }
+
+export const getCreateMarketingCampaignGroupUrl = () => {
+
+
+
+
+  return `/api/email-marketing/campaign-groups`
+}
+
+/**
+ * @summary Create a named campaign draft before choosing contacts or composing email
+ */
+export const createMarketingCampaignGroup = async (marketingCampaignGroupInput: MarketingCampaignGroupInput, options?: Parameters<typeof customFetch>[1]): Promise<MarketingCampaignOrganizationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MarketingCampaignOrganizationResult>(getCreateMarketingCampaignGroupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(marketingCampaignGroupInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMarketingCampaignGroupMutationKey = () => ['createMarketingCampaignGroup'] as const;
+
+export const getCreateMarketingCampaignGroupMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMarketingCampaignGroup>>, TError,CreateMarketingCampaignGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMarketingCampaignGroup>>, TError,CreateMarketingCampaignGroupMutationVariables, TContext> => {
+
+const mutationKey = getCreateMarketingCampaignGroupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMarketingCampaignGroup>>, CreateMarketingCampaignGroupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMarketingCampaignGroup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMarketingCampaignGroupMutationResult = NonNullable<Awaited<ReturnType<typeof createMarketingCampaignGroup>>>
+    export type CreateMarketingCampaignGroupMutationBody = BodyType<MarketingCampaignGroupInput>
+    export type CreateMarketingCampaignGroupMutationError = ErrorType<void>
+    export type CreateMarketingCampaignGroupMutationVariables = {data: BodyType<MarketingCampaignGroupInput>}
+
+    /**
+ * @summary Create a named campaign draft before choosing contacts or composing email
+ */
+export const useCreateMarketingCampaignGroup = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMarketingCampaignGroup>>, TError,CreateMarketingCampaignGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createMarketingCampaignGroup>>,
+        TError,
+        CreateMarketingCampaignGroupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMarketingCampaignGroupMutationOptions(options));
+    }
+
+export const getUpdateMarketingCampaignOrganizationUrl = (id: number,) => {
+
+
+
+
+  return `/api/email-marketing/campaigns/${id}/organization`
+}
+
+/**
+ * @summary Edit a draft, import contacts or change its saved audience without sending email
+ */
+export const updateMarketingCampaignOrganization = async (id: number,
+    marketingCampaignOrganizationInput: MarketingCampaignOrganizationInput, options?: Parameters<typeof customFetch>[1]): Promise<MarketingCampaignOrganizationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MarketingCampaignOrganizationResult>(getUpdateMarketingCampaignOrganizationUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(marketingCampaignOrganizationInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateMarketingCampaignOrganizationMutationKey = () => ['updateMarketingCampaignOrganization'] as const;
+
+export const getUpdateMarketingCampaignOrganizationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMarketingCampaignOrganization>>, TError,UpdateMarketingCampaignOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMarketingCampaignOrganization>>, TError,UpdateMarketingCampaignOrganizationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMarketingCampaignOrganizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMarketingCampaignOrganization>>, UpdateMarketingCampaignOrganizationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateMarketingCampaignOrganization(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMarketingCampaignOrganizationMutationResult = NonNullable<Awaited<ReturnType<typeof updateMarketingCampaignOrganization>>>
+    export type UpdateMarketingCampaignOrganizationMutationBody = BodyType<MarketingCampaignOrganizationInput>
+    export type UpdateMarketingCampaignOrganizationMutationError = ErrorType<void>
+    export type UpdateMarketingCampaignOrganizationMutationVariables = {id: number;data: BodyType<MarketingCampaignOrganizationInput>}
+
+    /**
+ * @summary Edit a draft, import contacts or change its saved audience without sending email
+ */
+export const useUpdateMarketingCampaignOrganization = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMarketingCampaignOrganization>>, TError,UpdateMarketingCampaignOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateMarketingCampaignOrganization>>,
+        TError,
+        UpdateMarketingCampaignOrganizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMarketingCampaignOrganizationMutationOptions(options));
     }
 

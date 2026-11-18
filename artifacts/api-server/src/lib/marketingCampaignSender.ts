@@ -42,11 +42,12 @@ export function getEmailReadiness(
 }
 
 export async function sendMarketingCampaign(campaignId: number) {
-  const [campaign] = await db
+  let [campaign] = await db
     .select()
     .from(marketingCampaignsTable)
     .where(eq(marketingCampaignsTable.id, campaignId));
   if (!campaign) throw new Error("Campaign not found.");
+  if (!campaign.subject.trim() || !campaign.htmlBody.trim()) throw new Error("Prepara el asunto y el contenido de la campaña antes de enviar.");
   if (campaign.status === "sending") throw new Error("This campaign is already sending.");
   if (campaign.status === "sent") throw new Error("This campaign has already been sent.");
   if (campaign.status !== "draft" && campaign.status !== "failed") {
@@ -66,7 +67,15 @@ export async function sendMarketingCampaign(campaignId: number) {
     ? `\n\nIron Transformation · ${config.businessAddress}`
     : "";
 
-  const savedRecipients = await db
+  const prepared = await db.transaction(async (tx) => {
+  // Share a row lock with audience edits so removed contacts cannot slip into a send.
+  const [freshCampaign] = await tx.select().from(marketingCampaignsTable)
+    .where(eq(marketingCampaignsTable.id, campaignId)).for("update");
+  if (!freshCampaign || !["draft", "failed"].includes(freshCampaign.status)) {
+    throw new Error("This campaign was already claimed by another send request.");
+  }
+  if (!freshCampaign.subject.trim() || !freshCampaign.htmlBody.trim()) throw new Error("Prepara el asunto y el contenido de la campaña antes de enviar.");
+  const savedRecipients = await tx
     .select({
       contactId: marketingCampaignRecipientsTable.contactId,
       status: marketingCampaignRecipientsTable.status,
@@ -82,9 +91,9 @@ export async function sendMarketingCampaign(campaignId: number) {
       .map((recipient) => recipient.contactId),
   )];
   if (!savedContactIds.length) {
-    return { campaign, sent: 0, failed: 0, contactsCount: 0 };
+    return { campaign: freshCampaign, contacts: [] };
   }
-  const contacts = await db
+  const contacts = await tx
     .select()
     .from(marketingContactsTable)
     .where(and(
@@ -97,22 +106,27 @@ export async function sendMarketingCampaign(campaignId: number) {
   if (!contacts.length) {
     const alreadySent = savedRecipients.some((recipient) => recipient.status === "sent");
     if (alreadySent) {
-      return { campaign, sent: 0, failed: 0, contactsCount: 0 };
+      return { campaign: freshCampaign, contacts: [] };
     }
     throw new Error("No subscribed contacts are eligible for this campaign.");
   }
 
-  const [claimedCampaign] = await db.update(marketingCampaignsTable).set({
+  const [claimedCampaign] = await tx.update(marketingCampaignsTable).set({
     status: "sending",
-    totalRecipients: contacts.length,
+    totalRecipients: savedRecipients.length,
     updatedAt: new Date(),
   }).where(and(
     eq(marketingCampaignsTable.id, campaignId),
-    eq(marketingCampaignsTable.status, campaign.status),
+    eq(marketingCampaignsTable.status, freshCampaign.status),
   )).returning({ id: marketingCampaignsTable.id });
   if (!claimedCampaign) {
     throw new Error("This campaign was already claimed by another send request.");
   }
+  return { campaign: freshCampaign, contacts };
+  });
+  campaign = prepared.campaign;
+  const contacts = prepared.contacts;
+  if (!contacts.length) return { campaign, sent: 0, failed: 0, contactsCount: 0 };
 
   let sent = 0;
   let failed = 0;

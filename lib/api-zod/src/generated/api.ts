@@ -6901,3 +6901,80 @@ export const ImportLedInquiryContactsResponse = zod.object({
 })
 
 
+/**
+ * @summary Create a named campaign draft before choosing contacts or composing email
+ */
+export const createMarketingCampaignGroupBodyNameMax = 160;
+
+
+
+export const CreateMarketingCampaignGroupBody = zod.object({
+  "name": zod.string().min(1).max(createMarketingCampaignGroupBodyNameMax)
+})
+
+export const CreateMarketingCampaignGroupResponse = zod.object({
+  "campaignId": zod.number(),
+  "assignedCount": zod.number(),
+  "importedCount": zod.number()
+})
+
+
+/**
+ * @summary Edit a draft, import contacts or change its saved audience without sending email
+ */
+
+
+
+export const UpdateMarketingCampaignOrganizationParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const updateMarketingCampaignOrganizationBodyNameMax = 160;
+
+export const updateMarketingCampaignOrganizationBodySubjectMax = 240;
+
+export const updateMarketingCampaignOrganizationBodyHtmlBodyMax = 500000;
+
+export const updateMarketingCampaignOrganizationBodyTextBodyMax = 500000;
+
+
+export const updateMarketingCampaignOrganizationBodyAddContactIdsMax = 5000;
+
+
+export const updateMarketingCampaignOrganizationBodyRemoveContactIdsMax = 5000;
+
+export const updateMarketingCampaignOrganizationBodyContactsItemEmailMax = 320;
+
+export const updateMarketingCampaignOrganizationBodyContactsItemNameMax = 160;
+
+export const updateMarketingCampaignOrganizationBodyContactsItemCompanyMax = 160;
+
+export const updateMarketingCampaignOrganizationBodyContactsItemCityMax = 160;
+
+export const updateMarketingCampaignOrganizationBodyContactsMax = 1000;
+
+
+
+export const UpdateMarketingCampaignOrganizationBody = zod.object({
+  "name": zod.string().min(1).max(updateMarketingCampaignOrganizationBodyNameMax).optional(),
+  "subject": zod.string().max(updateMarketingCampaignOrganizationBodySubjectMax).optional(),
+  "htmlBody": zod.string().max(updateMarketingCampaignOrganizationBodyHtmlBodyMax).optional(),
+  "textBody": zod.string().max(updateMarketingCampaignOrganizationBodyTextBodyMax).optional(),
+  "addContactIds": zod.array(zod.number().min(1)).max(updateMarketingCampaignOrganizationBodyAddContactIdsMax).optional(),
+  "removeContactIds": zod.array(zod.number().min(1)).max(updateMarketingCampaignOrganizationBodyRemoveContactIdsMax).optional(),
+  "contacts": zod.array(zod.object({
+  "email": zod.string().max(updateMarketingCampaignOrganizationBodyContactsItemEmailMax).describe('Valid email address; validated on the server'),
+  "name": zod.string().max(updateMarketingCampaignOrganizationBodyContactsItemNameMax).optional(),
+  "company": zod.string().max(updateMarketingCampaignOrganizationBodyContactsItemCompanyMax).optional(),
+  "city": zod.string().max(updateMarketingCampaignOrganizationBodyContactsItemCityMax).optional()
+})).min(1).max(updateMarketingCampaignOrganizationBodyContactsMax).optional(),
+  "newContactsSubscribed": zod.boolean().optional().describe('Explicit administrator confirmation for NEW contacts only; existing consent is never changed')
+})
+
+export const UpdateMarketingCampaignOrganizationResponse = zod.object({
+  "campaignId": zod.number(),
+  "assignedCount": zod.number(),
+  "importedCount": zod.number()
+})
+
+
