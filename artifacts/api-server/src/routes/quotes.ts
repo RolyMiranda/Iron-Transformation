@@ -1,5 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { usableQuoteDraftContactSql } from "../lib/quoteDraftContact";
+import { quoteAttachmentPaths } from "../lib/quoteAttachmentPaths";
 import { hasUsableQuoteDraftContact } from "../lib/quoteContact";
 import { Readable } from "node:stream";
 import { and, asc, desc, eq, gte, inArray, isNotNull, lt, lte, sql, type SQL } from "drizzle-orm";
@@ -1194,8 +1195,9 @@ router.get("/quotes/:id/attachments/:index", adminAuth, async (req, res): Promis
   }
   const [quote] = await db.select({
     imageUrls: quotesTable.imageUrls,
+    notes: quotesTable.notes,
   }).from(quotesTable).where(eq(quotesTable.id, quoteId)).limit(1);
-  const storedValue = quote?.imageUrls?.[index];
+  const storedValue = quote ? quoteAttachmentPaths(quote)[index] : undefined;
   const objectPath = typeof storedValue === "string" ? normalizeStoredObjectPath(storedValue) : null;
   if (!objectPath) {
     res.status(404).json({ error: "Quote attachment not found" });
@@ -1277,6 +1279,7 @@ router.get("/quotes", adminAuth, async (req, res): Promise<void> => {
     .orderBy(quotesTable.createdAt);
   res.json(quotes.map(({ quote, orderId, orderNumber }) => ({
     ...quote,
+    imageUrls: quoteAttachmentPaths(quote),
     orderId: orderId ?? quote.orderId ?? null,
     orderNumber: orderNumber ?? null,
     createdAt: quote.createdAt.toISOString(),

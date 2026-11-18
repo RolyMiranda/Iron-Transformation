@@ -13,4 +13,4 @@ Las fotos de cotizaciones deben verse como imágenes ampliables dentro del detal
 
 **Why:** El usuario lo ha pedido repetidamente. Corregir solo la ventana del correo no corrige el panel lateral de la cotización; ambos son superficies diferentes.
 
-**How to apply:** Verificar la vista exacta de la captura y usar la entrega autenticada del adjunto asociado al registro, sin abrir archivos privados al público.
+**How to apply:** Verificar la vista exacta de la captura y usar la entrega autenticada del adjunto asociado al registro, sin abrir archivos privados al público. Conservar compatibilidad con cotizaciones históricas cuyas fotos existen solamente en las notas: no asumir que todos los registros tienen adjuntos estructurados ni exigir que el cliente vuelva a subirlos.
