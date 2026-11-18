@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CheckCheck, ChevronRight, CircleAlert, FileText, Inbox, Loader2, Mail, MessageCircle, PhoneCall, RefreshCw, ClipboardList, Settings2, X, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { useListQuotes } from "@workspace/api-client-react";
+import { getListQuotesQueryKey, useListQuotes } from "@workspace/api-client-react";
 import { toDrawerLocation } from "@/lib/adminOperations";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
@@ -309,10 +309,10 @@ export default function AdminNotifications() {
   const emailSubject = typeof emailDetails?.subject === "string" ? emailDetails.subject : "Sin asunto";
   const emailRecipient = typeof emailDetails?.recipient === "string" ? emailDetails.recipient : "Destinatario no disponible";
   const emailQuoteId = quoteIdForEmail(selectedEmailNotification, emailText);
-  const emailQuotes = useListQuotes(undefined, { query: { enabled: Boolean(emailQuoteId), staleTime: 60_000 } });
+  const emailQuotes = useListQuotes(undefined, { query: { queryKey: getListQuotesQueryKey(), enabled: Boolean(emailQuoteId), staleTime: 60_000 } });
   const emailQuote = emailQuotes.data?.find((quote) => quote.id === emailQuoteId);
   const emailPhotoImages = (emailQuote?.imageUrls ?? []).flatMap((url, index) => {
-    const src = quotePhotoUrl(emailQuote.id, index, url);
+    const src = emailQuoteId ? quotePhotoUrl(emailQuoteId, index, url) : null;
     return src ? [{ src, label: `Foto del cliente ${index + 1}`, pdf: /\.pdf(?:$|\?)/i.test(url) }] : [];
   });
   const visibleEmailText = hidePrivatePhotoPaths(emailText);
