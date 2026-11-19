@@ -17,7 +17,7 @@ export function buildQuoteDraftAbandonmentNotification(draftId: number): AdminNo
     title: "Borrador de cotización sin enviar",
     body: "Hay un borrador guardado hace más de 30 minutos. Revisa las solicitudes de cotización.",
     severity: "warning",
-    href: "/admin/quotes",
+    href: `/admin/quote-drafts?draftId=${draftId}`,
     metadata: { draftId },
     dedupeKey: `quote_draft_abandoned:${draftId}`,
   };

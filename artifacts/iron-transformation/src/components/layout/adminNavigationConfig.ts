@@ -149,5 +149,8 @@ export function isActiveAdminRoute(location: string, href: string) {
 }
 
 export function getActiveAdminRoute(location: string) {
+  if (location.startsWith("/admin/quote-drafts")) {
+    return ADMIN_ROUTE_CONFIG.find((route) => route.href === "/admin/quotes") ?? ADMIN_ROUTE_CONFIG[0];
+  }
   return ADMIN_ROUTE_CONFIG.find((route) => isActiveAdminRoute(location, route.href)) ?? ADMIN_ROUTE_CONFIG[0];
 }

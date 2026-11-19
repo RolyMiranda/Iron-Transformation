@@ -210,6 +210,9 @@ function Router() {
       <Route path="/admin/quotes">
         {() => <LayoutWrapper path="/admin"><AdminQuotesView /></LayoutWrapper>}
       </Route>
+      <Route path="/admin/quote-drafts">
+        {() => <LayoutWrapper path="/admin"><AdminQuotes /></LayoutWrapper>}
+      </Route>
       <Route path="/admin/quote-report">
         {() => <LayoutWrapper path="/admin"><AdminQuoteReport /></LayoutWrapper>}
       </Route>

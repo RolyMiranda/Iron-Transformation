@@ -748,7 +748,14 @@ export default function AdminQuotes() {
         const response = await fetch(`${BASE}/api/quotes/drafts`, { credentials: "include", cache: "no-store" });
         if (!response.ok) return;
         const payload = await response.json() as { drafts?: QuoteDraftRecord[] };
-        if (active) setQuoteDrafts(payload.drafts ?? []);
+        if (active) {
+          const drafts = payload.drafts ?? [];
+          setQuoteDrafts(drafts);
+          const requestedId = Number(new URLSearchParams(window.location.search).get("draftId"));
+          if (Number.isSafeInteger(requestedId) && requestedId > 0) {
+            setSelectedQuoteDraft(drafts.find((draft) => draft.id === requestedId) ?? null);
+          }
+        }
       } catch {
         // Drafts are optional to the rest of the quote-management screen.
       }
