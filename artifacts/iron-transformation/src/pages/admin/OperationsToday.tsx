@@ -3,8 +3,8 @@ import { Link } from "wouter";
 import { Check, Clock, Phone, Plus } from "lucide-react";
 import { useListQuotes } from "@workspace/api-client-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@workspace/iron-transformation-design-system/components/ui/dialog";
-import { useAdminInbox, useInboxAction, useRecordDrawer, itemHasKind, tomorrowMorningIso, formatShortDate, OPEN_NEW_QUOTE_EVENT, type QuoteDraftRecord } from "@/lib/adminOperations";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@workspace/iron-transformation-design-system/components/ui/dialog";
+import { useAdminInbox, useInboxAction, useRecordDrawer, itemHasKind, tomorrowMorningIso, formatShortDate, OPEN_NEW_QUOTE_EVENT, openNewQuoteFromDraft, type QuoteDraftRecord } from "@/lib/adminOperations";
 import { useFreshKeys } from "@/lib/adminFeedback";
 import DrawerState from "@/components/admin/operations/DrawerState";
 
@@ -63,6 +63,32 @@ export default function OperationsToday() {
         </aside>
       </div>
     </>}
-    <Dialog open={!!draft} onOpenChange={open => {if(!open)setDraft(null);}}><DialogContent className="ops-dialog max-h-[85dvh] overflow-auto"><DialogHeader><DialogTitle>Borrador de cotización</DialogTitle><DialogDescription>No enviado · {formatShortDate(draft?.updatedAt)}</DialogDescription></DialogHeader>{draft && <div className="space-y-3 text-sm">{draft.formData.customerPhone && <a className="block text-primary" href={`tel:${draft.formData.customerPhone}`}>{String(draft.formData.customerPhone)}</a>}{draft.formData.customerEmail && <a className="block text-primary" href={`mailto:${draft.formData.customerEmail}`}>{String(draft.formData.customerEmail)}</a>}<dl className="space-y-3">{Object.entries(draft.formData).filter(([,v]) => v !== "" && v !== false).map(([k,v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="break-words">{String(v)}</dd></div>)}</dl></div>}</DialogContent></Dialog>
+    <Dialog open={!!draft} onOpenChange={(open) => { if (!open) setDraft(null); }}>
+      <DialogContent className="ops-dialog max-h-[85dvh] overflow-auto">
+        <DialogHeader>
+          <DialogTitle>Borrador de cotización</DialogTitle>
+          <DialogDescription>No enviado · {formatShortDate(draft?.updatedAt)}</DialogDescription>
+        </DialogHeader>
+        {draft && <>
+          <DialogFooter>
+            <Button type="button" data-testid="button-create-quote-from-today-draft" onClick={() => {
+              setDraft(null);
+              openNewQuoteFromDraft(draft);
+            }}>
+              Crear cotización desde este borrador
+            </Button>
+          </DialogFooter>
+          <div className="space-y-3 text-sm">
+            {draft.formData.customerPhone && <a className="block text-primary" href={`tel:${draft.formData.customerPhone}`}>{String(draft.formData.customerPhone)}</a>}
+            {draft.formData.customerEmail && <a className="block text-primary" href={`mailto:${draft.formData.customerEmail}`}>{String(draft.formData.customerEmail)}</a>}
+            <dl className="space-y-3">
+              {Object.entries(draft.formData).filter(([, value]) => value !== "" && value !== false).map(([key, value]) => (
+                <div key={key}><dt className="text-xs text-muted-foreground">{key}</dt><dd className="break-words">{String(value)}</dd></div>
+              ))}
+            </dl>
+          </div>
+        </>}
+      </DialogContent>
+    </Dialog>
   </div>;
 }

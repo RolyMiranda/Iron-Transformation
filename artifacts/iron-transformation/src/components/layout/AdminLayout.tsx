@@ -33,7 +33,7 @@ import AdminNavigation from "./AdminNavigation";
 import AdminDesktopSidebar from "@/components/admin/AdminDesktopSidebar";
 import RecordDrawer from "@/components/admin/operations/RecordDrawer";
 import NewQuoteDialog from "@/components/admin/operations/NewQuoteDialog";
-import { OPEN_NEW_QUOTE_EVENT, OPEN_ASSISTANT_EVENT } from "@/lib/adminOperations";
+import { OPEN_NEW_QUOTE_EVENT, OPEN_ASSISTANT_EVENT, type QuoteDraftRecord } from "@/lib/adminOperations";
 import {
   ADMIN_ROUTE_CONFIG,
   getActiveAdminRoute,
@@ -58,9 +58,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [isInstaller, setIsInstaller] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminSearchOpen, setAdminSearchOpen] = useState(false);
-  const [newQuoteOpen, setNewQuoteOpen] = useState(false);
+  const [newQuote, setNewQuote] = useState<{ draft?: QuoteDraftRecord } | null>(null);
   useEffect(() => {
-    const open = () => setNewQuoteOpen(true);
+    const open = (event: Event) => {
+      const draft = event instanceof CustomEvent ? event.detail as QuoteDraftRecord | undefined : undefined;
+      setNewQuote({ draft });
+    };
     window.addEventListener(OPEN_NEW_QUOTE_EVENT, open);
     return () => window.removeEventListener(OPEN_NEW_QUOTE_EVENT, open);
   }, []);
@@ -288,7 +291,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               </span>
             )}
             {!isInstaller && <AdminNotifications />}
-            {!isInstaller && <Button size="sm" className="h-9 text-xs" onClick={() => setNewQuoteOpen(true)} data-testid="button-new-quote-topbar">+ <span className="hidden sm:inline">Nueva cotización</span><span className="sm:hidden">Nueva</span></Button>}
+            {!isInstaller && <Button size="sm" className="h-9 text-xs" onClick={() => setNewQuote({})} data-testid="button-new-quote-topbar">+ <span className="hidden sm:inline">Nueva cotización</span><span className="sm:hidden">Nueva</span></Button>}
             <Link
               href="/"
               className="hidden text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground lg:block"
@@ -439,7 +442,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       )}
       {!isInstaller && <AdminAssistant accountName={adminAccountName} />}
       {!isInstaller && <RecordDrawer/>}
-      {!isInstaller && <NewQuoteDialog open={newQuoteOpen} onOpenChange={setNewQuoteOpen}/>}
+      {!isInstaller && newQuote && (
+        <NewQuoteDialog
+          key={newQuote.draft ? `${newQuote.draft.id}:${newQuote.draft.updatedAt}` : "manual"}
+          draft={newQuote.draft}
+          onClose={() => setNewQuote(null)}
+        />
+      )}
       {!isInstaller && <AdminGlobalSearch
         open={adminSearchOpen}
         onOpenChange={setAdminSearchOpen}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import {
@@ -25,38 +25,39 @@ import {
   useAdminInbox,
   useCreateOperationsQuote,
   useRecordDrawer,
+  type QuoteDraftRecord,
 } from "@/lib/adminOperations";
 import { clearDraft, errorMessage, isSessionExpired, notifySaved, readDraft, redirectToLogin, useDraftPersistence } from "@/lib/adminFeedback";
+import { quoteDraftPrefill } from "@/lib/quoteDraftPrefill";
 
 export const NEW_QUOTE_DRAFT_KEY = "new-quote";
 
 const PROJECT_TYPES = ["Portón", "Cerca", "Barandal", "Puerta de hierro", "Escalera", "Reparación", "Otro"];
 
-type Errors = Partial<Record<"customerName" | "contact" | "customerEmail" | "projectType" | "form", string>>;
+type Errors = Partial<Record<"customerName" | "contact" | "customerEmail" | "projectType" | "notes" | "form", string>>;
 
-export default function NewQuoteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export default function NewQuoteDialog({ draft, onClose }: { draft?: QuoteDraftRecord; onClose: () => void }) {
   const inbox = useAdminInbox();
   const createQuote = useCreateOperationsQuote();
   const drawer = useRecordDrawer();
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [projectType, setProjectType] = useState("");
-  const [notes, setNotes] = useState("");
+  const draftKey = draft ? `${NEW_QUOTE_DRAFT_KEY}:${draft.id}:${draft.updatedAt}` : NEW_QUOTE_DRAFT_KEY;
+  const [initial] = useState(() => ({
+    ...quoteDraftPrefill(draft),
+    ...readDraft<Partial<ReturnType<typeof quoteDraftPrefill>>>(draftKey),
+  }));
+  const [customerName, setCustomerName] = useState(initial.customerName);
+  const [customerPhone, setCustomerPhone] = useState(initial.customerPhone);
+  const [customerEmail, setCustomerEmail] = useState(initial.customerEmail);
+  const [projectType, setProjectType] = useState(initial.projectType);
+  const [notes, setNotes] = useState(initial.notes);
   const [errors, setErrors] = useState<Errors>({});
-
-  // Restore an in-progress draft (for example after the session expired) when the dialog opens.
-  useEffect(() => {
-    if (!open) return;
-    const draft = readDraft<Record<string, string>>(NEW_QUOTE_DRAFT_KEY);
-    setCustomerName(draft?.customerName ?? "");
-    setCustomerPhone(draft?.customerPhone ?? "");
-    setCustomerEmail(draft?.customerEmail ?? "");
-    setProjectType(draft?.projectType ?? "");
-    setNotes(draft?.notes ?? "");
-    setErrors({});
-  }, [open]);
-  useDraftPersistence(NEW_QUOTE_DRAFT_KEY, { customerName, customerPhone, customerEmail, projectType, notes }, open);
+  useDraftPersistence(draftKey, { customerName, customerPhone, customerEmail, projectType, notes }, true);
+  const projectTypes = [...new Set([...PROJECT_TYPES, ...(initial.projectType ? [initial.projectType] : [])])];
+  const cancel = () => {
+    if (createQuote.isPending) return;
+    clearDraft(draftKey);
+    onClose();
+  };
 
   const duplicates = useMemo(() => {
     const phone = normalizePhone(customerPhone);
@@ -74,11 +75,13 @@ export default function NewQuoteDialog({ open, onOpenChange }: { open: boolean; 
     if (customerPhone.trim() && normalizePhone(customerPhone).length < 7) next.contact = "El teléfono parece incompleto.";
     if (customerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) next.customerEmail = "El correo no es válido.";
     if (!projectType) next.projectType = "Elige el tipo de trabajo.";
+    if (notes.trim().length > 10_000) next.notes = "Reduce las notas a 10,000 caracteres antes de guardar.";
     return next;
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (createQuote.isPending) return;
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -90,8 +93,8 @@ export default function NewQuoteDialog({ open, onOpenChange }: { open: boolean; 
         projectType,
         notes: notes.trim() || undefined,
       });
-      clearDraft(NEW_QUOTE_DRAFT_KEY);
-      onOpenChange(false);
+      clearDraft(draftKey);
+      onClose();
       notifySaved("Cotización creada.");
       const id = result?.id ?? result?.quote?.id;
       if (id) drawer.open("quote", id);
@@ -102,11 +105,13 @@ export default function NewQuoteDialog({ open, onOpenChange }: { open: boolean; 
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next && !createQuote.isPending) clearDraft(NEW_QUOTE_DRAFT_KEY); onOpenChange(next); }}>
+    <Dialog open onOpenChange={(next) => { if (!next) cancel(); }}>
       <DialogContent className="ops-dialog max-h-[90dvh] max-w-lg overflow-y-auto" data-testid="dialog-new-quote">
         <DialogHeader>
-          <DialogTitle>Nueva cotización</DialogTitle>
-          <DialogDescription>Registra una solicitud recibida por teléfono, visita o mensaje. Se guarda como lead en Hoy.</DialogDescription>
+          <DialogTitle>{draft ? "Crear cotización desde el borrador" : "Nueva cotización"}</DialogTitle>
+          <DialogDescription>{draft
+            ? "Revisa o corrige los datos guardados. Al crear la cotización no se envía ningún correo y el borrador original se conserva."
+            : "Registra una solicitud recibida por teléfono, visita o mensaje. Se guarda como lead en Hoy."}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit} noValidate>
           <div className="space-y-2">
@@ -133,7 +138,7 @@ export default function NewQuoteDialog({ open, onOpenChange }: { open: boolean; 
                 {duplicates.map((item) => (
                   <li key={item.key} className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate text-xs text-muted-foreground">{item.customerName} · {item.title}</span>
-                    <Button type="button" variant="outline" size="sm" onClick={() => { onOpenChange(false); drawer.open(item.kind, item.entityId); }} data-testid={`button-open-duplicate-${item.key}`}>
+                    <Button type="button" variant="outline" size="sm" disabled={createQuote.isPending} onClick={() => { clearDraft(draftKey); onClose(); drawer.open(item.kind, item.entityId); }} data-testid={`button-open-duplicate-${item.key}`}>
                       Abrir
                     </Button>
                   </li>
@@ -149,7 +154,7 @@ export default function NewQuoteDialog({ open, onOpenChange }: { open: boolean; 
                 <SelectValue placeholder="Selecciona" />
               </SelectTrigger>
               <SelectContent>
-                {PROJECT_TYPES.map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}
+                {projectTypes.map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}
               </SelectContent>
             </Select>
             {errors.projectType && <p className="text-xs text-destructive" role="alert">{errors.projectType}</p>}
@@ -157,10 +162,12 @@ export default function NewQuoteDialog({ open, onOpenChange }: { open: boolean; 
           <div className="space-y-2">
             <Label htmlFor="new-quote-notes">Notas</Label>
             <Textarea id="new-quote-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} data-testid="input-new-quote-notes" />
+            {errors.notes && <p className="text-xs text-destructive" role="alert">{errors.notes}</p>}
           </div>
+          {Boolean(draft?.uploadedPhotos?.length) && <p className="text-xs text-muted-foreground">Los archivos adjuntos permanecen en el borrador original; no se copian con este formulario.</p>}
           {errors.form && <p className="text-sm text-destructive" role="alert">{errors.form}</p>}
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => { clearDraft(NEW_QUOTE_DRAFT_KEY); onOpenChange(false); }} data-testid="button-cancel-new-quote">Cancelar</Button>
+            <Button type="button" variant="outline" disabled={createQuote.isPending} onClick={cancel} data-testid="button-cancel-new-quote">Cancelar</Button>
             <Button type="submit" disabled={createQuote.isPending} data-testid="button-submit-new-quote">
               {createQuote.isPending ? "Guardando…" : "Crear cotización"}
             </Button>

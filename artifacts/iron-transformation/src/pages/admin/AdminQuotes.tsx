@@ -18,6 +18,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@workspace/iron-transformation-design-system/components/ui/dialog";
@@ -27,6 +28,7 @@ import QuoteCommercialStageControl from "@/components/admin/QuoteCommercialStage
 import QuoteFollowUpPanel from "@/components/admin/QuoteFollowUpPanel";
 import { QuoteImageGallery } from "@/components/admin/QuoteImageGallery";
 import { quoteDisplayNotes, quoteReferenceImages } from "@/lib/quoteReferenceImages";
+import { openNewQuoteFromDraft, type QuoteDraftRecord } from "@/lib/adminOperations";
 import {
   formatDateTimeInTimeZone,
   getQuoteCommercialStage,
@@ -44,16 +46,6 @@ const quoteCustomerTypeLabels: Record<QuoteCustomerType, string> = {
   designer: "Diseñador / arquitecto",
   business: "Empresa / HOA",
 };
-type QuoteDraftRecord = {
-  id: number;
-  projectId: string;
-  contextId: string;
-  step: number;
-  formData: Record<string, string | boolean>;
-  uploadedPhotos?: Array<{ name: string; url: string }>;
-  updatedAt: string;
-};
-
 const quoteDraftFieldLabels: Record<string, string> = {
   customerName: "Nombre",
   customerPhone: "Teléfono",
@@ -1582,6 +1574,14 @@ export default function AdminQuotes() {
             const photos = selectedQuoteDraft.uploadedPhotos ?? [];
             return (
               <div className="space-y-5">
+                <DialogFooter>
+                  <Button type="button" data-testid="button-create-quote-from-classic-draft" onClick={() => {
+                    setSelectedQuoteDraft(null);
+                    openNewQuoteFromDraft(selectedQuoteDraft);
+                  }}>
+                    Crear cotización desde este borrador
+                  </Button>
+                </DialogFooter>
                 <dl className="grid gap-3 border-y border-border py-4 sm:grid-cols-2">
                   <div>
                     <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Proyecto</dt>

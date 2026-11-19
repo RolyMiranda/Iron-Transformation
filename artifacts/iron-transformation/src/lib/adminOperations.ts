@@ -238,6 +238,10 @@ export function downloadCsv(filename: string, rows: Array<Record<string, string 
 }
 
 export const OPEN_NEW_QUOTE_EVENT = "admin:open-new-quote";
+
+export function openNewQuoteFromDraft(draft: QuoteDraftRecord) {
+  window.dispatchEvent(new CustomEvent<QuoteDraftRecord>(OPEN_NEW_QUOTE_EVENT, { detail: draft }));
+}
 export const OPEN_ASSISTANT_EVENT = "admin:open-assistant";
 
 export function formatShortDate(value: string | null | undefined) {

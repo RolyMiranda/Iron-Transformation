@@ -40,3 +40,9 @@ For abandonment capture, verify persistence after navigation, not just the brows
 **Why:** Browser testing initially misidentified a recovered network failure as lost data. Scoped database checks established that immediate navigation and navigation during a pending save preserved the latest entered contact.
 
 **How to apply:** Test both ordinary forms and embedded showroom forms. Use synthetic contacts and exact test-flow queries to confirm stored values after leaving, then remove only the test drafts. Do not claim that contact details can be recovered if the visitor never entered them.
+
+Los administradores necesitan iniciar una cotización desde el borrador con el contacto y los detalles ya rellenados. Revisar el formulario y guardar explícitamente debe ser distinto de abrir el borrador; abrir o cancelar no debe crear registros ni enviar correos.
+
+**Why:** El usuario quiere aprovechar los datos ya capturados sin copiar cada campo ni confundir un intento sin enviar con una cotización enviada.
+
+**How to apply:** Mantener la acción en ambas vistas de borradores. Separar las ediciones de cada borrador de una cotización manual en blanco y no reutilizar rutas de archivos privadas del borrador como adjuntos sin verificar su autorización.

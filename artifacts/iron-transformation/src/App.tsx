@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Toaster } from '@workspace/iron-transformation-design-system/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
+import { Redirect, Route, Switch, Router as WouterRouter, useLocation, useSearch } from 'wouter';
 
 import { CartProvider } from '@/context/CartContext';
 import { useAdminAccess } from '@/context/AdminAccessContext';
@@ -141,6 +141,11 @@ function AdminQuoteReport() {
   );
 }
 
+function AdminQuotesView() {
+  const search = useSearch();
+  return new URLSearchParams(search).get("view") === "classic" ? <AdminQuotes /> : <OperationsQuotes />;
+}
+
 const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: string }) => {
   if (path.startsWith('/admin')) {
     return <AdminLayout>{children}</AdminLayout>;
@@ -203,7 +208,7 @@ function Router() {
         {() => <LayoutWrapper path="/admin"><AdminPortfolio /></LayoutWrapper>}
       </Route>
       <Route path="/admin/quotes">
-        {() => <LayoutWrapper path="/admin">{new URLSearchParams(window.location.search).get("view") === "classic" ? <AdminQuotes/> : <OperationsQuotes />}</LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><AdminQuotesView /></LayoutWrapper>}
       </Route>
       <Route path="/admin/quote-report">
         {() => <LayoutWrapper path="/admin"><AdminQuoteReport /></LayoutWrapper>}
