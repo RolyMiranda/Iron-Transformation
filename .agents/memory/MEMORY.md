@@ -96,6 +96,7 @@
 - [Fichas como productos](ornament-store-products.md) — la conversión comercial es explícita, idempotente y reversible; sincroniza por vínculo o SKU determinista sin duplicar.
 - [Seguridad del portal de archivos](client-upload-security.md) — cada carga usa una autorización servidor de un solo uso y las descargas pasan por autenticación administrativa.
 - [Fallback de búsqueda asistida](ai-search-fallback.md) — la búsqueda local debe mostrarse de inmediato; la IA solo debe ampliar u ordenar resultados sin bloquear la pantalla.
+- [Búsqueda pública por código](public-design-code-search.md) — buscar el código completo del diseño activo, incluidos los prefijos de importaciones; no consultar cotizaciones privadas.
 - [Hoja de construcción](production-board-source-of-truth.md) — la hoja muestra fichas aprobadas y activas; tabla y ficha individual escriben sobre el mismo expediente.
 - [Sincronización de producción con Sheets](google-sheets-production-sync.md) — agrupar por WO + cliente, conservar líneas de fabricación y omitir filas no identificables.
 - [Colisiones de números de expedientes](project-dossier-number-collisions.md) — los números importados pueden ocupar el rango de cotizaciones; reservar un número libre y aislar fallos por cotización.

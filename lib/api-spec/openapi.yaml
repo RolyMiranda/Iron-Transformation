@@ -560,6 +560,9 @@ paths:
                           type: string
                         showroomHref:
                           type: string
+                        code:
+                          type: string
+                          description: Existing public design code from the dedicated catalog, when available.
   /showroom:
     get:
       operationId: getShowroom

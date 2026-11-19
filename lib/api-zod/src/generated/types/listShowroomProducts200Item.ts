@@ -11,4 +11,6 @@ export type ListShowroomProducts200Item = Product & {
   sourceId?: number;
   sourceType?: string;
   showroomHref?: string;
+  /** Existing public design code from the dedicated catalog, when available. */
+  code?: string;
 };

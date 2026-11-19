@@ -25,7 +25,7 @@ export async function showroomCatalog() {
     })),
     ...gates.map((gate) => ({
       ...base, id: -(gate.id * 10 + 2), sourceId: gate.id, sourceType: "gate", createdAt: gate.createdAt,
-      name: gate.nameEn || gate.name, slug: gate.slug, category: "Gates", material: gate.material || "",
+      name: gate.nameEn || gate.name, slug: gate.slug, code: gate.code, category: "Gates", material: gate.material || "",
       description: gate.descriptionEn, descriptionEn: gate.descriptionEn, descriptionEs: gate.descriptionEs,
       imageUrls: [gate.imageUrl, ...gate.detailImageUrls].filter(Boolean), detailImageUrls: gate.detailImageUrls.filter(Boolean), isFeatured: gate.isFeatured,
       technicalSpecs: { technicalDescription: gate.detailsEn },
@@ -33,7 +33,7 @@ export async function showroomCatalog() {
     })),
     ...railings.map((railing) => ({
       ...base, id: -(railing.id * 10 + 3), sourceId: railing.id, sourceType: "stair-railing", createdAt: railing.createdAt,
-      name: railing.nameEn || railing.name, slug: railing.slug, category: "Railings", material: railing.material || "",
+      name: railing.nameEn || railing.name, slug: railing.slug, code: railing.code, category: "Railings", material: railing.material || "",
       description: railing.descriptionEn, descriptionEn: railing.descriptionEn, descriptionEs: railing.descriptionEs,
       imageUrls: [railing.imageUrl, ...railing.detailImageUrls].filter(Boolean), detailImageUrls: railing.detailImageUrls.filter(Boolean), isFeatured: railing.isFeatured,
       technicalSpecs: { technicalDescription: railing.detailsEn },
@@ -41,7 +41,7 @@ export async function showroomCatalog() {
     })),
     ...fences.map((fence) => ({
       ...base, id: -(fence.id * 10 + 4), sourceId: fence.id, sourceType: "fence", createdAt: fence.createdAt,
-      name: fence.nameEn || fence.name, slug: fence.slug, category: "Fencing", material: fence.material || "",
+      name: fence.nameEn || fence.name, slug: fence.slug, code: fence.code, category: "Fencing", material: fence.material || "",
       description: fence.descriptionEn, descriptionEn: fence.descriptionEn, descriptionEs: fence.descriptionEs,
       imageUrls: [fence.imageUrl, ...fence.detailImageUrls].filter(Boolean), detailImageUrls: fence.detailImageUrls.filter(Boolean), isFeatured: fence.isFeatured,
       technicalSpecs: { technicalDescription: fence.detailsEn },

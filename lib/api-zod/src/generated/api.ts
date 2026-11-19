@@ -876,7 +876,8 @@ export const ListShowroomProductsResponseItem = zod.object({
 }).and(zod.object({
   "sourceId": zod.number().optional(),
   "sourceType": zod.string().optional(),
-  "showroomHref": zod.string().optional()
+  "showroomHref": zod.string().optional(),
+  "code": zod.string().optional().describe('Existing public design code from the dedicated catalog, when available.')
 }))
 export const ListShowroomProductsResponse = zod.array(ListShowroomProductsResponseItem)
 

@@ -57,6 +57,18 @@
     "help_description": "Respuestas sobre proyectos, materiales, visitas, envíos y cotizaciones.",
     "quote_description": "Cuéntanos tu proyecto y obtén una cotización clara y gratis."
   },
+  "designCodeSearch": {
+    "title": "Buscar por código de diseño",
+    "help": "¿Tienes un código de una cotización o del catálogo? Escríbelo para ver el diseño.",
+    "submit": "Encontrar diseño",
+    "invalid": "Escribe solo el código del diseño, por ejemplo Gate 0012001.",
+    "loading": "Buscando el diseño…",
+    "found": "Diseños con el código «{{code}}»",
+    "empty": "No hay un diseño público con el código «{{code}}». Revisa el código completo e inténtalo de nuevo.",
+    "unavailable": "No se pudo consultar el catálogo completo. Inténtalo de nuevo en un momento.",
+    "clear": "Limpiar código",
+    "view": "Ver diseño"
+  },
   "footer": {
     "tagline": "Cortado con CNC para precisión. Terminado a mano para la belleza. Construido para durar más que todo lo que lo rodea.",
     "whatsapp": "Escríbenos por WhatsApp",

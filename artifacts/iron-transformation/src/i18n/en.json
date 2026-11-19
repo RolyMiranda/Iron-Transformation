@@ -57,6 +57,18 @@
     "help_description": "Answers about projects, materials, visits, shipping, and quotes.",
     "quote_description": "Tell us about your project and get a clear free quote."
   },
+  "designCodeSearch": {
+    "title": "Search by design code",
+    "help": "Have a code from a quote or the catalog? Enter it to see the design.",
+    "submit": "Find design",
+    "invalid": "Enter just the design code, for example Gate 0012001.",
+    "loading": "Looking up the design…",
+    "found": "Design results for “{{code}}”",
+    "empty": "No public design matches “{{code}}”. Check the full code and try again.",
+    "unavailable": "The catalog could not be checked completely. Try again in a moment.",
+    "clear": "Clear code",
+    "view": "View design"
+  },
   "footer": {
     "tagline": "CNC-cut for precision. Hand-finished for beauty. Built to outlast everything around it.",
     "whatsapp": "WhatsApp Us",

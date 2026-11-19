@@ -10,6 +10,7 @@ import { productPath, projectPath } from "@/lib/seoPaths";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 import { localizedText } from "@/lib/localizedText";
 import { ImagePreview } from "@/components/ImagePreview";
+import { DesignCodeSearch } from "@/components/DesignCodeSearch";
 
 /** Categorías que puede mostrar una tarjeta dentro de los resultados públicos. */
 type ResultKind = "service" | "project" | "product" | "page";
@@ -86,10 +87,10 @@ export default function Search() {
   const { t, i18n } = useTranslation();
   const [location, setLocation] = useLocation();
   /** Fuentes públicas que alimentan las sugerencias y los resultados de búsqueda. */
-  const { data: shopSettings } = useShopStatus();
-  const { data: projects, isLoading: projectsLoading } = useListPortfolio();
-  const { data: catalogProducts, isLoading: catalogLoading } = useListProducts({ channel: "catalog" });
-  const { data: shopProducts, isLoading: shopLoading } = useListProducts(
+  const { data: shopSettings, isLoading: shopSettingsLoading, isError: shopSettingsFailed } = useShopStatus();
+  const { data: projects, isLoading: projectsLoading, isError: projectsFailed } = useListPortfolio();
+  const { data: catalogProducts, isLoading: catalogLoading, isError: catalogFailed } = useListProducts({ channel: "catalog" });
+  const { data: shopProducts, isLoading: shopLoading, isError: shopFailed } = useListProducts(
     { channel: "shop" },
     { query: { queryKey: ["site-search-shop-products"], enabled: shopSettings?.shopEnabled === true } },
   );
@@ -110,12 +111,18 @@ export default function Search() {
   const [aiUnavailable, setAiUnavailable] = useState(false);
 
   /** Lee la consulta confirmada desde la URL para que sea compartible y recargable. */
-  const query = useMemo(() => {
-    return new URLSearchParams(searchString).get("q")?.trim() ?? "";
+  const { query, designCode } = useMemo(() => {
+    const params = new URLSearchParams(searchString);
+    const designCode = params.get("code")?.trim() ?? "";
+    return { designCode, query: designCode ? "" : params.get("q")?.trim() ?? "" };
   }, [searchString]);
   const normalizedQuery = normalize(query);
   const isSpanish = i18n.language?.startsWith("es") ?? true;
   const copyLanguage = isSpanish ? "es" : "en";
+  const codeProducts = useMemo(
+    () => shopSettings?.shopEnabled === true ? [...(catalogProducts ?? []), ...(shopProducts ?? [])] : [],
+    [shopSettings?.shopEnabled, catalogProducts, shopProducts],
+  );
 
   /** Sincroniza el campo editable cuando el visitante confirma o cambia la URL. */
   useEffect(() => {
@@ -445,6 +452,14 @@ export default function Search() {
             </button>
           </form>
 
+          <DesignCodeSearch
+            code={designCode}
+            products={codeProducts}
+            projects={projects}
+            otherSourcesLoading={shopSettingsLoading || projectsLoading || (shopSettings?.shopEnabled === true && (catalogLoading || shopLoading))}
+            otherSourcesFailed={shopSettingsFailed || projectsFailed || (shopSettings?.shopEnabled === true && (catalogFailed || shopFailed))}
+          />
+
           {/* CTA permanente para convertir una búsqueda en una solicitud de cotización. */}
           <div className="mt-4 flex flex-col gap-4 border border-primary/30 bg-primary/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -457,7 +472,7 @@ export default function Search() {
           </div>
 
           {/* Resultados confirmados o categorías populares cuando aún no hay consulta. */}
-          {normalizedQuery.length >= 2 ? (
+          {designCode ? null : normalizedQuery.length >= 2 ? (
             <div className="mt-12">
               <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-4">
                 <h2 className="font-sans text-xl font-bold tracking-tight">{t("search.results", { count: orderedResults.length, query })}</h2>
