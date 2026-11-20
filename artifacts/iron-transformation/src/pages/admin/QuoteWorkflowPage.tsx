@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
 import {
   getListQuoteWorkflowHistoryQueryKey,
@@ -9,11 +9,10 @@ import {
   type QuoteUpdate,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowRight, Check, Clock3, RotateCcw, Search, ShieldCheck } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, Clock3, RotateCcw, ShieldCheck } from "lucide-react";
 import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/iron-transformation-design-system/components/ui/card";
-import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
@@ -32,8 +31,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/iron-transformation-design-system/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@workspace/iron-transformation-design-system/components/ui/sheet";
 import { QuoteWorkflowHistory } from "@/components/admin/quote-workflow/QuoteWorkflowHistory";
 import { QuoteSummary, QuoteWorkflowStageFields } from "@/components/admin/quote-workflow/QuoteWorkflowStageFields";
+import { QuoteWorkflowDashboard } from "@/components/admin/quote-workflow/QuoteWorkflowDashboard";
 import { useQuoteWorkflowActions } from "@/hooks/useQuoteWorkflowActions";
 
 const STAGES = [
@@ -58,7 +65,6 @@ const LOST_REASONS: QuoteWorkflowLostInputReason[] = [
   "Otro",
 ];
 
-type ListFilter = "active" | "closed" | "reviewed" | "lost" | "all";
 type Notice = { kind: "error" | "success"; message: string } | null;
 
 function errorMessage(error: unknown) {
@@ -69,10 +75,6 @@ function errorMessage(error: unknown) {
 
 function money(value: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
-}
-
-function isLost(item: QuoteWorkflowItem) {
-  return Boolean(item.workflow.lostAt);
 }
 
 function StageStatus({ item, reactivated }: { item: QuoteWorkflowItem; reactivated?: boolean }) {
@@ -366,6 +368,11 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
     return () => window.clearTimeout(timer);
   }, [dirtyVersion, item.quote.id]);
 
+  useEffect(() => () => {
+    void flushQuoteSaveRef.current();
+    void flushSaveRef.current();
+  }, []);
+
   const flushAll = useCallback(async () => {
     const quoteSaved = await flushQuoteSaveRef.current();
     if (!quoteSaved) return false;
@@ -454,7 +461,7 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
   const stageTitle = STAGES[selectedStage] ?? "Cerrada";
   const serverMissingFields = item.workflow.missingFields ?? [];
   return (
-    <div className="min-w-0 space-y-4 xl:col-span-2" data-testid={`quote-workflow-editor-${item.quote.id}`}>
+    <div className="min-w-0 space-y-4" data-testid={`quote-workflow-editor-${item.quote.id}`}>
       <section className="flex flex-col justify-between gap-3 border border-border bg-card p-4 sm:flex-row sm:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -589,36 +596,12 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
 }
 
 export default function QuoteWorkflowPage() {
-  const queryClient = useQueryClient();
   const list = useListQuoteWorkflow();
   const search = useSearch();
   const requestedQuoteId = Number(new URLSearchParams(search).get("quoteId")) || null;
   const [selectedId, setSelectedId] = useState<number | null>(requestedQuoteId);
-  const [filter, setFilter] = useState<ListFilter>(requestedQuoteId ? "all" : "active");
-  const [term, setTerm] = useState("");
-
   const items = list.data?.items ?? [];
-  const filteredItems = useMemo(() => items.filter((item) => {
-    const lost = isLost(item);
-    const autoReviewed = Boolean(item.workflow.autoReviewedAt);
-    const filterMatches = filter === "all"
-      || (filter === "lost"
-        ? lost
-          : filter === "closed"
-            ? item.workflow.stage >= 10 && !lost
-        : filter === "reviewed"
-          ? autoReviewed && !lost && item.workflow.stage < 10
-          : !lost && !autoReviewed && item.workflow.stage < 10);
-    const searchText = `${item.quote.id} ${item.workflow.quoteNumber ?? ""} ${item.quote.customerName} ${item.quote.customerPhone ?? ""} ${item.quote.customerEmail ?? ""} ${item.quote.projectType}`.toLowerCase();
-    return filterMatches && searchText.includes(term.toLowerCase());
-  }), [items, filter, term]);
-  const selected = filteredItems.find((item) => item.quote.id === selectedId)
-    ?? filteredItems.find((item) => item.quote.id === requestedQuoteId)
-    ?? filteredItems[0];
-
-  useEffect(() => {
-    if (selected && selected.quote.id !== selectedId) setSelectedId(selected.quote.id);
-  }, [selected, selectedId]);
+  const selected = items.find((item) => item.quote.id === selectedId);
 
   if (list.isLoading) {
     return (
@@ -682,89 +665,23 @@ export default function QuoteWorkflowPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
-          <aside className="min-w-0 border border-border bg-card" data-testid="quote-workflow-list">
-            <div className="space-y-3 border-b border-border p-3">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input aria-label="Buscar cotización en el flujo" placeholder="Buscar cliente, teléfono o proyecto" value={term} onChange={(event) => setTerm(event.target.value)} className="pl-9" data-testid="input-search-workflow-quotes" />
-              </div>
-              <div
-                className="grid grid-cols-2 gap-2"
-                role="group"
-                aria-label="Filtrar cotizaciones"
-                aria-describedby="workflow-filter-help"
-              >
-                {[
-                  { id: "active" as const, label: "Activas" },
-                  { id: "closed" as const, label: "Cerradas", title: "Incluye los leads nuevos sin contacto cerrados después de siete días." },
-                  { id: "reviewed" as const, label: "Auto-revisadas", title: "Registros antiguos marcados automáticamente para revisión." },
-                  { id: "lost" as const, label: "Perdidas" },
-                  { id: "all" as const, label: "Todas" },
-                ].map((option) => (
-                  <Button
-                    key={option.id}
-                    type="button"
-                    variant={filter === option.id ? "default" : "outline"}
-                    size="sm"
-                    title={option.title}
-                    onClick={() => setFilter(option.id)}
-                    className="h-auto min-h-9 w-full min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center text-xs leading-tight"
-                    data-testid={`button-filter-workflow-${option.id}`}
-                  >
-                    {option.label}
-                  </Button>
-                ))}
-              </div>
-              <p id="workflow-filter-help" className="text-xs leading-relaxed text-muted-foreground">
-                Activas: en seguimiento. Cerradas: etapa final, incluidos los leads sin contacto tras siete días. Auto-revisadas: registros antiguos señalados por el sistema. Perdidas: oportunidades descartadas.
-              </p>
-              <p className="text-xs text-muted-foreground" data-testid="workflow-result-count">{filteredItems.length} de {items.length} cotizaciones</p>
-            </div>
-            <div className="max-h-96 space-y-1 overflow-y-auto p-2">
-              {filteredItems.length === 0 ? (
-                <div className="space-y-2 p-4 text-center" data-testid="quote-workflow-filter-empty">
-                  <p className="text-sm font-semibold">Sin resultados</p>
-                  <p className="text-xs text-muted-foreground">Cambia los filtros o el texto de búsqueda.</p>
-                  <Button variant="outline" size="sm" onClick={() => { setFilter("all"); setTerm(""); }} data-testid="button-clear-workflow-filters">Limpiar filtros</Button>
-                </div>
-              ) : filteredItems.map((item) => (
-                <Button
-                  key={item.quote.id}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedId(item.quote.id)}
-                  className={`h-auto w-full justify-start whitespace-normal border p-3 text-left transition-colors ${selected?.quote.id === item.quote.id ? "border-primary bg-primary/10" : "border-transparent hover:border-border hover:bg-secondary/60"}`}
-                  aria-current={selected?.quote.id === item.quote.id ? "true" : undefined}
-                  data-testid={`workflow-quote-list-item-${item.quote.id}`}
-                >
-                  <div className="w-full min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{item.quote.customerName}</p>
-                      <p className="mt-1 truncate text-xs text-muted-foreground">{item.quote.projectType}</p>
-                    </div>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">#{item.quote.id}</span>
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <Badge variant={item.workflow.overdue ? "destructive" : "secondary"}>Etapa {item.workflow.stage} · {item.workflow.stage >= 10 ? "Cerrada" : STAGES[item.workflow.stage]}</Badge>
-                    <span className="whitespace-nowrap text-xs text-muted-foreground">{item.workflow.daysInStage} d</span>
-                  </div>
-                  <div className="mt-2"><StageStatus item={item} /></div>
-                  </div>
-                </Button>
-              ))}
-            </div>
-          </aside>
-          {selected ? <QuoteWorkflowEditor key={selected.quote.id} item={selected} /> : (
-            <Card className="xl:col-span-2" data-testid="quote-workflow-select-empty">
-              <CardHeader><CardTitle>Selecciona una cotización</CardTitle></CardHeader>
-              <CardContent><p className="text-sm text-muted-foreground">Elige un registro del panel para revisar sus etapas, datos e historial.</p></CardContent>
-            </Card>
-          )}
-        </div>
+        <QuoteWorkflowDashboard items={items} stageLabels={STAGES} onOpenQuote={setSelectedId} />
       )}
+      <Sheet open={Boolean(selected)} onOpenChange={(open) => { if (!open) setSelectedId(null); }}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:w-[90vw] sm:max-w-5xl">
+          {selected && (
+            <>
+              <SheetHeader className="mb-4 pr-8 text-left">
+                <SheetTitle>Detalle y avance de cotización</SheetTitle>
+                <SheetDescription>
+                  {selected.quote.customerName} · Etapa {selected.workflow.stage}: {STAGES[selected.workflow.stage] ?? "Cerrada"}
+                </SheetDescription>
+              </SheetHeader>
+              <QuoteWorkflowEditor key={selected.quote.id} item={selected} />
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
       <footer className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground" data-testid="workflow-legacy-links">
         <span>Las herramientas completas de ventas siguen disponibles en:</span>
         <Link href="/admin/quotes?view=classic" className="font-semibold text-primary underline underline-offset-4" data-testid="link-legacy-quotes-footer">Gestión clásica</Link>
