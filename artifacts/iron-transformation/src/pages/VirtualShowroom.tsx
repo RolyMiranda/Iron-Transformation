@@ -824,7 +824,13 @@ export default function VirtualShowroom() {
                 <Button key={style} type="button" variant="outline" className="srx-pill" aria-pressed={styleFilter === style} onClick={() => setStyleFilter(style)}>{style}</Button>
               ))}
             </div>
-            <p className="sr-only" aria-live="polite">{productsReady ? `${drawerProducts.length} ${spanish ? "diseños" : "designs"}` : (spanish ? "Cargando diseños" : "Loading designs")}</p>
+            <p className="my-3 text-xs text-muted-foreground" aria-live="polite" data-testid="text-showroom-category-count">
+              {!productsReady
+                ? (spanish ? "Cargando diseños..." : "Loading designs...")
+                : search || styleFilter
+                  ? `${drawerProducts.length} / ${categoryProducts.length} ${spanish ? "diseños" : "designs"}`
+                  : `${categoryProducts.length} ${spanish ? "diseños activos" : "active designs"}`}
+            </p>
 
             {productsFailed ? (
               <Alert variant="destructive">
