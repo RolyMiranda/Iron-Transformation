@@ -396,6 +396,7 @@ export default function AdminDashboard() {
       );
       return (quoteQuery.data ?? [])
         .filter((quote) => {
+          if (quote.workflowAutoReviewedAt) return false;
           if (quote.status === "rejected") return false;
           if (quote.status === "pending" || quote.status === "chat-lead") return true;
           const needsFollowUp = ["follow_up", "awaiting_customer", "price_sent", "awaiting_final_price"]

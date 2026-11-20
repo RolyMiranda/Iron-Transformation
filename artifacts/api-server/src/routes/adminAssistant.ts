@@ -8,6 +8,7 @@ import {
   lauraVoiceCallsTable,
   quoteFollowUpUpdatesTable,
   quoteAppointmentsTable,
+  quoteWorkflowsTable,
   quotesTable,
 } from "@workspace/db";
 import { GenerateAdminAssistantSpeechBody } from "@workspace/api-zod";
@@ -226,13 +227,19 @@ async function loadAssistantContext() {
     await Promise.all([
       db.select({ count: sql<number>`count(*)::int` })
         .from(quotesTable)
-        .where(eq(quotesTable.status, "pending")),
+        .leftJoin(quoteWorkflowsTable, eq(quoteWorkflowsTable.quoteId, quotesTable.id))
+        .where(and(
+          eq(quotesTable.status, "pending"),
+          isNull(quoteWorkflowsTable.autoReviewedAt),
+        )),
       db.select({ count: sql<number>`count(*)::int` })
         .from(quotesTable)
+        .leftJoin(quoteWorkflowsTable, eq(quoteWorkflowsTable.quoteId, quotesTable.id))
         .where(and(
           ne(quotesTable.status, "accepted"),
           ne(quotesTable.status, "rejected"),
           ne(quotesTable.followUpStatus, "closed"),
+          isNull(quoteWorkflowsTable.autoReviewedAt),
         )),
       db.select({ count: sql<number>`count(*)::int` })
         .from(chatConversationsTable)
@@ -264,10 +271,12 @@ async function loadAssistantContext() {
         reviewedAt: quotesTable.reviewedAt,
       })
         .from(quotesTable)
+        .leftJoin(quoteWorkflowsTable, eq(quoteWorkflowsTable.quoteId, quotesTable.id))
         .where(and(
           ne(quotesTable.status, "accepted"),
           ne(quotesTable.status, "rejected"),
           ne(quotesTable.followUpStatus, "closed"),
+          isNull(quoteWorkflowsTable.autoReviewedAt),
         ))
         .orderBy(quotesTable.createdAt)
         .limit(12),

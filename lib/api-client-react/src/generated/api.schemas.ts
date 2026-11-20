@@ -2137,6 +2137,8 @@ export interface Quote {
   transactionalSmsConsentAt?: string | null;
   /** @nullable */
   pageSource?: string | null;
+  /** @nullable */
+  gclid?: string | null;
   imageUrls: string[];
   /** @nullable */
   chatHistory?: QuoteChatHistoryItem[] | null;
@@ -2146,7 +2148,144 @@ export interface Quote {
   reviewedAt?: string | null;
   /** @nullable */
   reviewedBy?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 10
+     * @nullable
+     */
+  workflowStage?: number | null;
+  /** @nullable */
+  workflowAutoReviewedAt?: string | null;
   createdAt: string;
+}
+
+export interface QuoteWorkflowData { [key: string]: unknown }
+
+export interface QuoteWorkflow {
+  quoteId: number;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  stage: number;
+  stageEnteredAt: string;
+  data: QuoteWorkflowData;
+  /** @nullable */
+  quoteNumber: string | null;
+  /** @nullable */
+  invoiceNumber: string | null;
+  /** @nullable */
+  autoReviewedAt: string | null;
+  /** @nullable */
+  lostReason: string | null;
+  /** @nullable */
+  lostNote: string | null;
+  /** @nullable */
+  lostAt: string | null;
+  /**
+     * @minimum 0
+     * @maximum 10
+     * @nullable
+     */
+  stageBeforeLoss: number | null;
+  mappedFromLegacy: boolean;
+  overdue: boolean;
+  /** @minimum 0 */
+  daysInStage: number;
+  channel: string;
+  /** @minimum 0 */
+  quoteTotal: number;
+  /** @minimum 0 */
+  balance: number;
+  missingFields: string[];
+}
+
+export interface QuoteWorkflowItem {
+  quote: Quote;
+  workflow: QuoteWorkflow;
+}
+
+export interface QuoteWorkflowDataPatch {
+  data: QuoteWorkflowData;
+}
+
+export type QuoteWorkflowLostInputReason = typeof QuoteWorkflowLostInputReason[keyof typeof QuoteWorkflowLostInputReason];
+
+
+export const QuoteWorkflowLostInputReason = {
+  Precio: 'Precio',
+  Tiempo_de_entrega: 'Tiempo de entrega',
+  Se_fue_con_la_competencia: 'Se fue con la competencia',
+  No_contestó: 'No contestó',
+  Fuera_del_área_de_servicio: 'Fuera del área de servicio',
+  Otro: 'Otro',
+} as const;
+
+export interface QuoteWorkflowLostInput {
+  reason: QuoteWorkflowLostInputReason;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export type QuoteWorkflowHistoryAction = typeof QuoteWorkflowHistoryAction[keyof typeof QuoteWorkflowHistoryAction];
+
+
+export const QuoteWorkflowHistoryAction = {
+  legacy_migration: 'legacy_migration',
+  automatic_mapping: 'automatic_mapping',
+  advance: 'advance',
+  lost: 'lost',
+  reactivate: 'reactivate',
+} as const;
+
+export interface QuoteWorkflowHistory {
+  id: number;
+  quoteId: number;
+  /**
+     * @minimum 0
+     * @maximum 10
+     * @nullable
+     */
+  fromStage: number | null;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  toStage: number;
+  action: QuoteWorkflowHistoryAction;
+  /** @nullable */
+  actor: string | null;
+  /** @nullable */
+  detail: string | null;
+  createdAt: string;
+}
+
+export type QuoteWorkflowMigrationPreviewGroupsItem = {
+  quoteStatus: string;
+  followUpStatus: string;
+  /** @nullable */
+  dossierStatus: string | null;
+  /** @nullable */
+  paymentStatus: string | null;
+  /** @minimum 0 */
+  count: number;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  targetStage: number;
+  targetLabel: string;
+  lost: boolean;
+};
+
+export interface QuoteWorkflowMigrationPreview {
+  initialized: boolean;
+  /** @minimum 0 */
+  total: number;
+  groups: QuoteWorkflowMigrationPreviewGroupsItem[];
 }
 
 export interface QuoteReportSubmittedItem {
@@ -2457,6 +2596,11 @@ export interface QuoteUpdate {
      */
   customerName?: string;
   /**
+     * @maxLength 240
+     * @nullable
+     */
+  siteAddress?: string | null;
+  /**
      * @maxLength 60
      * @nullable
      */
@@ -2466,6 +2610,16 @@ export interface QuoteUpdate {
      * @nullable
      */
   customerEmail?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  siteState?: string | null;
+  /**
+     * @maxLength 10
+     * @nullable
+     */
+  zipCode?: string | null;
   /**
      * @minLength 1
      * @maxLength 200
@@ -4593,6 +4747,17 @@ to: string;
 
 export type ListQuotesParams = {
 status?: string;
+};
+
+export type InitializeQuoteWorkflow200 = {
+  initialized: boolean;
+  migrated: number;
+  total: number;
+};
+
+export type ListQuoteWorkflow200 = {
+  initialized: boolean;
+  items: QuoteWorkflowItem[];
 };
 
 export type SendQuoteReviewEmail200 = {

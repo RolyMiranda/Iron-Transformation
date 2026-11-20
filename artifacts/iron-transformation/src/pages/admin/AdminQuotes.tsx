@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { useDeleteQuote, useGetQuoteAppointmentConfig, useListQuotes, useSendQuoteReviewEmail, useStartManualQuoteVoiceCall, useUpdateQuote, type Quote } from "@workspace/api-client-react";
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, Eye, FileText, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, PhoneCall, Save, Send, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -973,8 +974,12 @@ export default function AdminQuotes() {
     ? null
     : sorted.find((quote) => quote.id === expandedQuote) ?? null;
   const selectedMobileHistory = selectedMobileQuote?.chatHistory ?? [];
-  const awaitingReviewCount = allQuotes.filter((quote) => quote.status === "pending" || quote.status === "chat-lead").length;
-  const reviewedCount = allQuotes.filter((quote) => Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status)).length;
+  const awaitingReviewCount = allQuotes.filter((quote) =>
+    (quote.status === "pending" || quote.status === "chat-lead") && !quote.workflowAutoReviewedAt
+  ).length;
+  const reviewedCount = allQuotes.filter((quote) =>
+    Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status) || Boolean(quote.workflowAutoReviewedAt)
+  ).length;
   const incompleteCount = allQuotes.filter((quote) => !quote.customerPhone && !quote.customerEmail).length;
 
   return (
@@ -984,6 +989,9 @@ export default function AdminQuotes() {
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Solicitudes de cotización</h1>
           <p className="text-muted-foreground">Administra las consultas entrantes de herrería personalizada.</p>
         </div>
+        <Button variant="outline" asChild data-testid="link-primary-quote-workflow">
+          <Link href="/admin/quotes">Abrir flujo de diez pasos</Link>
+        </Button>
         <div className="flex flex-col items-stretch gap-2 sm:items-end">
           <button
             type="button"
@@ -1211,6 +1219,15 @@ export default function AdminQuotes() {
                           )}
                         </td>
                         <td className="min-w-64 px-6 py-4">
+                          {quote.workflowStage != null ? (
+                            <div className="space-y-3" data-testid={`quote-workflow-redirect-${quote.id}`}>
+                              <p className="text-sm font-semibold">Esta cotización ya usa el flujo de diez pasos.</p>
+                              <Button variant="outline" size="sm" asChild>
+                                <Link href={`/admin/quotes?quoteId=${quote.id}`}>Gestionar etapa {quote.workflowStage}</Link>
+                              </Button>
+                            </div>
+                          ) : (
+                          <>
                           <div className="mb-3 flex flex-wrap items-center gap-2">
                             <span className={`inline-flex px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${reviewedStatuses.has(quote.status) ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"}`}>
                               {reviewedStatuses.has(quote.status) ? "Revisión registrada" : "Requiere revisión"}
@@ -1261,6 +1278,8 @@ export default function AdminQuotes() {
                                {creatingDossierId === quote.id ? "Abriendo expediente…" : "Crear / abrir expediente"}
                              </button>
                            )}
+                          </>
+                          )}
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex flex-col items-end gap-2">

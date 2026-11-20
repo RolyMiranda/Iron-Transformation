@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { createHash, randomBytes } from "node:crypto";
-import { db, quotesTable, ordersTable, customersTable, adminUsersTable, adminPasswordSetupTokensTable } from "@workspace/db";
+import { db, quotesTable, quoteWorkflowsTable, ordersTable, customersTable, adminUsersTable, adminPasswordSetupTokensTable } from "@workspace/db";
 import { and, eq, count, ne, desc, isNull, gte, gt } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
@@ -341,12 +341,18 @@ router.get("/admin/stats", adminAuth, async (_req, res): Promise<void> => {
     db
       .select({ count: count() })
       .from(quotesTable)
-      .where(eq(quotesTable.status, "pending")),
+      .leftJoin(quoteWorkflowsTable, eq(quoteWorkflowsTable.quoteId, quotesTable.id))
+      .where(and(
+        eq(quotesTable.status, "pending"),
+        isNull(quoteWorkflowsTable.autoReviewedAt),
+      )),
     db
       .select({ count: count() })
       .from(quotesTable)
+      .leftJoin(quoteWorkflowsTable, eq(quoteWorkflowsTable.quoteId, quotesTable.id))
       .where(and(
         eq(quotesTable.status, "pending"),
+        isNull(quoteWorkflowsTable.autoReviewedAt),
         gte(quotesTable.createdAt, getQuoteNotificationRetentionCutoff()),
       )),
   ]);
@@ -363,7 +369,11 @@ router.get("/admin/stats", adminAuth, async (_req, res): Promise<void> => {
   const [chatLeadsResult] = await db
     .select({ count: count() })
     .from(quotesTable)
-    .where(eq(quotesTable.status, "chat-lead"));
+    .leftJoin(quoteWorkflowsTable, eq(quoteWorkflowsTable.quoteId, quotesTable.id))
+    .where(and(
+      eq(quotesTable.status, "chat-lead"),
+      isNull(quoteWorkflowsTable.autoReviewedAt),
+    ));
 
   const [completedProjectsResult] = await db
     .select({ count: count() })

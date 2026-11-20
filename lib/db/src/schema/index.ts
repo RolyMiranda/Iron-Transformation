@@ -10,6 +10,7 @@ export * from "./portfolioCollections";
 export * from "./quotes";
 export * from "./quoteDrafts";
 export * from "./quoteFollowUpUpdates";
+export * from "./quoteWorkflows";
 export * from "./voiceCalls";
 export * from "./orders";
 export * from "./customers";

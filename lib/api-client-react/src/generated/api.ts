@@ -93,6 +93,7 @@ import type {
   GoogleBusinessProfileStatus,
   GoogleBusinessProfileSyncResult,
   HealthStatus,
+  InitializeQuoteWorkflow200,
   LauraVoiceCall,
   LauraVoiceCallBulkActionRequest,
   LauraVoiceCallBulkActionResult,
@@ -118,6 +119,7 @@ import type {
   ListPortfolioParams,
   ListProductsParams,
   ListProjectDossiersParams,
+  ListQuoteWorkflow200,
   ListQuotesParams,
   ListSeoContentDraftsParams,
   ListShowroomProducts200Item,
@@ -173,6 +175,11 @@ import type {
   QuoteReviewEmail,
   QuoteSubmissionFiltered,
   QuoteUpdate,
+  QuoteWorkflowDataPatch,
+  QuoteWorkflowHistory,
+  QuoteWorkflowItem,
+  QuoteWorkflowLostInput,
+  QuoteWorkflowMigrationPreview,
   ReplayChunkInput,
   ReplayConsentRevokedInput,
   ReplayEventsResponse,
@@ -7324,6 +7331,637 @@ export const useCreateQuote = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateQuoteMutationOptions(options));
     }
+
+export const getGetQuoteWorkflowMigrationPreviewUrl = () => {
+
+
+
+
+  return `/api/quotes/workflow/migration-preview`
+}
+
+/**
+ * @summary Preview legacy quote stage mapping
+ */
+export const getQuoteWorkflowMigrationPreview = async ( options?: Parameters<typeof customFetch>[1]): Promise<QuoteWorkflowMigrationPreview> => {
+
+  return customFetch<QuoteWorkflowMigrationPreview>(getGetQuoteWorkflowMigrationPreviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuoteWorkflowMigrationPreviewQueryKey = () => {
+    return [
+    `/api/quotes/workflow/migration-preview`
+    ] as const;
+    }
+
+
+export const getGetQuoteWorkflowMigrationPreviewQueryOptions = <TData = Awaited<ReturnType<typeof getQuoteWorkflowMigrationPreview>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteWorkflowMigrationPreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuoteWorkflowMigrationPreviewQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuoteWorkflowMigrationPreview>>> = ({ signal }) => getQuoteWorkflowMigrationPreview({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuoteWorkflowMigrationPreview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetQuoteWorkflowMigrationPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getQuoteWorkflowMigrationPreview>>>
+export type GetQuoteWorkflowMigrationPreviewQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Preview legacy quote stage mapping
+ */
+
+export function useGetQuoteWorkflowMigrationPreview<TData = Awaited<ReturnType<typeof getQuoteWorkflowMigrationPreview>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteWorkflowMigrationPreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetQuoteWorkflowMigrationPreviewQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getInitializeQuoteWorkflowUrl = () => {
+
+
+
+
+  return `/api/quotes/workflow/initialize`
+}
+
+/**
+ * @summary Initialize the ten-step workflow for existing quotes
+ */
+export const initializeQuoteWorkflow = async ( options?: Parameters<typeof customFetch>[1]): Promise<InitializeQuoteWorkflow200> => {
+
+  return customFetch<InitializeQuoteWorkflow200>(getInitializeQuoteWorkflowUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInitializeQuoteWorkflowMutationKey = () => ['initializeQuoteWorkflow'] as const;
+
+export const getInitializeQuoteWorkflowMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof initializeQuoteWorkflow>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof initializeQuoteWorkflow>>, TError,void, TContext> => {
+
+const mutationKey = getInitializeQuoteWorkflowMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof initializeQuoteWorkflow>>, void> = () => {
+
+
+          return  initializeQuoteWorkflow(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InitializeQuoteWorkflowMutationResult = NonNullable<Awaited<ReturnType<typeof initializeQuoteWorkflow>>>
+
+    export type InitializeQuoteWorkflowMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Initialize the ten-step workflow for existing quotes
+ */
+export const useInitializeQuoteWorkflow = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof initializeQuoteWorkflow>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof initializeQuoteWorkflow>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getInitializeQuoteWorkflowMutationOptions(options));
+    }
+
+export const getListQuoteWorkflowUrl = () => {
+
+
+
+
+  return `/api/quotes/workflow`
+}
+
+/**
+ * @summary List quotes with their ten-step workflow
+ */
+export const listQuoteWorkflow = async ( options?: Parameters<typeof customFetch>[1]): Promise<ListQuoteWorkflow200> => {
+
+  return customFetch<ListQuoteWorkflow200>(getListQuoteWorkflowUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListQuoteWorkflowQueryKey = () => {
+    return [
+    `/api/quotes/workflow`
+    ] as const;
+    }
+
+
+export const getListQuoteWorkflowQueryOptions = <TData = Awaited<ReturnType<typeof listQuoteWorkflow>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQuoteWorkflow>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListQuoteWorkflowQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listQuoteWorkflow>>> = ({ signal }) => listQuoteWorkflow({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listQuoteWorkflow>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListQuoteWorkflowQueryResult = NonNullable<Awaited<ReturnType<typeof listQuoteWorkflow>>>
+export type ListQuoteWorkflowQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List quotes with their ten-step workflow
+ */
+
+export function useListQuoteWorkflow<TData = Awaited<ReturnType<typeof listQuoteWorkflow>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQuoteWorkflow>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListQuoteWorkflowQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateQuoteWorkflowDataUrl = (id: number,) => {
+
+
+
+
+  return `/api/quotes/${id}/workflow`
+}
+
+/**
+ * @summary Save workflow fields for the current or a completed step
+ */
+export const updateQuoteWorkflowData = async (id: number,
+    quoteWorkflowDataPatch: QuoteWorkflowDataPatch, options?: Parameters<typeof customFetch>[1]): Promise<QuoteWorkflowItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuoteWorkflowItem>(getUpdateQuoteWorkflowDataUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quoteWorkflowDataPatch)
+  }
+);}
+
+
+
+
+
+export const getUpdateQuoteWorkflowDataMutationKey = () => ['updateQuoteWorkflowData'] as const;
+
+export const getUpdateQuoteWorkflowDataMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuoteWorkflowData>>, TError,UpdateQuoteWorkflowDataMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateQuoteWorkflowData>>, TError,UpdateQuoteWorkflowDataMutationVariables, TContext> => {
+
+const mutationKey = getUpdateQuoteWorkflowDataMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateQuoteWorkflowData>>, UpdateQuoteWorkflowDataMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateQuoteWorkflowData(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateQuoteWorkflowDataMutationResult = NonNullable<Awaited<ReturnType<typeof updateQuoteWorkflowData>>>
+    export type UpdateQuoteWorkflowDataMutationBody = BodyType<QuoteWorkflowDataPatch>
+    export type UpdateQuoteWorkflowDataMutationError = ErrorType<void>
+    export type UpdateQuoteWorkflowDataMutationVariables = {id: number;data: BodyType<QuoteWorkflowDataPatch>}
+
+    /**
+ * @summary Save workflow fields for the current or a completed step
+ */
+export const useUpdateQuoteWorkflowData = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuoteWorkflowData>>, TError,UpdateQuoteWorkflowDataMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateQuoteWorkflowData>>,
+        TError,
+        UpdateQuoteWorkflowDataMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateQuoteWorkflowDataMutationOptions(options));
+    }
+
+export const getAdvanceQuoteWorkflowUrl = (id: number,) => {
+
+
+
+
+  return `/api/quotes/${id}/workflow/advance`
+}
+
+/**
+ * @summary Advance one step after server-side validation
+ */
+export const advanceQuoteWorkflow = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<QuoteWorkflowItem> => {
+
+  return customFetch<QuoteWorkflowItem>(getAdvanceQuoteWorkflowUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdvanceQuoteWorkflowMutationKey = () => ['advanceQuoteWorkflow'] as const;
+
+export const getAdvanceQuoteWorkflowMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advanceQuoteWorkflow>>, TError,AdvanceQuoteWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof advanceQuoteWorkflow>>, TError,AdvanceQuoteWorkflowMutationVariables, TContext> => {
+
+const mutationKey = getAdvanceQuoteWorkflowMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof advanceQuoteWorkflow>>, AdvanceQuoteWorkflowMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  advanceQuoteWorkflow(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdvanceQuoteWorkflowMutationResult = NonNullable<Awaited<ReturnType<typeof advanceQuoteWorkflow>>>
+
+    export type AdvanceQuoteWorkflowMutationError = ErrorType<void>
+    export type AdvanceQuoteWorkflowMutationVariables = {id: number}
+
+    /**
+ * @summary Advance one step after server-side validation
+ */
+export const useAdvanceQuoteWorkflow = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advanceQuoteWorkflow>>, TError,AdvanceQuoteWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof advanceQuoteWorkflow>>,
+        TError,
+        AdvanceQuoteWorkflowMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAdvanceQuoteWorkflowMutationOptions(options));
+    }
+
+export const getMarkQuoteWorkflowLostUrl = (id: number,) => {
+
+
+
+
+  return `/api/quotes/${id}/workflow/lose`
+}
+
+/**
+ * @summary Mark a quote lost with a required reason
+ */
+export const markQuoteWorkflowLost = async (id: number,
+    quoteWorkflowLostInput: QuoteWorkflowLostInput, options?: Parameters<typeof customFetch>[1]): Promise<QuoteWorkflowItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuoteWorkflowItem>(getMarkQuoteWorkflowLostUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quoteWorkflowLostInput)
+  }
+);}
+
+
+
+
+
+export const getMarkQuoteWorkflowLostMutationKey = () => ['markQuoteWorkflowLost'] as const;
+
+export const getMarkQuoteWorkflowLostMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markQuoteWorkflowLost>>, TError,MarkQuoteWorkflowLostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markQuoteWorkflowLost>>, TError,MarkQuoteWorkflowLostMutationVariables, TContext> => {
+
+const mutationKey = getMarkQuoteWorkflowLostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markQuoteWorkflowLost>>, MarkQuoteWorkflowLostMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  markQuoteWorkflowLost(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkQuoteWorkflowLostMutationResult = NonNullable<Awaited<ReturnType<typeof markQuoteWorkflowLost>>>
+    export type MarkQuoteWorkflowLostMutationBody = BodyType<QuoteWorkflowLostInput>
+    export type MarkQuoteWorkflowLostMutationError = ErrorType<void>
+    export type MarkQuoteWorkflowLostMutationVariables = {id: number;data: BodyType<QuoteWorkflowLostInput>}
+
+    /**
+ * @summary Mark a quote lost with a required reason
+ */
+export const useMarkQuoteWorkflowLost = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markQuoteWorkflowLost>>, TError,MarkQuoteWorkflowLostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markQuoteWorkflowLost>>,
+        TError,
+        MarkQuoteWorkflowLostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkQuoteWorkflowLostMutationOptions(options));
+    }
+
+export const getReactivateQuoteWorkflowUrl = (id: number,) => {
+
+
+
+
+  return `/api/quotes/${id}/workflow/reactivate`
+}
+
+/**
+ * @summary Reactivate a lost quote at its previous stage
+ */
+export const reactivateQuoteWorkflow = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<QuoteWorkflowItem> => {
+
+  return customFetch<QuoteWorkflowItem>(getReactivateQuoteWorkflowUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReactivateQuoteWorkflowMutationKey = () => ['reactivateQuoteWorkflow'] as const;
+
+export const getReactivateQuoteWorkflowMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reactivateQuoteWorkflow>>, TError,ReactivateQuoteWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reactivateQuoteWorkflow>>, TError,ReactivateQuoteWorkflowMutationVariables, TContext> => {
+
+const mutationKey = getReactivateQuoteWorkflowMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reactivateQuoteWorkflow>>, ReactivateQuoteWorkflowMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  reactivateQuoteWorkflow(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReactivateQuoteWorkflowMutationResult = NonNullable<Awaited<ReturnType<typeof reactivateQuoteWorkflow>>>
+
+    export type ReactivateQuoteWorkflowMutationError = ErrorType<void>
+    export type ReactivateQuoteWorkflowMutationVariables = {id: number}
+
+    /**
+ * @summary Reactivate a lost quote at its previous stage
+ */
+export const useReactivateQuoteWorkflow = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reactivateQuoteWorkflow>>, TError,ReactivateQuoteWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reactivateQuoteWorkflow>>,
+        TError,
+        ReactivateQuoteWorkflowMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReactivateQuoteWorkflowMutationOptions(options));
+    }
+
+export const getListQuoteWorkflowHistoryUrl = (id: number,) => {
+
+
+
+
+  return `/api/quotes/${id}/workflow-history`
+}
+
+/**
+ * @summary List stage changes for a quote
+ */
+export const listQuoteWorkflowHistory = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<QuoteWorkflowHistory[]> => {
+
+  return customFetch<QuoteWorkflowHistory[]>(getListQuoteWorkflowHistoryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListQuoteWorkflowHistoryQueryKey = (id: number,) => {
+    return [
+    `/api/quotes/${id}/workflow-history`
+    ] as const;
+    }
+
+
+export const getListQuoteWorkflowHistoryQueryOptions = <TData = Awaited<ReturnType<typeof listQuoteWorkflowHistory>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQuoteWorkflowHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListQuoteWorkflowHistoryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listQuoteWorkflowHistory>>> = ({ signal }) => listQuoteWorkflowHistory(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listQuoteWorkflowHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListQuoteWorkflowHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof listQuoteWorkflowHistory>>>
+export type ListQuoteWorkflowHistoryQueryError = ErrorType<void>
+
+
+/**
+ * @summary List stage changes for a quote
+ */
+
+export function useListQuoteWorkflowHistory<TData = Awaited<ReturnType<typeof listQuoteWorkflowHistory>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQuoteWorkflowHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListQuoteWorkflowHistoryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetQuoteFollowUpAlertsUrl = () => {
 

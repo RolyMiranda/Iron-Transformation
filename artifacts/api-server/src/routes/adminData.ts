@@ -22,6 +22,8 @@ import {
   portfolioTable,
   productsTable,
   quotesTable,
+  quoteWorkflowsTable,
+  quoteWorkflowHistoryTable,
   redirectsTable,
   reviewRequestsTable,
   reviewSettingsTable,
@@ -59,6 +61,9 @@ type BackupRecord = Record<string, unknown>;
 const IMPORT_DATE_KEYS = new Set([
   "createdAt",
   "updatedAt",
+  "stageEnteredAt",
+  "autoReviewedAt",
+  "lostAt",
   "reviewedAt",
   "completedAt",
   "sentAt",
@@ -101,6 +106,8 @@ const serialTableNames = [
   "products",
   "customers",
   "quotes",
+  "quote_workflows",
+  "quote_workflow_history",
   "orders",
   "portfolio_projects",
   "portfolio_collections",
@@ -134,7 +141,7 @@ const serialTableNames = [
 ] as const;
 
 const importPayloadSchema = z.object({
-  backupVersion: z.number().int().min(3).max(3),
+  backupVersion: z.number().int().min(3).max(4),
   scope: z.literal("portable-admin-data"),
 }).passthrough();
 
@@ -228,7 +235,7 @@ async function synchronizeImportedSequences(tx: any) {
 }
 
 const BACKUP_GROUPS: Record<string, string[]> = {
-  operations: ["products", "customers", "quotes", "orders"],
+  operations: ["products", "customers", "quotes", "quoteWorkflows", "quoteWorkflowHistory", "orders"],
   portfolio: ["portfolio", "portfolioCollections", "portfolioProjectCollections", "homeGalleryImages"],
   content: ["heroSlides", "marketingPosts", "redirects", "sitePages", "sitePageProjects", "socialSettings"],
   marketing: [
@@ -257,6 +264,8 @@ router.get("/admin/data-backup", fullAdminAuth, async (req, res): Promise<void> 
     adminUsers,
     products,
     quotes,
+    quoteWorkflows,
+    quoteWorkflowHistory,
     orders,
     customers,
     portfolio,
@@ -300,6 +309,8 @@ router.get("/admin/data-backup", fullAdminAuth, async (req, res): Promise<void> 
     }).from(adminUsersTable),
     db.select().from(productsTable),
     db.select().from(quotesTable),
+    db.select().from(quoteWorkflowsTable),
+    db.select().from(quoteWorkflowHistoryTable),
     db.select().from(ordersTable),
     db.select().from(customersTable),
     db.select().from(portfolioTable),
@@ -348,6 +359,8 @@ router.get("/admin/data-backup", fullAdminAuth, async (req, res): Promise<void> 
     adminUsers,
     products,
     quotes,
+    quoteWorkflows,
+    quoteWorkflowHistory,
     orders: withoutKeysFromRows(orders, ["stripePaymentIntentId", "shippingRateId", "shippingLabelUrl"]),
     customers,
     portfolio,
@@ -388,7 +401,7 @@ router.get("/admin/data-backup", fullAdminAuth, async (req, res): Promise<void> 
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Content-Disposition", `attachment; filename="iron-transformation-data-backup-${requestedGroup || "full"}-${fileDate}.json"`);
   res.json({
-    backupVersion: 3,
+    backupVersion: 4,
     generatedAt,
     scope: "portable-admin-data",
     backupGroup: requestedGroup || "full",
@@ -434,6 +447,8 @@ router.post("/admin/data-backup/import", fullAdminAuth, async (req, res): Promis
       await add("products", productsTable);
       await add("customers", customersTable);
       await add("quotes", quotesTable);
+      await add("quoteWorkflows", quoteWorkflowsTable);
+      await add("quoteWorkflowHistory", quoteWorkflowHistoryTable);
       await add("orders", ordersTable);
       const portfolioRows = importRows(payload, "portfolio");
       counts.portfolio = await insertImportedRows(tx, portfolioTable, portfolioRows);

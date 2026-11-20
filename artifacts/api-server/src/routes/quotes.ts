@@ -14,6 +14,8 @@ import {
   quotesTable,
   quoteDraftsTable,
   quoteFollowUpUpdatesTable,
+  quoteWorkflowsTable,
+  quoteWorkflowHistoryTable,
   quoteAppointmentsTable,
   lauraVoiceCallsTable,
   reviewSettingsTable,
@@ -166,6 +168,8 @@ const backupPayloadSchema = z.object({
   chatConversations: z.array(z.record(z.string(), z.unknown())).default([]),
   chatMessages: z.array(z.record(z.string(), z.unknown())).default([]),
   quoteFollowUpUpdates: z.array(z.record(z.string(), z.unknown())).default([]),
+  quoteWorkflows: z.array(z.record(z.string(), z.unknown())).default([]),
+  quoteWorkflowHistory: z.array(z.record(z.string(), z.unknown())).default([]),
 }).passthrough();
 
 const quoteFollowUpStatuses = [
@@ -1272,16 +1276,25 @@ router.get("/quotes", adminAuth, async (req, res): Promise<void> => {
   const conditions: SQL[] = [];
   if (query.data.status) conditions.push(eq(quotesTable.status, query.data.status));
   const quotes = await db
-    .select({ quote: quotesTable, orderId: ordersTable.id, orderNumber: ordersTable.orderNumber })
+    .select({
+      quote: quotesTable,
+      orderId: ordersTable.id,
+      orderNumber: ordersTable.orderNumber,
+      workflowStage: quoteWorkflowsTable.stage,
+      workflowAutoReviewedAt: quoteWorkflowsTable.autoReviewedAt,
+    })
     .from(quotesTable)
     .leftJoin(ordersTable, eq(ordersTable.quoteId, quotesTable.id))
+    .leftJoin(quoteWorkflowsTable, eq(quoteWorkflowsTable.quoteId, quotesTable.id))
     .where(conditions.length ? conditions[0] : undefined)
     .orderBy(quotesTable.createdAt);
-  res.json(quotes.map(({ quote, orderId, orderNumber }) => ({
+  res.json(quotes.map(({ quote, orderId, orderNumber, workflowStage, workflowAutoReviewedAt }) => ({
     ...quote,
     imageUrls: quoteAttachmentPaths(quote),
     orderId: orderId ?? quote.orderId ?? null,
     orderNumber: orderNumber ?? null,
+    workflowStage: workflowStage ?? null,
+    workflowAutoReviewedAt: workflowAutoReviewedAt?.toISOString() ?? null,
     createdAt: quote.createdAt.toISOString(),
   })));
 });
@@ -1465,6 +1478,10 @@ router.post("/quotes/:id/follow-up-updates", adminAuth, async (req, res): Promis
     res.status(404).json({ error: "Quote not found" });
     return;
   }
+  const [workflow] = await db.select({ id: quoteWorkflowsTable.id })
+    .from(quoteWorkflowsTable)
+    .where(eq(quoteWorkflowsTable.quoteId, quote.id))
+    .limit(1);
 
   const followUpStatus = parsed.data.followUpStatus;
   const note = parsed.data.note?.trim() || null;
@@ -1473,6 +1490,10 @@ router.post("/quotes/:id/follow-up-updates", adminAuth, async (req, res): Promis
   const statusChanged = followUpStatus !== previousFollowUpStatus;
   const dateChanged = requestedVisitAt !== null
     && requestedVisitAt.getTime() !== quote.followUpVisitAt?.getTime();
+  if (workflow && (statusChanged || dateChanged)) {
+    res.status(409).json({ error: "El avance de esta cotización se registra en el flujo de diez pasos." });
+    return;
+  }
   if (!statusChanged && !note && !dateChanged) {
     res.status(400).json({ error: "Add a note, change the follow-up status, or set a visit date." });
     return;
@@ -1525,25 +1546,29 @@ router.post("/quotes/:id/follow-up-updates", adminAuth, async (req, res): Promis
 });
 
 router.get("/quotes/backup", adminAuth, async (_req, res): Promise<void> => {
-  const [quotes, orders, chatConversations, chatMessages, quoteFollowUpUpdates] = await Promise.all([
+  const [quotes, orders, chatConversations, chatMessages, quoteFollowUpUpdates, quoteWorkflows, quoteWorkflowHistory] = await Promise.all([
     db.select().from(quotesTable).orderBy(quotesTable.createdAt),
     db.select().from(ordersTable).orderBy(ordersTable.createdAt),
     db.select().from(chatConversationsTable).orderBy(chatConversationsTable.createdAt),
     db.select().from(chatMessagesTable).orderBy(chatMessagesTable.createdAt),
     db.select().from(quoteFollowUpUpdatesTable).orderBy(quoteFollowUpUpdatesTable.createdAt),
+    db.select().from(quoteWorkflowsTable).orderBy(quoteWorkflowsTable.quoteId),
+    db.select().from(quoteWorkflowHistoryTable).orderBy(quoteWorkflowHistoryTable.createdAt),
   ]);
 
   const generatedAt = new Date().toISOString();
   const fileDate = generatedAt.slice(0, 19).replace(/[T:]/g, "-");
   res.setHeader("Content-Disposition", `attachment; filename="iron-transformation-quotes-backup-${fileDate}.json"`);
   res.json({
-    backupVersion: 2,
+    backupVersion: 3,
     generatedAt,
     quotes,
     orders,
     chatConversations,
     chatMessages,
     quoteFollowUpUpdates,
+    quoteWorkflows,
+    quoteWorkflowHistory,
   });
 });
 
@@ -1704,6 +1729,65 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
         }
       }
 
+      const workflowQuoteIds = new Set<number>();
+      for (const record of parsed.data.quoteWorkflows) {
+        const quoteId = backupInteger(record, "quoteId");
+        if (quoteId === null || !quoteIds.has(quoteId)) continue;
+        const stage = backupInteger(record, "stage");
+        if (stage === null || stage < 0 || stage > 10) continue;
+        const createdAt = backupDate(record, "createdAt", new Date()) ?? new Date();
+        const values = {
+          stage,
+          stageEnteredAt: backupDate(record, "stageEnteredAt", createdAt) ?? createdAt,
+          data: record.data && typeof record.data === "object" && !Array.isArray(record.data)
+            ? record.data as Record<string, unknown>
+            : {},
+          quoteNumber: backupNullableString(record, "quoteNumber"),
+          invoiceNumber: backupNullableString(record, "invoiceNumber"),
+          autoReviewedAt: backupDate(record, "autoReviewedAt"),
+          lostReason: backupNullableString(record, "lostReason"),
+          lostNote: backupNullableString(record, "lostNote"),
+          lostAt: backupDate(record, "lostAt"),
+          stageBeforeLoss: backupInteger(record, "stageBeforeLoss"),
+          mappedFromLegacy: backupBoolean(record, "mappedFromLegacy"),
+          updatedAt: backupDate(record, "updatedAt", createdAt) ?? createdAt,
+        };
+        const id = backupInteger(record, "id");
+        await tx.insert(quoteWorkflowsTable).values({
+          ...(id ? { id } : {}),
+          quoteId,
+          ...values,
+          createdAt,
+        }).onConflictDoUpdate({
+          target: quoteWorkflowsTable.quoteId,
+          set: values,
+        });
+        workflowQuoteIds.add(quoteId);
+      }
+
+      const workflowHistoryIds = new Set<number>();
+      for (const record of parsed.data.quoteWorkflowHistory) {
+        const id = backupInteger(record, "id");
+        const quoteId = backupInteger(record, "quoteId");
+        const toStage = backupInteger(record, "toStage");
+        if (id === null || quoteId === null || !quoteIds.has(quoteId) || toStage === null || toStage < 0 || toStage > 10) continue;
+        const createdAt = backupDate(record, "createdAt", new Date()) ?? new Date();
+        const values = {
+          quoteId,
+          fromStage: backupInteger(record, "fromStage"),
+          toStage,
+          action: backupString(record, "action", "advance"),
+          actor: backupNullableString(record, "actor"),
+          detail: backupNullableString(record, "detail"),
+          createdAt,
+        };
+        await tx.insert(quoteWorkflowHistoryTable).values({ id, ...values }).onConflictDoUpdate({
+          target: quoteWorkflowHistoryTable.id,
+          set: values,
+        });
+        workflowHistoryIds.add(id);
+      }
+
       const conversationIds = new Map<number, number>();
       for (const record of parsed.data.chatConversations) {
         const publicId = backupString(record, "publicId");
@@ -1761,6 +1845,8 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
 
       await tx.execute(sql`SELECT setval(pg_get_serial_sequence('quotes', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM quotes), 1), 1), true)`);
       await tx.execute(sql`SELECT setval(pg_get_serial_sequence('quote_follow_up_updates', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM quote_follow_up_updates), 1), 1), true)`);
+      await tx.execute(sql`SELECT setval(pg_get_serial_sequence('quote_workflows', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM quote_workflows), 1), 1), true)`);
+      await tx.execute(sql`SELECT setval(pg_get_serial_sequence('quote_workflow_history', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM quote_workflow_history), 1), 1), true)`);
       return {
         quotes: quoteIds.size,
         followUpUpdates: followUpUpdateIds.size,
@@ -1768,6 +1854,8 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
         conversations: conversationIds.size,
         messages: importedMessages,
         quoteDates: quoteDates.size,
+        quoteWorkflows: workflowQuoteIds.size,
+        quoteWorkflowHistory: workflowHistoryIds.size,
       };
     });
 
@@ -1781,6 +1869,15 @@ router.delete("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
   const params = DeleteQuoteParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [workflow] = await db.select({ id: quoteWorkflowsTable.id })
+    .from(quoteWorkflowsTable)
+    .where(eq(quoteWorkflowsTable.quoteId, params.data.id))
+    .limit(1);
+  if (workflow) {
+    res.status(409).json({ error: "Las cotizaciones con historial no se eliminan. Márcala como perdida para conservar el registro." });
     return;
   }
 
@@ -1812,6 +1909,14 @@ router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
   const [currentQuote] = await db.select().from(quotesTable).where(eq(quotesTable.id, params.data.id)).limit(1);
   if (!currentQuote) { res.status(404).json({ error: "Quote not found" }); return; }
   const edits = parsed.data;
+  const [workflow] = await db.select({ stage: quoteWorkflowsTable.stage })
+    .from(quoteWorkflowsTable)
+    .where(eq(quoteWorkflowsTable.quoteId, currentQuote.id))
+    .limit(1);
+  if (workflow && edits.status !== undefined && edits.status !== currentQuote.status) {
+    res.status(409).json({ error: "El avance de esta cotización se registra en el flujo de diez pasos." });
+    return;
+  }
   if (edits.customerName !== undefined && !edits.customerName.trim()
     || edits.projectType !== undefined && !edits.projectType.trim()) {
     res.status(400).json({ error: "El nombre y tipo de proyecto no pueden estar vacíos." }); return;

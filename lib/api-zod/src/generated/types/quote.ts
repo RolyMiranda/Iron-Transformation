@@ -101,6 +101,8 @@ export interface Quote {
   transactionalSmsConsentAt?: Date | null;
   /** @nullable */
   pageSource?: string | null;
+  /** @nullable */
+  gclid?: string | null;
   imageUrls: string[];
   /** @nullable */
   chatHistory?: QuoteChatHistoryItem[] | null;
@@ -110,5 +112,13 @@ export interface Quote {
   reviewedAt?: Date | null;
   /** @nullable */
   reviewedBy?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 10
+     * @nullable
+     */
+  workflowStage?: number | null;
+  /** @nullable */
+  workflowAutoReviewedAt?: Date | null;
   createdAt: string;
 }

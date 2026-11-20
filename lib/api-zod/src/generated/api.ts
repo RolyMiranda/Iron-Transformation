@@ -3107,6 +3107,9 @@ export const listQuotesResponseStairRailingCatalogCodeMax = 40;
 
 export const listQuotesResponseStairRailingCatalogNameMax = 160;
 
+export const listQuotesResponseWorkflowStageMin = 0;
+export const listQuotesResponseWorkflowStageMax = 10;
+
 
 
 export const ListQuotesResponseItem = zod.object({
@@ -3153,6 +3156,7 @@ export const ListQuotesResponseItem = zod.object({
   "transactionalSmsConsent": zod.boolean().nullish(),
   "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
   "role": zod.string(),
@@ -3161,6 +3165,8 @@ export const ListQuotesResponseItem = zod.object({
   "adminNotes": zod.string().nullish(),
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(listQuotesResponseWorkflowStageMin).max(listQuotesResponseWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 })
 export const ListQuotesResponse = zod.array(ListQuotesResponseItem)
@@ -3266,6 +3272,9 @@ export const createQuoteResponseStairRailingCatalogCodeMax = 40;
 
 export const createQuoteResponseStairRailingCatalogNameMax = 160;
 
+export const createQuoteResponseWorkflowStageMin = 0;
+export const createQuoteResponseWorkflowStageMax = 10;
+
 
 
 export const CreateQuoteResponse = zod.object({
@@ -3312,6 +3321,7 @@ export const CreateQuoteResponse = zod.object({
   "transactionalSmsConsent": zod.boolean().nullish(),
   "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
   "role": zod.string(),
@@ -3320,8 +3330,673 @@ export const CreateQuoteResponse = zod.object({
   "adminNotes": zod.string().nullish(),
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(createQuoteResponseWorkflowStageMin).max(createQuoteResponseWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 })
+
+
+/**
+ * @summary Preview legacy quote stage mapping
+ */
+export const getQuoteWorkflowMigrationPreviewResponseTotalMin = 0;
+
+export const getQuoteWorkflowMigrationPreviewResponseGroupsItemCountMin = 0;
+
+export const getQuoteWorkflowMigrationPreviewResponseGroupsItemTargetStageMin = 0;
+export const getQuoteWorkflowMigrationPreviewResponseGroupsItemTargetStageMax = 10;
+
+
+
+export const GetQuoteWorkflowMigrationPreviewResponse = zod.object({
+  "initialized": zod.boolean(),
+  "total": zod.number().min(getQuoteWorkflowMigrationPreviewResponseTotalMin),
+  "groups": zod.array(zod.object({
+  "quoteStatus": zod.string(),
+  "followUpStatus": zod.string(),
+  "dossierStatus": zod.string().nullable(),
+  "paymentStatus": zod.string().nullable(),
+  "count": zod.number().min(getQuoteWorkflowMigrationPreviewResponseGroupsItemCountMin),
+  "targetStage": zod.number().min(getQuoteWorkflowMigrationPreviewResponseGroupsItemTargetStageMin).max(getQuoteWorkflowMigrationPreviewResponseGroupsItemTargetStageMax),
+  "targetLabel": zod.string(),
+  "lost": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Initialize the ten-step workflow for existing quotes
+ */
+export const InitializeQuoteWorkflowResponse = zod.object({
+  "initialized": zod.boolean(),
+  "migrated": zod.number(),
+  "total": zod.number()
+})
+
+
+/**
+ * @summary List quotes with their ten-step workflow
+ */
+export const listQuoteWorkflowResponseItemsItemQuoteGateCatalogCodeMax = 40;
+
+export const listQuoteWorkflowResponseItemsItemQuoteGateCatalogNameMax = 160;
+
+export const listQuoteWorkflowResponseItemsItemQuoteFenceCatalogCodeMax = 40;
+
+export const listQuoteWorkflowResponseItemsItemQuoteFenceCatalogNameMax = 160;
+
+export const listQuoteWorkflowResponseItemsItemQuoteStairRailingCatalogCodeMax = 40;
+
+export const listQuoteWorkflowResponseItemsItemQuoteStairRailingCatalogNameMax = 160;
+
+export const listQuoteWorkflowResponseItemsItemQuoteWorkflowStageMin = 0;
+export const listQuoteWorkflowResponseItemsItemQuoteWorkflowStageMax = 10;
+
+export const listQuoteWorkflowResponseItemsItemWorkflowStageMin = 0;
+export const listQuoteWorkflowResponseItemsItemWorkflowStageMax = 10;
+
+export const listQuoteWorkflowResponseItemsItemWorkflowStageBeforeLossMin = 0;
+export const listQuoteWorkflowResponseItemsItemWorkflowStageBeforeLossMax = 10;
+
+export const listQuoteWorkflowResponseItemsItemWorkflowDaysInStageMin = 0;
+
+export const listQuoteWorkflowResponseItemsItemWorkflowQuoteTotalMin = 0;
+
+export const listQuoteWorkflowResponseItemsItemWorkflowBalanceMin = 0;
+
+
+
+export const ListQuoteWorkflowResponse = zod.object({
+  "initialized": zod.boolean(),
+  "items": zod.array(zod.object({
+  "quote": zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "siteAddress": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "siteState": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "customerType": zod.union([zod.literal('homeowner'),zod.literal('contractor'),zod.literal('designer'),zod.literal('business'),zod.literal(null)]).nullish(),
+  "gateCatalogCode": zod.string().max(listQuoteWorkflowResponseItemsItemQuoteGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(listQuoteWorkflowResponseItemsItemQuoteGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(listQuoteWorkflowResponseItemsItemQuoteFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(listQuoteWorkflowResponseItemsItemQuoteFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(listQuoteWorkflowResponseItemsItemQuoteStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(listQuoteWorkflowResponseItemsItemQuoteStairRailingCatalogNameMax).nullish(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "fulfillmentOption": zod.string().optional(),
+  "serviceZone": zod.string().nullish(),
+  "travelMiles": zod.number().nullish(),
+  "travelMinutes": zod.number().nullish(),
+  "plannedVisits": zod.number().nullish(),
+  "travelCharge": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
+  "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(listQuoteWorkflowResponseItemsItemQuoteWorkflowStageMin).max(listQuoteWorkflowResponseItemsItemQuoteWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+}),
+  "workflow": zod.object({
+  "quoteId": zod.number(),
+  "stage": zod.number().min(listQuoteWorkflowResponseItemsItemWorkflowStageMin).max(listQuoteWorkflowResponseItemsItemWorkflowStageMax),
+  "stageEnteredAt": zod.coerce.date(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "quoteNumber": zod.string().nullable(),
+  "invoiceNumber": zod.string().nullable(),
+  "autoReviewedAt": zod.coerce.date().nullable(),
+  "lostReason": zod.string().nullable(),
+  "lostNote": zod.string().nullable(),
+  "lostAt": zod.coerce.date().nullable(),
+  "stageBeforeLoss": zod.number().min(listQuoteWorkflowResponseItemsItemWorkflowStageBeforeLossMin).max(listQuoteWorkflowResponseItemsItemWorkflowStageBeforeLossMax).nullable(),
+  "mappedFromLegacy": zod.boolean(),
+  "overdue": zod.boolean(),
+  "daysInStage": zod.number().min(listQuoteWorkflowResponseItemsItemWorkflowDaysInStageMin),
+  "channel": zod.string(),
+  "quoteTotal": zod.number().min(listQuoteWorkflowResponseItemsItemWorkflowQuoteTotalMin),
+  "balance": zod.number().min(listQuoteWorkflowResponseItemsItemWorkflowBalanceMin),
+  "missingFields": zod.array(zod.string())
+})
+}))
+})
+
+
+/**
+ * @summary Save workflow fields for the current or a completed step
+ */
+export const UpdateQuoteWorkflowDataParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateQuoteWorkflowDataBody = zod.object({
+  "data": zod.record(zod.string(), zod.unknown())
+})
+
+export const updateQuoteWorkflowDataResponseQuoteGateCatalogCodeMax = 40;
+
+export const updateQuoteWorkflowDataResponseQuoteGateCatalogNameMax = 160;
+
+export const updateQuoteWorkflowDataResponseQuoteFenceCatalogCodeMax = 40;
+
+export const updateQuoteWorkflowDataResponseQuoteFenceCatalogNameMax = 160;
+
+export const updateQuoteWorkflowDataResponseQuoteStairRailingCatalogCodeMax = 40;
+
+export const updateQuoteWorkflowDataResponseQuoteStairRailingCatalogNameMax = 160;
+
+export const updateQuoteWorkflowDataResponseQuoteWorkflowStageMin = 0;
+export const updateQuoteWorkflowDataResponseQuoteWorkflowStageMax = 10;
+
+export const updateQuoteWorkflowDataResponseWorkflowStageMin = 0;
+export const updateQuoteWorkflowDataResponseWorkflowStageMax = 10;
+
+export const updateQuoteWorkflowDataResponseWorkflowStageBeforeLossMin = 0;
+export const updateQuoteWorkflowDataResponseWorkflowStageBeforeLossMax = 10;
+
+export const updateQuoteWorkflowDataResponseWorkflowDaysInStageMin = 0;
+
+export const updateQuoteWorkflowDataResponseWorkflowQuoteTotalMin = 0;
+
+export const updateQuoteWorkflowDataResponseWorkflowBalanceMin = 0;
+
+
+
+export const UpdateQuoteWorkflowDataResponse = zod.object({
+  "quote": zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "siteAddress": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "siteState": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "customerType": zod.union([zod.literal('homeowner'),zod.literal('contractor'),zod.literal('designer'),zod.literal('business'),zod.literal(null)]).nullish(),
+  "gateCatalogCode": zod.string().max(updateQuoteWorkflowDataResponseQuoteGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(updateQuoteWorkflowDataResponseQuoteGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(updateQuoteWorkflowDataResponseQuoteFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(updateQuoteWorkflowDataResponseQuoteFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(updateQuoteWorkflowDataResponseQuoteStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(updateQuoteWorkflowDataResponseQuoteStairRailingCatalogNameMax).nullish(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "fulfillmentOption": zod.string().optional(),
+  "serviceZone": zod.string().nullish(),
+  "travelMiles": zod.number().nullish(),
+  "travelMinutes": zod.number().nullish(),
+  "plannedVisits": zod.number().nullish(),
+  "travelCharge": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
+  "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(updateQuoteWorkflowDataResponseQuoteWorkflowStageMin).max(updateQuoteWorkflowDataResponseQuoteWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+}),
+  "workflow": zod.object({
+  "quoteId": zod.number(),
+  "stage": zod.number().min(updateQuoteWorkflowDataResponseWorkflowStageMin).max(updateQuoteWorkflowDataResponseWorkflowStageMax),
+  "stageEnteredAt": zod.coerce.date(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "quoteNumber": zod.string().nullable(),
+  "invoiceNumber": zod.string().nullable(),
+  "autoReviewedAt": zod.coerce.date().nullable(),
+  "lostReason": zod.string().nullable(),
+  "lostNote": zod.string().nullable(),
+  "lostAt": zod.coerce.date().nullable(),
+  "stageBeforeLoss": zod.number().min(updateQuoteWorkflowDataResponseWorkflowStageBeforeLossMin).max(updateQuoteWorkflowDataResponseWorkflowStageBeforeLossMax).nullable(),
+  "mappedFromLegacy": zod.boolean(),
+  "overdue": zod.boolean(),
+  "daysInStage": zod.number().min(updateQuoteWorkflowDataResponseWorkflowDaysInStageMin),
+  "channel": zod.string(),
+  "quoteTotal": zod.number().min(updateQuoteWorkflowDataResponseWorkflowQuoteTotalMin),
+  "balance": zod.number().min(updateQuoteWorkflowDataResponseWorkflowBalanceMin),
+  "missingFields": zod.array(zod.string())
+})
+})
+
+
+/**
+ * @summary Advance one step after server-side validation
+ */
+export const AdvanceQuoteWorkflowParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const advanceQuoteWorkflowResponseQuoteGateCatalogCodeMax = 40;
+
+export const advanceQuoteWorkflowResponseQuoteGateCatalogNameMax = 160;
+
+export const advanceQuoteWorkflowResponseQuoteFenceCatalogCodeMax = 40;
+
+export const advanceQuoteWorkflowResponseQuoteFenceCatalogNameMax = 160;
+
+export const advanceQuoteWorkflowResponseQuoteStairRailingCatalogCodeMax = 40;
+
+export const advanceQuoteWorkflowResponseQuoteStairRailingCatalogNameMax = 160;
+
+export const advanceQuoteWorkflowResponseQuoteWorkflowStageMin = 0;
+export const advanceQuoteWorkflowResponseQuoteWorkflowStageMax = 10;
+
+export const advanceQuoteWorkflowResponseWorkflowStageMin = 0;
+export const advanceQuoteWorkflowResponseWorkflowStageMax = 10;
+
+export const advanceQuoteWorkflowResponseWorkflowStageBeforeLossMin = 0;
+export const advanceQuoteWorkflowResponseWorkflowStageBeforeLossMax = 10;
+
+export const advanceQuoteWorkflowResponseWorkflowDaysInStageMin = 0;
+
+export const advanceQuoteWorkflowResponseWorkflowQuoteTotalMin = 0;
+
+export const advanceQuoteWorkflowResponseWorkflowBalanceMin = 0;
+
+
+
+export const AdvanceQuoteWorkflowResponse = zod.object({
+  "quote": zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "siteAddress": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "siteState": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "customerType": zod.union([zod.literal('homeowner'),zod.literal('contractor'),zod.literal('designer'),zod.literal('business'),zod.literal(null)]).nullish(),
+  "gateCatalogCode": zod.string().max(advanceQuoteWorkflowResponseQuoteGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(advanceQuoteWorkflowResponseQuoteGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(advanceQuoteWorkflowResponseQuoteFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(advanceQuoteWorkflowResponseQuoteFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(advanceQuoteWorkflowResponseQuoteStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(advanceQuoteWorkflowResponseQuoteStairRailingCatalogNameMax).nullish(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "fulfillmentOption": zod.string().optional(),
+  "serviceZone": zod.string().nullish(),
+  "travelMiles": zod.number().nullish(),
+  "travelMinutes": zod.number().nullish(),
+  "plannedVisits": zod.number().nullish(),
+  "travelCharge": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
+  "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(advanceQuoteWorkflowResponseQuoteWorkflowStageMin).max(advanceQuoteWorkflowResponseQuoteWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+}),
+  "workflow": zod.object({
+  "quoteId": zod.number(),
+  "stage": zod.number().min(advanceQuoteWorkflowResponseWorkflowStageMin).max(advanceQuoteWorkflowResponseWorkflowStageMax),
+  "stageEnteredAt": zod.coerce.date(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "quoteNumber": zod.string().nullable(),
+  "invoiceNumber": zod.string().nullable(),
+  "autoReviewedAt": zod.coerce.date().nullable(),
+  "lostReason": zod.string().nullable(),
+  "lostNote": zod.string().nullable(),
+  "lostAt": zod.coerce.date().nullable(),
+  "stageBeforeLoss": zod.number().min(advanceQuoteWorkflowResponseWorkflowStageBeforeLossMin).max(advanceQuoteWorkflowResponseWorkflowStageBeforeLossMax).nullable(),
+  "mappedFromLegacy": zod.boolean(),
+  "overdue": zod.boolean(),
+  "daysInStage": zod.number().min(advanceQuoteWorkflowResponseWorkflowDaysInStageMin),
+  "channel": zod.string(),
+  "quoteTotal": zod.number().min(advanceQuoteWorkflowResponseWorkflowQuoteTotalMin),
+  "balance": zod.number().min(advanceQuoteWorkflowResponseWorkflowBalanceMin),
+  "missingFields": zod.array(zod.string())
+})
+})
+
+
+/**
+ * @summary Mark a quote lost with a required reason
+ */
+export const MarkQuoteWorkflowLostParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const markQuoteWorkflowLostBodyNoteMax = 2000;
+
+
+
+export const MarkQuoteWorkflowLostBody = zod.object({
+  "reason": zod.enum(['Precio', 'Tiempo de entrega', 'Se fue con la competencia', 'No contestó', 'Fuera del área de servicio', 'Otro']),
+  "note": zod.string().max(markQuoteWorkflowLostBodyNoteMax).nullish()
+})
+
+export const markQuoteWorkflowLostResponseQuoteGateCatalogCodeMax = 40;
+
+export const markQuoteWorkflowLostResponseQuoteGateCatalogNameMax = 160;
+
+export const markQuoteWorkflowLostResponseQuoteFenceCatalogCodeMax = 40;
+
+export const markQuoteWorkflowLostResponseQuoteFenceCatalogNameMax = 160;
+
+export const markQuoteWorkflowLostResponseQuoteStairRailingCatalogCodeMax = 40;
+
+export const markQuoteWorkflowLostResponseQuoteStairRailingCatalogNameMax = 160;
+
+export const markQuoteWorkflowLostResponseQuoteWorkflowStageMin = 0;
+export const markQuoteWorkflowLostResponseQuoteWorkflowStageMax = 10;
+
+export const markQuoteWorkflowLostResponseWorkflowStageMin = 0;
+export const markQuoteWorkflowLostResponseWorkflowStageMax = 10;
+
+export const markQuoteWorkflowLostResponseWorkflowStageBeforeLossMin = 0;
+export const markQuoteWorkflowLostResponseWorkflowStageBeforeLossMax = 10;
+
+export const markQuoteWorkflowLostResponseWorkflowDaysInStageMin = 0;
+
+export const markQuoteWorkflowLostResponseWorkflowQuoteTotalMin = 0;
+
+export const markQuoteWorkflowLostResponseWorkflowBalanceMin = 0;
+
+
+
+export const MarkQuoteWorkflowLostResponse = zod.object({
+  "quote": zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "siteAddress": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "siteState": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "customerType": zod.union([zod.literal('homeowner'),zod.literal('contractor'),zod.literal('designer'),zod.literal('business'),zod.literal(null)]).nullish(),
+  "gateCatalogCode": zod.string().max(markQuoteWorkflowLostResponseQuoteGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(markQuoteWorkflowLostResponseQuoteGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(markQuoteWorkflowLostResponseQuoteFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(markQuoteWorkflowLostResponseQuoteFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(markQuoteWorkflowLostResponseQuoteStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(markQuoteWorkflowLostResponseQuoteStairRailingCatalogNameMax).nullish(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "fulfillmentOption": zod.string().optional(),
+  "serviceZone": zod.string().nullish(),
+  "travelMiles": zod.number().nullish(),
+  "travelMinutes": zod.number().nullish(),
+  "plannedVisits": zod.number().nullish(),
+  "travelCharge": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
+  "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(markQuoteWorkflowLostResponseQuoteWorkflowStageMin).max(markQuoteWorkflowLostResponseQuoteWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+}),
+  "workflow": zod.object({
+  "quoteId": zod.number(),
+  "stage": zod.number().min(markQuoteWorkflowLostResponseWorkflowStageMin).max(markQuoteWorkflowLostResponseWorkflowStageMax),
+  "stageEnteredAt": zod.coerce.date(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "quoteNumber": zod.string().nullable(),
+  "invoiceNumber": zod.string().nullable(),
+  "autoReviewedAt": zod.coerce.date().nullable(),
+  "lostReason": zod.string().nullable(),
+  "lostNote": zod.string().nullable(),
+  "lostAt": zod.coerce.date().nullable(),
+  "stageBeforeLoss": zod.number().min(markQuoteWorkflowLostResponseWorkflowStageBeforeLossMin).max(markQuoteWorkflowLostResponseWorkflowStageBeforeLossMax).nullable(),
+  "mappedFromLegacy": zod.boolean(),
+  "overdue": zod.boolean(),
+  "daysInStage": zod.number().min(markQuoteWorkflowLostResponseWorkflowDaysInStageMin),
+  "channel": zod.string(),
+  "quoteTotal": zod.number().min(markQuoteWorkflowLostResponseWorkflowQuoteTotalMin),
+  "balance": zod.number().min(markQuoteWorkflowLostResponseWorkflowBalanceMin),
+  "missingFields": zod.array(zod.string())
+})
+})
+
+
+/**
+ * @summary Reactivate a lost quote at its previous stage
+ */
+export const ReactivateQuoteWorkflowParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const reactivateQuoteWorkflowResponseQuoteGateCatalogCodeMax = 40;
+
+export const reactivateQuoteWorkflowResponseQuoteGateCatalogNameMax = 160;
+
+export const reactivateQuoteWorkflowResponseQuoteFenceCatalogCodeMax = 40;
+
+export const reactivateQuoteWorkflowResponseQuoteFenceCatalogNameMax = 160;
+
+export const reactivateQuoteWorkflowResponseQuoteStairRailingCatalogCodeMax = 40;
+
+export const reactivateQuoteWorkflowResponseQuoteStairRailingCatalogNameMax = 160;
+
+export const reactivateQuoteWorkflowResponseQuoteWorkflowStageMin = 0;
+export const reactivateQuoteWorkflowResponseQuoteWorkflowStageMax = 10;
+
+export const reactivateQuoteWorkflowResponseWorkflowStageMin = 0;
+export const reactivateQuoteWorkflowResponseWorkflowStageMax = 10;
+
+export const reactivateQuoteWorkflowResponseWorkflowStageBeforeLossMin = 0;
+export const reactivateQuoteWorkflowResponseWorkflowStageBeforeLossMax = 10;
+
+export const reactivateQuoteWorkflowResponseWorkflowDaysInStageMin = 0;
+
+export const reactivateQuoteWorkflowResponseWorkflowQuoteTotalMin = 0;
+
+export const reactivateQuoteWorkflowResponseWorkflowBalanceMin = 0;
+
+
+
+export const ReactivateQuoteWorkflowResponse = zod.object({
+  "quote": zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "siteAddress": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "siteState": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "customerType": zod.union([zod.literal('homeowner'),zod.literal('contractor'),zod.literal('designer'),zod.literal('business'),zod.literal(null)]).nullish(),
+  "gateCatalogCode": zod.string().max(reactivateQuoteWorkflowResponseQuoteGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(reactivateQuoteWorkflowResponseQuoteGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(reactivateQuoteWorkflowResponseQuoteFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(reactivateQuoteWorkflowResponseQuoteFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(reactivateQuoteWorkflowResponseQuoteStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(reactivateQuoteWorkflowResponseQuoteStairRailingCatalogNameMax).nullish(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "fulfillmentOption": zod.string().optional(),
+  "serviceZone": zod.string().nullish(),
+  "travelMiles": zod.number().nullish(),
+  "travelMinutes": zod.number().nullish(),
+  "plannedVisits": zod.number().nullish(),
+  "travelCharge": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
+  "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(reactivateQuoteWorkflowResponseQuoteWorkflowStageMin).max(reactivateQuoteWorkflowResponseQuoteWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+}),
+  "workflow": zod.object({
+  "quoteId": zod.number(),
+  "stage": zod.number().min(reactivateQuoteWorkflowResponseWorkflowStageMin).max(reactivateQuoteWorkflowResponseWorkflowStageMax),
+  "stageEnteredAt": zod.coerce.date(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "quoteNumber": zod.string().nullable(),
+  "invoiceNumber": zod.string().nullable(),
+  "autoReviewedAt": zod.coerce.date().nullable(),
+  "lostReason": zod.string().nullable(),
+  "lostNote": zod.string().nullable(),
+  "lostAt": zod.coerce.date().nullable(),
+  "stageBeforeLoss": zod.number().min(reactivateQuoteWorkflowResponseWorkflowStageBeforeLossMin).max(reactivateQuoteWorkflowResponseWorkflowStageBeforeLossMax).nullable(),
+  "mappedFromLegacy": zod.boolean(),
+  "overdue": zod.boolean(),
+  "daysInStage": zod.number().min(reactivateQuoteWorkflowResponseWorkflowDaysInStageMin),
+  "channel": zod.string(),
+  "quoteTotal": zod.number().min(reactivateQuoteWorkflowResponseWorkflowQuoteTotalMin),
+  "balance": zod.number().min(reactivateQuoteWorkflowResponseWorkflowBalanceMin),
+  "missingFields": zod.array(zod.string())
+})
+})
+
+
+/**
+ * @summary List stage changes for a quote
+ */
+export const ListQuoteWorkflowHistoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const listQuoteWorkflowHistoryResponseFromStageMin = 0;
+export const listQuoteWorkflowHistoryResponseFromStageMax = 10;
+
+export const listQuoteWorkflowHistoryResponseToStageMin = 0;
+export const listQuoteWorkflowHistoryResponseToStageMax = 10;
+
+
+
+export const ListQuoteWorkflowHistoryResponseItem = zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number(),
+  "fromStage": zod.number().min(listQuoteWorkflowHistoryResponseFromStageMin).max(listQuoteWorkflowHistoryResponseFromStageMax).nullable(),
+  "toStage": zod.number().min(listQuoteWorkflowHistoryResponseToStageMin).max(listQuoteWorkflowHistoryResponseToStageMax),
+  "action": zod.enum(['legacy_migration', 'automatic_mapping', 'advance', 'lost', 'reactivate']),
+  "actor": zod.string().nullable(),
+  "detail": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListQuoteWorkflowHistoryResponse = zod.array(ListQuoteWorkflowHistoryResponseItem)
 
 
 /**
@@ -3454,6 +4129,9 @@ export const downloadQuotesBackupResponseQuotesItemStairRailingCatalogCodeMax = 
 
 export const downloadQuotesBackupResponseQuotesItemStairRailingCatalogNameMax = 160;
 
+export const downloadQuotesBackupResponseQuotesItemWorkflowStageMin = 0;
+export const downloadQuotesBackupResponseQuotesItemWorkflowStageMax = 10;
+
 
 
 export const DownloadQuotesBackupResponse = zod.object({
@@ -3503,6 +4181,7 @@ export const DownloadQuotesBackupResponse = zod.object({
   "transactionalSmsConsent": zod.boolean().nullish(),
   "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
   "role": zod.string(),
@@ -3511,6 +4190,8 @@ export const DownloadQuotesBackupResponse = zod.object({
   "adminNotes": zod.string().nullish(),
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(downloadQuotesBackupResponseQuotesItemWorkflowStageMin).max(downloadQuotesBackupResponseQuotesItemWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 })),
   "orders": zod.array(zod.object({
@@ -3576,9 +4257,15 @@ export const UpdateQuoteParams = zod.object({
 
 export const updateQuoteBodyCustomerNameMax = 200;
 
+export const updateQuoteBodySiteAddressMax = 240;
+
 export const updateQuoteBodyCustomerPhoneMax = 60;
 
 export const updateQuoteBodyCustomerEmailMax = 254;
+
+export const updateQuoteBodySiteStateMax = 40;
+
+export const updateQuoteBodyZipCodeMax = 10;
 
 export const updateQuoteBodyProjectTypeMax = 200;
 
@@ -3588,8 +4275,11 @@ export const updateQuoteBodyCityMax = 200;
 
 export const UpdateQuoteBody = zod.object({
   "customerName": zod.string().min(1).max(updateQuoteBodyCustomerNameMax).optional(),
+  "siteAddress": zod.string().max(updateQuoteBodySiteAddressMax).nullish(),
   "customerPhone": zod.string().max(updateQuoteBodyCustomerPhoneMax).nullish(),
   "customerEmail": zod.string().max(updateQuoteBodyCustomerEmailMax).nullish(),
+  "siteState": zod.string().max(updateQuoteBodySiteStateMax).nullish(),
+  "zipCode": zod.string().max(updateQuoteBodyZipCodeMax).nullish(),
   "projectType": zod.string().min(1).max(updateQuoteBodyProjectTypeMax).optional(),
   "city": zod.string().max(updateQuoteBodyCityMax).nullish(),
   "status": zod.string().optional(),
@@ -3609,6 +4299,9 @@ export const updateQuoteResponseFenceCatalogNameMax = 160;
 export const updateQuoteResponseStairRailingCatalogCodeMax = 40;
 
 export const updateQuoteResponseStairRailingCatalogNameMax = 160;
+
+export const updateQuoteResponseWorkflowStageMin = 0;
+export const updateQuoteResponseWorkflowStageMax = 10;
 
 
 
@@ -3656,6 +4349,7 @@ export const UpdateQuoteResponse = zod.object({
   "transactionalSmsConsent": zod.boolean().nullish(),
   "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
   "role": zod.string(),
@@ -3664,6 +4358,8 @@ export const UpdateQuoteResponse = zod.object({
   "adminNotes": zod.string().nullish(),
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(updateQuoteResponseWorkflowStageMin).max(updateQuoteResponseWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 })
 
@@ -4109,6 +4805,9 @@ export const listProjectDossiersResponseItemsItemQuoteOneStairRailingCatalogCode
 
 export const listProjectDossiersResponseItemsItemQuoteOneStairRailingCatalogNameMax = 160;
 
+export const listProjectDossiersResponseItemsItemQuoteOneWorkflowStageMin = 0;
+export const listProjectDossiersResponseItemsItemQuoteOneWorkflowStageMax = 10;
+
 
 
 export const ListProjectDossiersResponse = zod.object({
@@ -4200,6 +4899,7 @@ export const ListProjectDossiersResponse = zod.object({
   "transactionalSmsConsent": zod.boolean().nullish(),
   "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
   "role": zod.string(),
@@ -4208,6 +4908,8 @@ export const ListProjectDossiersResponse = zod.object({
   "adminNotes": zod.string().nullish(),
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(listProjectDossiersResponseItemsItemQuoteOneWorkflowStageMin).max(listProjectDossiersResponseItemsItemQuoteOneWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 }),zod.null()]),
   "orderNumber": zod.string().nullable()
@@ -4292,6 +4994,9 @@ export const createManualProjectDossierResponseOneQuoteOneFenceCatalogNameMax = 
 export const createManualProjectDossierResponseOneQuoteOneStairRailingCatalogCodeMax = 40;
 
 export const createManualProjectDossierResponseOneQuoteOneStairRailingCatalogNameMax = 160;
+
+export const createManualProjectDossierResponseOneQuoteOneWorkflowStageMin = 0;
+export const createManualProjectDossierResponseOneQuoteOneWorkflowStageMax = 10;
 
 
 
@@ -4382,6 +5087,7 @@ export const CreateManualProjectDossierResponse = zod.object({
   "transactionalSmsConsent": zod.boolean().nullish(),
   "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
   "role": zod.string(),
@@ -4390,6 +5096,8 @@ export const CreateManualProjectDossierResponse = zod.object({
   "adminNotes": zod.string().nullish(),
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(createManualProjectDossierResponseOneQuoteOneWorkflowStageMin).max(createManualProjectDossierResponseOneQuoteOneWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 }),zod.null()]),
   "orderNumber": zod.string().nullable()
@@ -4438,6 +5146,9 @@ export const createProjectDossierFromQuoteResponseQuoteOneFenceCatalogNameMax = 
 export const createProjectDossierFromQuoteResponseQuoteOneStairRailingCatalogCodeMax = 40;
 
 export const createProjectDossierFromQuoteResponseQuoteOneStairRailingCatalogNameMax = 160;
+
+export const createProjectDossierFromQuoteResponseQuoteOneWorkflowStageMin = 0;
+export const createProjectDossierFromQuoteResponseQuoteOneWorkflowStageMax = 10;
 
 
 
@@ -4528,6 +5239,7 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "transactionalSmsConsent": zod.boolean().nullish(),
   "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
   "role": zod.string(),
@@ -4536,6 +5248,8 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "adminNotes": zod.string().nullish(),
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(createProjectDossierFromQuoteResponseQuoteOneWorkflowStageMin).max(createProjectDossierFromQuoteResponseQuoteOneWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 }),zod.null()]),
   "orderNumber": zod.string().nullable()
@@ -4567,6 +5281,9 @@ export const getProjectDossierResponseOneQuoteOneFenceCatalogNameMax = 160;
 export const getProjectDossierResponseOneQuoteOneStairRailingCatalogCodeMax = 40;
 
 export const getProjectDossierResponseOneQuoteOneStairRailingCatalogNameMax = 160;
+
+export const getProjectDossierResponseOneQuoteOneWorkflowStageMin = 0;
+export const getProjectDossierResponseOneQuoteOneWorkflowStageMax = 10;
 
 
 
@@ -4657,6 +5374,7 @@ export const GetProjectDossierResponse = zod.object({
   "transactionalSmsConsent": zod.boolean().nullish(),
   "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
   "role": zod.string(),
@@ -4665,6 +5383,8 @@ export const GetProjectDossierResponse = zod.object({
   "adminNotes": zod.string().nullish(),
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(getProjectDossierResponseOneQuoteOneWorkflowStageMin).max(getProjectDossierResponseOneQuoteOneWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 }),zod.null()]),
   "orderNumber": zod.string().nullable()
@@ -4757,6 +5477,9 @@ export const updateProjectDossierResponseQuoteOneStairRailingCatalogCodeMax = 40
 
 export const updateProjectDossierResponseQuoteOneStairRailingCatalogNameMax = 160;
 
+export const updateProjectDossierResponseQuoteOneWorkflowStageMin = 0;
+export const updateProjectDossierResponseQuoteOneWorkflowStageMax = 10;
+
 
 
 export const UpdateProjectDossierResponse = zod.object({
@@ -4846,6 +5569,7 @@ export const UpdateProjectDossierResponse = zod.object({
   "transactionalSmsConsent": zod.boolean().nullish(),
   "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
+  "gclid": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
   "role": zod.string(),
@@ -4854,6 +5578,8 @@ export const UpdateProjectDossierResponse = zod.object({
   "adminNotes": zod.string().nullish(),
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
+  "workflowStage": zod.number().min(updateProjectDossierResponseQuoteOneWorkflowStageMin).max(updateProjectDossierResponseQuoteOneWorkflowStageMax).nullish(),
+  "workflowAutoReviewedAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 }),zod.null()]),
   "orderNumber": zod.string().nullable()

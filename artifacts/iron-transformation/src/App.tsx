@@ -36,6 +36,7 @@ const AdminProducts = lazy(() => import('@/pages/admin/AdminProducts'));
 const AdminTechnicalSheets = lazy(() => import('@/pages/admin/AdminTechnicalSheets'));
 const AdminPortfolio = lazy(() => import('@/pages/admin/AdminPortfolio'));
 const AdminQuotes = lazy(() => import('@/pages/admin/AdminQuotes'));
+const QuoteWorkflowPage = lazy(() => import('@/pages/admin/QuoteWorkflowPage'));
 const AdminAppointments = lazy(() => import('@/pages/AdminAppointments'));
 const AdminLaura = lazy(() => import('@/pages/admin/AdminLaura'));
 const AdminLauraCalls = lazy(() => import('@/pages/admin/AdminLauraCalls'));
@@ -143,7 +144,10 @@ function AdminQuoteReport() {
 
 function AdminQuotesView() {
   const search = useSearch();
-  return new URLSearchParams(search).get("view") === "classic" ? <AdminQuotes /> : <OperationsQuotes />;
+  const view = new URLSearchParams(search).get("view");
+  if (view === "classic") return <AdminQuotes />;
+  if (view === "operations") return <OperationsQuotes />;
+  return <QuoteWorkflowPage />;
 }
 
 const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: string }) => {

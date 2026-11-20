@@ -14,6 +14,11 @@ export interface QuoteUpdate {
      */
   customerName?: string;
   /**
+     * @maxLength 240
+     * @nullable
+     */
+  siteAddress?: string | null;
+  /**
      * @maxLength 60
      * @nullable
      */
@@ -23,6 +28,16 @@ export interface QuoteUpdate {
      * @nullable
      */
   customerEmail?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  siteState?: string | null;
+  /**
+     * @maxLength 10
+     * @nullable
+     */
+  zipCode?: string | null;
   /**
      * @minLength 1
      * @maxLength 200

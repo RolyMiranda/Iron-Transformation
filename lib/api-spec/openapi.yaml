@@ -1914,6 +1914,183 @@ paths:
         "409":
           description: The selected site visit time is no longer available
 
+  /quotes/workflow/migration-preview:
+    get:
+      operationId: getQuoteWorkflowMigrationPreview
+      tags: [quotes]
+      summary: Preview legacy quote stage mapping
+      responses:
+        "200":
+          description: Read-only summary of how existing quotes map into the new workflow
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteWorkflowMigrationPreview"
+
+  /quotes/workflow/initialize:
+    post:
+      operationId: initializeQuoteWorkflow
+      tags: [quotes]
+      summary: Initialize the ten-step workflow for existing quotes
+      responses:
+        "200":
+          description: Existing quotes assigned to the closest workflow stage
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  initialized: { type: boolean }
+                  migrated: { type: number }
+                  total: { type: number }
+                required: [initialized, migrated, total]
+
+  /quotes/workflow:
+    get:
+      operationId: listQuoteWorkflow
+      tags: [quotes]
+      summary: List quotes with their ten-step workflow
+      responses:
+        "200":
+          description: Quote workflow board
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  initialized: { type: boolean }
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/QuoteWorkflowItem"
+                required: [initialized, items]
+
+  /quotes/{id}/workflow:
+    patch:
+      operationId: updateQuoteWorkflowData
+      tags: [quotes]
+      summary: Save workflow fields for the current or a completed step
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteWorkflowDataPatch"
+      responses:
+        "200":
+          description: Saved workflow fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteWorkflowItem"
+        "400":
+          description: Invalid workflow fields
+        "404":
+          description: Quote not found
+        "409":
+          description: A future step cannot be edited
+
+  /quotes/{id}/workflow/advance:
+    post:
+      operationId: advanceQuoteWorkflow
+      tags: [quotes]
+      summary: Advance one step after server-side validation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          description: Quote advanced by one workflow step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteWorkflowItem"
+        "400":
+          description: The current step has required fields missing
+        "404":
+          description: Quote not found
+        "409":
+          description: Quote cannot advance from its current state
+
+  /quotes/{id}/workflow/lose:
+    post:
+      operationId: markQuoteWorkflowLost
+      tags: [quotes]
+      summary: Mark a quote lost with a required reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteWorkflowLostInput"
+      responses:
+        "200":
+          description: Quote marked lost
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteWorkflowItem"
+        "400":
+          description: Invalid lost reason
+        "404":
+          description: Quote not found
+
+  /quotes/{id}/workflow/reactivate:
+    post:
+      operationId: reactivateQuoteWorkflow
+      tags: [quotes]
+      summary: Reactivate a lost quote at its previous stage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          description: Lost quote returned to its previous workflow step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteWorkflowItem"
+        "404":
+          description: Quote not found
+        "409":
+          description: Quote is not marked lost
+
+  /quotes/{id}/workflow-history:
+    get:
+      operationId: listQuoteWorkflowHistory
+      tags: [quotes]
+      summary: List stage changes for a quote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          description: Workflow transition history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuoteWorkflowHistory"
+        "404":
+          description: Quote not found
+
   /quotes/follow-up-alerts:
     get:
       operationId: getQuoteFollowUpAlerts
@@ -6133,6 +6310,8 @@ components:
           format: date-time
         pageSource:
           type: ["string", "null"]
+        gclid:
+          type: ["string", "null"]
         imageUrls:
           type: array
           items:
@@ -6154,9 +6333,110 @@ components:
           format: date-time
         reviewedBy:
           type: ["string", "null"]
+        workflowStage:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 10
+        workflowAutoReviewedAt:
+          type: ["string", "null"]
+          format: date-time
         createdAt:
           type: string
       required: [id, customerName, customerEmail, projectType, style, material, finish, finishColorHex, status, contactPreference, imageUrls, createdAt]
+
+    QuoteWorkflowData:
+      type: object
+      additionalProperties: true
+
+    QuoteWorkflow:
+      type: object
+      properties:
+        quoteId: { type: number }
+        stage:
+          type: number
+          minimum: 0
+          maximum: 10
+        stageEnteredAt: { type: string, format: date-time }
+        data:
+          $ref: "#/components/schemas/QuoteWorkflowData"
+        quoteNumber: { type: ["string", "null"] }
+        invoiceNumber: { type: ["string", "null"] }
+        autoReviewedAt: { type: ["string", "null"], format: date-time }
+        lostReason: { type: ["string", "null"] }
+        lostNote: { type: ["string", "null"] }
+        lostAt: { type: ["string", "null"], format: date-time }
+        stageBeforeLoss: { type: ["number", "null"], minimum: 0, maximum: 10 }
+        mappedFromLegacy: { type: boolean }
+        overdue: { type: boolean }
+        daysInStage: { type: number, minimum: 0 }
+        channel: { type: string }
+        quoteTotal: { type: number, minimum: 0 }
+        balance: { type: number, minimum: 0 }
+        missingFields:
+          type: array
+          items: { type: string }
+      required: [quoteId, stage, stageEnteredAt, data, quoteNumber, invoiceNumber, autoReviewedAt, lostReason, lostNote, lostAt, stageBeforeLoss, mappedFromLegacy, overdue, daysInStage, channel, quoteTotal, balance, missingFields]
+
+    QuoteWorkflowItem:
+      type: object
+      properties:
+        quote:
+          $ref: "#/components/schemas/Quote"
+        workflow:
+          $ref: "#/components/schemas/QuoteWorkflow"
+      required: [quote, workflow]
+
+    QuoteWorkflowDataPatch:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/QuoteWorkflowData"
+      required: [data]
+
+    QuoteWorkflowLostInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum: [Precio, Tiempo de entrega, Se fue con la competencia, No contestó, Fuera del área de servicio, Otro]
+        note: { type: ["string", "null"], maxLength: 2000 }
+      required: [reason]
+
+    QuoteWorkflowHistory:
+      type: object
+      properties:
+        id: { type: number }
+        quoteId: { type: number }
+        fromStage: { type: ["number", "null"], minimum: 0, maximum: 10 }
+        toStage: { type: number, minimum: 0, maximum: 10 }
+        action:
+          type: string
+          enum: [legacy_migration, automatic_mapping, advance, lost, reactivate]
+        actor: { type: ["string", "null"] }
+        detail: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, quoteId, fromStage, toStage, action, actor, detail, createdAt]
+
+    QuoteWorkflowMigrationPreview:
+      type: object
+      properties:
+        initialized: { type: boolean }
+        total: { type: number, minimum: 0 }
+        groups:
+          type: array
+          items:
+            type: object
+            properties:
+              quoteStatus: { type: string }
+              followUpStatus: { type: string }
+              dossierStatus: { type: ["string", "null"] }
+              paymentStatus: { type: ["string", "null"] }
+              count: { type: number, minimum: 0 }
+              targetStage: { type: number, minimum: 0, maximum: 10 }
+              targetLabel: { type: string }
+              lost: { type: boolean }
+            required: [quoteStatus, followUpStatus, dossierStatus, paymentStatus, count, targetStage, targetLabel, lost]
+      required: [initialized, total, groups]
 
     QuoteReportResponse:
       type: object
@@ -6416,12 +6696,21 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        siteAddress:
+          type: ["string", "null"]
+          maxLength: 240
         customerPhone:
           type: [string, "null"]
           maxLength: 60
         customerEmail:
           type: [string, "null"]
           maxLength: 254
+        siteState:
+          type: ["string", "null"]
+          maxLength: 40
+        zipCode:
+          type: ["string", "null"]
+          maxLength: 10
         projectType:
           type: string
           minLength: 1
