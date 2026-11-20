@@ -3341,6 +3341,8 @@ export const CreateQuoteResponse = zod.object({
  */
 export const getQuoteWorkflowMigrationPreviewResponseTotalMin = 0;
 
+export const getQuoteWorkflowMigrationPreviewResponseStaleNewLeadCountMin = 0;
+
 export const getQuoteWorkflowMigrationPreviewResponseGroupsItemCountMin = 0;
 
 export const getQuoteWorkflowMigrationPreviewResponseGroupsItemTargetStageMin = 0;
@@ -3351,6 +3353,7 @@ export const getQuoteWorkflowMigrationPreviewResponseGroupsItemTargetStageMax = 
 export const GetQuoteWorkflowMigrationPreviewResponse = zod.object({
   "initialized": zod.boolean(),
   "total": zod.number().min(getQuoteWorkflowMigrationPreviewResponseTotalMin),
+  "staleNewLeadCount": zod.number().min(getQuoteWorkflowMigrationPreviewResponseStaleNewLeadCountMin),
   "groups": zod.array(zod.object({
   "quoteStatus": zod.string(),
   "followUpStatus": zod.string(),

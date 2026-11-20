@@ -2285,6 +2285,8 @@ export interface QuoteWorkflowMigrationPreview {
   initialized: boolean;
   /** @minimum 0 */
   total: number;
+  /** @minimum 0 */
+  staleNewLeadCount: number;
   groups: QuoteWorkflowMigrationPreviewGroupsItem[];
 }
 

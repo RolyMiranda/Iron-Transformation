@@ -23,6 +23,7 @@ export const QUOTE_WORKFLOW_LOST_REASONS = [
   "Fuera del área de servicio",
   "Otro",
 ] as const;
+export const QUOTE_WORKFLOW_STALE_LEAD_DAYS = 7;
 
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const nullableBool = z.boolean().nullable();
@@ -329,6 +330,19 @@ export function isQuoteWorkflowOverdue(stage: number, stageEnteredAt: Date, now 
   const threshold = QUOTE_WORKFLOW_STAGES.find((item) => item.stage === stage)?.overdueAfterDays;
   if (threshold === null || threshold === undefined) return false;
   return now.getTime() - stageEnteredAt.getTime() > threshold * 24 * 60 * 60 * 1000;
+}
+
+export function isStaleUncontactedQuoteLead(input: {
+  stage: number;
+  hasContactDate: boolean;
+  stageEnteredAt: Date;
+  now?: Date;
+}): boolean {
+  const now = input.now ?? new Date();
+  return input.stage === 0
+    && !input.hasContactDate
+    && now.getTime() - input.stageEnteredAt.getTime()
+      > QUOTE_WORKFLOW_STALE_LEAD_DAYS * 24 * 60 * 60 * 1000;
 }
 
 export function getQuoteWorkflowStageForLegacyFollowUp(followUpStatus: string): QuoteWorkflowStage {

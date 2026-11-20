@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   adminNotificationsTable,
   db,
@@ -17,8 +17,10 @@ import {
   getMissingQuoteWorkflowFields,
   getQuoteWorkflowChannel,
   getQuoteWorkflowStageLabel,
+  isStaleUncontactedQuoteLead,
   isQuoteWorkflowOverdue,
   mapLegacyQuoteToWorkflowStage,
+  QUOTE_WORKFLOW_STALE_LEAD_DAYS,
   quoteWorkflowDataSchema,
   type QuoteWorkflowData,
   type QuoteWorkflowStage,
@@ -26,7 +28,6 @@ import {
 
 const INITIALIZED_SETTING_KEY = "quote_workflow_initialized_at";
 const INITIALIZED_SETTING_LABEL = "Inicialización del flujo de cotizaciones";
-const STALE_REVIEW_DAYS = 7;
 
 type LegacySource = {
   quote: typeof quotesTable.$inferSelect;
@@ -164,6 +165,7 @@ async function listLegacySources() {
 export async function getQuoteWorkflowMigrationPreview(): Promise<{
   initialized: boolean;
   total: number;
+  staleNewLeadCount: number;
   groups: QuoteWorkflowMigrationGroup[];
 }> {
   const [initialized, sources] = await Promise.all([
@@ -171,8 +173,18 @@ export async function getQuoteWorkflowMigrationPreview(): Promise<{
     listLegacySources(),
   ]);
   const groups = new Map<string, QuoteWorkflowMigrationGroup>();
+  const now = new Date();
+  let staleNewLeadCount = 0;
   for (const source of sources) {
-    const mapped = stageAndLoss(source);
+    const legacyMapping = stageAndLoss(source);
+    const staleNewLead = !legacyMapping.lost && isStaleUncontactedQuoteLead({
+      stage: legacyMapping.stage,
+      hasContactDate: false,
+      stageEnteredAt: source.quote.createdAt,
+      now,
+    });
+    if (staleNewLead) staleNewLeadCount += 1;
+    const mapped = staleNewLead ? { ...legacyMapping, stage: 10 as const } : legacyMapping;
     const key = JSON.stringify([
       source.quote.status,
       source.quote.followUpStatus,
@@ -200,6 +212,7 @@ export async function getQuoteWorkflowMigrationPreview(): Promise<{
   return {
     initialized,
     total: sources.length,
+    staleNewLeadCount,
     groups: [...groups.values()].sort((left, right) =>
       left.targetStage - right.targetStage
       || left.quoteStatus.localeCompare(right.quoteStatus)
@@ -284,33 +297,47 @@ async function ensureNewQuoteWorkflows(): Promise<void> {
   }
 }
 
-export async function markStaleQuoteWorkflowsReviewed(now = new Date()): Promise<number> {
+export async function closeStaleQuoteWorkflows(now = new Date()): Promise<number> {
   if (!(await isQuoteWorkflowInitialized())) return 0;
   await ensureNewQuoteWorkflows();
-  const cutoff = new Date(now.getTime() - STALE_REVIEW_DAYS * 24 * 60 * 60 * 1000);
+  const cutoff = new Date(now.getTime() - QUOTE_WORKFLOW_STALE_LEAD_DAYS * 24 * 60 * 60 * 1000);
   const stale = await db
     .select({ id: quoteWorkflowsTable.id, quoteId: quoteWorkflowsTable.quoteId })
     .from(quoteWorkflowsTable)
     .where(and(
       eq(quoteWorkflowsTable.stage, 0),
-      isNull(quoteWorkflowsTable.autoReviewedAt),
       isNull(quoteWorkflowsTable.lostAt),
       lt(quoteWorkflowsTable.stageEnteredAt, cutoff),
+      sql`${quoteWorkflowsTable.data}->>'contactDate' IS NULL`,
     ));
   if (!stale.length) return 0;
-  const reviewedQuoteIds = await db.transaction(async (tx) => {
+  const closedQuoteIds = await db.transaction(async (tx) => {
     const updated = await tx.update(quoteWorkflowsTable)
-      .set({ autoReviewedAt: now, updatedAt: now })
+      .set({
+        stage: 10,
+        stageEnteredAt: now,
+        autoReviewedAt: now,
+        updatedAt: now,
+      })
       .where(and(
         inArray(quoteWorkflowsTable.id, stale.map((row) => row.id)),
         eq(quoteWorkflowsTable.stage, 0),
-        isNull(quoteWorkflowsTable.autoReviewedAt),
         isNull(quoteWorkflowsTable.lostAt),
         lt(quoteWorkflowsTable.stageEnteredAt, cutoff),
+        sql`${quoteWorkflowsTable.data}->>'contactDate' IS NULL`,
       ))
       .returning({ quoteId: quoteWorkflowsTable.quoteId });
     const quoteIdsToRead = updated.map((row) => row.quoteId);
     if (!quoteIdsToRead.length) return [];
+    await tx.insert(quoteWorkflowHistoryTable).values(quoteIdsToRead.map((quoteId) => ({
+      quoteId,
+      fromStage: 0,
+      toStage: 10,
+      action: "auto_close_stale_lead",
+      actor: "Sistema",
+      detail: "Cerrada automáticamente: lead nuevo sin contacto durante más de siete días.",
+      createdAt: now,
+    })));
     await tx.update(adminNotificationsTable)
       .set({ readAt: now })
       .where(and(
@@ -320,7 +347,7 @@ export async function markStaleQuoteWorkflowsReviewed(now = new Date()): Promise
       ));
     return quoteIdsToRead;
   });
-  return reviewedQuoteIds.length;
+  return closedQuoteIds.length;
 }
 
 export async function listQuoteWorkflowItems(now = new Date()): Promise<{
@@ -330,7 +357,7 @@ export async function listQuoteWorkflowItems(now = new Date()): Promise<{
   const initialized = await isQuoteWorkflowInitialized();
   if (!initialized) return { initialized: false, items: [] };
   await ensureNewQuoteWorkflows();
-  await markStaleQuoteWorkflowsReviewed(now);
+  await closeStaleQuoteWorkflows(now);
 
   const rows = await db
     .select({

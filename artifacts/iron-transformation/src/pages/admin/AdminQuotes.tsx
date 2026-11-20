@@ -978,7 +978,9 @@ export default function AdminQuotes() {
     (quote.status === "pending" || quote.status === "chat-lead") && !quote.workflowAutoReviewedAt
   ).length;
   const reviewedCount = allQuotes.filter((quote) =>
-    Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status) || Boolean(quote.workflowAutoReviewedAt)
+    Boolean(quote.reviewedAt)
+    || reviewedStatuses.has(quote.status)
+    || Boolean(quote.workflowAutoReviewedAt && quote.workflowStage !== 10)
   ).length;
   const incompleteCount = allQuotes.filter((quote) => !quote.customerPhone && !quote.customerEmail).length;
 

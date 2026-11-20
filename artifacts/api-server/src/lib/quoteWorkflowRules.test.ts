@@ -6,6 +6,7 @@ import {
   getMissingQuoteWorkflowFields,
   getQuoteWorkflowChannel,
   isQuoteWorkflowOverdue,
+  isStaleUncontactedQuoteLead,
   mapLegacyQuoteToWorkflowStage,
 } from "./quoteWorkflowRules.ts";
 
@@ -151,4 +152,32 @@ test("marks a step overdue only after its configured time limit", () => {
   assert.equal(isQuoteWorkflowOverdue(2, enteredAt, new Date("2026-11-04T11:59:00.000Z")), false);
   assert.equal(isQuoteWorkflowOverdue(2, enteredAt, new Date("2026-11-04T12:01:00.000Z")), true);
   assert.equal(isQuoteWorkflowOverdue(10, enteredAt, new Date("2026-11-20T12:00:00.000Z")), false);
+});
+
+test("only closes an uncontacted new lead after more than seven days", () => {
+  const enteredAt = new Date("2026-11-01T12:00:00.000Z");
+  assert.equal(isStaleUncontactedQuoteLead({
+    stage: 0,
+    hasContactDate: false,
+    stageEnteredAt: enteredAt,
+    now: new Date("2026-11-08T12:00:00.000Z"),
+  }), false);
+  assert.equal(isStaleUncontactedQuoteLead({
+    stage: 0,
+    hasContactDate: false,
+    stageEnteredAt: enteredAt,
+    now: new Date("2026-11-08T12:00:01.000Z"),
+  }), true);
+  assert.equal(isStaleUncontactedQuoteLead({
+    stage: 1,
+    hasContactDate: false,
+    stageEnteredAt: enteredAt,
+    now: new Date("2026-11-20T12:00:00.000Z"),
+  }), false);
+  assert.equal(isStaleUncontactedQuoteLead({
+    stage: 0,
+    hasContactDate: true,
+    stageEnteredAt: enteredAt,
+    now: new Date("2026-11-20T12:00:00.000Z"),
+  }), false);
 });

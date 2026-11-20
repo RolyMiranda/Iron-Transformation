@@ -58,7 +58,7 @@ const LOST_REASONS: QuoteWorkflowLostInputReason[] = [
   "Otro",
 ];
 
-type ListFilter = "active" | "reviewed" | "lost" | "all";
+type ListFilter = "active" | "closed" | "reviewed" | "lost" | "all";
 type Notice = { kind: "error" | "success"; message: string } | null;
 
 function errorMessage(error: unknown) {
@@ -82,7 +82,7 @@ function StageStatus({ item, reactivated }: { item: QuoteWorkflowItem; reactivat
       {workflow.stage >= 10 && <Badge variant="secondary" data-testid={`status-closed-${item.quote.id}`}>Cerrada</Badge>}
       {workflow.overdue && <Badge variant="destructive" data-testid={`status-overdue-${item.quote.id}`}>Atrasada</Badge>}
       {workflow.mappedFromLegacy && <Badge variant="outline" data-testid={`status-mapped-${item.quote.id}`}>Mapeada automáticamente</Badge>}
-      {workflow.autoReviewedAt && <Badge variant="secondary" data-testid={`status-auto-reviewed-${item.quote.id}`}>Auto-revisada</Badge>}
+      {workflow.autoReviewedAt && workflow.stage < 10 && <Badge variant="secondary" data-testid={`status-auto-reviewed-${item.quote.id}`}>Auto-revisada</Badge>}
       {workflow.lostAt && <Badge variant="destructive" data-testid={`status-lost-${item.quote.id}`}>Perdida</Badge>}
       {reactivated && <Badge variant="default" data-testid={`status-reactivated-${item.quote.id}`}>Reactivada</Badge>}
     </div>
@@ -100,7 +100,7 @@ function MigrationPreview() {
     try {
       await initialize.mutateAsync();
       await refresh();
-      setNotice({ kind: "success", message: "El flujo quedó inicializado y el mapeo automático fue guardado." });
+      setNotice({ kind: "success", message: "El flujo quedó inicializado. Los leads sin contacto de más de siete días se marcarán como Cerrada." });
     } catch (error) {
       setNotice({ kind: "error", message: errorMessage(error) });
     }
@@ -139,7 +139,7 @@ function MigrationPreview() {
           <div>
             <CardTitle className="text-lg">Vista previa antes de inicializar</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">
-              Se aplicará el mapeo automático aprobado a las cotizaciones existentes. La inicialización guarda la etapa y el historial; no modifica estados comerciales heredados.
+              Se aplicará el mapeo automático aprobado y se conservará el historial. Los leads nuevos sin contacto con más de siete días se marcarán como Cerrada.
             </p>
           </div>
         </div>
@@ -147,6 +147,7 @@ function MigrationPreview() {
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-border py-3 text-sm">
           <span><strong className="font-mono text-lg">{preview.data.total}</strong> cotizaciones incluidas</span>
+          <span><strong className="font-mono text-lg">{preview.data.staleNewLeadCount}</strong> leads nuevos de más de siete días se cerrarán</span>
           <span className="text-xs text-muted-foreground">Endpoint de vista previa: <code className="break-all font-mono">{endpoint}</code></span>
         </div>
         {preview.data.groups.length ? (
@@ -603,8 +604,10 @@ export default function QuoteWorkflowPage() {
     const filterMatches = filter === "all"
       || (filter === "lost"
         ? lost
+          : filter === "closed"
+            ? item.workflow.stage >= 10 && !lost
         : filter === "reviewed"
-          ? autoReviewed && !lost
+          ? autoReviewed && !lost && item.workflow.stage < 10
           : !lost && !autoReviewed && item.workflow.stage < 10);
     const searchText = `${item.quote.id} ${item.workflow.quoteNumber ?? ""} ${item.quote.customerName} ${item.quote.customerPhone ?? ""} ${item.quote.customerEmail ?? ""} ${item.quote.projectType}`.toLowerCase();
     return filterMatches && searchText.includes(term.toLowerCase());
@@ -686,9 +689,10 @@ export default function QuoteWorkflowPage() {
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input aria-label="Buscar cotización en el flujo" placeholder="Buscar cliente, teléfono o proyecto" value={term} onChange={(event) => setTerm(event.target.value)} className="pl-9" data-testid="input-search-workflow-quotes" />
               </div>
-              <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" role="group" aria-label="Filtrar cotizaciones">
+              <div className="grid grid-cols-2 gap-1 sm:grid-cols-5" role="group" aria-label="Filtrar cotizaciones">
                 {[
                   { id: "active" as const, label: "Activas" },
+                  { id: "closed" as const, label: "Cerradas (+7 días)" },
                   { id: "reviewed" as const, label: "Revisadas (+7 días)" },
                   { id: "lost" as const, label: "Perdidas" },
                   { id: "all" as const, label: "Todas" },

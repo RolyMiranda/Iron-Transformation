@@ -6422,6 +6422,7 @@ components:
       properties:
         initialized: { type: boolean }
         total: { type: number, minimum: 0 }
+        staleNewLeadCount: { type: number, minimum: 0 }
         groups:
           type: array
           items:
@@ -6436,7 +6437,7 @@ components:
               targetLabel: { type: string }
               lost: { type: boolean }
             required: [quoteStatus, followUpStatus, dossierStatus, paymentStatus, count, targetStage, targetLabel, lost]
-      required: [initialized, total, groups]
+      required: [initialized, total, staleNewLeadCount, groups]
 
     QuoteReportResponse:
       type: object
