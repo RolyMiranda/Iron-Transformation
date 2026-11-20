@@ -14,6 +14,7 @@ type FieldDefinition = {
   key: string;
   label: string;
   kind: "text" | "email" | "tel" | "textarea" | "date" | "number" | "boolean" | "select";
+  required?: boolean;
   options?: { label: string; value: string }[];
   step?: string;
 };
@@ -64,9 +65,9 @@ const fieldsByStage: Record<number, FieldDefinition[]> = {
     },
   ],
   1: [
-    { key: "contactDate", label: "Fecha de contacto", kind: "date" },
-    { key: "desiredDate", label: "Fecha deseada del trabajo", kind: "date" },
-    { key: "contactNotes", label: "Notas de contacto", kind: "textarea" },
+    { key: "contactDate", label: "Fecha de contacto", kind: "date", required: true },
+    { key: "desiredDate", label: "Fecha deseada por el cliente", kind: "date", required: true },
+    { key: "contactNotes", label: "Notas de la llamada", kind: "textarea" },
   ],
   2: [
     { key: "siteVisitDate", label: "Fecha de visita", kind: "date" },
@@ -151,65 +152,6 @@ const fieldsByStage: Record<number, FieldDefinition[]> = {
   ],
 };
 
-function formatMoney(value: number | null | undefined) {
-  if (value == null) return "—";
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
-}
-
-export function QuoteSummary({ quote, workflow }: { quote: Quote; workflow: QuoteWorkflow }) {
-  const details = [
-    ["Fecha de solicitud", quote.createdAt ? new Date(quote.createdAt).toLocaleDateString("es-US") : "—"],
-    ["Cliente", quote.customerName],
-    ["Teléfono", quote.customerPhone || "—"],
-    ["Correo", quote.customerEmail || "—"],
-    ["Dirección", [quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", ") || "—"],
-    ["Tipo de cliente", quote.customerType || "—"],
-    ["Trabajo", quote.projectType || "—"],
-    ["Descripción", quote.notes || "—"],
-    ["Estilo", quote.style || "—"],
-    ["Material", quote.material || "—"],
-    ["Acabado", quote.finish || "—"],
-    ["Dimensiones", [quote.width ? `Ancho ${quote.width} ft` : null, quote.height ? `Alto ${quote.height} ft` : null, quote.sections ? `${quote.sections} secciones` : null].filter(Boolean).join(" · ") || "—"],
-    ["Modalidad", quote.fulfillmentOption?.replaceAll("_", " ") || "—"],
-    ["Canal", workflow.channel.replaceAll("_", " ")],
-    ...(workflow.channel === "google_ads" && quote.gclid ? [["GCLID", quote.gclid]] : []),
-  ];
-  return (
-    <section className="border border-border bg-card p-4" data-testid={`quote-summary-${quote.id}`}>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contacto y proyecto</p>
-          <h2 className="mt-1 text-lg font-semibold">{quote.customerName}</h2>
-        </div>
-        <div className="text-right text-xs text-muted-foreground">
-          <p>Etapa {workflow.stage} · {workflow.daysInStage} días</p>
-          {workflow.quoteNumber && <p className="font-mono">{workflow.quoteNumber}</p>}
-          {workflow.invoiceNumber && <p className="font-mono">{workflow.invoiceNumber}</p>}
-        </div>
-      </div>
-      <dl className="grid grid-cols-1 gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
-        {details.map(([label, value]) => (
-          <div key={label} className="min-w-0 bg-background p-3" data-testid={`quote-detail-${label.toLowerCase().replaceAll(" ", "-")}-${quote.id}`}>
-            <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</dt>
-            <dd className="mt-1 break-words text-sm">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-md">
-        <div className="border border-border p-3">
-          <p className="text-xs font-semibold uppercase text-muted-foreground">Total cotización</p>
-          <p className="mt-1 font-mono text-lg font-semibold">{formatMoney(workflow.quoteTotal)}</p>
-        </div>
-        <div className="border border-border p-3">
-          <p className="text-xs font-semibold uppercase text-muted-foreground">Saldo calculado</p>
-          <p className="mt-1 font-mono text-lg font-semibold">{formatMoney(workflow.balance)}</p>
-        </div>
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">Total y saldo se calculan en el servidor. Los campos de contacto y proyecto provienen de la cotización guardada.</p>
-    </section>
-  );
-}
-
 export function QuoteWorkflowStageFields({
   quote,
   workflow,
@@ -240,7 +182,6 @@ export function QuoteWorkflowStageFields({
 
   return (
     <div className="space-y-4">
-      <QuoteSummary quote={quote} workflow={workflow} />
       {stage === 0 && (
         <section className="border border-border bg-card p-4" data-testid={`quote-edit-lead-fields-${quote.id}`}>
           <h3 className="mb-3 text-sm font-semibold">Datos del lead y del proyecto</h3>
@@ -288,7 +229,9 @@ function WorkflowField({
   const testId = `workflow-field-${field.key}`;
   return (
     <div className="min-w-0 space-y-1.5" data-testid={`field-container-${field.key}`}>
-      <label className="block text-xs font-semibold text-foreground" htmlFor={testId}>{field.label}</label>
+      <label className="block text-xs font-semibold text-foreground" htmlFor={testId}>
+        {field.label}{field.required && <span className="text-destructive"> *</span>}
+      </label>
       {field.kind === "textarea" ? (
         <Textarea id={testId} aria-label={field.label} data-testid={testId} value={typeof value === "string" ? value : ""} disabled={disabled} rows={3} onBlur={onBlur} onChange={(event) => onChange(field.key, event.target.value)} />
       ) : field.kind === "boolean" ? (

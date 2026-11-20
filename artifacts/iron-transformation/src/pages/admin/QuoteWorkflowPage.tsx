@@ -39,7 +39,7 @@ import {
   SheetTitle,
 } from "@workspace/iron-transformation-design-system/components/ui/sheet";
 import { QuoteWorkflowHistory } from "@/components/admin/quote-workflow/QuoteWorkflowHistory";
-import { QuoteSummary, QuoteWorkflowStageFields } from "@/components/admin/quote-workflow/QuoteWorkflowStageFields";
+import { QuoteWorkflowStageFields } from "@/components/admin/quote-workflow/QuoteWorkflowStageFields";
 import { QuoteWorkflowDashboard } from "@/components/admin/quote-workflow/QuoteWorkflowDashboard";
 import { useQuoteWorkflowActions } from "@/hooks/useQuoteWorkflowActions";
 
@@ -55,6 +55,21 @@ const STAGES = [
   "Facturado",
   "Pagado",
 ] as const;
+
+const STEP_LABELS = ["Lead", "Contacto", "Visita", "Cotización", "Aprobado", "Producción", "Agenda", "Instalado", "Factura", "Pagado"] as const;
+
+const STAGE_GUIDANCE: Record<number, { description: string; tasks: string[] }> = {
+  0: { description: "Registra los datos principales y define el próximo contacto.", tasks: ["Confirmar tipo de cliente y proyecto", "Revisar ciudad y código postal", "Hacer el primer contacto"] },
+  1: { description: "Anota lo conversado y cuándo el cliente necesita el trabajo.", tasks: ["Preguntar para cuándo lo necesita", "Agendar la visita en la misma llamada"] },
+  2: { description: "Documenta las medidas y condiciones del lugar antes de cotizar.", tasks: ["Confirmar fecha y medidas", "Guardar fotos del sitio", "Anotar condiciones de instalación"] },
+  3: { description: "Prepara y envía una propuesta clara; programa el seguimiento.", tasks: ["Registrar fecha de envío", "Revisar costos y vigencia", "Dar seguimiento en los días previstos"] },
+  4: { description: "Confirma la aprobación y completa los requisitos de pago y contrato.", tasks: ["Registrar aprobación", "Confirmar contrato y depósito", "Enviar documentos correspondientes"] },
+  5: { description: "Controla materiales, planos y revisión de calidad.", tasks: ["Aprobar dibujo de taller", "Confirmar compra de materiales", "Registrar fecha de producción"] },
+  6: { description: "Coordina la instalación con el cliente y el equipo asignado.", tasks: ["Confirmar fecha con el cliente", "Asignar técnico responsable", "Verificar acceso al lugar"] },
+  7: { description: "Deja constancia de que el trabajo quedó instalado y aceptado.", tasks: ["Tomar fotos finales", "Probar el trabajo con el cliente", "Registrar conformidad y cambios"] },
+  8: { description: "Emite la factura y registra los documentos finales.", tasks: ["Registrar fecha de factura", "Enviar factura final", "Enviar lien waiver cuando aplique"] },
+  9: { description: "Registra el pago y termina el expediente del cliente.", tasks: ["Confirmar monto y fecha de pago", "Enviar recibo y garantía", "Solicitar reseña al cliente"] },
+};
 
 const LOST_REASONS: QuoteWorkflowLostInputReason[] = [
   "Precio",
@@ -75,6 +90,13 @@ function errorMessage(error: unknown) {
 
 function money(value: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+}
+
+function todayAsDateInput() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 function StageStatus({ item, reactivated }: { item: QuoteWorkflowItem; reactivated?: boolean }) {
@@ -196,37 +218,42 @@ function WorkflowStepNavigation({
   selectedStage: number;
   onSelect: (stage: number) => void;
 }) {
-  const currentStage = item.workflow.stage;
+  const currentStage = Math.min(item.workflow.stage, STAGES.length - 1);
+  const progressPercent = (currentStage / (STAGES.length - 1)) * 100;
   return (
-    <nav aria-label="Etapas de la cotización" className="border border-border bg-card p-3" data-testid={`workflow-step-navigation-${item.quote.id}`}>
-      <ol className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+    <nav aria-label="Etapas de la cotización" className="overflow-x-auto border border-border bg-card px-3 py-4" data-testid={`workflow-step-navigation-${item.quote.id}`}>
+      <div className="relative min-w-[760px]">
+        <div className="absolute left-[5%] right-[5%] top-4 h-0.5 bg-border">
+          <div className="h-full bg-primary transition-[width]" style={{ width: `${progressPercent}%` }} />
+        </div>
+      <ol className="relative flex min-w-0 items-start">
         {STAGES.map((label, stage) => {
-          const isCurrent = currentStage === stage;
-          const isComplete = stage < currentStage;
-          const locked = stage > currentStage;
+          const isCurrent = currentStage === stage && item.workflow.stage < 10;
+          const isSelected = selectedStage === stage;
+          const isComplete = stage < currentStage || item.workflow.stage >= 10;
+          const locked = stage > item.workflow.stage;
           return (
-            <li key={label} className="min-w-0">
+            <li key={label} className="min-w-0 flex-1">
               <Button
                 type="button"
-                variant={selectedStage === stage ? "default" : "ghost"}
-                className="h-auto min-h-12 w-full min-w-0 justify-start gap-2 whitespace-normal break-words px-2 py-2 text-left"
+                variant="ghost"
+                className="relative z-10 flex h-auto w-full min-w-0 flex-col gap-1.5 whitespace-normal px-0 py-0 text-center hover:bg-transparent"
                 disabled={locked || Boolean(item.workflow.lostAt)}
-                aria-current={isCurrent ? "step" : undefined}
-                aria-label={`Etapa ${stage}: ${label}${locked ? ", bloqueada" : ""}`}
+                aria-current={isSelected ? "step" : undefined}
+                aria-label={`Paso ${stage + 1} de 10: ${STEP_LABELS[stage]}${locked ? ", bloqueado" : ""}`}
                 data-testid={`button-workflow-stage-${stage}-${item.quote.id}`}
                 onClick={() => onSelect(stage)}
               >
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center border text-xs ${isComplete ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
-                  {isComplete ? <Check className="h-3.5 w-3.5" /> : stage}
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs transition-colors ${isComplete ? "border-primary bg-primary text-primary-foreground" : isSelected || isCurrent ? "border-primary bg-background text-primary ring-2 ring-primary/20" : "border-border bg-background text-muted-foreground"}`}>
+                  {isComplete ? <Check className="h-4 w-4" /> : stage + 1}
                 </span>
-                <span className="min-w-0 flex-1 whitespace-normal break-words text-xs leading-snug">{label}</span>
-                {isCurrent && <span className="shrink-0 border border-primary/40 bg-primary/10 px-1.5 py-1 text-[9px] font-bold uppercase leading-none tracking-wider text-primary">Actual</span>}
-                {locked && <span className="shrink-0 border border-border px-1.5 py-1 text-[9px] uppercase leading-none text-muted-foreground">Bloqueada</span>}
+                <span className={`max-w-full whitespace-normal text-[10px] leading-tight ${isSelected || isCurrent ? "font-semibold text-primary" : "text-muted-foreground"}`}>{STEP_LABELS[stage]}</span>
               </Button>
             </li>
           );
         })}
       </ol>
+      </div>
     </nav>
   );
 }
@@ -239,7 +266,7 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
   saveMutationRef.current = dataMutation.mutateAsync;
   const quoteSaveMutationRef = useRef(actions.updateQuote.mutateAsync);
   quoteSaveMutationRef.current = actions.updateQuote.mutateAsync;
-  const [selectedStage, setSelectedStage] = useState(item.workflow.stage);
+  const [selectedStage, setSelectedStage] = useState(Math.min(item.workflow.stage, STAGES.length - 1));
   const [formData, setFormData] = useState<Record<string, unknown>>(() => ({ ...(item.workflow.data ?? {}) }));
   const [quoteDraft, setQuoteDraft] = useState<Partial<QuoteUpdate>>({});
   const formDataRef = useRef(formData);
@@ -412,8 +439,29 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
       await actions.advance.mutateAsync({ id: item.quote.id });
       dirtyRef.current = {};
       setSelectedStage(Math.min(item.workflow.stage + 1, 9));
-      setNotice({ kind: "success", message: item.workflow.stage === 9 ? "La API aceptó el pago y cerró la cotización." : "La API aceptó la validación y avanzó la etapa." });
+      let contactDateError: string | null = null;
+      let successMessage = item.workflow.stage === 9
+        ? "La API aceptó el pago y cerró la cotización."
+        : "La API aceptó la validación y avanzó la etapa.";
+      if (item.workflow.stage === 0 && !formDataRef.current.contactDate) {
+        const contactDate = todayAsDateInput();
+        const nextFormData = { ...formDataRef.current, contactDate };
+        formDataRef.current = nextFormData;
+        setFormData(nextFormData);
+        try {
+          await actions.updateData.mutateAsync({ id: item.quote.id, data: { data: { contactDate } } });
+          successMessage += " La fecha de contacto quedó prellenada con hoy.";
+        } catch (error) {
+          dirtyRef.current.contactDate = contactDate;
+          setDirtyVersion((version) => version + 1);
+          setSaveState("error");
+          contactDateError = errorMessage(error);
+        }
+      }
       await actions.refresh(item.quote.id);
+      setNotice(contactDateError
+        ? { kind: "error", message: `La etapa avanzó, pero no se guardó la fecha automática: ${contactDateError}. Revísala y vuelve a guardar.` }
+        : { kind: "success", message: successMessage });
     } catch (error) {
       setNotice({ kind: "error", message: `No se pudo avanzar: ${errorMessage(error)}` });
       await queryClient.invalidateQueries({ queryKey: getListQuoteWorkflowHistoryQueryKey(item.quote.id) });
@@ -456,17 +504,34 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
   };
 
   const currentStage = item.workflow.stage;
+  const effectiveCurrentStage = Math.min(currentStage, STAGES.length - 1);
   const displayQuote = { ...item.quote, ...quoteDraft } as typeof item.quote;
   const isLocked = selectedStage > currentStage || Boolean(item.workflow.lostAt);
   const stageTitle = STAGES[selectedStage] ?? "Cerrada";
+  const stageGuidance = STAGE_GUIDANCE[selectedStage] ?? STAGE_GUIDANCE[0];
   const serverMissingFields = item.workflow.missingFields ?? [];
+  const customerTypeLabels: Record<string, string> = {
+    homeowner: "Homeowner",
+    contractor: "Contratista / builder",
+    designer: "Diseñador / arquitecto",
+    business: "Empresa / HOA",
+  };
+  const channelLabels: Record<string, string> = {
+    web_form: "Formulario web",
+    google_ads: "Google Ads",
+    phone: "Llamada",
+    web_chat: "Chat web",
+    referral: "Referido",
+    contractor: "Contratista",
+    social: "Redes sociales",
+  };
   return (
     <div className="min-w-0 space-y-4" data-testid={`quote-workflow-editor-${item.quote.id}`}>
       <section className="flex flex-col justify-between gap-3 border border-border bg-card p-4 sm:flex-row sm:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-xs text-muted-foreground">Cotización #{item.quote.id}</p>
-            <Badge variant="secondary" data-testid={`workflow-current-stage-${item.quote.id}`}>Etapa {currentStage}: {STAGES[currentStage] ?? "Cerrada"}</Badge>
+            <p className="font-mono text-xs text-muted-foreground">{item.workflow.quoteNumber || item.quote.orderNumber || `COT-${item.quote.id}`}</p>
+            <Badge variant="secondary" data-testid={`workflow-current-stage-${item.quote.id}`}>Paso {effectiveCurrentStage + 1} de 10 · {currentStage >= 10 ? "Pagado" : STAGES[effectiveCurrentStage]}</Badge>
           </div>
           <h2 className="mt-1 text-xl font-semibold">{item.quote.customerName}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{item.quote.projectType} · {item.workflow.channel.replaceAll("_", " ")}</p>
@@ -494,74 +559,126 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
 
       <WorkflowStepNavigation item={item} selectedStage={selectedStage} onSelect={(stage) => void chooseStage(stage)} />
 
-      <section className="border border-border bg-card p-4 sm:p-5" data-testid={`workflow-stage-panel-${item.quote.id}-${selectedStage}`}>
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {selectedStage < currentStage ? "Etapa anterior · editable" : "Etapa actual"}
-            </p>
-            <h3 className="mt-1 text-lg font-semibold">{selectedStage}. {stageTitle}</h3>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1.65fr)_minmax(220px,0.9fr)]">
+        <section className="min-w-0 border border-border bg-card p-4 sm:p-5" data-testid={`workflow-stage-panel-${item.quote.id}-${selectedStage}`}>
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Paso {selectedStage + 1} de 10
+              </p>
+              <h3 className="mt-1 text-2xl font-semibold">{stageTitle}</h3>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{stageGuidance.description}</p>
+              {selectedStage !== effectiveCurrentStage && (
+                <p className="mt-2 text-xs text-muted-foreground">Etapa anterior · editable</p>
+              )}
+            </div>
+            <div className="flex items-center gap-2 text-xs" role="status" data-testid={`workflow-save-state-${item.quote.id}`}>
+              {saveState === "saving" ? <><Clock3 className="h-3.5 w-3.5" />Guardando cambios…</>
+                : saveState === "error" ? <><AlertCircle className="h-3.5 w-3.5 text-destructive" />Error al guardar</>
+                  : <><Check className="h-3.5 w-3.5 text-primary" />Guardado</>}
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-xs" role="status" data-testid={`workflow-save-state-${item.quote.id}`}>
-            {saveState === "saving" ? <><Clock3 className="h-3.5 w-3.5" />Guardando cambios…</>
-              : saveState === "error" ? <><AlertCircle className="h-3.5 w-3.5 text-destructive" />Error al guardar</>
-                : <><Check className="h-3.5 w-3.5 text-primary" />Guardado</>}
-          </div>
-        </div>
 
-        {selectedStage === currentStage && serverMissingFields.length > 0 && !item.workflow.lostAt && (
-          <div className="mb-4 border border-primary/50 bg-primary/5 p-3" data-testid={`workflow-missing-fields-${item.quote.id}`}>
-            <p className="text-sm font-semibold">Campos pendientes informados por el servidor</p>
-            <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">
-              {serverMissingFields.map((field) => <li key={field}>{field}</li>)}
-            </ul>
-          </div>
-        )}
-
-        {selectedStage === 9 && (
-          <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="border border-border p-3"><p className="text-xs font-semibold uppercase text-muted-foreground">Total de cotización, calculado por API</p><p className="mt-1 font-mono font-semibold">{money(item.workflow.quoteTotal)}</p></div>
-            <div className="border border-border p-3"><p className="text-xs font-semibold uppercase text-muted-foreground">Saldo, calculado por API</p><p className="mt-1 font-mono font-semibold">{money(item.workflow.balance)}</p></div>
-          </div>
-        )}
-
-        <QuoteWorkflowStageFields
-          quote={displayQuote}
-          workflow={item.workflow}
-          stage={selectedStage}
-          values={formData}
-          disabled={isLocked}
-          onChange={onFieldChange}
-          onBlur={() => void flushSaveRef.current()}
-          onQuoteChange={onQuoteChange}
-          onQuoteBlur={() => void flushQuoteSaveRef.current()}
-        />
-        {selectedStage === 9 && item.workflow.channel !== "google_ads" && (
-          <p className="mt-3 text-xs text-muted-foreground">La carga de conversión offline solo aplica a cotizaciones del canal Google Ads.</p>
-        )}
-        {notice && (
-          <div className={`mt-4 border p-3 text-sm ${notice.kind === "error" ? "border-destructive/50 text-destructive" : "border-primary/40 text-foreground"}`} role={notice.kind === "error" ? "alert" : "status"} data-testid={`workflow-notice-${item.quote.id}`}>
-            {notice.message}
-          </div>
-        )}
-        {saveState === "error" && (
-          <Button type="button" className="mt-3" variant="outline" onClick={() => void flushAll()} data-testid={`button-retry-save-${item.quote.id}`}>Reintentar guardado</Button>
-        )}
-        <div className="mt-5 flex flex-col justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
-          <p className="text-xs text-muted-foreground">
-            {isLocked ? "Las etapas futuras permanecen bloqueadas hasta que el servidor acepte cada avance." : "Los cambios se guardan automáticamente. Puedes editar la etapa actual o etapas anteriores."}
-          </p>
-          {selectedStage === currentStage && currentStage < 10 && !item.workflow.lostAt && (
-             <Button type="button" onClick={() => void advanceStage()} disabled={actions.advance.isPending || saveState === "saving" || serverMissingFields.length > 0} data-testid={`button-advance-workflow-${item.quote.id}`}>
-              {actions.advance.isPending ? "Validando…" : currentStage === 9 ? "Validar y cerrar cotización" : "Validar y avanzar"}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
+          {selectedStage === effectiveCurrentStage && currentStage < 10 && serverMissingFields.length > 0 && !item.workflow.lostAt && (
+            <div className="mb-4 border border-primary/50 bg-primary/5 p-3" data-testid={`workflow-missing-fields-${item.quote.id}`}>
+              <p className="text-sm font-semibold">Campos pendientes para avanzar</p>
+              <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">
+                {serverMissingFields.map((field) => <li key={field}>{field}</li>)}
+              </ul>
+            </div>
           )}
-          {currentStage >= 10 && <Badge variant="secondary" data-testid={`workflow-complete-${item.quote.id}`}>Proceso completado</Badge>}
-        </div>
-      </section>
 
-      <QuoteWorkflowHistory quoteId={item.quote.id} />
+          {selectedStage === 9 && (
+            <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="border border-border p-3"><p className="text-xs font-semibold uppercase text-muted-foreground">Total de cotización</p><p className="mt-1 font-mono font-semibold">{money(item.workflow.quoteTotal)}</p></div>
+              <div className="border border-border p-3"><p className="text-xs font-semibold uppercase text-muted-foreground">Saldo calculado</p><p className="mt-1 font-mono font-semibold">{money(item.workflow.balance)}</p></div>
+            </div>
+          )}
+
+          <QuoteWorkflowStageFields
+            quote={displayQuote}
+            workflow={item.workflow}
+            stage={selectedStage}
+            values={formData}
+            disabled={isLocked}
+            onChange={onFieldChange}
+            onBlur={() => void flushSaveRef.current()}
+            onQuoteChange={onQuoteChange}
+            onQuoteBlur={() => void flushQuoteSaveRef.current()}
+          />
+          {selectedStage === 9 && item.workflow.channel !== "google_ads" && (
+            <p className="mt-3 text-xs text-muted-foreground">La carga de conversión offline solo aplica a cotizaciones del canal Google Ads.</p>
+          )}
+          {notice && (
+            <div className={`mt-4 border p-3 text-sm ${notice.kind === "error" ? "border-destructive/50 text-destructive" : "border-primary/40 text-foreground"}`} role={notice.kind === "error" ? "alert" : "status"} data-testid={`workflow-notice-${item.quote.id}`}>
+              {notice.message}
+            </div>
+          )}
+          {saveState === "error" && (
+            <Button type="button" className="mt-3" variant="outline" onClick={() => void flushAll()} data-testid={`button-retry-save-${item.quote.id}`}>Reintentar guardado</Button>
+          )}
+          <div className="mt-5 flex flex-col justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
+            <p className="text-xs text-muted-foreground">
+              {isLocked ? "Las etapas futuras permanecen bloqueadas hasta que el servidor acepte cada avance." : "Los cambios se guardan automáticamente. Puedes editar la etapa actual o etapas anteriores."}
+            </p>
+            {selectedStage === effectiveCurrentStage && currentStage < 10 && !item.workflow.lostAt && (
+              <Button type="button" onClick={() => void advanceStage()} disabled={actions.advance.isPending || saveState === "saving" || serverMissingFields.length > 0} data-testid={`button-advance-workflow-${item.quote.id}`}>
+                {actions.advance.isPending ? "Validando…" : currentStage === 9 ? "Validar y cerrar cotización" : "Validar y avanzar"}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            )}
+            {currentStage >= 10 && <Badge variant="secondary" data-testid={`workflow-complete-${item.quote.id}`}>Proceso completado</Badge>}
+          </div>
+        </section>
+
+        <aside className="min-w-0 space-y-3">
+          <Card data-testid={`workflow-guidance-${item.quote.id}-${selectedStage}`}>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">Qué hacer aquí</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2 text-sm">
+                {stageGuidance.tasks.map((task) => (
+                  <li key={task} className="flex gap-2 leading-relaxed">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                    <span>{task}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card data-testid={`workflow-summary-${item.quote.id}`}>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">Resumen</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="space-y-2 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Cliente</dt>
+                  <dd className="text-right">{customerTypeLabels[item.quote.customerType ?? ""] ?? "Sin especificar"}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Canal</dt>
+                  <dd className="text-right">{channelLabels[item.workflow.channel] ?? item.workflow.channel.replaceAll("_", " ")}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Total</dt>
+                  <dd className="font-mono text-right">{item.workflow.quoteTotal > 0 ? money(item.workflow.quoteTotal) : "—"}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">En etapa</dt>
+                  <dd className="text-right">{item.workflow.daysInStage} {item.workflow.daysInStage === 1 ? "día" : "días"}</dd>
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
+
+          <div className="max-h-80 overflow-y-auto">
+            <QuoteWorkflowHistory quoteId={item.quote.id} />
+          </div>
+        </aside>
+      </div>
 
       <Dialog open={lostOpen} onOpenChange={(open) => { setLostOpen(open); if (!open) setLostReason(""); }}>
         <DialogContent data-testid={`dialog-mark-lost-${item.quote.id}`}>
