@@ -689,17 +689,36 @@ export default function QuoteWorkflowPage() {
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input aria-label="Buscar cotización en el flujo" placeholder="Buscar cliente, teléfono o proyecto" value={term} onChange={(event) => setTerm(event.target.value)} className="pl-9" data-testid="input-search-workflow-quotes" />
               </div>
-              <div className="grid grid-cols-2 gap-1 sm:grid-cols-5" role="group" aria-label="Filtrar cotizaciones">
+              <div
+                className="grid grid-cols-2 gap-2"
+                role="group"
+                aria-label="Filtrar cotizaciones"
+                aria-describedby="workflow-filter-help"
+              >
                 {[
                   { id: "active" as const, label: "Activas" },
-                  { id: "closed" as const, label: "Cerradas (+7 días)" },
-                  { id: "reviewed" as const, label: "Revisadas (+7 días)" },
+                  { id: "closed" as const, label: "Cerradas", title: "Incluye los leads nuevos sin contacto cerrados después de siete días." },
+                  { id: "reviewed" as const, label: "Auto-revisadas", title: "Registros antiguos marcados automáticamente para revisión." },
                   { id: "lost" as const, label: "Perdidas" },
                   { id: "all" as const, label: "Todas" },
                 ].map((option) => (
-                  <Button key={option.id} type="button" variant={filter === option.id ? "default" : "outline"} size="sm" onClick={() => setFilter(option.id)} data-testid={`button-filter-workflow-${option.id}`}>{option.label}</Button>
+                  <Button
+                    key={option.id}
+                    type="button"
+                    variant={filter === option.id ? "default" : "outline"}
+                    size="sm"
+                    title={option.title}
+                    onClick={() => setFilter(option.id)}
+                    className="h-auto min-h-9 w-full min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center text-xs leading-tight"
+                    data-testid={`button-filter-workflow-${option.id}`}
+                  >
+                    {option.label}
+                  </Button>
                 ))}
               </div>
+              <p id="workflow-filter-help" className="text-xs leading-relaxed text-muted-foreground">
+                Activas: en seguimiento. Cerradas: etapa final, incluidos los leads sin contacto tras siete días. Auto-revisadas: registros antiguos señalados por el sistema. Perdidas: oportunidades descartadas.
+              </p>
               <p className="text-xs text-muted-foreground" data-testid="workflow-result-count">{filteredItems.length} de {items.length} cotizaciones</p>
             </div>
             <div className="max-h-96 space-y-1 overflow-y-auto p-2">
