@@ -52,14 +52,14 @@ export default function ServiceDesignCatalog({ service }: { service: ServiceDesi
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-col justify-between gap-5 border-b border-border pb-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary">{es ? "Colección completa del showroom" : "The complete showroom collection"}</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">{es ? "Catálogo completo de diseños activos" : "Complete active design catalog"}</p>
             <h2 className="mt-3 font-display text-4xl leading-tight sm:text-5xl">{es ? title.es : title.en}</h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">{es
               ? "Explora los diseños disponibles. Podemos adaptar medidas, materiales y acabados a tu proyecto."
               : "Explore the available designs. Dimensions, materials and finishes can be adapted to your project."}</p>
           </div>
           <Link href="/virtual-showroom" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:text-primary" data-testid={`link-${service}-virtual-showroom`}>
-            {es ? "Recorrer el showroom" : "Visit the showroom"} <ArrowUpRight className="h-4 w-4" />
+            {es ? "Explorar como alternativa: showroom virtual" : "Explore the virtual showroom instead"} <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>
         <div className="my-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

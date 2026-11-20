@@ -38,6 +38,16 @@ const showroomCategories = [
   { label: "Fencing", labelEs: "Cercas" },
 ] as const;
 const MOBILE_QUERY = "(max-width: 900px)";
+const SERVICE_PAGE_BY_CATEGORY: Record<string, string> = {
+  gates: "/gates",
+  doors: "/iron-doors",
+  "entry doors": "/iron-doors",
+  "iron doors": "/iron-doors",
+  fencing: "/fencing",
+  railings: "/railings",
+  stairs: "/stairs",
+  "stair railings": "/stairs",
+};
 
 function localizedScene(scene: ShowroomScene, spanish: boolean): ShowroomScene {
   const source = withReferenceMainImage(scene);
@@ -265,20 +275,16 @@ export default function VirtualShowroom() {
     .map((hotspot) => ({ ...hotspot, showroomPinId: `${scene.id}:${hotspot.id}` })) ?? [];
   const categoryDestinations = showroomCategories.map((category) => {
     const key = normalized(category.label);
-    const match = hotspots.find((item) => {
-      if (item.subcategory?.trim()) return false;
-      const values = [normalized(item.label), normalized(item.category)];
-      return values.some((value) => value === key || value.includes(key) || key.includes(value));
-    });
     return {
       ...category,
       displayLabel: category.label === "Doors" ? (spanish ? "Puertas de entrada" : "Entrance Doors") : spanish ? category.labelEs : category.label,
-      id: match?.id ?? `showroom-category-${key.replace(/\s+/g, "-")}`,
-      category: match?.category ?? category.label,
-      productIds: match?.productIds ?? [],
-      showroomPinId: match?.showroomPinId,
-      x: match?.x ?? 0,
-      y: match?.y ?? 0,
+      // Category browsing is a complete catalog view, not a pin assignment.
+      // Pins remain available for narrower subcategory-specific browsing.
+      id: `showroom-category-${key.replace(/\s+/g, "-")}`,
+      category: category.label,
+      productIds: [],
+      x: 0,
+      y: 0,
       visible: true,
     };
   });
@@ -384,6 +390,7 @@ export default function VirtualShowroom() {
     ? stripExplore(activeCategory)
     : categoryDestinations.find((item) => item.id === catalogHotspot?.id)?.displayLabel
       ?? (catalogHotspot && "labelI18n" in catalogHotspot ? stripExplore((spanish ? catalogHotspot.labelI18n?.es : catalogHotspot.labelI18n?.en) || catalogHotspot.label) : catalogHotspot?.label ?? activeCategoryLabel);
+  const servicePageHref = SERVICE_PAGE_BY_CATEGORY[normalized(catalogHotspot?.category ?? "")];
   const categoryProducts = useMemo(() => {
     if (!catalogHotspot) return [];
     const destination = withShowroomFamilyPins(catalogHotspot, showroom?.scenes ?? []);
@@ -779,6 +786,16 @@ export default function VirtualShowroom() {
               <div className="min-w-0">
                 <h1 id="showroom-catalog-title" className="srx-catalog-title">{catalogTitle}</h1>
                 <p className="srx-catalog-subtitle">{spanish ? "Explora la colección" : "Explore the collection"}</p>
+                {servicePageHref && (
+                  <Link
+                    href={servicePageHref}
+                    className="mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                    data-testid="link-showroom-full-category"
+                  >
+                    {spanish ? "Ver catálogo completo fuera del showroom" : "Browse the full catalog outside the showroom"}
+                    <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                  </Link>
+                )}
               </div>
               <button type="button" className="srx-icon-btn srx-catalog-close" aria-label={spanish ? "Cerrar catálogo" : "Close catalog"} data-testid="button-showroom-catalog-close" onClick={() => setCatalogClosed(true)}>
                 <X aria-hidden="true" />

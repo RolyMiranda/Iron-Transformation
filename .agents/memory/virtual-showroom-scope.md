@@ -35,6 +35,12 @@ La referencia visual vigente es el ZIP de código del showroom entregado el 5 de
 
 **How to apply:** usar el ZIP como referencia de presentación, conservando los catálogos, pines, portfolios, IA real, administración y captura de contactos existentes. No importar su catálogo de ejemplo ni su backend o chat simulado. Reutilizar el navbar público compartido, la tipografía y los componentes del sistema visual. El scroll continuo de la escena conserva las transiciones entre salas; el catálogo y el formulario no deben cambiar de sala al desplazarse. Cerrar el catálogo siempre debe dejar un control accesible para reabrirlo.
 
+Las páginas de catálogo por categoría deben incluir todos los productos activos de esa categoría, aunque no estén asignados a un pin del showroom. El showroom es una forma alternativa de explorar, no el filtro que determina qué productos existen en el catálogo; solo los pins de subcategoría deben limitar resultados.
+
+**Why:** el usuario necesita que estén disponibles todos los portones y los demás diseños de cada familia, con el showroom como opción y no como requisito para encontrar productos.
+
+**How to apply:** los listados generales filtran por categoría y estado activo; las vistas de un pin o subcategoría conservan su asignación específica. Desde ambas superficies debe ser fácil pasar al catálogo o al recorrido del showroom.
+
 ## Cotizador horizontal flotante
 
 El formulario de cotización usa la barra horizontal inferior de la referencia vigente: resumen a la izquierda, nombre, teléfono o correo, ZIP y solicitud de cotización. Los detalles adicionales permanecen desplegables y el contacto debe guardarse antes de continuar.

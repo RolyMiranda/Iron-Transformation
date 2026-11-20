@@ -24,8 +24,9 @@ type CatalogSource = ListShowroomProducts200Item & {
 };
 
 /**
- * Use the same active feed, presentation overrides and family membership as the
- * showroom. Page-editor project selections must never limit this design list.
+ * Service pages show the entire active product family, independent of which
+ * products have been assigned to showroom pins. Entrance doors and stair
+ * designs retain their narrower, intentional pin-based classification.
  * The API has already sorted the feed by upload date, newest first.
  */
 export function serviceDesignCatalog(
@@ -69,7 +70,9 @@ export function serviceDesignCatalog(
     const belongs = service === "stairs"
       ? stairPins.some((pin) => productMatchesHotspot(product, pin))
         || (source.sourceType === "stair-railing" && product.showroomManualPinIds === undefined)
-      : productMatchesHotspot(product, membership);
+      : service === "iron-doors"
+        ? productMatchesHotspot(product, membership)
+        : raw.category.trim().toLocaleLowerCase() === category.toLocaleLowerCase();
     return belongs ? [product] : [];
   });
 }

@@ -43,6 +43,12 @@ test("category browsing includes portfolio products assigned to specific pins ac
   }
 });
 
+test("synthetic category browsing includes active products even when they have no showroom pin", () => {
+  const product = { id: 77, category: "Gates", showroomManualPinIds: [] };
+  assert.equal(productMatchesHotspot(product, { category: "Gates", productIds: [] }), true);
+  assert.equal(productMatchesHotspot(product, { category: "Fencing", productIds: [] }), false);
+});
+
 test("category fix does not leak products into unassigned subcategory pins", () => {
   const product = { id: -2000000105, category: "Lighting", showroomPinId: "luminaires:luminaire-01", showroomPinIds: ["luminaires:luminaire-01", "lobby:lobby-lights"], showroomSubcategory: "Linear Slots" };
   assert.equal(productMatchesHotspot(product, { category: "Lighting", productIds: [], showroomPinId: "luminaires:luminaire-01", subcategory: "Linear Slots" }), true);

@@ -26,14 +26,16 @@ test("keeps every active design in feed order without a curated-page limit", () 
   assert.equal(result[59].id, 1);
 });
 
-test("applies approved multi-pin corrections instead of the old product family", () => {
+test("shows every active gate in the full gate catalog, regardless of showroom pin assignments", () => {
   const state = { ...showroom, productPresentations: [
     { productId: 1, pinIds: ["main:entry", "main:gates"] },
     { productId: 2, pinIds: ["main:entry"] },
   ] };
-  const products = [product(1, "Doors"), product(2, "Gates")];
-  assert.deepEqual(serviceDesignCatalog(products, state, "gates").map((item) => item.id), [1]);
-  assert.deepEqual(serviceDesignCatalog(products, state, "iron-doors").map((item) => item.id), [1, 2]);
+  const products = [
+    product(1, "Gates"),
+    product(2, "Gates", { showroomPinIds: ["main:entry"], showroomManualPinIds: [] }),
+  ];
+  assert.deepEqual(serviceDesignCatalog(products, state, "gates").map((item) => item.id), [1, 2]);
 });
 
 test("keeps pedestrian-only doors out of the entrance-door collection", () => {
