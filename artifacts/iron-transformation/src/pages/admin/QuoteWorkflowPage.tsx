@@ -197,17 +197,17 @@ function WorkflowStepNavigation({
   const currentStage = item.workflow.stage;
   return (
     <nav aria-label="Etapas de la cotización" className="border border-border bg-card p-3" data-testid={`workflow-step-navigation-${item.quote.id}`}>
-      <ol className="grid grid-cols-1 gap-1 sm:grid-cols-2 xl:grid-cols-5">
+      <ol className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
         {STAGES.map((label, stage) => {
           const isCurrent = currentStage === stage;
           const isComplete = stage < currentStage;
           const locked = stage > currentStage;
           return (
-            <li key={label}>
+            <li key={label} className="min-w-0">
               <Button
                 type="button"
                 variant={selectedStage === stage ? "default" : "ghost"}
-                className="h-auto min-h-10 w-full justify-start gap-2 px-2 py-2 text-left"
+                className="h-auto min-h-12 w-full min-w-0 justify-start gap-2 whitespace-normal break-words px-2 py-2 text-left"
                 disabled={locked || Boolean(item.workflow.lostAt)}
                 aria-current={isCurrent ? "step" : undefined}
                 aria-label={`Etapa ${stage}: ${label}${locked ? ", bloqueada" : ""}`}
@@ -217,9 +217,9 @@ function WorkflowStepNavigation({
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center border text-xs ${isComplete ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
                   {isComplete ? <Check className="h-3.5 w-3.5" /> : stage}
                 </span>
-                <span className="min-w-0 flex-1 text-xs">{label}</span>
-                {isCurrent && <span className="text-xs font-bold uppercase tracking-wider">Actual</span>}
-                {locked && <span className="text-xs uppercase text-muted-foreground">Bloqueada</span>}
+                <span className="min-w-0 flex-1 whitespace-normal break-words text-xs leading-snug">{label}</span>
+                {isCurrent && <span className="shrink-0 border border-primary/40 bg-primary/10 px-1.5 py-1 text-[9px] font-bold uppercase leading-none tracking-wider text-primary">Actual</span>}
+                {locked && <span className="shrink-0 border border-border px-1.5 py-1 text-[9px] uppercase leading-none text-muted-foreground">Bloqueada</span>}
               </Button>
             </li>
           );
