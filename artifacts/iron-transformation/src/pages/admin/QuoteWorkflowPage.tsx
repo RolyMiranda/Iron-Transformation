@@ -514,6 +514,10 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
     contractor: "Contratista",
     social: "Redes sociales",
   };
+  const channelIsMissing = item.quote.pageSource === "admin-manual" && !item.workflow.data.manualChannel;
+  const channelLabel = channelIsMissing
+    ? "Sin especificar"
+    : channelLabels[item.workflow.channel] ?? item.workflow.channel.replaceAll("_", " ");
   return (
     <div className="min-w-0 space-y-4" data-testid={`quote-workflow-editor-${item.quote.id}`}>
       <section className="flex flex-col justify-between gap-3 border border-border bg-card p-4 sm:flex-row sm:items-start">
@@ -523,7 +527,7 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
             <Badge variant="secondary" data-testid={`workflow-current-stage-${item.quote.id}`}>Paso {effectiveCurrentStage + 1} de 10 · {currentStage >= 10 ? "Pagado" : STAGES[effectiveCurrentStage]}</Badge>
           </div>
           <h2 className="mt-1 text-xl font-semibold">{item.quote.customerName}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{item.quote.projectType} · {item.workflow.channel.replaceAll("_", " ")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{item.quote.projectType} · {channelLabel}</p>
           {(item.workflow.quoteNumber || item.workflow.invoiceNumber) && (
             <p className="mt-1 flex flex-wrap gap-x-3 font-mono text-xs text-muted-foreground" data-testid={`workflow-documents-${item.quote.id}`}>
               {item.workflow.quoteNumber && <span>Cotización: {item.workflow.quoteNumber}</span>}
@@ -603,13 +607,22 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
           {saveState === "error" && (
             <Button type="button" className="mt-3" variant="outline" onClick={() => void flushAll()} data-testid={`button-retry-save-${item.quote.id}`}>Reintentar guardado</Button>
           )}
-          <div className="mt-5 flex flex-col justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
-            <p className="text-xs text-muted-foreground">
-              {isLocked ? "Las etapas futuras permanecen bloqueadas hasta que el servidor acepte cada avance." : "Los cambios se guardan automáticamente. Puedes editar la etapa actual o etapas anteriores."}
-            </p>
+          <div className="sticky bottom-0 z-20 -mx-4 -mb-4 mt-5 flex flex-col justify-between gap-3 border-t border-border bg-background/95 p-4 shadow-lg backdrop-blur sm:flex-row sm:items-center">
+            <div className="min-w-0 text-xs text-muted-foreground" data-testid={`workflow-advance-guidance-${item.quote.id}`}>
+              {isLocked ? (
+                <p>Las etapas futuras se desbloquean al completar y avanzar la etapa actual.</p>
+              ) : serverMissingFields.length > 0 ? (
+                <>
+                  <p className="font-semibold text-foreground">Completa {serverMissingFields.length} dato{serverMissingFields.length === 1 ? "" : "s"} para continuar.</p>
+                  <p className="mt-1">{serverMissingFields.join(" · ")}</p>
+                </>
+              ) : (
+                <p>Los cambios se guardan automáticamente. Puedes editar esta etapa o las anteriores.</p>
+              )}
+            </div>
             {selectedStage === effectiveCurrentStage && currentStage < 10 && !item.workflow.lostAt && (
-              <Button type="button" onClick={() => void advanceStage()} disabled={actions.advance.isPending || saveState === "saving" || serverMissingFields.length > 0} data-testid={`button-advance-workflow-${item.quote.id}`}>
-                {actions.advance.isPending ? "Validando…" : currentStage === 9 ? "Validar y cerrar cotización" : "Validar y avanzar"}
+              <Button type="button" className="shrink-0" onClick={() => void advanceStage()} disabled={actions.advance.isPending || saveState === "saving" || serverMissingFields.length > 0} data-testid={`button-advance-workflow-${item.quote.id}`}>
+                {actions.advance.isPending ? "Validando…" : currentStage === 9 ? "Guardar pago y cerrar" : "Guardar y avanzar"}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             )}
@@ -664,7 +677,7 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
                 )}
                 <div className="flex items-start justify-between gap-3">
                   <dt className="text-muted-foreground">Canal</dt>
-                  <dd className="text-right">{channelLabels[item.workflow.channel] ?? item.workflow.channel.replaceAll("_", " ")}</dd>
+                  <dd className="text-right">{channelLabel}</dd>
                 </div>
                 <div className="flex items-start justify-between gap-3">
                   <dt className="text-muted-foreground">Total</dt>
