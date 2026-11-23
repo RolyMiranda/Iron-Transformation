@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { useDeleteQuote, useGetQuoteAppointmentConfig, useListQuotes, useSendQuoteReviewEmail, useStartManualQuoteVoiceCall, useUpdateQuote, type Quote } from "@workspace/api-client-react";
+import { getListQuotesQueryKey, useDeleteQuote, useGetQuoteAppointmentConfig, useListQuotes, useSendQuoteReviewEmail, useStartManualQuoteVoiceCall, useUpdateQuote, type Quote } from "@workspace/api-client-react";
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, Eye, FileText, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, PhoneCall, Save, Send, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -721,7 +721,9 @@ function QuoteChatHistory({ quote, history }: { quote: Quote; history: QuoteChat
 export default function AdminQuotes() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [originFilter, setOriginFilter] = useState("all");
-  const { data: quotes, isLoading } = useListQuotes();
+  const { data: quotes, isLoading } = useListQuotes(undefined, {
+    query: { queryKey: getListQuotesQueryKey(), refetchOnMount: "always" },
+  });
   const { data: appointmentConfig } = useGetQuoteAppointmentConfig();
   const appointmentTimezone = appointmentConfig?.timezone || "America/New_York";
   const updateQuote = useUpdateQuote();

@@ -6,7 +6,7 @@ import {
   type QuoteFollowUpUpdateInput,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { notifyFailed, notifySaved } from "@/lib/adminFeedback";
+import { notifyFailed, notifySaved, redirectToQuoteWorkflowOnConflict } from "@/lib/adminFeedback";
 import { ADMIN_INBOX_QUERY_KEY } from "@/lib/adminOperations";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import {
@@ -78,6 +78,7 @@ export default function QuoteCommercialStageControl({
       setScheduledVisitDialogOpen(false);
     } catch (error) {
       for(const [key,value] of snapshots) queryClient.setQueryData(key,value);
+      if (redirectToQuoteWorkflowOnConflict(error, quote.id)) return;
       setError("No se pudo guardar la etapa. Inténtalo de nuevo.");
       notifyFailed(error,() => void persistStage(followUpStatus,visitAt,undo));
     } finally {

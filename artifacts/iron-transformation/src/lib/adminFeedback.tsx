@@ -13,6 +13,16 @@ export function errorMessage(error: unknown, fallback = "No se pudo guardar.") {
   return fallback;
 }
 
+/** Move a stale legacy quote editor to the canonical ten-stage workflow. */
+export function redirectToQuoteWorkflowOnConflict(error: unknown, quoteId: number) {
+  if (!errorMessage(error, "").includes("El avance de esta cotización se registra en el flujo de diez pasos.")) {
+    return false;
+  }
+  const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+  window.location.assign(`${base}/admin/quotes?quoteId=${encodeURIComponent(quoteId)}`);
+  return true;
+}
+
 export function isSessionExpired(error: unknown) {
   const status = (error as { status?: unknown } | null)?.status;
   return status === 401;

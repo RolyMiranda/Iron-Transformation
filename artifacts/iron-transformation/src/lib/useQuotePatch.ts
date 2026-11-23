@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateQuote, type Quote, type QuoteUpdate } from "@workspace/api-client-react";
-import { notifyFailed, notifySaved } from "@/lib/adminFeedback";
+import { notifyFailed, notifySaved, redirectToQuoteWorkflowOnConflict } from "@/lib/adminFeedback";
 import { ADMIN_INBOX_QUERY_KEY } from "@/lib/adminOperations";
 
 type Vars = { id: number; data: QuoteUpdate; previous?: QuoteUpdate; label?: string; silent?: boolean };
@@ -21,6 +21,7 @@ export function useQuotePatch() {
     },
     onError: (error, vars, context) => {
       for (const [key, value] of context?.snapshots ?? []) queryClient.setQueryData(key, value);
+      if (redirectToQuoteWorkflowOnConflict(error, vars.id)) return;
       notifyFailed(error, () => mutation.mutate(vars));
     },
     onSuccess: (_quote, vars) => {

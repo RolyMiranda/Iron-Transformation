@@ -13,6 +13,7 @@ import {
   type QuoteAppointment,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { redirectToQuoteWorkflowOnConflict } from "@/lib/adminFeedback";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Form } from "@workspace/iron-transformation-design-system/components/ui/form";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
@@ -142,7 +143,8 @@ export default function QuoteFollowUpPanel({
       });
       form.clearErrors();
       form.setError("root", { type: "success", message: "Actualización guardada en el historial." });
-    } catch {
+    } catch (error) {
+      if (redirectToQuoteWorkflowOnConflict(error, quoteId)) return;
       form.setError("root", { type: "server", message: "No se pudo guardar la actualización. Inténtalo de nuevo." });
     }
   });
