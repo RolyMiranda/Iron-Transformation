@@ -92,8 +92,24 @@ test("does not mistake a caller's question for their name", () => {
     undefined,
   );
   assert.equal(
+    extractLauraVoiceLeadDraft({ customerName: "Mia. Can I help" })?.customerName,
+    undefined,
+  );
+  assert.equal(
+    inferLauraVoiceLeadDraftFromText("This is Mia. Can I help you? The caller requested a gate quote.").customerName,
+    undefined,
+  );
+  assert.equal(
     inferLauraVoiceLeadDraftFromText("The caller's name is Jordan Lee.").customerName,
     "Jordan Lee",
+  );
+  assert.equal(
+    inferLauraVoiceLeadDraftFromText("My name is Ana Morales.").customerName,
+    "Ana Morales",
+  );
+  assert.equal(
+    inferLauraVoiceLeadDraftFromText("Norma Maritz Hernandez llamó a Iron Transformation y solicitó hablar en español.").customerName,
+    "Norma Maritz Hernandez",
   );
 });
 

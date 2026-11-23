@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { Phone } from "lucide-react";
 import {
@@ -12,10 +12,23 @@ import { Badge } from "@workspace/iron-transformation-design-system/components/u
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
+import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import { useAdminAccess } from "@/context/AdminAccessContext";
 import { formatShortDate, useInvalidateOperations, useRecordDrawer } from "@/lib/adminOperations";
 import DrawerInboxActions from "./DrawerInboxActions";
 import DrawerState from "./DrawerState";
+
+function mutationErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error) {
+    const data = (error as Error & { data?: unknown }).data;
+    if (data && typeof data === "object" && "error" in data) {
+      const message = (data as { error?: unknown }).error;
+      if (typeof message === "string" && message.trim()) return message;
+    }
+    if (error.message) return error.message;
+  }
+  return fallback;
+}
 
 function CallDetail({ id }: { id: number }) {
   const params = { limit: 100 };
@@ -27,6 +40,13 @@ function CallDetail({ id }: { id: number }) {
   const [dueAt, setDueAt] = useState("");
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [showTranscript, setShowTranscript] = useState(false);
+  const [showQuoteForm, setShowQuoteForm] = useState(false);
+  const [quoteDraft, setQuoteDraft] = useState({
+    customerName: "",
+    customerPhone: "",
+    projectType: "",
+    notes: "",
+  });
 
   if (calls.isLoading) return <DrawerState kind="loading" />;
   if (calls.isError) return <DrawerState kind="error" onRetry={() => void calls.refetch()} />;
@@ -44,20 +64,41 @@ function CallDetail({ id }: { id: number }) {
     }
   };
 
-  const toQuote = async () => {
+  const openQuoteForm = () => {
     setMessage(null);
-    const name = call.lead?.customerName?.trim();
-    const phone = call.lead?.phone || call.phone;
-    if (!name || name.length < 2) {
-      setMessage({ tone: "error", text: "La llamada no tiene nombre de cliente. Créala desde Nueva cotización." });
+    setQuoteDraft({
+      customerName: call.lead?.customerName ?? "",
+      customerPhone: call.phone !== "unknown" ? call.phone : call.lead?.phone ?? "",
+      projectType: call.lead?.projectType ?? "",
+      notes: call.lead?.notes?.trim() || call.summaryEs?.trim() || call.summary?.trim() || "",
+    });
+    setShowQuoteForm(true);
+  };
+
+  const toQuote = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setMessage(null);
+    const customerName = quoteDraft.customerName.trim();
+    const customerPhone = quoteDraft.customerPhone.trim();
+    const projectType = quoteDraft.projectType.trim();
+    if (customerName.length < 2) {
+      setMessage({ tone: "error", text: "Confirma el nombre real de la persona que llamó antes de crear la cotización." });
+      return;
+    }
+    if (customerPhone.length < 7) {
+      setMessage({ tone: "error", text: "Confirma un teléfono válido antes de crear la cotización." });
+      return;
+    }
+    if (projectType.length < 2) {
+      setMessage({ tone: "error", text: "Confirma el tipo de proyecto antes de crear la cotización." });
       return;
     }
     try {
       const data: LauraVoiceCallQuoteRequest = {
-        customerName: name,
-        customerPhone: phone,
-        projectType: call.lead?.projectType || "Por definir",
-        notes: call.lead?.notes?.trim() || call.summaryEs?.trim() || call.summary?.trim() || null,
+        customerName,
+        customerPhone,
+        projectType,
+        notes: quoteDraft.notes.trim() || null,
         siteAddress: call.lead?.siteAddress ?? null,
         city: call.lead?.city ?? null,
         siteState: call.lead?.siteState ?? null,
@@ -68,10 +109,11 @@ function CallDetail({ id }: { id: number }) {
         data,
       });
       invalidate();
+      setShowQuoteForm(false);
       const quoteId = (result as { quoteId?: number; id?: number }).quoteId ?? (result as { id?: number }).id;
       if (quoteId) drawer.open("quote", quoteId);
     } catch (error) {
-      setMessage({ tone: "error", text: error instanceof Error ? error.message : "No se pudo crear la cotización." });
+      setMessage({ tone: "error", text: mutationErrorMessage(error, "No se pudo crear la cotización.") });
     }
   };
 
@@ -92,11 +134,37 @@ function CallDetail({ id }: { id: number }) {
         {call.quoteId ? (
           <Button size="sm" variant="outline" onClick={() => drawer.open("quote", call.quoteId as number)} data-testid="button-drawer-call-open-quote">Abrir cotización vinculada</Button>
         ) : (
-          <Button size="sm" onClick={() => void toQuote()} disabled={createQuote.isPending} data-testid="button-drawer-call-create-quote">
-            {createQuote.isPending ? "Creando…" : "Crear cotización desde la llamada"}
+          <Button size="sm" variant={showQuoteForm ? "outline" : "default"} onClick={() => showQuoteForm ? setShowQuoteForm(false) : openQuoteForm()} disabled={createQuote.isPending} data-testid="button-drawer-call-create-quote">
+            {showQuoteForm ? "Cancelar" : "Revisar datos y crear cotización"}
           </Button>
         )}
       </div>
+      {!call.quoteId && showQuoteForm && (
+        <form className="space-y-3 border border-border bg-card p-4" onSubmit={(event) => void toQuote(event)} data-testid="form-drawer-call-quote">
+          <p className="text-sm text-muted-foreground">Confirma los datos del cliente. El teléfono se toma primero del número registrado en esta llamada.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="drawer-quote-name">Nombre del cliente *</Label>
+              <Input id="drawer-quote-name" autoComplete="name" value={quoteDraft.customerName} onChange={(event) => setQuoteDraft((current) => ({ ...current, customerName: event.target.value }))} required minLength={2} data-testid="input-drawer-quote-name" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="drawer-quote-phone">Teléfono *</Label>
+              <Input id="drawer-quote-phone" type="tel" autoComplete="tel" value={quoteDraft.customerPhone} onChange={(event) => setQuoteDraft((current) => ({ ...current, customerPhone: event.target.value }))} required minLength={7} data-testid="input-drawer-quote-phone" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="drawer-quote-project">Tipo de proyecto *</Label>
+              <Input id="drawer-quote-project" value={quoteDraft.projectType} onChange={(event) => setQuoteDraft((current) => ({ ...current, projectType: event.target.value }))} required minLength={2} data-testid="input-drawer-quote-project" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="drawer-quote-notes">Notas de la llamada</Label>
+              <Textarea id="drawer-quote-notes" rows={4} value={quoteDraft.notes} onChange={(event) => setQuoteDraft((current) => ({ ...current, notes: event.target.value }))} data-testid="textarea-drawer-quote-notes" />
+            </div>
+          </div>
+          <Button type="submit" size="sm" disabled={createQuote.isPending} data-testid="button-submit-drawer-call-quote">
+            {createQuote.isPending ? "Creando…" : "Confirmar y crear cotización"}
+          </Button>
+        </form>
+      )}
       <section className="space-y-2">
         <Label htmlFor="drawer-call-due">Volver a llamar</Label>
         <div className="flex flex-wrap gap-2">

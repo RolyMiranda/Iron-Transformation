@@ -26,6 +26,12 @@ export function normalizeLauraVoiceCustomerName(value: string | null | undefined
     /\b(?:this\s+is|soy)\s+(?:m[ií]a|laura)\b/i.test(name)) {
     return undefined;
   }
+  if (
+    /\b(?:can|could|would)\s+i\s+(?:help|assist)\b/i.test(name) ||
+    /^(?:m[ií]a|laura)[\s.,:;-]+\b(?:can|could|would)\s+i\b/i.test(name)
+  ) {
+    return undefined;
+  }
   if (/^(?:how|what|where|when|why|can|could|would|do|does|is|are|i|we|you|looking|calling|the|hello|hi)\b/i.test(name)) {
     return undefined;
   }
@@ -84,9 +90,10 @@ export function inferLauraVoiceLeadDraftFromText(text: string): Partial<LauraVoi
   if (!normalized) return {};
 
   const customerName = extractNamedValue(normalized, [
+    /^([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3})\s+(?:llam[oó]|called)\s+(?:a\s+)?Iron Transformation\b/iu,
     /\b(?:el usuario|la usuaria|el cliente|la clienta)\s*,?\s*([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3})\s*,?\s*(?=(?:llam[oó]|solicit[oó]|pidi[oó]|contact[oó])(?:\s|$))/iu,
     /\b(?:the caller|the customer|the user)(?:'s name)?\s+(?:is|:)\s*([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3})/iu,
-    /\b(?:mi nombre es|me llamo|my name is|this is)\s+([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3})/iu,
+    /\b(?:mi nombre es|me llamo|my name is)\s+([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3})/iu,
   ]);
   const validCustomerName = normalizeLauraVoiceCustomerName(customerName);
 

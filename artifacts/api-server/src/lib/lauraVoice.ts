@@ -655,14 +655,15 @@ export async function createLauraVoiceQuoteFromAdmin(
   if (!callRecord || callRecord.deletedAt) {
     throw new LauraVoiceCallQuoteError(404, "Esta llamada ya no está disponible.");
   }
+  const customerName = normalizeLauraVoiceCustomerName(input.customerName);
   const normalizedPhone = normalizeVapiPhone(input.customerPhone);
   if (
-    !input.customerName.trim() ||
+    !customerName ||
     !input.projectType.trim() ||
     !normalizedPhone ||
     !isValidQuotePhone(normalizedPhone)
   ) {
-    throw new LauraVoiceCallQuoteError(400, "Nombre, teléfono válido y tipo de trabajo son obligatorios.");
+    throw new LauraVoiceCallQuoteError(400, "Confirma el nombre real del cliente, un teléfono válido y el tipo de trabajo antes de crear la cotización.");
   }
 
   try {
@@ -670,7 +671,7 @@ export async function createLauraVoiceQuoteFromAdmin(
       customer: { number: callRecord.phone },
       metadata: { lauraVoiceCallId: callRecord.id },
     }, {
-      customerName: input.customerName,
+      customerName,
       customerPhone: normalizedPhone,
       projectType: input.projectType,
       notes: input.notes ?? "",
@@ -1309,10 +1310,17 @@ async function listLauraVoiceCalls(limit: number | undefined, quickCallbacksOnly
     const inferredLeadDraft = inferLauraVoiceLeadDraftFromText(
       [row.summaryEs, row.summary, row.transcript].filter(Boolean).join("\n"),
     );
+    const customerPhone = row.quoteCustomerPhone && isValidQuotePhone(row.quoteCustomerPhone)
+      ? row.quoteCustomerPhone
+      : isValidQuotePhone(row.phone)
+        ? row.phone
+        : typeof leadDraft.phone === "string" && isValidQuotePhone(leadDraft.phone)
+          ? leadDraft.phone
+          : null;
     const lead = {
       customerName: normalizeLauraVoiceCustomerName(row.quoteCustomerName) ?? normalizeLauraVoiceCustomerName(leadDraft.customerName) ?? inferredLeadDraft.customerName ?? null,
       projectType: row.quoteProjectType ?? leadDraft.projectType ?? inferredLeadDraft.projectType ?? null,
-      phone: row.quoteCustomerPhone ?? leadDraft.phone ?? row.phone,
+      phone: customerPhone,
       siteAddress: row.quoteSiteAddress ?? leadDraft.siteAddress ?? inferredLeadDraft.siteAddress ?? null,
       city: row.quoteCity ?? leadDraft.city ?? inferredLeadDraft.city ?? null,
       siteState: row.quoteSiteState ?? leadDraft.siteState ?? inferredLeadDraft.siteState ?? null,
