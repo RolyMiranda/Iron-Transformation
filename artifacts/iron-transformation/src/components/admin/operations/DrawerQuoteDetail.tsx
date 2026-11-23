@@ -24,6 +24,7 @@ import DrawerInboxActions from "./DrawerInboxActions";
 import DrawerState from "./DrawerState";
 import RejectQuoteDialog from "./RejectQuoteDialog";
 import ScheduleVisitDialog from "./ScheduleVisitDialog";
+import { QuoteWorkflowHistory } from "@/components/admin/quote-workflow/QuoteWorkflowHistory";
 
 type FollowUp = (typeof QUOTE_FOLLOW_UP_STATUSES)[number];
 
@@ -70,6 +71,7 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
 
   const followUp = (QUOTE_FOLLOW_UP_STATUSES as readonly string[]).includes(quote.followUpStatus ?? "")
     ? (quote.followUpStatus as FollowUp) : "needs_review";
+  const isWorkflowManaged = quote.workflowStage != null;
 
   const accept = () => {
     updateQuote.mutate({ id: quote.id, data: { status: "accepted" }, previous: { status: quote.status }, label: "Cotización aceptada. Ya puede entrar al Taller." });
@@ -152,6 +154,20 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
 
       <DrawerInboxActions kind="quote" id={quote.id} />
 
+      {isWorkflowManaged && (
+        <section className="space-y-3 border border-primary/40 bg-primary/5 p-4" data-testid={`drawer-workflow-managed-${quote.id}`}>
+          <div>
+            <h3 className="text-sm font-semibold">El seguimiento se administra en un solo lugar</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Esta cotización usa las diez etapas. Guarda el avance allí; la reserva de fecha y hora del calendario queda disponible abajo.
+            </p>
+          </div>
+          <Button asChild data-testid={`link-drawer-open-workflow-${quote.id}`}>
+            <Link href={`/admin/quotes?quoteId=${quote.id}`}>Abrir seguimiento de cotización</Link>
+          </Button>
+        </section>
+      )}
+
       {editing ? (
         <section className="space-y-3 border border-border p-3" data-testid="form-drawer-contact">
           <div className="space-y-1"><Label htmlFor="dq-name">Nombre</Label><Input id="dq-name" value={contact.customerName} onChange={(e) => setContact({ ...contact, customerName: e.target.value })} data-testid="input-drawer-customer-name" /></div>
@@ -197,31 +213,33 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={() => setScheduling(true)} disabled={quote.status === "rejected"} data-testid="button-drawer-schedule-visit">
-          <CalendarPlus className="h-4 w-4" aria-hidden="true" />Agendar o reprogramar visita
+        <Button size="sm" variant="outline" onClick={() => setScheduling(true)} disabled={quote.status === "rejected" || (quote.workflowStage != null && quote.workflowStage >= 10)} data-testid="button-drawer-schedule-visit">
+          <CalendarPlus className="h-4 w-4" aria-hidden="true" />{isWorkflowManaged ? "Agendar visita en calendario" : "Agendar o reprogramar visita"}
         </Button>
-        {quote.status !== "accepted" && quote.status !== "rejected" && (
+        {!isWorkflowManaged && quote.status !== "accepted" && quote.status !== "rejected" && (
           <Button size="sm" onClick={accept} disabled={updateQuote.isPending} data-testid="button-drawer-accept-quote">Aceptar</Button>
         )}
-        {quote.status === "accepted" && (
+        {!isWorkflowManaged && quote.status === "accepted" && (
           <Button size="sm" onClick={() => void sendToWorkshop()} disabled={createDossier.isPending} data-testid="button-drawer-send-workshop">
             <FolderKanban className="h-4 w-4" aria-hidden="true" />{createDossier.isPending ? "Abriendo…" : "Abrir trabajo en Taller"}
           </Button>
         )}
-        {quote.status !== "rejected" && (
+        {!isWorkflowManaged && quote.status !== "rejected" && (
           <Button size="sm" variant="destructive" onClick={() => setRejecting(quote)} data-testid="button-drawer-reject-quote">Rechazar</Button>
         )}
       </div>
 
 
-      <section className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Etapa comercial</h3>
-        <QuoteCommercialStageControl
-          quote={quote}
-          timezone={timezone}
-          onDecisionChange={(target, status) => (status === "rejected" ? setRejecting(target) : accept())}
-        />
-      </section>
+      {!isWorkflowManaged && (
+        <section className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Etapa comercial</h3>
+          <QuoteCommercialStageControl
+            quote={quote}
+            timezone={timezone}
+            onDecisionChange={(target, status) => (status === "rejected" ? setRejecting(target) : accept())}
+          />
+        </section>
+      )}
 
       <section className="space-y-2">
         <Label htmlFor="drawer-admin-notes">Notas internas</Label>
@@ -230,17 +248,30 @@ export default function DrawerQuoteDetail({ id }: { id: number }) {
       </section>
 
 
-      <section className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Seguimiento y cronología</h3>
-        <QuoteFollowUpPanel key={quote.id} quoteId={quote.id} followUpStatus={followUp} followUpVisitAt={quote.followUpVisitAt ?? null} timezone={timezone} />
-      </section>
+      {isWorkflowManaged ? (
+        <section className="space-y-2" data-testid={`drawer-workflow-history-${quote.id}`}>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Historial de etapas</h3>
+          <QuoteWorkflowHistory quoteId={quote.id} />
+        </section>
+      ) : (
+        <section className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Seguimiento y cronología</h3>
+          <QuoteFollowUpPanel key={quote.id} quoteId={quote.id} followUpStatus={followUp} followUpVisitAt={quote.followUpVisitAt ?? null} timezone={timezone} />
+        </section>
+      )}
 
-      <Link href={`/admin/quotes?view=classic&focusQuoteId=${quote.id}`} className="block text-xs font-semibold text-primary underline-offset-4 hover:underline" data-testid="link-drawer-quote-classic">
-        Herramientas avanzadas (correo de revisión, llamada, chat)
-      </Link>
+      {!isWorkflowManaged && (
+        <Link href={`/admin/quotes?view=classic&focusQuoteId=${quote.id}`} className="block text-xs font-semibold text-primary underline-offset-4 hover:underline" data-testid="link-drawer-quote-classic">
+          Herramientas avanzadas (correo de revisión, llamada, chat)
+        </Link>
+      )}
 
+      {!isWorkflowManaged && (
+        <>
+          <RejectQuoteDialog quote={rejecting} onOpenChange={(open) => { if (!open) setRejecting(null); }} />
+        </>
+      )}
       <ScheduleVisitDialog open={scheduling} onOpenChange={setScheduling} quoteId={quote.id} customerName={quote.customerName} />
-      <RejectQuoteDialog quote={rejecting} onOpenChange={(open) => { if (!open) setRejecting(null); }} />
     </div>
   );
 }

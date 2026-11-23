@@ -1379,30 +1379,44 @@ export default function AdminQuotes() {
                 </span>
               </div>
 
-              <label className="mt-4 block text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                ¿Ya revisaste los datos?
-                <span className="mt-1 block text-[9px] font-normal normal-case leading-4 tracking-normal text-muted-foreground">
-                  Esto solo marca si abriste y revisaste la solicitud.
-                </span>
-                <select
-                  value={reviewedStatuses.has(selectedMobileQuote.status) ? "reviewed" : "pending"}
-                  onChange={(event) => void handleStatusChange(selectedMobileQuote, event.target.value)}
-                  disabled={selectedMobileQuote.status === "accepted" || selectedMobileQuote.status === "rejected"}
-                  className="mt-2 h-11 w-full border border-border bg-background px-3 text-xs font-bold uppercase tracking-widest outline-none focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
-                  aria-label={`Revisión de la solicitud de ${selectedMobileQuote.customerName}`}
-                  data-testid={`select-mobile-quote-review-status-${selectedMobileQuote.id}`}
-                >
-                  <option value="pending">Por revisar</option>
-                  <option value="reviewed">Revisión registrada</option>
-                </select>
-              </label>
-              <div className="mt-4">
-                <QuoteCommercialStageControl
-                  quote={selectedMobileQuote}
-                  timezone={appointmentTimezone}
-                  onDecisionChange={handleStatusChange}
-                />
-              </div>
+              {selectedMobileQuote.workflowStage != null ? (
+                <div className="mt-4 space-y-3 border border-primary/40 bg-primary/5 p-4" data-testid={`mobile-quote-workflow-link-${selectedMobileQuote.id}`}>
+                  <div>
+                    <p className="text-sm font-semibold">Esta cotización se gestiona en el flujo de diez pasos.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Abre su expediente para registrar visitas y guardar el avance en el mismo lugar.</p>
+                  </div>
+                  <Button asChild className="w-full" data-testid={`button-mobile-open-quote-workflow-${selectedMobileQuote.id}`}>
+                    <Link href={`/admin/quotes?quoteId=${selectedMobileQuote.id}`}>Abrir seguimiento de cotización</Link>
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <label className="mt-4 block text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                    ¿Ya revisaste los datos?
+                    <span className="mt-1 block text-[9px] font-normal normal-case leading-4 tracking-normal text-muted-foreground">
+                      Esto solo marca si abriste y revisaste la solicitud.
+                    </span>
+                    <select
+                      value={reviewedStatuses.has(selectedMobileQuote.status) ? "reviewed" : "pending"}
+                      onChange={(event) => void handleStatusChange(selectedMobileQuote, event.target.value)}
+                      disabled={selectedMobileQuote.status === "accepted" || selectedMobileQuote.status === "rejected"}
+                      className="mt-2 h-11 w-full border border-border bg-background px-3 text-xs font-bold uppercase tracking-widest outline-none focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+                      aria-label={`Revisión de la solicitud de ${selectedMobileQuote.customerName}`}
+                      data-testid={`select-mobile-quote-review-status-${selectedMobileQuote.id}`}
+                    >
+                      <option value="pending">Por revisar</option>
+                      <option value="reviewed">Revisión registrada</option>
+                    </select>
+                  </label>
+                  <div className="mt-4">
+                    <QuoteCommercialStageControl
+                      quote={selectedMobileQuote}
+                      timezone={appointmentTimezone}
+                      onDecisionChange={handleStatusChange}
+                    />
+                  </div>
+                </>
+              )}
 
               {selectedMobileQuote.status === "rejected" && (
                 <Button
@@ -1418,7 +1432,8 @@ export default function AdminQuotes() {
                 </Button>
               )}
 
-              {(selectedMobileQuote.status === "reviewed" || selectedMobileQuote.status === "accepted") && (
+              {selectedMobileQuote.workflowStage == null
+                && (selectedMobileQuote.status === "reviewed" || selectedMobileQuote.status === "accepted") && (
                 <button
                   type="button"
                   onClick={() => void handleCreateProjectDossier(selectedMobileQuote)}

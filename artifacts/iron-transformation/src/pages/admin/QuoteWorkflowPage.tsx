@@ -41,7 +41,9 @@ import {
 import { QuoteWorkflowHistory } from "@/components/admin/quote-workflow/QuoteWorkflowHistory";
 import { QuoteWorkflowStageFields } from "@/components/admin/quote-workflow/QuoteWorkflowStageFields";
 import { QuoteWorkflowDashboard } from "@/components/admin/quote-workflow/QuoteWorkflowDashboard";
+import { QuoteImageGallery } from "@/components/admin/QuoteImageGallery";
 import { useQuoteWorkflowActions } from "@/hooks/useQuoteWorkflowActions";
+import { quoteDisplayNotes, quoteReferenceImages } from "@/lib/quoteReferenceImages";
 
 const STAGES = [
   "Lead nuevo",
@@ -90,13 +92,6 @@ function errorMessage(error: unknown) {
 
 function money(value: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
-}
-
-function todayAsDateInput() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 function StageStatus({ item, reactivated }: { item: QuoteWorkflowItem; reactivated?: boolean }) {
@@ -288,6 +283,18 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
   const editorIdentity = String(item.quote.id);
   const initializedEditorRef = useRef(editorIdentity);
   const saveErrorRef = useRef<string | null>(null);
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const clientImages = (item.quote.imageUrls ?? []).map((url, index) => ({
+    src: url.includes("/objects/") ? `${base}/api/quotes/${item.quote.id}/attachments/${index}` : url,
+    label: `Foto del cliente ${index + 1}`,
+    pdf: /\.pdf($|\?)/i.test(url),
+  }));
+  const referenceImages = quoteReferenceImages(item.quote.notes).map((src, index) => ({
+    src,
+    label: `Referencia del catálogo ${index + 1}`,
+    pdf: /\.pdf($|\?)/i.test(src),
+  }));
+  const displayNotes = quoteDisplayNotes(item.quote.notes, item.quote.imageUrls ?? []);
 
   useEffect(() => {
     if (initializedEditorRef.current === editorIdentity) return;
@@ -439,29 +446,11 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
       await actions.advance.mutateAsync({ id: item.quote.id });
       dirtyRef.current = {};
       setSelectedStage(Math.min(item.workflow.stage + 1, 9));
-      let contactDateError: string | null = null;
-      let successMessage = item.workflow.stage === 9
+      const successMessage = item.workflow.stage === 9
         ? "La API aceptó el pago y cerró la cotización."
         : "La API aceptó la validación y avanzó la etapa.";
-      if (item.workflow.stage === 0 && !formDataRef.current.contactDate) {
-        const contactDate = todayAsDateInput();
-        const nextFormData = { ...formDataRef.current, contactDate };
-        formDataRef.current = nextFormData;
-        setFormData(nextFormData);
-        try {
-          await actions.updateData.mutateAsync({ id: item.quote.id, data: { data: { contactDate } } });
-          successMessage += " La fecha de contacto quedó prellenada con hoy.";
-        } catch (error) {
-          dirtyRef.current.contactDate = contactDate;
-          setDirtyVersion((version) => version + 1);
-          setSaveState("error");
-          contactDateError = errorMessage(error);
-        }
-      }
       await actions.refresh(item.quote.id);
-      setNotice(contactDateError
-        ? { kind: "error", message: `La etapa avanzó, pero no se guardó la fecha automática: ${contactDateError}. Revísala y vuelve a guardar.` }
-        : { kind: "success", message: successMessage });
+      setNotice({ kind: "success", message: successMessage });
     } catch (error) {
       setNotice({ kind: "error", message: `No se pudo avanzar: ${errorMessage(error)}` });
       await queryClient.invalidateQueries({ queryKey: getListQuoteWorkflowHistoryQueryKey(item.quote.id) });
@@ -551,9 +540,6 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
           ) : currentStage < 10 && (
             <Button type="button" variant="outline" onClick={() => setLostOpen(true)} data-testid={`button-mark-lost-${item.quote.id}`}>Marcar perdida</Button>
           )}
-          <Button variant="outline" asChild data-testid={`link-open-classic-quote-${item.quote.id}`}>
-            <Link href="/admin/quotes?view=classic">Abrir ficha completa</Link>
-          </Button>
         </div>
       </section>
 
@@ -658,6 +644,24 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
                   <dt className="text-muted-foreground">Cliente</dt>
                   <dd className="text-right">{customerTypeLabels[item.quote.customerType ?? ""] ?? "Sin especificar"}</dd>
                 </div>
+                {item.quote.customerPhone && (
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-muted-foreground">Teléfono</dt>
+                    <dd><a href={`tel:${item.quote.customerPhone}`} className="text-right text-primary underline-offset-4 hover:underline">{item.quote.customerPhone}</a></dd>
+                  </div>
+                )}
+                {item.quote.customerEmail && (
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-muted-foreground">Correo</dt>
+                    <dd className="min-w-0 text-right"><a href={`mailto:${item.quote.customerEmail}`} className="break-all text-primary underline-offset-4 hover:underline">{item.quote.customerEmail}</a></dd>
+                  </div>
+                )}
+                {(item.quote.siteAddress || item.quote.city || item.quote.zipCode) && (
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-muted-foreground">Ubicación</dt>
+                    <dd className="max-w-[65%] text-right">{[item.quote.siteAddress, item.quote.city, item.quote.siteState, item.quote.zipCode].filter(Boolean).join(", ")}</dd>
+                  </div>
+                )}
                 <div className="flex items-start justify-between gap-3">
                   <dt className="text-muted-foreground">Canal</dt>
                   <dd className="text-right">{channelLabels[item.workflow.channel] ?? item.workflow.channel.replaceAll("_", " ")}</dd>
@@ -673,6 +677,33 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
               </dl>
             </CardContent>
           </Card>
+
+          {displayNotes && (
+            <Card data-testid={`workflow-notes-${item.quote.id}`}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">Notas del cliente</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed">{displayNotes}</p>
+              </CardContent>
+            </Card>
+          )}
+          {clientImages.length > 0 && (
+            <Card data-testid={`workflow-customer-photos-${item.quote.id}`}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">Fotos del cliente · {clientImages.length}</CardTitle>
+              </CardHeader>
+              <CardContent><QuoteImageGallery images={clientImages} /></CardContent>
+            </Card>
+          )}
+          {referenceImages.length > 0 && (
+            <Card data-testid={`workflow-reference-photos-${item.quote.id}`}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">Referencias · {referenceImages.length}</CardTitle>
+              </CardHeader>
+              <CardContent><QuoteImageGallery images={referenceImages} /></CardContent>
+            </Card>
+          )}
 
           <div className="max-h-80 overflow-y-auto">
             <QuoteWorkflowHistory quoteId={item.quote.id} />
@@ -799,26 +830,15 @@ export default function QuoteWorkflowPage() {
           )}
         </SheetContent>
       </Sheet>
-      <footer className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground" data-testid="workflow-legacy-links">
-        <span>Las herramientas completas de ventas siguen disponibles en:</span>
-        <Link href="/admin/quotes?view=classic" className="font-semibold text-primary underline underline-offset-4" data-testid="link-legacy-quotes-footer">Gestión clásica</Link>
-        <Link href="/admin/quote-drafts" className="font-semibold text-primary underline underline-offset-4" data-testid="link-saved-quote-drafts-footer">Borradores guardados</Link>
-      </footer>
     </div>
   );
 }
 
 function LegacyLinks() {
   return (
-    <nav className="flex flex-wrap gap-2" aria-label="Herramientas heredadas de cotizaciones">
+    <nav className="flex flex-wrap gap-2" aria-label="Borradores de cotización">
       <Button variant="outline" size="sm" asChild data-testid="link-saved-quote-drafts">
         <Link href="/admin/quote-drafts">Borradores guardados</Link>
-      </Button>
-      <Button variant="outline" size="sm" asChild data-testid="link-operations-quotes">
-        <Link href="/admin/quotes?view=operations">Tabla de operaciones</Link>
-      </Button>
-      <Button variant="outline" size="sm" asChild data-testid="link-classic-quotes">
-        <Link href="/admin/quotes?view=classic">Gestión completa</Link>
       </Button>
     </nav>
   );
