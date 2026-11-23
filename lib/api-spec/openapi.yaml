@@ -1999,12 +1999,18 @@ paths:
     post:
       operationId: advanceQuoteWorkflow
       tags: [quotes]
-      summary: Advance one step after server-side validation
+      summary: Advance one step with optional incomplete-data override
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteWorkflowAdvanceInput"
       responses:
         "200":
           description: Quote advanced by one workflow step
@@ -2013,7 +2019,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/QuoteWorkflowItem"
         "400":
-          description: The current step has required fields missing
+          description: Required data is missing or cannot be bypassed
         "404":
           description: Quote not found
         "409":
@@ -6393,6 +6399,14 @@ components:
           $ref: "#/components/schemas/QuoteWorkflowData"
       required: [data]
 
+    QuoteWorkflowAdvanceInput:
+      type: object
+      additionalProperties: false
+      properties:
+        allowIncomplete:
+          type: boolean
+          default: false
+
     QuoteWorkflowLostInput:
       type: object
       properties:
@@ -6411,7 +6425,7 @@ components:
         toStage: { type: number, minimum: 0, maximum: 10 }
         action:
           type: string
-          enum: [legacy_migration, automatic_mapping, advance, lost, reactivate]
+          enum: [legacy_migration, automatic_mapping, advance, advance_incomplete, lost, reactivate]
         actor: { type: ["string", "null"] }
         detail: { type: ["string", "null"] }
         createdAt: { type: string, format: date-time }

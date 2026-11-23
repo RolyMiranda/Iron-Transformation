@@ -276,6 +276,7 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [notice, setNotice] = useState<Notice>(null);
   const [lostOpen, setLostOpen] = useState(false);
+  const [advanceIncompleteOpen, setAdvanceIncompleteOpen] = useState(false);
   const [lostReason, setLostReason] = useState<QuoteWorkflowLostInputReason | "">("");
   const [lostNote, setLostNote] = useState("");
   const [lossPending, setLossPending] = useState(false);
@@ -438,15 +439,18 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
     if (saved) setSelectedStage(stage);
   };
 
-  const advanceStage = async () => {
+  const advanceStage = async (allowIncomplete = false) => {
     setNotice(null);
     const saved = await flushAll();
     if (!saved) return;
     try {
-      await actions.advance.mutateAsync({ id: item.quote.id });
+      await actions.advance.mutateAsync({ id: item.quote.id, data: { allowIncomplete } });
+      setAdvanceIncompleteOpen(false);
       dirtyRef.current = {};
       setSelectedStage(Math.min(item.workflow.stage + 1, 9));
-      const successMessage = item.workflow.stage === 9
+      const successMessage = allowIncomplete
+        ? "La cotización avanzó. Los datos que faltaban quedaron anotados en el historial."
+        : item.workflow.stage === 9
         ? "La API aceptó el pago y cerró la cotización."
         : "La API aceptó la validación y avanzó la etapa.";
       await actions.refresh(item.quote.id);
@@ -613,7 +617,7 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
                 <p>Las etapas futuras se desbloquean al completar y avanzar la etapa actual.</p>
               ) : serverMissingFields.length > 0 ? (
                 <>
-                  <p className="font-semibold text-foreground">Completa {serverMissingFields.length} dato{serverMissingFields.length === 1 ? "" : "s"} para continuar.</p>
+                  <p className="font-semibold text-foreground">Completa los datos ahora o avanza dejando constancia.</p>
                   <p className="mt-1">{serverMissingFields.join(" · ")}</p>
                 </>
               ) : (
@@ -621,10 +625,18 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
               )}
             </div>
             {selectedStage === effectiveCurrentStage && currentStage < 10 && !item.workflow.lostAt && (
-              <Button type="button" className="shrink-0" onClick={() => void advanceStage()} disabled={actions.advance.isPending || saveState === "saving" || serverMissingFields.length > 0} data-testid={`button-advance-workflow-${item.quote.id}`}>
-                {actions.advance.isPending ? "Validando…" : currentStage === 9 ? "Guardar pago y cerrar" : "Guardar y avanzar"}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
+              <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                <Button type="button" onClick={() => void advanceStage()} disabled={actions.advance.isPending || saveState === "saving" || serverMissingFields.length > 0} data-testid={`button-advance-workflow-${item.quote.id}`}>
+                  {actions.advance.isPending ? "Validando…" : currentStage === 9 ? "Guardar pago y cerrar" : "Guardar y avanzar"}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                {currentStage === 0 && serverMissingFields.length > 0 && !serverMissingFields.includes("Teléfono o correo válido") && (
+                  <Button type="button" variant="outline" onClick={() => setAdvanceIncompleteOpen(true)} disabled={actions.advance.isPending || saveState === "saving"} data-testid={`button-advance-incomplete-${item.quote.id}`}>
+                    Avanzar con pendientes
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                )}
+              </div>
             )}
             {currentStage >= 10 && <Badge variant="secondary" data-testid={`workflow-complete-${item.quote.id}`}>Proceso completado</Badge>}
           </div>
@@ -749,6 +761,25 @@ function QuoteWorkflowEditor({ item }: { item: QuoteWorkflowItem }) {
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setLostOpen(false)} data-testid={`button-cancel-lost-${item.quote.id}`}>Cancelar</Button>
             <Button type="button" variant="destructive" onClick={() => void submitLost()} disabled={lossPending || !lostReason} data-testid={`button-confirm-lost-${item.quote.id}`}>{lossPending ? "Guardando…" : "Confirmar pérdida"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={advanceIncompleteOpen} onOpenChange={setAdvanceIncompleteOpen}>
+        <DialogContent data-testid={`dialog-advance-incomplete-${item.quote.id}`}>
+          <DialogHeader>
+            <DialogTitle>Avanzar a Contactado con datos pendientes</DialogTitle>
+            <DialogDescription>
+              La cotización pasará al siguiente paso y se registrará hoy como fecha de contacto. Los datos faltantes quedarán anotados en el historial para completarlos después.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            {serverMissingFields.map((field) => <li key={field}>{field}</li>)}
+          </ul>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setAdvanceIncompleteOpen(false)} data-testid={`button-cancel-advance-incomplete-${item.quote.id}`}>Cancelar</Button>
+            <Button type="button" onClick={() => void advanceStage(true)} disabled={actions.advance.isPending || saveState === "saving"} data-testid={`button-confirm-advance-incomplete-${item.quote.id}`}>
+              {actions.advance.isPending ? "Avanzando…" : "Confirmar avance"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

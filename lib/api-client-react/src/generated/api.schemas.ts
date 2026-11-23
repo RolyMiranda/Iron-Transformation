@@ -2209,6 +2209,10 @@ export interface QuoteWorkflowDataPatch {
   data: QuoteWorkflowData;
 }
 
+export interface QuoteWorkflowAdvanceInput {
+  allowIncomplete?: boolean;
+}
+
 export type QuoteWorkflowLostInputReason = typeof QuoteWorkflowLostInputReason[keyof typeof QuoteWorkflowLostInputReason];
 
 
@@ -2237,6 +2241,7 @@ export const QuoteWorkflowHistoryAction = {
   legacy_migration: 'legacy_migration',
   automatic_mapping: 'automatic_mapping',
   advance: 'advance',
+  advance_incomplete: 'advance_incomplete',
   lost: 'lost',
   reactivate: 'reactivate',
 } as const;

@@ -13,6 +13,7 @@ export const QuoteWorkflowHistoryAction = {
   legacy_migration: 'legacy_migration',
   automatic_mapping: 'automatic_mapping',
   advance: 'advance',
+  advance_incomplete: 'advance_incomplete',
   lost: 'lost',
   reactivate: 'reactivate',
 } as const;

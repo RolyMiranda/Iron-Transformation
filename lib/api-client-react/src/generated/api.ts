@@ -175,6 +175,7 @@ import type {
   QuoteReviewEmail,
   QuoteSubmissionFiltered,
   QuoteUpdate,
+  QuoteWorkflowAdvanceInput,
   QuoteWorkflowDataPatch,
   QuoteWorkflowHistory,
   QuoteWorkflowItem,
@@ -7658,16 +7659,31 @@ export const getAdvanceQuoteWorkflowUrl = (id: number,) => {
 }
 
 /**
- * @summary Advance one step after server-side validation
+ * @summary Advance one step with optional incomplete-data override
  */
-export const advanceQuoteWorkflow = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<QuoteWorkflowItem> => {
+export const advanceQuoteWorkflow = async (id: number,
+    quoteWorkflowAdvanceInput: QuoteWorkflowAdvanceInput, options?: Parameters<typeof customFetch>[1]): Promise<QuoteWorkflowItem> => {
 
-  return customFetch<QuoteWorkflowItem>(getAdvanceQuoteWorkflowUrl(id),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuoteWorkflowItem>(getAdvanceQuoteWorkflowUrl(id),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quoteWorkflowAdvanceInput)
   }
 );}
 
@@ -7692,9 +7708,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof advanceQuoteWorkflow>>, AdvanceQuoteWorkflowMutationVariables> = (props) => {
-          const {id} = props ?? {};
+          const {id,data} = props ?? {};
 
-          return  advanceQuoteWorkflow(id,requestOptions)
+          return  advanceQuoteWorkflow(id,data,requestOptions)
         }
 
 
@@ -7705,12 +7721,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type AdvanceQuoteWorkflowMutationResult = NonNullable<Awaited<ReturnType<typeof advanceQuoteWorkflow>>>
-
+    export type AdvanceQuoteWorkflowMutationBody = BodyType<QuoteWorkflowAdvanceInput>
     export type AdvanceQuoteWorkflowMutationError = ErrorType<void>
-    export type AdvanceQuoteWorkflowMutationVariables = {id: number}
+    export type AdvanceQuoteWorkflowMutationVariables = {id: number;data: BodyType<QuoteWorkflowAdvanceInput>}
 
     /**
- * @summary Advance one step after server-side validation
+ * @summary Advance one step with optional incomplete-data override
  */
 export const useAdvanceQuoteWorkflow = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advanceQuoteWorkflow>>, TError,AdvanceQuoteWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

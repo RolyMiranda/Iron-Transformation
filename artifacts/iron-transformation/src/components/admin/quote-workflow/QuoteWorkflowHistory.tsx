@@ -8,6 +8,7 @@ const actionLabels: Record<QuoteWorkflowHistoryRecord["action"], string> = {
   legacy_migration: "Migración inicial",
   automatic_mapping: "Mapeo automático",
   advance: "Avance de etapa",
+  advance_incomplete: "Avance con datos pendientes",
   lost: "Marcada como perdida",
   reactivate: "Reactivada",
 };

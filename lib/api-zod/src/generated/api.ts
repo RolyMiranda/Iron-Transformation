@@ -3615,10 +3615,16 @@ export const UpdateQuoteWorkflowDataResponse = zod.object({
 
 
 /**
- * @summary Advance one step after server-side validation
+ * @summary Advance one step with optional incomplete-data override
  */
 export const AdvanceQuoteWorkflowParams = zod.object({
   "id": zod.coerce.number()
+})
+
+export const advanceQuoteWorkflowBodyAllowIncompleteDefault = false;
+
+export const AdvanceQuoteWorkflowBody = zod.object({
+  "allowIncomplete": zod.boolean().default(advanceQuoteWorkflowBodyAllowIncompleteDefault)
 })
 
 export const advanceQuoteWorkflowResponseQuoteGateCatalogCodeMax = 40;
@@ -3994,7 +4000,7 @@ export const ListQuoteWorkflowHistoryResponseItem = zod.object({
   "quoteId": zod.number(),
   "fromStage": zod.number().min(listQuoteWorkflowHistoryResponseFromStageMin).max(listQuoteWorkflowHistoryResponseFromStageMax).nullable(),
   "toStage": zod.number().min(listQuoteWorkflowHistoryResponseToStageMin).max(listQuoteWorkflowHistoryResponseToStageMax),
-  "action": zod.enum(['legacy_migration', 'automatic_mapping', 'advance', 'lost', 'reactivate']),
+  "action": zod.enum(['legacy_migration', 'automatic_mapping', 'advance', 'advance_incomplete', 'lost', 'reactivate']),
   "actor": zod.string().nullable(),
   "detail": zod.string().nullable(),
   "createdAt": zod.coerce.date()

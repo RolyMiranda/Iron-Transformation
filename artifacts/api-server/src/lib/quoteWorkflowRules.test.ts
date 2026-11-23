@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  canAdvanceQuoteWorkflowWithIncomplete,
   calculateQuoteWorkflowBalance,
   calculateQuoteWorkflowTotal,
   getMissingQuoteWorkflowFields,
@@ -9,6 +10,12 @@ import {
   isStaleUncontactedQuoteLead,
   mapLegacyQuoteToWorkflowStage,
 } from "./quoteWorkflowRules.ts";
+
+test("allows explicitly advancing an incomplete new lead only if it has a contact method", () => {
+  assert.equal(canAdvanceQuoteWorkflowWithIncomplete(0, ["Dirección del proyecto", "Tipo de cliente"]), true);
+  assert.equal(canAdvanceQuoteWorkflowWithIncomplete(0, ["Teléfono o correo válido"]), false);
+  assert.equal(canAdvanceQuoteWorkflowWithIncomplete(1, ["Fecha de contacto"]), false);
+});
 
 const baseQuote = {
   customerName: "Alex Rivera",

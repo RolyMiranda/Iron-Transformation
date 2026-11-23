@@ -311,6 +311,7 @@ export * from './quoteSubmissionFiltered';
 export * from './quoteUpdate';
 export * from './quoteUpdateCustomerType';
 export * from './quoteWorkflow';
+export * from './quoteWorkflowAdvanceInput';
 export * from './quoteWorkflowData';
 export * from './quoteWorkflowDataPatch';
 export * from './quoteWorkflowHistory';

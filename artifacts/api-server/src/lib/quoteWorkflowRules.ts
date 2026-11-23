@@ -102,6 +102,10 @@ export function isQuoteWorkflowStage(value: number): value is QuoteWorkflowStage
   return Number.isInteger(value) && value >= 0 && value <= 10;
 }
 
+export function canAdvanceQuoteWorkflowWithIncomplete(stage: number, missingFields: string[]): boolean {
+  return stage === 0 && !missingFields.includes("Teléfono o correo válido");
+}
+
 export function getQuoteWorkflowStageLabel(stage: number): string {
   return QUOTE_WORKFLOW_STAGES.find((item) => item.stage === stage)?.label ?? "Etapa desconocida";
 }

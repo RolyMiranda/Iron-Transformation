@@ -9,9 +9,11 @@ import {
   quoteWorkflowsTable,
   quotesTable,
 } from "@workspace/db";
+import { AdvanceQuoteWorkflowBody } from "@workspace/api-zod";
 import { adminAuth, getAdminSession } from "../middleware/adminAuth";
 import { auditActor, syncProjectDossierFromQuote } from "../lib/projectDossiers";
 import {
+  canAdvanceQuoteWorkflowWithIncomplete,
   calculateQuoteWorkflowBalance,
   calculateQuoteWorkflowTotal,
   getMissingQuoteWorkflowFields,
@@ -35,6 +37,7 @@ const paramsSchema = z.object({ id: z.coerce.number().int().positive() });
 const dataPatchSchema = z.object({
   data: quoteWorkflowDataSchema.partial(),
 }).strict();
+const advanceBodySchema = AdvanceQuoteWorkflowBody;
 const lostInputSchema = z.object({
   reason: z.enum(QUOTE_WORKFLOW_LOST_REASONS),
   note: z.string().trim().max(2000).nullable().optional(),
@@ -205,6 +208,12 @@ router.post("/quotes/:id/workflow/advance", adminAuth, async (req, res): Promise
     res.status(400).json({ error: "Cotización inválida." });
     return;
   }
+  const body = advanceBodySchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Indica si quieres avanzar con datos pendientes." });
+    return;
+  }
+  const allowIncomplete = body.data.allowIncomplete;
   if (!(await isQuoteWorkflowInitialized())) {
     res.status(409).json({ error: "Inicializa primero el flujo de cotizaciones." });
     return;
@@ -234,7 +243,12 @@ router.post("/quotes/:id/workflow/advance", adminAuth, async (req, res): Promise
       quoteNumber: locked.workflow.quoteNumber,
       invoiceNumber: locked.workflow.invoiceNumber,
     });
-    if (missing.length) return { kind: "missing" as const, missingFields: missing };
+    if (
+      missing.length
+      && (!allowIncomplete || !canAdvanceQuoteWorkflowWithIncomplete(sourceStage, missing))
+    ) {
+      return { kind: "missing" as const, missingFields: missing };
+    }
 
     const targetStage = (sourceStage === 9 ? 10 : sourceStage + 1) as QuoteWorkflowStage;
     const nextData = { ...data };
@@ -280,9 +294,11 @@ router.post("/quotes/:id/workflow/advance", adminAuth, async (req, res): Promise
       quoteId: params.data.id,
       fromStage: sourceStage,
       toStage: targetStage,
-      action: "advance",
+      action: missing.length ? "advance_incomplete" : "advance",
       actor,
-      detail: `Avanzó a ${targetStage}.`,
+      detail: missing.length
+        ? `Avanzó a la etapa ${targetStage} dejando pendientes: ${missing.join(", ")}.`
+        : `Avanzó a ${targetStage}.`,
       createdAt: now,
     });
 
