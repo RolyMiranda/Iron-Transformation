@@ -6,6 +6,7 @@ import {
   useCreateLauraVoiceCallQuote,
   useListLauraVoiceCalls,
   useUpdateLauraVoiceCallFollowUp,
+  type LauraVoiceCallQuoteRequest,
 } from "@workspace/api-client-react";
 import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
@@ -52,15 +53,19 @@ function CallDetail({ id }: { id: number }) {
       return;
     }
     try {
+      const data: LauraVoiceCallQuoteRequest = {
+        customerName: name,
+        customerPhone: phone,
+        projectType: call.lead?.projectType || "Por definir",
+        notes: call.lead?.notes?.trim() || call.summaryEs?.trim() || call.summary?.trim() || null,
+        siteAddress: call.lead?.siteAddress ?? null,
+        city: call.lead?.city ?? null,
+        siteState: call.lead?.siteState ?? null,
+        zipCode: call.lead?.zipCode ?? null,
+      };
       const result = await createQuote.mutateAsync({
         callId: call.id,
-        data: {
-          customerName: name,
-          customerPhone: phone,
-          projectType: call.lead?.projectType || "Por definir",
-          notes: call.summaryEs || call.summary,
-          siteAddress: call.lead?.siteAddress ?? null,
-        } as Parameters<typeof createQuote.mutateAsync>[0]["data"],
+        data,
       });
       invalidate();
       const quoteId = (result as { quoteId?: number; id?: number }).quoteId ?? (result as { id?: number }).id;
