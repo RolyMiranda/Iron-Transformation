@@ -2,6 +2,7 @@
 export const GOOGLE_ADS_ID = "AW-649651735";
 export const GOOGLE_ADS_LEAD_LABEL = "S02CCNKIu7kcEJfM47UC";
 export const GOOGLE_ADS_CALL_LABEL = "j-XOCJ-er-McEJfM47UC";
+export const GOOGLE_ADS_PHONE_CLICK_LABEL = "DNnhCNjl3L4dEJfM47UC";
 
 export interface LeadConversionData {
   email?: string;
@@ -64,4 +65,20 @@ export async function sendAdsLeadConversion(
   });
   // Do not retain one visitor's contact on later page/click events.
   gtag("set", "user_data", null);
+}
+
+export function sendAdsPhoneClickConversion(
+  gtag: (...args: unknown[]) => void,
+  hasConsent: () => boolean,
+  conversionId = GOOGLE_ADS_ID,
+) {
+  if (!hasConsent()) return;
+  const validConversionId = conversionId.trim().match(/^AW-\d+$/i)?.[0];
+  if (!validConversionId) return;
+
+  gtag("event", "conversion", {
+    send_to: `${validConversionId}/${GOOGLE_ADS_PHONE_CLICK_LABEL}`,
+    value: 1,
+    currency: "USD",
+  });
 }

@@ -29,7 +29,14 @@ export type AnalyticsEventName =
   | "laura_chat_opened";
 
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
-import { GOOGLE_ADS_ID, GOOGLE_ADS_LEAD_LABEL, GOOGLE_ADS_CALL_LABEL, sendAdsLeadConversion, type LeadConversionData } from "./googleAds";
+import {
+  GOOGLE_ADS_ID,
+  GOOGLE_ADS_LEAD_LABEL,
+  GOOGLE_ADS_CALL_LABEL,
+  sendAdsLeadConversion,
+  sendAdsPhoneClickConversion,
+  type LeadConversionData,
+} from "./googleAds";
 import type { ProductCatalogDownloadId } from "@/lib/productCatalogDownload";
 
 type AnalyticsValue = string | number | boolean;
@@ -193,8 +200,6 @@ export interface GoogleAdsTrackingConfig {
 }
 
 let googleAdsTrackingConfig: GoogleAdsTrackingConfig = {};
-const configuredPhoneConversionTargets = new Set<string>();
-
 export function configureGoogleAdsTracking(config: GoogleAdsTrackingConfig) {
   googleAdsTrackingConfig = {
     conversionId: config.conversionId?.trim() || null,
@@ -216,13 +221,19 @@ export function configureGoogleAdsPhoneConversion(config: {
   if (!conversionId || !label || !phoneNumber) return;
 
   const target = `${conversionId}/${label}`;
-  const signature = `${target}:${phoneNumber.replace(/\D/g, "")}`;
-  if (configuredPhoneConversionTargets.has(signature)) return;
-
   const analyticsWindow = window as Window & { gtag?: (...args: unknown[]) => void };
   if (!analyticsWindow.gtag) return;
   analyticsWindow.gtag("config", target, { phone_conversion_number: phoneNumber });
-  configuredPhoneConversionTargets.add(signature);
+}
+
+export function trackGoogleAdsPhoneClick() {
+  const analyticsWindow = window as Window & { gtag?: (...args: unknown[]) => void };
+  if (!analyticsWindow.gtag) return;
+  sendAdsPhoneClickConversion(
+    analyticsWindow.gtag,
+    hasAnalyticsConsent,
+    googleAdsTrackingConfig.conversionId || GOOGLE_ADS_ID,
+  );
 }
 
 function getCampaignAttribution(): Record<string, string> {
@@ -258,18 +269,9 @@ function fireGoogleAdsConversion(eventName: AnalyticsEventName, contact?: LeadCo
   const analyticsWindow = window as Window & {
     gtag?: (...args: unknown[]) => void;
   };
-  if (eventName === "phone_click") {
-    const label = googleAdsTrackingConfig.phoneConversionLabel;
-    // Website-call actions measure actual calls through Google's forwarding
-    // number, not clicks on a tel: link.
-    if (!label || label === GOOGLE_ADS_CALL_LABEL) return;
-    analyticsWindow.gtag?.("event", "conversion", {
-      send_to: `${conversionId}/${label}`,
-      value: 1,
-      currency: "USD",
-    });
-    return;
-  }
+  // Tel-link clicks are handled by PublicLayout's single delegated listener,
+  // so links with their own analytics handlers cannot double-count them.
+  if (eventName === "phone_click") return;
 
   if (eventName !== "quote_submitted") return;
 

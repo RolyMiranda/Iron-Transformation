@@ -1,7 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { GOOGLE_ADS_ID, GOOGLE_ADS_LEAD_LABEL, hashAdsContact, normalizeAdsPhone, sendAdsLeadConversion } from "./googleAds.ts";
+import {
+  GOOGLE_ADS_ID,
+  GOOGLE_ADS_LEAD_LABEL,
+  GOOGLE_ADS_PHONE_CLICK_LABEL,
+  hashAdsContact,
+  normalizeAdsPhone,
+  sendAdsLeadConversion,
+  sendAdsPhoneClickConversion,
+} from "./googleAds.ts";
 
 const destination = `${GOOGLE_ADS_ID}/${GOOGLE_ADS_LEAD_LABEL}`;
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -26,6 +34,25 @@ test("consent withdrawn while hashing sends nothing", async () => {
   let checks = 0;
   await sendAdsLeadConversion((...args) => calls.push(args), () => ++checks === 1, destination, { email: "test@example.com" });
   assert.deepEqual(calls, []);
+});
+
+test("phone-link conversion uses its own Google Ads label and requires consent", () => {
+  const calls: unknown[][] = [];
+  const gtag = (...args: unknown[]) => { calls.push(args); };
+
+  sendAdsPhoneClickConversion(gtag, () => false);
+  assert.deepEqual(calls, []);
+
+  sendAdsPhoneClickConversion(gtag, () => true);
+  assert.deepEqual(calls, [[
+    "event",
+    "conversion",
+    {
+      send_to: `${GOOGLE_ADS_ID}/${GOOGLE_ADS_PHONE_CLICK_LABEL}`,
+      value: 1,
+      currency: "USD",
+    },
+  ]]);
 });
 
 test("one exact lead conversion per quote with hashed contact scoped and cleared", async () => {

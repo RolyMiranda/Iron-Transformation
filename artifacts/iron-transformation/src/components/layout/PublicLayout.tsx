@@ -6,7 +6,7 @@ import { Menu, X, ArrowRight, Search, ShoppingCart, Facebook, Instagram, Youtube
 import { createContext, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
-import { configureGoogleAdsPhoneConversion, configureGoogleAdsTracking, sendVisitorPresence, trackCatalogDownload, trackEvent } from "@/lib/analytics";
+import { configureGoogleAdsPhoneConversion, configureGoogleAdsTracking, sendVisitorPresence, trackCatalogDownload, trackEvent, trackGoogleAdsPhoneClick } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
 import SessionReplayRecorder from "@/components/SessionReplayRecorder";
 import PageTransition from "@/components/PageTransition";
@@ -165,6 +165,16 @@ export default function PublicLayout({ children, immersive = false }: { children
     document.addEventListener("click", trackQuoteEntryClick, true);
     return () => document.removeEventListener("click", trackQuoteEntryClick, true);
   }, []);
+  useEffect(() => {
+    const trackTelephoneLinkClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest<HTMLAnchorElement>('a[href^="tel:" i]')) {
+        trackGoogleAdsPhoneClick();
+      }
+    };
+    document.addEventListener("click", trackTelephoneLinkClick, true);
+    return () => document.removeEventListener("click", trackTelephoneLinkClick, true);
+  }, []);
 
   useEffect(() => {
     fetch(`${BASE}/api/social/public`)
@@ -251,6 +261,7 @@ export default function PublicLayout({ children, immersive = false }: { children
     });
   }, [
     analyticsConsent,
+    location,
     publicSeoSettings.googleAnalyticsId,
     publicSeoSettings.googleAdsConversionId,
     publicSeoSettings.googleAdsPhoneConversionLabel,
