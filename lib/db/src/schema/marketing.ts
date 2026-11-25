@@ -113,7 +113,7 @@ export const marketingLeadRadarQueueTable = pgTable("marketing_lead_radar_queue"
 export const marketingLeadRadarEventsTable = pgTable("marketing_lead_radar_events", {
   id: serial("id").primaryKey(),
   contactId: integer("contact_id").notNull(),
-  eventType: text("event_type").notNull(), // status_change | outreach_sent | outreach_failed | provider_delivered | provider_bounced | provider_complained
+  eventType: text("event_type").notNull(), // status_change | outreach_sent | outreach_failed | provider_delivered | provider_bounced | provider_complained | provider_replied
   fromStatus: text("from_status"),
   toStatus: text("to_status"),
   note: text("note"),

@@ -132,6 +132,7 @@ type Overview = {
     configured: boolean;
     confirmed: boolean;
     ready: boolean;
+    resendWebhookConfigured: boolean;
     missing: string[];
     domainStatus: "verified" | "pending" | "failed" | "not_found" | "unavailable" | "not_configured";
     domainName: string | null;
@@ -153,6 +154,16 @@ const CAMPAIGN_STATUS_LABELS: Record<string, string> = {
   sending: "Enviando",
   sent: "Enviada",
   failed: "Fallida",
+};
+const RADAR_EVENT_LABELS: Record<string, string> = {
+  status_change: "Cambio de estado",
+  outreach_sent: "Correo enviado",
+  outreach_failed: "Error al enviar",
+  led_inquiry_followup_sent: "Seguimiento enviado",
+  provider_delivered: "Correo entregado",
+  provider_bounced: "Correo rebotado",
+  provider_complained: "Queja recibida",
+  provider_replied: "Respuesta recibida",
 };
 const CAMPAIGN_RESPONSE_LABELS: Record<CampaignResponseStatus, string> = {
   no_response: "Sin respuesta",
@@ -1207,6 +1218,13 @@ export default function AdminEmailMarketing() {
 
            <section className="bg-card border border-border p-6 space-y-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-bold uppercase tracking-widest text-sm">Configuración del proveedor de correo</h2><p className="text-sm text-muted-foreground mt-1">{smtp.provider === "resend" ? (data.email.resendAuthSource === "project_secret" ? "Resend usa la API key segura del proyecto. Esta pantalla consulta en vivo el dominio configurado; la prueba de envío es un paso separado." : "Resend está conectado mediante Replit. Esta pantalla consulta en vivo el estado del dominio en la cuenta conectada; la prueba de envío es un paso separado.") : "Microsoft 365 usa smtp.office365.com en el puerto 587 con STARTTLS. SMTP AUTH debe estar habilitado para este buzón en Microsoft 365."}</p></div><div className="flex items-center gap-3 shrink-0"><span className={`text-xs uppercase tracking-widest font-bold ${smtp.provider === "resend" && data.email.domainStatus === "verified" ? "text-green-600" : "text-amber-600"}`}>{smtp.provider === "resend" ? resendDomainLabel : (data.email.confirmed ? "Verificado" : "Se requiere una prueba")}</span>{smtp.provider === "resend" && <Button type="button" variant="outline" onClick={() => void checkResendStatus()} disabled={checkingResend} className="rounded-none uppercase tracking-widest text-[10px] font-bold gap-2"><RefreshCw className={`w-3 h-3 ${checkingResend ? "animate-spin" : ""}`} />{checkingResend ? "Consultando…" : "Consultar estado"}</Button>}</div></div>
+        {smtp.provider === "resend" && <div className={`border p-3 text-xs ${data.email.resendWebhookConfigured ? "border-green-500/30 bg-green-500/5 text-green-800" : "border-amber-500/30 bg-amber-500/5 text-amber-900"}`}>
+          <strong>{data.email.resendWebhookConfigured ? "Secreto del webhook configurado." : "Los rebotes y respuestas automáticas todavía no están conectados."}</strong>{" "}
+          {data.email.resendWebhookConfigured
+            ? "Confirma en Resend que el webhook incluya email.delivered, email.bounced, email.complained y email.received."
+            : "Crea en Resend un webhook hacia /api/email-marketing/webhooks/resend, activa esos cuatro eventos y guarda su Signing Secret en Replit Secrets como RESEND_WEBHOOK_SECRET."}
+          <p className="mt-1">Para recibir respuestas, activa Resend Receiving en un subdominio dedicado y configura «Responder a» con ese buzón. No cambies los MX actuales de ventas en Microsoft 365.</p>
+        </div>}
         <form onSubmit={saveSmtp} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
            <Field label="Proveedor"><select value={smtp.provider} onChange={e => setSmtp({ ...smtp, provider: e.target.value as "resend" | "smtp" })} className="h-9 w-full border border-input bg-background px-3 text-sm"><option value="resend">Resend API</option><option value="smtp">Microsoft 365 SMTP</option></select></Field>
             {smtp.provider === "resend" ? <div className={`rounded-none border p-3 text-xs ${data.email.domainStatus === "verified" ? "border-green-500/30 bg-green-500/5" : "border-amber-500/30 bg-amber-500/5"}`}><strong className={data.email.domainStatus === "verified" ? "text-green-700" : "text-amber-700"}>Resend conectado. {resendDomainLabel}.</strong><br />La conexión de Replit proporciona la credencial de API de forma segura. {data.email.domainMessage}</div> : <><Field label="Servidor SMTP"><Input value={smtp.host} onChange={e => setSmtp({ ...smtp, host: e.target.value })} className="rounded-none" /></Field>
@@ -1554,7 +1572,7 @@ export default function AdminEmailMarketing() {
            <div className="flex items-center gap-2 border-b border-border px-4 py-3"><Clock3 className="h-4 w-4 text-primary" /><div><p className="text-xs font-bold uppercase tracking-widest">Historial reciente del radar</p><p className="mt-1 text-xs text-muted-foreground">Cambios de estado y envíos individuales o de grupo registrados por el servidor.</p></div></div>
           {leadRadar.events.length === 0 ? <p className="p-5 text-sm text-muted-foreground">Todavía no hay actividad registrada para esta cola.</p> : <div className="divide-y divide-border">{leadRadar.events.slice(0, 12).map((event, index) => {
             const eventContact = event.contact || event.contactSummary || radarQueueItems.find((contact) => contact.id === event.contactId);
-            return <div key={event.id ?? `${event.createdAt}-${index}`} className="flex flex-col gap-2 p-4 text-sm md:flex-row md:items-start md:justify-between"><div className="flex gap-3"><div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-primary" /><div><p className="font-bold">{eventContact?.name || eventContact?.email || "Prospecto"} <span className="ml-2 text-[10px] font-normal uppercase tracking-widest text-muted-foreground">{event.eventType}</span></p><p className="mt-1 text-xs text-muted-foreground">{event.fromStatus ? `${RADAR_STATUS_LABELS[event.fromStatus]} → ` : ""}{event.toStatus ? RADAR_STATUS_LABELS[event.toStatus] : event.subject || "Actividad registrada"}{event.note ? ` · ${event.note}` : ""}</p>{event.error && <p className="mt-1 text-xs text-red-700">{event.error}</p>}</div></div><time className="shrink-0 text-[10px] uppercase tracking-widest text-muted-foreground">{formatRadarDateTime(event.createdAt)}</time></div>;
+            return <div key={event.id ?? `${event.createdAt}-${index}`} className="flex flex-col gap-2 p-4 text-sm md:flex-row md:items-start md:justify-between"><div className="flex gap-3"><div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-primary" /><div><p className="font-bold">{eventContact?.name || eventContact?.email || "Prospecto"} <span className="ml-2 text-[10px] font-normal uppercase tracking-widest text-muted-foreground">{RADAR_EVENT_LABELS[event.eventType] ?? event.eventType}</span></p><p className="mt-1 text-xs text-muted-foreground">{event.fromStatus ? `${RADAR_STATUS_LABELS[event.fromStatus]} → ` : ""}{event.toStatus ? RADAR_STATUS_LABELS[event.toStatus] : event.subject || "Actividad registrada"}{event.note ? ` · ${event.note}` : ""}</p>{event.error && <p className="mt-1 text-xs text-red-700">{event.error}</p>}</div></div><time className="shrink-0 text-[10px] uppercase tracking-widest text-muted-foreground">{formatRadarDateTime(event.createdAt)}</time></div>;
           })}</div>}
         </div>
       </section>}

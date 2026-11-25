@@ -434,6 +434,7 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
       configured: emailConfigReady(config),
       confirmed: Boolean(config.confirmedAt),
       ready: readiness.ready,
+      resendWebhookConfigured: Boolean(await getResendWebhookSecret()),
       missing: readiness.missing,
       domainStatus: domainStatus.status,
       domainName: domainStatus.domain,
