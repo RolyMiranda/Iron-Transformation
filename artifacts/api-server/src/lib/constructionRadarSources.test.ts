@@ -44,10 +44,17 @@ test("Hillsborough currency normalizes without treating empty string as zero", (
   assert.equal(normalizePermit("hillsborough",{attributes},now)?.value,1250000);
   assert.equal(normalizePermit("hillsborough",{attributes:{...attributes,VAL_TOTAL:""}},now)?.value,null);
 });
-test("historical source is explicitly not an active connector", () => {
+test("blocked St. Petersburg is not mislabeled as an active connector or county postal address", () => {
   assert.equal(radarSources.length,7);
-  assert.equal(radarSources.find(s=>s.id==="st-petersburg")?.status,"historical");
+  assert.equal(radarSources.find(s=>s.id==="st-petersburg")?.status,"unavailable");
+  assert.match(radarSources.find(s=>s.id==="st-petersburg")?.detail || "", /403|bloqueada|autorizado/);
   assert.equal(radarSources.find(s=>s.id==="st-petersburg")?.endpoint,undefined);
+});
+test("the three new public report connectors use their actual permitting authority", () => {
+  for (const id of ["pinellas", "clearwater", "polk"]) assert.ok(radarSources.find(s=>s.id===id)?.connector);
+  assert.match(radarSources.find(s=>s.id==="polk")!.endpoint!, /\/POLKCO\//);
+  assert.match(radarSources.find(s=>s.id==="pinellas")!.endpoint!, /\/PINELLAS\//);
+  assert.match(radarSources.find(s=>s.id==="clearwater")!.endpoint!, /Issued_Constuction_Permit_Search/);
 });
 test("pagination deduplicates permits and requests only allowlisted fields", async () => {
   const original=globalThis.fetch;

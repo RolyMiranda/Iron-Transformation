@@ -15,10 +15,20 @@
 | City of Tampa | ArcGIS oficial, SingleFamilyPermits | Solo vivienda unifamiliar/ampliaciones; fecha de solicitud, sin valor ni contratista. |
 | Hillsborough County | ArcGIS oficial, RegulatoryZoning/3 | La consulta de 90 días no devolvió permisos válidos. Existen fechas anómalas futuras que se excluyen. No representa cobertura reciente confirmada. |
 | City of Lakeland | Development Tracker oficial, IMS_Projects_Permits/6 | Proyectos/permisos; fecha de solicitud. Se omite el solicitante porque puede ser propietario. |
-| Pinellas County | No habilitado | Portal localizado; falta descarga automatizable autorizada y verificada. |
-| City of Clearwater | No habilitado | Reporte público localizado; falta integrar una exportación actual verificable. |
-| City of St. Petersburg | No habilitado | La capa encontrada es histórica (2019–2021), no una fuente actual. |
-| Polk County | No habilitado | Falta verificar una fuente oficial automatizable. |
+| Pinellas County | Accela público PINELLAS, búsqueda + Export2CSV | Fecha de solicitud, no emisión. Solo autoridad del condado, no todos los municipios. Sin presupuesto ni coordenadas. |
+| City of Clearwater | Reporte SSRS oficial Issued Construction Permits | Fecha de emisión; el reporte solo incluye valor de construcción mayor que $0. Se descartan todas las columnas de identidad. Sin coordenadas. |
+| City of St. Petersburg | Bloqueado, no automatizado | Click2Gov presenta anti-bot. Property Appraiser ofrece RP_PERMITS actual por navegador, pero su endpoint devuelve HTTP 403 desde el servidor. Requiere exportaciones oficiales o acceso autorizado. No sustituirlo por la ciudad postal de un permiso del condado. |
+| Polk County | Accela público POLKCO, búsqueda + Export2CSV | Fecha de solicitud; se excluyen borradores, búsquedas y registros de licencias. Sin presupuesto ni coordenadas. |
+
+### Reportes públicos
+
+Accela conserva la sesión anónima y el estado del formulario ASP.NET en memoria, envía el buscador público con el rango explícito y ejecuta su botón de exportación completo; no se limita a las diez filas visibles de la tabla. Luego descarga `Export2CSV.ashx`, la ruta que usa el JavaScript oficial de la página. Divide rangos semanales con 500 filas o más para evitar exportaciones potencialmente truncadas, verifica todas las fechas y falla si cambia el formato.
+
+Clearwater utiliza su exportación CSV oficial de SSRS con rangos semanales, evitando que una consulta de 90 días agote el tiempo del servidor. El reporte incluye el día siguiente a medianoche: se excluye ese límite y lo recoge la siguiente ventana, sin duplicarlo ni considerar fallida toda la consulta. Las filas repetidas por propietario/contratista/solicitante se unifican por permiso. El CSV bruto nunca se guarda: solo se conservan los campos permitidos de la obra.
+
+Cada dominio recibe como máximo una petición cada tres segundos. Ante HTTP 429 se respeta `Retry-After` (al menos 90 segundos) y se intenta una sola vez más; no se cambia de identidad, IP ni proveedor para eludir restricciones. Una descarga incompleta nunca confirma frescura ni reemplaza los registros anteriores.
+
+Los reportes sin coordenadas aparecen en el listado, con su limitación visible. El filtro geográfico es opcional y está inicialmente desactivado para no ocultarlos. La consulta administrativa no recorta silenciosamente a 5.000 permisos; la lista renderiza bloques de 200 y permite seguir cargando.
 
 La carga inicial consultó 1.814 permisos entre Tampa y Lakeland. Este número es una observación inicial, no un contador fijo del producto. La pantalla obtiene los contadores de PostgreSQL.
 
@@ -28,7 +38,7 @@ Se vuelve a consultar una ventana móvil de 90 días para reconciliar estados. L
 
 El bloqueo advisory de PostgreSQL evita importaciones simultáneas entre la web y el comando independiente. Una ejecución interrumpida se marca al recuperarse; repetirla no duplica permisos ni elimina la revisión manual o los vínculos de empresas.
 
-Solo se solicitan campos permitidos explícitamente; no se guarda el JSON completo con propietarios, solicitantes o contactos personales.
+ArcGIS solicita únicamente los campos permitidos explícitamente. Los reportes públicos pueden incluir columnas adicionales de propietarios o contactos: se procesan de forma transitoria y se descartan antes de devolver permisos normalizados. No se guarda el CSV bruto ni el JSON completo con propietarios, solicitantes o contactos personales.
 
 La clasificación por reglas se guarda antes de solicitar IA. Se intenta enriquecer un lote de hasta 30 registros por ejecución con el proveedor de IA existente, con salida validada y tiempo de espera limitado. Si falla, se conserva la etiqueta **reglas**, no se presenta como una clasificación IA. El administrador puede modificar el prompt y el umbral; se registra su versión.
 
@@ -46,6 +56,16 @@ Comandos independientes de la web:
 pnpm --filter @workspace/api-server run radar:nightly
 pnpm --filter @workspace/api-server run radar:summary
 ```
+
+Para una recarga manual de fuentes concretas (sin el bloqueo de ejecución nocturna ya completada del día):
+
+```sh
+cd artifacts/api-server
+node build-radar.mjs
+node dist/radar-nightly.mjs --manual --sources=pinellas,clearwater,polk
+```
+
+La opción de fuentes es interna del comando, no una URL arbitraria aceptada del navegador.
 
 Para operación independiente del proceso web, un programador de tareas autorizado debe ejecutar el primer comando a las 02:00 y el segundo a las 07:00, ambos en America/New_York, con la configuración del mismo entorno. Ese programador externo **no se ha desplegado ni contratado automáticamente**.
 
@@ -65,7 +85,7 @@ Seleccionar empresas y crear campaña genera un único borrador con destinatario
 
 El módulo básico de consulta y gestión es utilizable, pero el documento completo no está terminado:
 
-- Obtener y verificar las cuatro fuentes faltantes y una fuente reciente de Hillsborough.
+- Resolver el acceso autorizado o importar los reportes oficiales de St. Petersburg y obtener una fuente reciente de Hillsborough.
 - Enriquecimiento automático de licencias y contactos con procedencia y revisión cada 90 días.
 - Verificación real de entregabilidad sin confundirla con sintaxis, DNS o aceptación por el proveedor de envío.
 - Borradores individuales IA revisables con referencias verificables a las obras y aprobación de secuencias.

@@ -7,6 +7,7 @@ import {
 import { adminAuth } from "../middleware/adminAuth";
 import { radarIsRunning, runConstructionRadar, seedRadarSources } from "../lib/constructionRadar";
 import { logger } from "../lib/logger";
+import { radarSources } from "../lib/constructionRadarSources";
 async function connectRadarClient() { return pool.connect(); }
 type PoolClient = Awaited<ReturnType<typeof connectRadarClient>>;
 
@@ -26,7 +27,7 @@ router.get("/radar/overview", async (_req, res): Promise<void> => {
   const [works, contractors, sources, runs, settings, running] = await Promise.all([
     pool.query(`SELECT w.*,j.name AS jurisdiction,c.name AS contractor_name FROM radar_works w
       JOIN radar_jurisdictions j ON j.id=w.jurisdiction_id LEFT JOIN radar_contractors c ON c.id=w.contractor_id
-      WHERE w.issued_at >= NOW()-INTERVAL '90 days' ORDER BY w.issued_at DESC,w.id DESC LIMIT 5000`),
+      WHERE w.issued_at >= NOW()-INTERVAL '90 days' ORDER BY w.issued_at DESC,w.id DESC`),
     pool.query(`SELECT c.*,COUNT(w.id) FILTER (WHERE w.status !~* 'final|closed|complete|expired|cancel' AND w.feedback<>'irrelevant')::int AS active_works,
       COALESCE(ROUND(AVG(w.score) FILTER (WHERE w.feedback<>'irrelevant')),0)::int AS average_score
       FROM radar_contractors c LEFT JOIN radar_works w ON w.contractor_id=c.id AND w.issued_at>=NOW()-INTERVAL '90 days'
@@ -58,8 +59,9 @@ router.get("/radar/overview", async (_req, res): Promise<void> => {
     settings:{minimumValue:s.minimum_value,minimumScore:s.minimum_score,prompt:s.prompt,promptVersion:s.prompt_version,nightlyEnabled:s.nightly_enabled},
     running,
     limitations:[
-      "Cobertura parcial: hay tres fuentes de consulta implementadas; las otras cuatro jurisdicciones no tienen una descarga actual verificada.",
-      "Ventana de consulta y reconciliación: últimos 90 días. La fecha de Tampa y Lakeland es de solicitud, no necesariamente de emisión.",
+      `Conectores configurados: ${radarSources.filter(s => s.endpoint).length} de ${radarSources.length}. ${radarSources.some(s => !s.endpoint) ? `Pendiente de conexión automática: ${radarSources.filter(s => !s.endpoint).map(s => s.name).join(", ")}.` : "Todas las jurisdicciones tienen conector."} Consulta el estado de cada fuente: una consulta exitosa no garantiza permisos recientes.`,
+      "Ventana de consulta y reconciliación: últimos 90 días. Tampa, Lakeland, Pinellas y Polk usan fecha de solicitud; Clearwater usa emisión y solo valores de construcción mayores que $0.",
+      "Los reportes de Pinellas, Polk y Clearwater no incluyen coordenadas: aparecen en el listado, no como pines inventados. El filtro por mapa o área excluye los permisos sin ubicación.",
       "Las fuentes disponibles no identifican contratistas con licencia. Se deben vincular empresas verificadas manualmente; nunca se usa el solicitante o propietario como contratista.",
       "La puntuación muestra si se obtuvo por IA o reglas. Un campo no publicado permanece vacío.",
       "No hay verificación externa de entregabilidad ni enriquecimiento automático de licencia/contactos. Los emails permanecen sin verificar.",

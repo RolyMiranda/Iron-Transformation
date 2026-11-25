@@ -11,7 +11,8 @@ try {
     await deliverRadarNotices();
     logger.info("Construction Radar summary processing finished");
   } else {
-    const result = await runConstructionRadar("nightly");
+    const selectedSources = process.argv.find(arg => arg.startsWith("--sources="))?.slice("--sources=".length).split(",").filter(Boolean);
+    const result = await runConstructionRadar(process.argv.includes("--manual") ? "manual" : "nightly", selectedSources);
     logger.info({ result }, "Construction Radar nightly run finished");
     if ("errorCount" in result && result.errorCount) process.exitCode = 1;
   }

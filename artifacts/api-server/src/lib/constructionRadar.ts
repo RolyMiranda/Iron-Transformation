@@ -14,15 +14,19 @@ export async function seedRadarSources() {
   for (const source of radarSources) {
     await pool.query(`INSERT INTO radar_jurisdictions(id,name,source_url,coverage,status,detail)
       VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET
-      name=EXCLUDED.name,source_url=EXCLUDED.source_url,coverage=EXCLUDED.coverage`,
-    [source.id, source.name, source.sourceUrl, source.coverage, source.status || "pending", source.detail]);
+      name=EXCLUDED.name,source_url=EXCLUDED.source_url,coverage=EXCLUDED.coverage,
+      status=CASE WHEN $7 AND radar_jurisdictions.last_success_at IS NULL THEN EXCLUDED.status ELSE radar_jurisdictions.status END,
+      detail=CASE WHEN $7 AND radar_jurisdictions.last_success_at IS NULL THEN EXCLUDED.detail ELSE radar_jurisdictions.detail END`,
+    [source.id, source.name, source.sourceUrl, source.coverage, source.status || "pending", source.detail, !source.endpoint]);
   }
 }
 export async function radarIsRunning() {
   const { rows } = await pool.query(`SELECT EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND objid=$1 AND granted) AS running`, [LOCK]);
   return rows[0].running as boolean;
 }
-export async function runConstructionRadar(trigger: "manual" | "nightly" | "initial" = "manual") {
+export async function runConstructionRadar(trigger: "manual" | "nightly" | "initial" = "manual", sourceIds?: readonly string[]) {
+  if (sourceIds?.some(id => !radarSources.some(source => source.id === id && source.endpoint)))
+    throw new Error("Se solicitó una fuente sin conector habilitado.");
   const client = await pool.connect();
   const locked = await client.query("SELECT pg_try_advisory_lock($1) AS locked", [LOCK]);
   if (!locked.rows[0].locked) { client.release(); return { started: false }; }
@@ -43,7 +47,7 @@ export async function runConstructionRadar(trigger: "manual" | "nightly" | "init
       detail='El proceso se interrumpió; la siguiente ejecución vuelve a consultar sin duplicar permisos.' WHERE status='running'`);
     const { rows: [run] } = await client.query("INSERT INTO radar_runs(trigger) VALUES($1) RETURNING id", [trigger]);
     runId = run.id;
-    for (const source of radarSources.filter(s => s.endpoint)) {
+    for (const source of radarSources.filter(s => s.endpoint && (!sourceIds || sourceIds.includes(s.id)))) {
       await client.query("UPDATE radar_jurisdictions SET last_attempt_at=NOW() WHERE id=$1", [source.id]);
       try {
         // Rolling 90-day reconciliation detects status changes on existing permits too.
@@ -131,7 +135,8 @@ export async function runConstructionRadar(trigger: "manual" | "nightly" | "init
       }
     }
     await client.query(`UPDATE radar_runs SET status=$2,finished_at=NOW(),detail=$3 WHERE id=$1`,
-      [runId,errorCount ? "partial" : "completed", errors.join("; ") || "Reconciliación finalizada. Consulta la cobertura de cada jurisdicción."]);
+      [runId,errorCount ? "partial" : "completed", [sourceIds ? `Fuentes solicitadas: ${sourceIds.join(", ")}.` : "",
+        errors.join("; ") || "Reconciliación finalizada. Consulta la cobertura de cada jurisdicción."].filter(Boolean).join(" ")]);
     if(trigger==="nightly") await queueRadarFailureAlerts();
     return { started: true, runId, readCount, newCount, errorCount };
   } catch (err) {

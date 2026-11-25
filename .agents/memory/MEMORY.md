@@ -127,3 +127,4 @@
 - [DNS y Google Tag Gateway](cloudflare-tag-gateway.md) — GoDaddy dirige el dominio a Replit; migrar solo tras verificar los registros de correo y cada ruta de medición.
 - [Aprendizaje revisado de Mía y los pines](ai-learning.md) — Mía usa notas por audiencia; el analizador visual aprende de asignaciones manuales aprobadas, sin reentrenar pesos.
 - [Servicios de Radar de Obras](radar-obras-services.md) — usar el correo integrado y un mapa gratuito con Leaflet/OpenStreetMap, sin exigir Google Maps ni otro proveedor.
+- [Vigencia de fuentes de Radar](radar-source-freshness.md) — una consulta exitosa no prueba datos actuales; distinguir autoridad emisora, ciudad postal y carga manual.

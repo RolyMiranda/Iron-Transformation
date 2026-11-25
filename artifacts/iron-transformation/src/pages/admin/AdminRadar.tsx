@@ -47,7 +47,9 @@ function errorText(error: unknown) {
 function fmtDate(value?: string | null) {
   if (!value) return "Sin fecha";
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "Sin fecha" : d.toLocaleDateString("es-US", { month: "short", day: "numeric", year: "numeric" });
+  // Public report dates have no time. Do not show the previous day in Florida.
+  const dateOnly = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
+  return Number.isNaN(d.getTime()) ? "Sin fecha" : d.toLocaleDateString("es-US", { month: "short", day: "numeric", year: "numeric", ...(dateOnly ? { timeZone: "UTC" } : {}) });
 }
 function fmtDateTime(value?: string | null) {
   if (!value) return "Nunca";
@@ -211,7 +213,7 @@ function WorkDetail({ work, onClose, onLink, onInvalidate }: { work: Constructio
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div><dt className="text-muted-foreground">Tipo</dt><dd>{work.type}</dd></div>
           <div><dt className="text-muted-foreground">Estado</dt><dd>{work.status}</dd></div>
-          <div><dt className="text-muted-foreground">Emitido</dt><dd>{fmtDate(work.issuedAt)}</dd></div>
+          <div><dt className="text-muted-foreground">Fecha del registro</dt><dd>{fmtDate(work.issuedAt)}</dd></div>
           <div><dt className="text-muted-foreground">Valor declarado</dt><dd>{fmtValue(work.value)}</dd></div>
           <div className="col-span-2"><dt className="text-muted-foreground">Ubicación</dt><dd>{work.lat == null || work.lng == null ? "Sin coordenadas: no aparece en el mapa" : `${work.lat.toFixed(5)}, ${work.lng.toFixed(5)}`}</dd></div>
         </dl>
@@ -246,7 +248,7 @@ export default function AdminRadar() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const queryKey = getGetConstructionRadarQueryKey();
-  const radar = useGetConstructionRadar({ query: { queryKey, refetchInterval: 5000 } });
+  const radar = useGetConstructionRadar({ query: { queryKey, refetchInterval: (query) => query.state.data?.running ? 30000 : 60000 } });
   const invalidate = () => queryClient.invalidateQueries({ queryKey });
 
   const sync = useSyncConstructionRadar();
@@ -256,10 +258,12 @@ export default function AdminRadar() {
 
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
-  const [useBounds, setUseBounds] = useState(true);
+  const [useBounds, setUseBounds] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(200);
   const [mapMode, setMapMode] = useState<MapMode>("markers");
   const [drawing, setDrawing] = useState(false);
   const [polygon, setPolygon] = useState<LatLngPoint[]>([]);
+  useEffect(() => setVisibleCount(200), [filters, bounds, useBounds, polygon]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [dialog, setDialog] = useState<ContractorDialogState>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
@@ -549,7 +553,7 @@ export default function AdminRadar() {
                     </div>
                   ) : (
                     <ul className="divide-y">
-                      {listed.map((w) => (
+                      {listed.slice(0, visibleCount).map((w) => (
                         <li key={w.id}>
                           <button type="button" onClick={() => setSelectedId(w.id)} className={cn("w-full space-y-1 px-3 py-2 text-left hover:bg-muted", w.id === selectedId && "bg-accent")} data-testid={`row-work-${w.id}`}>
                             <div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{w.address}</span><ScoreChip score={w.score} /></div>
@@ -561,6 +565,11 @@ export default function AdminRadar() {
                           </button>
                         </li>
                       ))}
+                      {listed.length > visibleCount && <li className="p-3">
+                        <Button variant="outline" size="sm" className="w-full" onClick={() => setVisibleCount(n => n + 200)}>
+                          Mostrar más ({visibleCount} de {listed.length})
+                        </Button>
+                      </li>}
                     </ul>
                   )}
                 </CardContent>

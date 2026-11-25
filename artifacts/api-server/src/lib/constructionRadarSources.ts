@@ -1,7 +1,8 @@
-/** Only public permit/business fields are requested. Owners/applicants are never persisted. */
+/** ArcGIS requests use field allowlists; report exports are reduced to permit fields before persistence. */
 export type RadarSource = {
   id: string; name: string; sourceUrl: string; coverage: string; detail: string;
   endpoint?: string; dateField?: string; fields?: string; status?: string;
+  connector?: "accela" | "clearwater-report";
 };
 export const radarSources: RadarSource[] = [
   { id: "tampa", name: "City of Tampa",
@@ -16,20 +17,23 @@ export const radarSources: RadarSource[] = [
     dateField: "Issued", fields: "OBJECTID,PERMIT__,Issued,ADDRESS,CITY_1,VAL_TOTAL,PERMIT_TYPE,JOB_TITLE,STATUS_1",
     coverage: "Capa de permisos del condado; verificar vigencia por registro.",
     detail: "Contiene anomalías de fechas; se excluyen fechas futuras. No incluye contratista." },
-  { id: "pinellas", name: "Pinellas County", sourceUrl: "https://pinellas.gov/pinellas-county-access-portal/",
-    coverage: "Pendiente de acceso autorizado para descarga.", status: "unavailable",
-    detail: "Portal público localizado; no se ha verificado una API o exportación automatizable." },
+  { id: "pinellas", name: "Pinellas County", sourceUrl: "https://aca-prod.accela.com/PINELLAS/Cap/CapHome.aspx?module=Building&TabName=Building",
+    endpoint: "https://aca-prod.accela.com/PINELLAS/Cap/CapHome.aspx?module=Building&TabName=Building", connector: "accela",
+    coverage: "Solicitudes de construcción del portal del condado; no sustituye los portales municipales.",
+    detail: "Exportación pública Accela por fecha de solicitud. Sin valor declarado ni coordenadas; se omiten nombres de proyectos y datos personales. La ciudad postal no determina la autoridad del permiso." },
   { id: "clearwater", name: "City of Clearwater",
     sourceUrl: "https://www.myclearwater.com/My-Government/0-City-Departments/Planning-Development/Create-Your-Own-Report",
-    coverage: "Pendiente de integración del reporte público.", status: "unavailable",
-    detail: "El portal permite investigar permisos; descarga automática aún no verificada." },
+    endpoint: "https://apps.myclearwater.com/AccelaReports/MYCLEARWATER/Issued_Constuction_Permit_Search.aspx", connector: "clearwater-report",
+    coverage: "Reporte oficial de permisos emitidos con valor de construcción mayor que $0.",
+    detail: "Fecha de emisión. El reporte excluye valores nulos/cero; sin coordenadas. Se descartan columnas de propietarios, solicitantes y contactos y se unifican las filas repetidas por permiso." },
   { id: "st-petersburg", name: "City of St. Petersburg",
-    sourceUrl: "https://egis.stpete.org/arcgis/rest/services/ServicesDSD/PermitsExternal/FeatureServer",
-    coverage: "Solo se verificó un servicio histórico 2019–2021.", status: "historical",
-    detail: "No se importa como fuente actual. Hace falta una fuente vigente autorizada." },
-  { id: "polk", name: "Polk County", sourceUrl: "https://www.polk-county.net/services/building/",
-    coverage: "Pendiente de verificación de extracción.", status: "unavailable",
-    detail: "No se ha verificado un servicio público de permisos actuales automatizable." },
+    sourceUrl: "https://www.pcpao.gov/tools-data/data-downloads/raw-database-files?_format=json",
+    coverage: "RP_PERMITS de Property Appraiser incluye permisos actuales de la ciudad; descarga desde el servidor bloqueada (HTTP 403).", status: "unavailable",
+    detail: "El portal Click2Gov requiere verificación anti-bot. Se verificó una exportación oficial alternativa por navegador, pero no acceso desde el servidor. Pendiente importar los ZIP RP_PERMITS + RP_ALL_SITE_ADDRESSES o contar con acceso autorizado; nunca se sustituyen por direcciones postales del condado ni por la capa histórica." },
+  { id: "polk", name: "Polk County", sourceUrl: "https://aca-prod.accela.com/POLKCO/Cap/CapHome.aspx?module=Building&TabName=Building",
+    endpoint: "https://aca-prod.accela.com/POLKCO/Cap/CapHome.aspx?module=Building&TabName=Building", connector: "accela",
+    coverage: "Solicitudes de construcción gestionadas por el condado; no todos los municipios.",
+    detail: "Exportación pública Accela por fecha de solicitud. Sin valor declarado ni coordenadas; no incluye borradores, búsquedas de permisos ni registros de licencias. No se asigna jurisdicción por ciudad postal." },
   { id: "lakeland", name: "City of Lakeland",
     sourceUrl: "https://www.arcgis.com/apps/dashboards/38c5a484600246c0ad5379d5cea92653",
     endpoint: "https://services1.arcgis.com/mcbQY5xNGGGM1vBX/ArcGIS/rest/services/IMS_Projects_Permits/FeatureServer/6",
@@ -67,6 +71,11 @@ export function normalizePermit(source: string, f: Feature, now = new Date()): P
   };
 }
 export async function fetchPermits(source: RadarSource, since: Date): Promise<Permit[]> {
+  if (source.endpoint && source.connector) {
+    const { fetchAccelaReports, fetchClearwaterReport } = await import("./radarPublicReports");
+    return source.connector === "clearwater-report" ? fetchClearwaterReport(source.endpoint, since)
+      : fetchAccelaReports(source.id as "pinellas" | "polk", source.endpoint, since);
+  }
   if (!source.endpoint || !source.dateField || !source.fields) return [];
   const date = since.toISOString().slice(0, 10);
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
