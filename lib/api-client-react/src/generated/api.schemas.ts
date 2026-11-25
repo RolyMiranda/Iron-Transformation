@@ -5,6 +5,174 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+export interface ConstructionRadarResult {
+  message: string;
+  id?: number;
+}
+
+export type ConstructionRadarFeedbackFeedback = typeof ConstructionRadarFeedbackFeedback[keyof typeof ConstructionRadarFeedbackFeedback];
+
+
+export const ConstructionRadarFeedbackFeedback = {
+  good: 'good',
+  irrelevant: 'irrelevant',
+  pending: 'pending',
+} as const;
+
+export interface ConstructionRadarFeedback {
+  feedback: ConstructionRadarFeedbackFeedback;
+}
+
+export interface ConstructionRadarSettings {
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  minimumValue: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  minimumScore: number;
+  /**
+     * @minLength 20
+     * @maxLength 12000
+     */
+  prompt: string;
+  nightlyEnabled: boolean;
+  promptVersion?: number;
+}
+
+export interface ConstructionRadarContractorInput {
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  name: string;
+  /**
+     * @minLength 3
+     * @maxLength 50
+     */
+  license: string;
+  /** @maxLength 254 */
+  email?: string;
+  /** @maxLength 40 */
+  phone?: string;
+  /** @maxLength 500 */
+  website?: string;
+  /** @maxLength 100 */
+  city?: string;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  sourceUrl: string;
+  businessConfirmed: boolean;
+}
+
+export interface ConstructionRadarCampaignInput {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  name: string;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  contractorIds: number[];
+}
+
+export interface ConstructionRadarWork {
+  id: number;
+  jurisdictionId: string;
+  jurisdiction: string;
+  permitNumber: string;
+  address: string;
+  city: string;
+  type: string;
+  description: string;
+  status: string;
+  sourceUrl: string;
+  /** @nullable */
+  issuedAt?: string | null;
+  /** @nullable */
+  value?: number | null;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
+  score: number;
+  reason: string;
+  category: string;
+  feedback: string;
+  classificationMethod: string;
+  /** @nullable */
+  contractorId?: number | null;
+  /** @nullable */
+  contractorName?: string | null;
+}
+
+export interface ConstructionRadarSource {
+  id: string;
+  name: string;
+  sourceUrl: string;
+  coverage: string;
+  status: string;
+  detail: string;
+  failures: number;
+  /** @nullable */
+  lastAttemptAt?: string | null;
+  /** @nullable */
+  lastSuccessAt?: string | null;
+  /** @nullable */
+  newestPermitAt?: string | null;
+  recordCount?: number;
+}
+
+export interface ConstructionRadarContractor {
+  id: number;
+  name: string;
+  license: string;
+  city: string;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  website?: string | null;
+  status: string;
+  activeWorks: number;
+  averageScore: number;
+  leadValue: number;
+  sourceUrl: string;
+  emailVerified: boolean;
+  /** @nullable */
+  crmLeadId?: number | null;
+}
+
+export interface ConstructionRadarRun {
+  id: number;
+  status: string;
+  startedAt: string;
+  /** @nullable */
+  finishedAt?: string | null;
+  readCount: number;
+  newCount: number;
+  errorCount: number;
+  detail: string;
+}
+
+export interface ConstructionRadarOverview {
+  works: ConstructionRadarWork[];
+  sources: ConstructionRadarSource[];
+  contractors: ConstructionRadarContractor[];
+  runs: ConstructionRadarRun[];
+  settings: ConstructionRadarSettings;
+  running: boolean;
+  limitations: string[];
+}
+
 export interface MarketingCampaignGroupInput {
   /**
      * @minLength 1

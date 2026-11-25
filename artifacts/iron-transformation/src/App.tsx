@@ -55,6 +55,7 @@ const AdminMarketingPosts = lazy(() => import('@/pages/admin/AdminMarketingPosts
 const AdminReels = lazy(() => import('@/pages/admin/AdminReels'));
 const AdminConnections = lazy(() => import('@/pages/admin/AdminConnections'));
 const AdminRedirects = lazy(() => import('@/pages/admin/AdminRedirects'));
+const AdminRadar = lazy(() => import('@/pages/admin/AdminRadar'));
 const AdminEmailMarketing = lazy(() => import('@/pages/admin/AdminEmailMarketing'));
 const AdminCompletedProjects = lazy(() => import('@/pages/admin/AdminCompletedProjects'));
 const AdminMaintenance = lazy(() => import('@/pages/admin/AdminMaintenance'));
@@ -285,6 +286,9 @@ function Router() {
       </Route>
       <Route path="/admin/redirects">
         {() => <LayoutWrapper path="/admin"><AdminRedirects /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/radar">
+        {() => <LayoutWrapper path="/admin"><AdminRadar /></LayoutWrapper>}
       </Route>
       <Route path="/admin/email-marketing">
         {() => <LayoutWrapper path="/admin"><AdminEmailMarketing /></LayoutWrapper>}

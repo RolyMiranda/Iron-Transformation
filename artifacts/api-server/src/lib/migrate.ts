@@ -11,6 +11,7 @@
 
 import { pool } from "@workspace/db";
 import { logger } from "./logger";
+import { constructionRadarMigration } from "./constructionRadarMigration";
 
 const MIGRATIONS: { name: string; sql: string }[] = [
   {
@@ -1665,6 +1666,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             SELECT 1 FROM admin_users WHERE lower(email) = 'orlando@irontransformation.com'
           );`,
   },
+  { name: "create_construction_radar", sql: constructionRadarMigration },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

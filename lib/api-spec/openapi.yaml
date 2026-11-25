@@ -49,6 +49,134 @@ tags:
   - name: gate-designer
     description: Full-admin-only parametric gate design drafts.
 paths:
+  /radar/overview:
+    get:
+      operationId: getConstructionRadar
+      tags: [admin]
+      responses:
+        "200":
+          description: Obras reales, contratistas y cobertura de fuentes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConstructionRadarOverview"
+  /radar/sync:
+    post:
+      operationId: syncConstructionRadar
+      tags: [admin]
+      responses:
+        "202":
+          description: Recolección iniciada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConstructionRadarResult"
+        "409":
+          description: Ya existe una ejecución activa
+  /radar/obras/{id}/feedback:
+    patch:
+      operationId: reviewConstructionRadarWork
+      tags: [admin]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: number}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConstructionRadarFeedback"
+      responses:
+        "200":
+          description: Revisión guardada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConstructionRadarResult"
+  /radar/contratistas/{id}:
+    patch:
+      operationId: updateConstructionRadarContractor
+      tags: [admin]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: number}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConstructionRadarContractorInput"
+      responses:
+        "200":
+          description: Datos comerciales guardados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConstructionRadarResult"
+  /radar/contratistas/{id}/crm:
+    post:
+      operationId: transferConstructionRadarContractor
+      tags: [admin]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: number}}
+      responses:
+        "200":
+          description: Contacto enlazado sin duplicados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConstructionRadarResult"
+  /radar/obras/{id}/contratista:
+    put:
+      operationId: assignConstructionRadarContractor
+      tags: [admin]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: number}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConstructionRadarContractorInput"
+      responses:
+        "200":
+          description: Empresa verificada vinculada a obra
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConstructionRadarResult"
+  /radar/settings:
+    patch:
+      operationId: updateConstructionRadarSettings
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConstructionRadarSettings"
+      responses:
+        "200":
+          description: Configuración guardada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConstructionRadarResult"
+  /radar/campaigns:
+    post:
+      operationId: createConstructionRadarCampaign
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConstructionRadarCampaignInput"
+      responses:
+        "201":
+          description: Borrador creado en marketing existente, sin enviar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConstructionRadarResult"
   /admin/notifications/{id}/unread:
     patch:
       operationId: unreadAdminOperationsNotification
@@ -4500,6 +4628,125 @@ paths:
           description: Only unsent drafts can be organized
 components:
   schemas:
+    ConstructionRadarResult:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
+        id: {type: number}
+    ConstructionRadarFeedback:
+      type: object
+      required: [feedback]
+      properties:
+        feedback: {type: string, enum: [good, irrelevant, pending]}
+    ConstructionRadarSettings:
+      type: object
+      required: [minimumValue, minimumScore, prompt, nightlyEnabled]
+      properties:
+        minimumValue: {type: number, minimum: 0, maximum: 100000000}
+        minimumScore: {type: number, minimum: 0, maximum: 100}
+        prompt: {type: string, minLength: 20, maxLength: 12000}
+        nightlyEnabled: {type: boolean}
+        promptVersion: {type: number}
+    ConstructionRadarContractorInput:
+      type: object
+      required: [name, license, sourceUrl, businessConfirmed]
+      properties:
+        name: {type: string, minLength: 2, maxLength: 200}
+        license: {type: string, minLength: 3, maxLength: 50}
+        email: {type: string, maxLength: 254}
+        phone: {type: string, maxLength: 40}
+        website: {type: string, maxLength: 500}
+        city: {type: string, maxLength: 100}
+        sourceUrl: {type: string, minLength: 10, maxLength: 1000}
+        businessConfirmed: {type: boolean}
+    ConstructionRadarCampaignInput:
+      type: object
+      required: [name, contractorIds]
+      properties:
+        name: {type: string, minLength: 2, maxLength: 160}
+        contractorIds: {type: array, minItems: 1, maxItems: 100, items: {type: number}}
+    ConstructionRadarWork:
+      type: object
+      required: [id, jurisdictionId, jurisdiction, permitNumber, address, city, type, description, status, sourceUrl, score, reason, category, feedback, classificationMethod]
+      properties:
+        id: {type: number}
+        jurisdictionId: {type: string}
+        jurisdiction: {type: string}
+        permitNumber: {type: string}
+        address: {type: string}
+        city: {type: string}
+        type: {type: string}
+        description: {type: string}
+        status: {type: string}
+        sourceUrl: {type: string}
+        issuedAt: {type: [string, "null"]}
+        value: {type: [number, "null"]}
+        lat: {type: [number, "null"]}
+        lng: {type: [number, "null"]}
+        score: {type: number}
+        reason: {type: string}
+        category: {type: string}
+        feedback: {type: string}
+        classificationMethod: {type: string}
+        contractorId: {type: [number, "null"]}
+        contractorName: {type: [string, "null"]}
+    ConstructionRadarSource:
+      type: object
+      required: [id, name, sourceUrl, coverage, status, detail, failures]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        sourceUrl: {type: string}
+        coverage: {type: string}
+        status: {type: string}
+        detail: {type: string}
+        failures: {type: number}
+        lastAttemptAt: {type: [string, "null"]}
+        lastSuccessAt: {type: [string, "null"]}
+        newestPermitAt: {type: [string, "null"]}
+        recordCount: {type: number}
+    ConstructionRadarContractor:
+      type: object
+      required: [id, name, license, city, status, activeWorks, averageScore, leadValue, sourceUrl, emailVerified]
+      properties:
+        id: {type: number}
+        name: {type: string}
+        license: {type: string}
+        city: {type: string}
+        email: {type: [string, "null"]}
+        phone: {type: [string, "null"]}
+        website: {type: [string, "null"]}
+        status: {type: string}
+        activeWorks: {type: number}
+        averageScore: {type: number}
+        leadValue: {type: number}
+        sourceUrl: {type: string}
+        emailVerified: {type: boolean}
+        crmLeadId: {type: [number, "null"]}
+    ConstructionRadarRun:
+      type: object
+      required: [id, status, startedAt, readCount, newCount, errorCount, detail]
+      properties:
+        id: {type: number}
+        status: {type: string}
+        startedAt: {type: string}
+        finishedAt: {type: [string, "null"]}
+        readCount: {type: number}
+        newCount: {type: number}
+        errorCount: {type: number}
+        detail: {type: string}
+    ConstructionRadarOverview:
+      type: object
+      required: [works, sources, contractors, runs, settings, running, limitations]
+      properties:
+        works: {type: array, items: {$ref: "#/components/schemas/ConstructionRadarWork"}}
+        sources: {type: array, items: {$ref: "#/components/schemas/ConstructionRadarSource"}}
+        contractors: {type: array, items: {$ref: "#/components/schemas/ConstructionRadarContractor"}}
+        runs: {type: array, items: {$ref: "#/components/schemas/ConstructionRadarRun"}}
+        settings: {$ref: "#/components/schemas/ConstructionRadarSettings"}
+        running: {type: boolean}
+        limitations: {type: array, items: {type: string}}
     MarketingCampaignGroupInput:
       type: object
       required: [name]

@@ -8,6 +8,8 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "radar:nightly": "node build-radar.mjs && node --enable-source-maps dist/radar-nightly.mjs",
+    "radar:summary": "node build-radar.mjs && node --enable-source-maps dist/radar-nightly.mjs --summary",
     "test": "node --experimental-strip-types --test src/**/*.test.ts"
   },
   "dependencies": {

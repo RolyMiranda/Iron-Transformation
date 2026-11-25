@@ -60,6 +60,12 @@ import type {
   ClientUploadedFile,
   CompleteGoogleBusinessProfileOAuthParams,
   ConfirmClientUpload200,
+  ConstructionRadarCampaignInput,
+  ConstructionRadarContractorInput,
+  ConstructionRadarFeedback,
+  ConstructionRadarOverview,
+  ConstructionRadarResult,
+  ConstructionRadarSettings,
   CreateAdminOperationsAppointment201,
   CreateAdminOperationsQuote201,
   Customer,
@@ -258,6 +264,626 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetConstructionRadarUrl = () => {
+
+
+
+
+  return `/api/radar/overview`
+}
+
+export const getConstructionRadar = async ( options?: Parameters<typeof customFetch>[1]): Promise<ConstructionRadarOverview> => {
+
+  return customFetch<ConstructionRadarOverview>(getGetConstructionRadarUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetConstructionRadarQueryKey = () => {
+    return [
+    `/api/radar/overview`
+    ] as const;
+    }
+
+
+export const getGetConstructionRadarQueryOptions = <TData = Awaited<ReturnType<typeof getConstructionRadar>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getConstructionRadar>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetConstructionRadarQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConstructionRadar>>> = ({ signal }) => getConstructionRadar({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getConstructionRadar>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetConstructionRadarQueryResult = NonNullable<Awaited<ReturnType<typeof getConstructionRadar>>>
+export type GetConstructionRadarQueryError = ErrorType<unknown>
+
+
+
+export function useGetConstructionRadar<TData = Awaited<ReturnType<typeof getConstructionRadar>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getConstructionRadar>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetConstructionRadarQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSyncConstructionRadarUrl = () => {
+
+
+
+
+  return `/api/radar/sync`
+}
+
+export const syncConstructionRadar = async ( options?: Parameters<typeof customFetch>[1]): Promise<ConstructionRadarResult> => {
+
+  return customFetch<ConstructionRadarResult>(getSyncConstructionRadarUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncConstructionRadarMutationKey = () => ['syncConstructionRadar'] as const;
+
+export const getSyncConstructionRadarMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncConstructionRadar>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncConstructionRadar>>, TError,void, TContext> => {
+
+const mutationKey = getSyncConstructionRadarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncConstructionRadar>>, void> = () => {
+
+
+          return  syncConstructionRadar(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncConstructionRadarMutationResult = NonNullable<Awaited<ReturnType<typeof syncConstructionRadar>>>
+
+    export type SyncConstructionRadarMutationError = ErrorType<void>
+
+
+    export const useSyncConstructionRadar = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncConstructionRadar>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof syncConstructionRadar>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSyncConstructionRadarMutationOptions(options));
+    }
+
+export const getReviewConstructionRadarWorkUrl = (id: number,) => {
+
+
+
+
+  return `/api/radar/obras/${id}/feedback`
+}
+
+export const reviewConstructionRadarWork = async (id: number,
+    constructionRadarFeedback: ConstructionRadarFeedback, options?: Parameters<typeof customFetch>[1]): Promise<ConstructionRadarResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ConstructionRadarResult>(getReviewConstructionRadarWorkUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(constructionRadarFeedback)
+  }
+);}
+
+
+
+
+
+export const getReviewConstructionRadarWorkMutationKey = () => ['reviewConstructionRadarWork'] as const;
+
+export const getReviewConstructionRadarWorkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewConstructionRadarWork>>, TError,ReviewConstructionRadarWorkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewConstructionRadarWork>>, TError,ReviewConstructionRadarWorkMutationVariables, TContext> => {
+
+const mutationKey = getReviewConstructionRadarWorkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewConstructionRadarWork>>, ReviewConstructionRadarWorkMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewConstructionRadarWork(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewConstructionRadarWorkMutationResult = NonNullable<Awaited<ReturnType<typeof reviewConstructionRadarWork>>>
+    export type ReviewConstructionRadarWorkMutationBody = BodyType<ConstructionRadarFeedback>
+    export type ReviewConstructionRadarWorkMutationError = ErrorType<unknown>
+    export type ReviewConstructionRadarWorkMutationVariables = {id: number;data: BodyType<ConstructionRadarFeedback>}
+
+    export const useReviewConstructionRadarWork = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewConstructionRadarWork>>, TError,ReviewConstructionRadarWorkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reviewConstructionRadarWork>>,
+        TError,
+        ReviewConstructionRadarWorkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewConstructionRadarWorkMutationOptions(options));
+    }
+
+export const getUpdateConstructionRadarContractorUrl = (id: number,) => {
+
+
+
+
+  return `/api/radar/contratistas/${id}`
+}
+
+export const updateConstructionRadarContractor = async (id: number,
+    constructionRadarContractorInput: ConstructionRadarContractorInput, options?: Parameters<typeof customFetch>[1]): Promise<ConstructionRadarResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ConstructionRadarResult>(getUpdateConstructionRadarContractorUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(constructionRadarContractorInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateConstructionRadarContractorMutationKey = () => ['updateConstructionRadarContractor'] as const;
+
+export const getUpdateConstructionRadarContractorMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateConstructionRadarContractor>>, TError,UpdateConstructionRadarContractorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateConstructionRadarContractor>>, TError,UpdateConstructionRadarContractorMutationVariables, TContext> => {
+
+const mutationKey = getUpdateConstructionRadarContractorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateConstructionRadarContractor>>, UpdateConstructionRadarContractorMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateConstructionRadarContractor(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateConstructionRadarContractorMutationResult = NonNullable<Awaited<ReturnType<typeof updateConstructionRadarContractor>>>
+    export type UpdateConstructionRadarContractorMutationBody = BodyType<ConstructionRadarContractorInput>
+    export type UpdateConstructionRadarContractorMutationError = ErrorType<unknown>
+    export type UpdateConstructionRadarContractorMutationVariables = {id: number;data: BodyType<ConstructionRadarContractorInput>}
+
+    export const useUpdateConstructionRadarContractor = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateConstructionRadarContractor>>, TError,UpdateConstructionRadarContractorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateConstructionRadarContractor>>,
+        TError,
+        UpdateConstructionRadarContractorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateConstructionRadarContractorMutationOptions(options));
+    }
+
+export const getTransferConstructionRadarContractorUrl = (id: number,) => {
+
+
+
+
+  return `/api/radar/contratistas/${id}/crm`
+}
+
+export const transferConstructionRadarContractor = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ConstructionRadarResult> => {
+
+  return customFetch<ConstructionRadarResult>(getTransferConstructionRadarContractorUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTransferConstructionRadarContractorMutationKey = () => ['transferConstructionRadarContractor'] as const;
+
+export const getTransferConstructionRadarContractorMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transferConstructionRadarContractor>>, TError,TransferConstructionRadarContractorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof transferConstructionRadarContractor>>, TError,TransferConstructionRadarContractorMutationVariables, TContext> => {
+
+const mutationKey = getTransferConstructionRadarContractorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transferConstructionRadarContractor>>, TransferConstructionRadarContractorMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  transferConstructionRadarContractor(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransferConstructionRadarContractorMutationResult = NonNullable<Awaited<ReturnType<typeof transferConstructionRadarContractor>>>
+
+    export type TransferConstructionRadarContractorMutationError = ErrorType<unknown>
+    export type TransferConstructionRadarContractorMutationVariables = {id: number}
+
+    export const useTransferConstructionRadarContractor = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transferConstructionRadarContractor>>, TError,TransferConstructionRadarContractorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof transferConstructionRadarContractor>>,
+        TError,
+        TransferConstructionRadarContractorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTransferConstructionRadarContractorMutationOptions(options));
+    }
+
+export const getAssignConstructionRadarContractorUrl = (id: number,) => {
+
+
+
+
+  return `/api/radar/obras/${id}/contratista`
+}
+
+export const assignConstructionRadarContractor = async (id: number,
+    constructionRadarContractorInput: ConstructionRadarContractorInput, options?: Parameters<typeof customFetch>[1]): Promise<ConstructionRadarResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ConstructionRadarResult>(getAssignConstructionRadarContractorUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(constructionRadarContractorInput)
+  }
+);}
+
+
+
+
+
+export const getAssignConstructionRadarContractorMutationKey = () => ['assignConstructionRadarContractor'] as const;
+
+export const getAssignConstructionRadarContractorMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignConstructionRadarContractor>>, TError,AssignConstructionRadarContractorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignConstructionRadarContractor>>, TError,AssignConstructionRadarContractorMutationVariables, TContext> => {
+
+const mutationKey = getAssignConstructionRadarContractorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignConstructionRadarContractor>>, AssignConstructionRadarContractorMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  assignConstructionRadarContractor(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignConstructionRadarContractorMutationResult = NonNullable<Awaited<ReturnType<typeof assignConstructionRadarContractor>>>
+    export type AssignConstructionRadarContractorMutationBody = BodyType<ConstructionRadarContractorInput>
+    export type AssignConstructionRadarContractorMutationError = ErrorType<unknown>
+    export type AssignConstructionRadarContractorMutationVariables = {id: number;data: BodyType<ConstructionRadarContractorInput>}
+
+    export const useAssignConstructionRadarContractor = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignConstructionRadarContractor>>, TError,AssignConstructionRadarContractorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof assignConstructionRadarContractor>>,
+        TError,
+        AssignConstructionRadarContractorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAssignConstructionRadarContractorMutationOptions(options));
+    }
+
+export const getUpdateConstructionRadarSettingsUrl = () => {
+
+
+
+
+  return `/api/radar/settings`
+}
+
+export const updateConstructionRadarSettings = async (constructionRadarSettings: ConstructionRadarSettings, options?: Parameters<typeof customFetch>[1]): Promise<ConstructionRadarResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ConstructionRadarResult>(getUpdateConstructionRadarSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(constructionRadarSettings)
+  }
+);}
+
+
+
+
+
+export const getUpdateConstructionRadarSettingsMutationKey = () => ['updateConstructionRadarSettings'] as const;
+
+export const getUpdateConstructionRadarSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateConstructionRadarSettings>>, TError,UpdateConstructionRadarSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateConstructionRadarSettings>>, TError,UpdateConstructionRadarSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateConstructionRadarSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateConstructionRadarSettings>>, UpdateConstructionRadarSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateConstructionRadarSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateConstructionRadarSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateConstructionRadarSettings>>>
+    export type UpdateConstructionRadarSettingsMutationBody = BodyType<ConstructionRadarSettings>
+    export type UpdateConstructionRadarSettingsMutationError = ErrorType<unknown>
+    export type UpdateConstructionRadarSettingsMutationVariables = {data: BodyType<ConstructionRadarSettings>}
+
+    export const useUpdateConstructionRadarSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateConstructionRadarSettings>>, TError,UpdateConstructionRadarSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateConstructionRadarSettings>>,
+        TError,
+        UpdateConstructionRadarSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateConstructionRadarSettingsMutationOptions(options));
+    }
+
+export const getCreateConstructionRadarCampaignUrl = () => {
+
+
+
+
+  return `/api/radar/campaigns`
+}
+
+export const createConstructionRadarCampaign = async (constructionRadarCampaignInput: ConstructionRadarCampaignInput, options?: Parameters<typeof customFetch>[1]): Promise<ConstructionRadarResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ConstructionRadarResult>(getCreateConstructionRadarCampaignUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(constructionRadarCampaignInput)
+  }
+);}
+
+
+
+
+
+export const getCreateConstructionRadarCampaignMutationKey = () => ['createConstructionRadarCampaign'] as const;
+
+export const getCreateConstructionRadarCampaignMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createConstructionRadarCampaign>>, TError,CreateConstructionRadarCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createConstructionRadarCampaign>>, TError,CreateConstructionRadarCampaignMutationVariables, TContext> => {
+
+const mutationKey = getCreateConstructionRadarCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createConstructionRadarCampaign>>, CreateConstructionRadarCampaignMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createConstructionRadarCampaign(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateConstructionRadarCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof createConstructionRadarCampaign>>>
+    export type CreateConstructionRadarCampaignMutationBody = BodyType<ConstructionRadarCampaignInput>
+    export type CreateConstructionRadarCampaignMutationError = ErrorType<unknown>
+    export type CreateConstructionRadarCampaignMutationVariables = {data: BodyType<ConstructionRadarCampaignInput>}
+
+    export const useCreateConstructionRadarCampaign = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createConstructionRadarCampaign>>, TError,CreateConstructionRadarCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createConstructionRadarCampaign>>,
+        TError,
+        CreateConstructionRadarCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateConstructionRadarCampaignMutationOptions(options));
+    }
 
 export const getUnreadAdminOperationsNotificationUrl = (id: number,) => {
 

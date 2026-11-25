@@ -80,6 +80,7 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Reseñas", description: "Solicitudes, respuestas y reputación", icon: Star, path: "/admin/reviews" },
     { title: "Publicaciones de trabajos", description: "Instalaciones reales y publicaciones en Google Business", icon: Map, path: "/admin/completed-projects" },
     { title: "Analítica", description: "Adquisición, cotizaciones y conversiones", icon: BarChart3, path: "/admin/analytics" },
+    { title: "Radar de Obras", description: "Permisos de construcción y contratistas", icon: Map, path: "/admin/radar" },
     { title: "Marketing por correo", description: "Campañas y contactos suscritos", icon: Mail, path: "/admin/email-marketing" },
     { title: "Google Ads", description: "Anuncios y llamadas registradas", icon: Target, path: "/admin/google-ads" },
   ],

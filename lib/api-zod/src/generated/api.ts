@@ -8,6 +8,245 @@
 import * as zod from 'zod';
 
 
+export const getConstructionRadarResponseSettingsMinimumValueMin = 0;
+export const getConstructionRadarResponseSettingsMinimumValueMax = 100000000;
+
+export const getConstructionRadarResponseSettingsMinimumScoreMin = 0;
+export const getConstructionRadarResponseSettingsMinimumScoreMax = 100;
+
+export const getConstructionRadarResponseSettingsPromptMin = 20;
+export const getConstructionRadarResponseSettingsPromptMax = 12000;
+
+
+
+export const GetConstructionRadarResponse = zod.object({
+  "works": zod.array(zod.object({
+  "id": zod.number(),
+  "jurisdictionId": zod.string(),
+  "jurisdiction": zod.string(),
+  "permitNumber": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "type": zod.string(),
+  "description": zod.string(),
+  "status": zod.string(),
+  "sourceUrl": zod.string(),
+  "issuedAt": zod.string().nullish(),
+  "value": zod.number().nullish(),
+  "lat": zod.number().nullish(),
+  "lng": zod.number().nullish(),
+  "score": zod.number(),
+  "reason": zod.string(),
+  "category": zod.string(),
+  "feedback": zod.string(),
+  "classificationMethod": zod.string(),
+  "contractorId": zod.number().nullish(),
+  "contractorName": zod.string().nullish()
+})),
+  "sources": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "sourceUrl": zod.string(),
+  "coverage": zod.string(),
+  "status": zod.string(),
+  "detail": zod.string(),
+  "failures": zod.number(),
+  "lastAttemptAt": zod.string().nullish(),
+  "lastSuccessAt": zod.string().nullish(),
+  "newestPermitAt": zod.string().nullish(),
+  "recordCount": zod.number().optional()
+})),
+  "contractors": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "license": zod.string(),
+  "city": zod.string(),
+  "email": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "status": zod.string(),
+  "activeWorks": zod.number(),
+  "averageScore": zod.number(),
+  "leadValue": zod.number(),
+  "sourceUrl": zod.string(),
+  "emailVerified": zod.boolean(),
+  "crmLeadId": zod.number().nullish()
+})),
+  "runs": zod.array(zod.object({
+  "id": zod.number(),
+  "status": zod.string(),
+  "startedAt": zod.string(),
+  "finishedAt": zod.string().nullish(),
+  "readCount": zod.number(),
+  "newCount": zod.number(),
+  "errorCount": zod.number(),
+  "detail": zod.string()
+})),
+  "settings": zod.object({
+  "minimumValue": zod.number().min(getConstructionRadarResponseSettingsMinimumValueMin).max(getConstructionRadarResponseSettingsMinimumValueMax),
+  "minimumScore": zod.number().min(getConstructionRadarResponseSettingsMinimumScoreMin).max(getConstructionRadarResponseSettingsMinimumScoreMax),
+  "prompt": zod.string().min(getConstructionRadarResponseSettingsPromptMin).max(getConstructionRadarResponseSettingsPromptMax),
+  "nightlyEnabled": zod.boolean(),
+  "promptVersion": zod.number().optional()
+}),
+  "running": zod.boolean(),
+  "limitations": zod.array(zod.string())
+})
+
+
+export const SyncConstructionRadarResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.number().optional()
+})
+
+
+export const ReviewConstructionRadarWorkParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ReviewConstructionRadarWorkBody = zod.object({
+  "feedback": zod.enum(['good', 'irrelevant', 'pending'])
+})
+
+export const ReviewConstructionRadarWorkResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.number().optional()
+})
+
+
+export const UpdateConstructionRadarContractorParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateConstructionRadarContractorBodyNameMin = 2;
+export const updateConstructionRadarContractorBodyNameMax = 200;
+
+export const updateConstructionRadarContractorBodyLicenseMin = 3;
+export const updateConstructionRadarContractorBodyLicenseMax = 50;
+
+export const updateConstructionRadarContractorBodyEmailMax = 254;
+
+export const updateConstructionRadarContractorBodyPhoneMax = 40;
+
+export const updateConstructionRadarContractorBodyWebsiteMax = 500;
+
+export const updateConstructionRadarContractorBodyCityMax = 100;
+
+export const updateConstructionRadarContractorBodySourceUrlMin = 10;
+export const updateConstructionRadarContractorBodySourceUrlMax = 1000;
+
+
+
+export const UpdateConstructionRadarContractorBody = zod.object({
+  "name": zod.string().min(updateConstructionRadarContractorBodyNameMin).max(updateConstructionRadarContractorBodyNameMax),
+  "license": zod.string().min(updateConstructionRadarContractorBodyLicenseMin).max(updateConstructionRadarContractorBodyLicenseMax),
+  "email": zod.string().max(updateConstructionRadarContractorBodyEmailMax).optional(),
+  "phone": zod.string().max(updateConstructionRadarContractorBodyPhoneMax).optional(),
+  "website": zod.string().max(updateConstructionRadarContractorBodyWebsiteMax).optional(),
+  "city": zod.string().max(updateConstructionRadarContractorBodyCityMax).optional(),
+  "sourceUrl": zod.string().min(updateConstructionRadarContractorBodySourceUrlMin).max(updateConstructionRadarContractorBodySourceUrlMax),
+  "businessConfirmed": zod.boolean()
+})
+
+export const UpdateConstructionRadarContractorResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.number().optional()
+})
+
+
+export const TransferConstructionRadarContractorParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const TransferConstructionRadarContractorResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.number().optional()
+})
+
+
+export const AssignConstructionRadarContractorParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const assignConstructionRadarContractorBodyNameMin = 2;
+export const assignConstructionRadarContractorBodyNameMax = 200;
+
+export const assignConstructionRadarContractorBodyLicenseMin = 3;
+export const assignConstructionRadarContractorBodyLicenseMax = 50;
+
+export const assignConstructionRadarContractorBodyEmailMax = 254;
+
+export const assignConstructionRadarContractorBodyPhoneMax = 40;
+
+export const assignConstructionRadarContractorBodyWebsiteMax = 500;
+
+export const assignConstructionRadarContractorBodyCityMax = 100;
+
+export const assignConstructionRadarContractorBodySourceUrlMin = 10;
+export const assignConstructionRadarContractorBodySourceUrlMax = 1000;
+
+
+
+export const AssignConstructionRadarContractorBody = zod.object({
+  "name": zod.string().min(assignConstructionRadarContractorBodyNameMin).max(assignConstructionRadarContractorBodyNameMax),
+  "license": zod.string().min(assignConstructionRadarContractorBodyLicenseMin).max(assignConstructionRadarContractorBodyLicenseMax),
+  "email": zod.string().max(assignConstructionRadarContractorBodyEmailMax).optional(),
+  "phone": zod.string().max(assignConstructionRadarContractorBodyPhoneMax).optional(),
+  "website": zod.string().max(assignConstructionRadarContractorBodyWebsiteMax).optional(),
+  "city": zod.string().max(assignConstructionRadarContractorBodyCityMax).optional(),
+  "sourceUrl": zod.string().min(assignConstructionRadarContractorBodySourceUrlMin).max(assignConstructionRadarContractorBodySourceUrlMax),
+  "businessConfirmed": zod.boolean()
+})
+
+export const AssignConstructionRadarContractorResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.number().optional()
+})
+
+
+export const updateConstructionRadarSettingsBodyMinimumValueMin = 0;
+export const updateConstructionRadarSettingsBodyMinimumValueMax = 100000000;
+
+export const updateConstructionRadarSettingsBodyMinimumScoreMin = 0;
+export const updateConstructionRadarSettingsBodyMinimumScoreMax = 100;
+
+export const updateConstructionRadarSettingsBodyPromptMin = 20;
+export const updateConstructionRadarSettingsBodyPromptMax = 12000;
+
+
+
+export const UpdateConstructionRadarSettingsBody = zod.object({
+  "minimumValue": zod.number().min(updateConstructionRadarSettingsBodyMinimumValueMin).max(updateConstructionRadarSettingsBodyMinimumValueMax),
+  "minimumScore": zod.number().min(updateConstructionRadarSettingsBodyMinimumScoreMin).max(updateConstructionRadarSettingsBodyMinimumScoreMax),
+  "prompt": zod.string().min(updateConstructionRadarSettingsBodyPromptMin).max(updateConstructionRadarSettingsBodyPromptMax),
+  "nightlyEnabled": zod.boolean(),
+  "promptVersion": zod.number().optional()
+})
+
+export const UpdateConstructionRadarSettingsResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.number().optional()
+})
+
+
+export const createConstructionRadarCampaignBodyNameMin = 2;
+export const createConstructionRadarCampaignBodyNameMax = 160;
+
+export const createConstructionRadarCampaignBodyContractorIdsMax = 100;
+
+
+
+export const CreateConstructionRadarCampaignBody = zod.object({
+  "name": zod.string().min(createConstructionRadarCampaignBodyNameMin).max(createConstructionRadarCampaignBodyNameMax),
+  "contractorIds": zod.array(zod.number()).min(1).max(createConstructionRadarCampaignBodyContractorIdsMax)
+})
+
+export const CreateConstructionRadarCampaignResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.number().optional()
+})
+
+
 export const UnreadAdminOperationsNotificationParams = zod.object({
   "id": zod.coerce.number()
 })
