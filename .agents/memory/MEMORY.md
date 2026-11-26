@@ -132,3 +132,4 @@
 - [Modelo mayorista de ornamentos](wholesale-business-model.md) — línea solicitada de fabricación tras el pago, separada de las reservas existentes y de los proyectos con visita.
 - [Transporte del conector Stripe](stripe-connector-transport.md) — el conector actual autentica HTTP sin exportar claves; conservar IDs devueltos, no depender de búsqueda inmediata.
 - [Vencimiento de Checkout](stripe-checkout-expiration.md) — Stripe mide el mínimo desde la creación; conservar parámetros estables y recuperar sesiones inciertas antes de reintentar.
+- [Stripe y publicación sin pagos](stripe-publishing-gate.md) — apagar los cobros del sitio no retira la conexión sandbox de Replit ni su bloqueo de publicación.
