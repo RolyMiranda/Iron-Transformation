@@ -25,6 +25,8 @@ export type WholesaleVariant = {
   description: string; descriptionEs: string; material: string; dimensions: string;
   weightOz: number; minutesPerUnit: number; images: string[]; active: boolean;
   technicalSheetId: number | null; publicDownloadUrl: string; prices: WholesalePrice[];
+  version?:number;storage?:"draft"|"stripe";brand?:string;gtin?:string;mpn?:string;
+  identifierExists?:boolean;googleProductCategory?:string;merchantIssues?:string[];
 };
 export type WholesaleLine = {
   variantId: string; sku: string; name: string; priceId: string; quantity: number;

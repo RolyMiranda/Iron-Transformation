@@ -119,6 +119,14 @@ components:
       required: [id, modelKey, sku, name, nameEs, description, descriptionEs, material, dimensions, weightOz, minutesPerUnit, images, active, technicalSheetId, publicDownloadUrl, prices]
       properties:
         id: { type: string }
+        version: { type: number }
+        storage: { type: string, enum: [draft, stripe] }
+        brand: { type: string, maxLength: 200 }
+        gtin: { type: string, maxLength: 14 }
+        mpn: { type: string, maxLength: 70 }
+        identifierExists: { type: boolean }
+        googleProductCategory: { type: string, maxLength: 250 }
+        merchantIssues: { type: array, items: { type: string } }
         modelKey: { type: string }
         sku: { type: string }
         name: { type: string }
@@ -288,6 +296,7 @@ components:
         batches: { type: array, items: { $ref: "#/components/schemas/WholesaleBatch" } }
         blockers: { type: array, items: { type: string } }
         stripeReady: { type: boolean }
+        stripePaused: { type: boolean }
         stripeError: { type: [string, "null"] }
         sheets: { type: array, items: { $ref: "#/components/schemas/WholesaleSheet" } }
     WholesalePoint:
@@ -300,7 +309,7 @@ components:
       type: object
       required: [action]
       properties:
-        action: { type: string, enum: [save_config, save_variant, transition, refund, retry_email, reconcile] }
+        action: { type: string, enum: [save_config, save_variant, delete_variant, transition, refund, retry_email, reconcile] }
         config: { $ref: "#/components/schemas/WholesaleConfig" }
         configVersion: { type: number }
         variant: { $ref: "#/components/schemas/WholesaleVariant" }

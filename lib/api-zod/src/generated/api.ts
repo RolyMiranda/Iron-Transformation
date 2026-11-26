@@ -8,9 +8,27 @@
 import * as zod from 'zod';
 
 
+export const getWholesaleCatalogResponseVariantsItemBrandMax = 200;
+
+export const getWholesaleCatalogResponseVariantsItemGtinMax = 14;
+
+export const getWholesaleCatalogResponseVariantsItemMpnMax = 70;
+
+export const getWholesaleCatalogResponseVariantsItemGoogleProductCategoryMax = 250;
+
+
+
 export const GetWholesaleCatalogResponse = zod.object({
   "variants": zod.array(zod.object({
   "id": zod.string(),
+  "version": zod.number().optional(),
+  "storage": zod.enum(['draft', 'stripe']).optional(),
+  "brand": zod.string().max(getWholesaleCatalogResponseVariantsItemBrandMax).optional(),
+  "gtin": zod.string().max(getWholesaleCatalogResponseVariantsItemGtinMax).optional(),
+  "mpn": zod.string().max(getWholesaleCatalogResponseVariantsItemMpnMax).optional(),
+  "identifierExists": zod.boolean().optional(),
+  "googleProductCategory": zod.string().max(getWholesaleCatalogResponseVariantsItemGoogleProductCategoryMax).optional(),
+  "merchantIssues": zod.array(zod.string()).optional(),
   "modelKey": zod.string(),
   "sku": zod.string(),
   "name": zod.string(),
@@ -161,6 +179,16 @@ export const GetWholesaleTrackingResponse = zod.object({
 })
 
 
+export const getWholesaleAdminResponseVariantsItemBrandMax = 200;
+
+export const getWholesaleAdminResponseVariantsItemGtinMax = 14;
+
+export const getWholesaleAdminResponseVariantsItemMpnMax = 70;
+
+export const getWholesaleAdminResponseVariantsItemGoogleProductCategoryMax = 250;
+
+
+
 export const GetWholesaleAdminResponse = zod.object({
   "config": zod.object({
   "enabled": zod.boolean(),
@@ -181,6 +209,14 @@ export const GetWholesaleAdminResponse = zod.object({
   "configVersion": zod.number(),
   "variants": zod.array(zod.object({
   "id": zod.string(),
+  "version": zod.number().optional(),
+  "storage": zod.enum(['draft', 'stripe']).optional(),
+  "brand": zod.string().max(getWholesaleAdminResponseVariantsItemBrandMax).optional(),
+  "gtin": zod.string().max(getWholesaleAdminResponseVariantsItemGtinMax).optional(),
+  "mpn": zod.string().max(getWholesaleAdminResponseVariantsItemMpnMax).optional(),
+  "identifierExists": zod.boolean().optional(),
+  "googleProductCategory": zod.string().max(getWholesaleAdminResponseVariantsItemGoogleProductCategoryMax).optional(),
+  "merchantIssues": zod.array(zod.string()).optional(),
   "modelKey": zod.string(),
   "sku": zod.string(),
   "name": zod.string(),
@@ -248,6 +284,7 @@ export const GetWholesaleAdminResponse = zod.object({
 })),
   "blockers": zod.array(zod.string()),
   "stripeReady": zod.boolean(),
+  "stripePaused": zod.boolean().optional(),
   "stripeError": zod.string().nullable(),
   "sheets": zod.array(zod.object({
   "id": zod.number(),
@@ -256,6 +293,14 @@ export const GetWholesaleAdminResponse = zod.object({
 }))
 })
 
+
+export const manageWholesaleBodyVariantBrandMax = 200;
+
+export const manageWholesaleBodyVariantGtinMax = 14;
+
+export const manageWholesaleBodyVariantMpnMax = 70;
+
+export const manageWholesaleBodyVariantGoogleProductCategoryMax = 250;
 
 export const manageWholesaleBodyRecipientNameMax = 150;
 
@@ -270,7 +315,7 @@ export const manageWholesaleBodySignatureMax = 2000;
 
 
 export const ManageWholesaleBody = zod.object({
-  "action": zod.enum(['save_config', 'save_variant', 'transition', 'refund', 'retry_email', 'reconcile']),
+  "action": zod.enum(['save_config', 'save_variant', 'delete_variant', 'transition', 'refund', 'retry_email', 'reconcile']),
   "config": zod.object({
   "enabled": zod.boolean(),
   "dailyMinutes": zod.number(),
@@ -290,6 +335,14 @@ export const ManageWholesaleBody = zod.object({
   "configVersion": zod.number().optional(),
   "variant": zod.object({
   "id": zod.string(),
+  "version": zod.number().optional(),
+  "storage": zod.enum(['draft', 'stripe']).optional(),
+  "brand": zod.string().max(manageWholesaleBodyVariantBrandMax).optional(),
+  "gtin": zod.string().max(manageWholesaleBodyVariantGtinMax).optional(),
+  "mpn": zod.string().max(manageWholesaleBodyVariantMpnMax).optional(),
+  "identifierExists": zod.boolean().optional(),
+  "googleProductCategory": zod.string().max(manageWholesaleBodyVariantGoogleProductCategoryMax).optional(),
+  "merchantIssues": zod.array(zod.string()).optional(),
   "modelKey": zod.string(),
   "sku": zod.string(),
   "name": zod.string(),

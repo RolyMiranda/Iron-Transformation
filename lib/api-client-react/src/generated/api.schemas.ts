@@ -4806,8 +4806,28 @@ export interface WholesalePrice {
   minimumUnits: number;
 }
 
+export type WholesaleVariantStorage = typeof WholesaleVariantStorage[keyof typeof WholesaleVariantStorage];
+
+
+export const WholesaleVariantStorage = {
+  draft: 'draft',
+  stripe: 'stripe',
+} as const;
+
 export interface WholesaleVariant {
   id: string;
+  version?: number;
+  storage?: WholesaleVariantStorage;
+  /** @maxLength 200 */
+  brand?: string;
+  /** @maxLength 14 */
+  gtin?: string;
+  /** @maxLength 70 */
+  mpn?: string;
+  identifierExists?: boolean;
+  /** @maxLength 250 */
+  googleProductCategory?: string;
+  merchantIssues?: string[];
   modelKey: string;
   sku: string;
   name: string;
@@ -4993,6 +5013,7 @@ export interface WholesaleAdmin {
   batches: WholesaleBatch[];
   blockers: string[];
   stripeReady: boolean;
+  stripePaused?: boolean;
   /** @nullable */
   stripeError: string | null;
   sheets: WholesaleSheet[];
@@ -5017,6 +5038,7 @@ export type WholesaleAdminInputAction = typeof WholesaleAdminInputAction[keyof t
 export const WholesaleAdminInputAction = {
   save_config: 'save_config',
   save_variant: 'save_variant',
+  delete_variant: 'delete_variant',
   transition: 'transition',
   refund: 'refund',
   retry_email: 'retry_email',

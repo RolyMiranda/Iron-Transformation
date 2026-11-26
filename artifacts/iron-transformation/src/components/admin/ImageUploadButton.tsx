@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { Upload, Loader2 } from "lucide-react";
 import { useUpload } from "@workspace/object-storage-web";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@workspace/iron-transformation-design-system/hooks/use-toast";
+import {Button} from "@workspace/iron-transformation-design-system/components/ui/button";
 
 interface ImageUploadButtonProps {
   onUploaded: (url: string) => void;
@@ -46,13 +47,12 @@ export function ImageUploadButton({ onUploaded, onFileSelected }: ImageUploadBut
         onChange={handleChange}
         disabled={isUploading}
       />
-      <button
+      <Button variant="outline" size="sm"
         type="button"
         data-testid="button-upload-image"
         onClick={() => inputRef.current?.click()}
         disabled={isUploading}
          aria-label={isUploading ? "Subiendo imagen" : "Subir archivo de imagen"}
-        className="flex items-center gap-1 px-2 py-1 border border-border text-xs uppercase tracking-widest font-bold text-muted-foreground hover:text-foreground hover:border-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
          title="Subir archivo de imagen"
       >
         {isUploading ? (
@@ -61,7 +61,7 @@ export function ImageUploadButton({ onUploaded, onFileSelected }: ImageUploadBut
           <Upload className="w-3 h-3" />
         )}
         {isUploading ? "Subiendo…" : "Subir"}
-      </button>
+      </Button>
     </>
   );
 }

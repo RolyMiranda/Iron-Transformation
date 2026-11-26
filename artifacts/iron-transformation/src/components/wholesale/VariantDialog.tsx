@@ -11,12 +11,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@workspace/iron-transformation-design-system/components/ui/separator";
 import { Switch } from "@workspace/iron-transformation-design-system/components/ui/switch";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
+import {ImageUploadButton} from "@/components/admin/ImageUploadButton";
 
 type PriceDraft = { id: string; amount: string; packUnits: string; minimumUnits: string };
 type Draft = {
   id: string; modelKey: string; sku: string; name: string; nameEs: string; description: string; descriptionEs: string;
   material: string; dimensions: string; weightOz: string; minutesPerUnit: string; images: string; active: boolean;
   technicalSheetId: string; publicDownloadUrl: string; downloadApproved: boolean; prices: PriceDraft[];
+  version?:number;brand:string;gtin:string;mpn:string;identifierExists:boolean;googleProductCategory:string;
 };
 
 const PUBLIC_DOWNLOAD = /^\/(?:images\/|api\/storage\/public-objects\/)[\w./%()-]+$/;
@@ -24,6 +26,8 @@ const PUBLIC_DOWNLOAD = /^\/(?:images\/|api\/storage\/public-objects\/)[\w./%()-
 function toDraft(variant: WholesaleVariant | null): Draft {
   return {
     id: variant?.id ?? "",
+    version:variant?.version,brand:variant?.brand??"Iron Transformation",gtin:variant?.gtin??"",
+    mpn:variant?.mpn??"",identifierExists:variant?.identifierExists??false,googleProductCategory:variant?.googleProductCategory??"",
     modelKey: variant?.modelKey ?? "",
     sku: variant?.sku ?? "",
     name: variant?.name ?? "",
@@ -56,12 +60,12 @@ function validate(draft: Draft, others: WholesaleVariant[]): { variant: Wholesal
   if (!draft.sku.trim()) errors.push("El SKU es obligatorio.");
   if (others.some((other) => other.sku.trim().toLowerCase() === draft.sku.trim().toLowerCase())) errors.push("Ya existe otra variante con ese SKU.");
   if (!draft.name.trim() || !draft.nameEs.trim()) errors.push("Indica el nombre en inglés y en español.");
-  if (draft.weightOz.trim() === "" || !Number.isFinite(weightOz) || weightOz < 0) errors.push("Peso en onzas no válido.");
-  if (draft.minutesPerUnit.trim() === "" || !Number.isFinite(minutesPerUnit) || minutesPerUnit < 0) errors.push("Minutos por pieza no válidos.");
+  if (!Number.isFinite(weightOz) || weightOz < 0) errors.push("Peso en onzas no válido.");
+  if (!Number.isFinite(minutesPerUnit) || minutesPerUnit < 0) errors.push("Minutos por pieza no válidos.");
   if (draft.active && !(minutesPerUnit > 0)) errors.push("Una variante activa necesita minutos reales por pieza.");
   const images = draft.images.split("\n").map((line) => line.trim()).filter(Boolean);
   if (images.length > 8) errors.push("Máximo 8 imágenes.");
-  if (images.some((url) => !(url.startsWith("/images/") || url.startsWith("/api/storage/public-objects/") || /^https:\/\/[^@\s]+$/.test(url))))
+  if (images.some((url) => !(url.startsWith("/images/") || url.startsWith("/api/storage/public-objects/") || url.startsWith("/api/storage/objects/public/site/") || /^https:\/\/[^@\s]+$/.test(url))))
     errors.push("Cada imagen debe estar en /images/, /api/storage/public-objects/ o ser una URL https pública.");
   if (draft.active && !images.length) errors.push("Una variante activa necesita al menos una imagen (los borradores pueden no tenerla).");
   const url = draft.publicDownloadUrl.trim();
@@ -72,13 +76,14 @@ function validate(draft: Draft, others: WholesaleVariant[]): { variant: Wholesal
   const prices = draft.prices.map((price) => ({
     id: price.id,
     amount: Math.round(Number(price.amount) * 100),
-    packUnits: Math.floor(Number(price.packUnits)),
-    minimumUnits: Math.floor(Number(price.minimumUnits)),
+    packUnits: Number(price.packUnits),
+    minimumUnits: Number(price.minimumUnits),
   }));
   prices.forEach((price, index) => {
     if (!Number.isFinite(price.amount) || price.amount <= 0) errors.push(`Precio ${index + 1}: importe no válido.`);
-    if (!(price.packUnits >= 1)) errors.push(`Precio ${index + 1}: unidades por pack no válidas.`);
-    if (!(price.minimumUnits >= 1)) errors.push(`Precio ${index + 1}: mínimo de unidades no válido.`);
+    if(Math.abs(Number(draft.prices[index].amount)*100-price.amount)>0.000001)errors.push(`Precio ${index+1}: usa como máximo dos decimales.`);
+    if (!Number.isInteger(price.packUnits)||!(price.packUnits >= 1)) errors.push(`Precio ${index + 1}: unidades por pack no válidas.`);
+    if (!Number.isInteger(price.minimumUnits)||!(price.minimumUnits >= 1)) errors.push(`Precio ${index + 1}: mínimo de unidades no válido.`);
     if (price.packUnits > 1 && price.minimumUnits !== price.packUnits) errors.push(`Precio ${index + 1}: en un pack el mínimo debe ser igual a sus unidades (sin tramos de pack).`);
   });
   const packSizes = prices.filter((price) => price.packUnits > 1).map((price) => price.packUnits);
@@ -98,6 +103,8 @@ function validate(draft: Draft, others: WholesaleVariant[]): { variant: Wholesal
     errors,
     variant: {
       id: draft.id,
+      version:draft.version,brand:draft.brand.trim(),gtin:draft.gtin.trim(),mpn:draft.mpn.trim(),
+      identifierExists:draft.identifierExists,googleProductCategory:draft.googleProductCategory.trim(),
       modelKey: draft.modelKey.trim(),
       sku: draft.sku.trim(),
       name: draft.name.trim(),
@@ -159,14 +166,14 @@ export default function VariantDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{draft.id ? `Editar variante ${variant?.sku ?? ""}` : "Nueva variante"}</DialogTitle>
-          <DialogDescription>Las variantes se agrupan por clave de modelo. Solo se publican variantes activas con precio y minutos reales.</DialogDescription>
+          <DialogDescription>Guarda modelos, fotos y precios como borradores, sin Stripe. No se publican ni se cobran automáticamente.</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 sm:grid-cols-3">
           {text("modelKey", "Clave de modelo")}
           {text("sku", "SKU")}
           <div className="flex items-end gap-2 pb-2">
-            <Switch id="variant-active" checked={draft.active} onCheckedChange={(value) => set("active", value)} data-testid="switch-variant-active" />
+            <Switch id="variant-active" checked={draft.active} disabled={!variant?.id||variant.storage==="draft"} onCheckedChange={(value) => set("active", value)} data-testid="switch-variant-active" />
             <Label htmlFor="variant-active">{draft.active ? "Activa (publicada)" : "Pausada / borrador"}</Label>
           </div>
           {text("name", "Nombre (EN)")}
@@ -188,6 +195,8 @@ export default function VariantDialog({
           <div className="flex flex-col gap-1 sm:col-span-3">
             <Label htmlFor="variant-images">Imágenes (una URL por línea)</Label>
             <Textarea id="variant-images" rows={3} className="font-mono text-xs" value={draft.images} onChange={(e) => set("images", e.target.value)} placeholder="/api/storage/public-objects/…" data-testid="input-variant-images" />
+            {draft.images.split("\n").filter(Boolean).length<8&&<ImageUploadButton onUploaded={url=>setDraft(current=>({...current,images:[...current.images.split("\n").filter(Boolean),url].join("\n")}))} />}
+            <div className="flex flex-wrap gap-2">{draft.images.split("\n").filter(Boolean).map((url,i)=><img key={`${i}-${url}`} src={url} alt={`Imagen ${i+1} del ornamento`} className="h-20 w-20 rounded border object-cover" />)}</div>
           </div>
           <div className="flex flex-col gap-1">
             <Label>Ficha técnica vinculada</Label>
@@ -210,6 +219,19 @@ export default function VariantDialog({
               Apruebo publicar este archivo. No contiene planos privados ni datos de clientes.
             </label>
           </div>
+        </div>
+
+        <Separator />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <h3 className="sm:col-span-2">Datos para Merchant Center</h3>
+          {text("brand","Marca")}
+          {text("googleProductCategory","Categoría de Google (opcional)")}
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <Checkbox checked={draft.identifierExists} onCheckedChange={value=>set("identifierExists",value===true)} />
+            Este producto tiene identificadores asignados por su fabricante
+          </label>
+          {draft.identifierExists&&<>{text("gtin","GTIN real (si existe)")}{text("mpn","MPN real (si existe)")}</>}
+          <p className="text-xs text-muted-foreground sm:col-span-2">No inventes códigos de barras. Si tus piezas artesanales no tienen identificadores de fabricante, deja la opción desmarcada. La preparación no activa pagos ni publica anuncios.</p>
         </div>
 
         <Separator />

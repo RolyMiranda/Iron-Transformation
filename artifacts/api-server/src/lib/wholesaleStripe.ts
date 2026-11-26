@@ -6,7 +6,10 @@ import { logger } from "./logger";
 // The current connector supplies authenticated HTTP, not exportable API keys.
 // Every request is authenticated by the SDK, so rotated credentials are never cached.
 const connectors = new ReplitConnectors();
+export const wholesaleStripePaused=process.env.WHOLESALE_STRIPE_ENABLED!=="true";
+export const stripePauseMessage="Stripe está pausado por decisión del dueño hasta completar los datos de la LLC. Puedes preparar el catálogo sin pagos.";
 export async function getUncachableStripeClient(): Promise<Stripe> {
+  if(wholesaleStripePaused)throw new Error(stripePauseMessage);
   const proxyFetch: typeof fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     const headers = new Headers(init?.headers);
@@ -27,13 +30,14 @@ export async function getUncachableStripeClient(): Promise<Stripe> {
 let sync: StripeSync | undefined;
 export let wholesaleStripeReady = false;
 export let wholesaleStripeAccountId: string | null = null;
-export let wholesaleStripeError: string | null = "Stripe no inicializado";
+export let wholesaleStripeError: string | null = wholesaleStripePaused?null:"Stripe no inicializado";
 export async function getStripeSync(): Promise<StripeSync> {
   if (!sync) throw new Error("Stripe sync is not initialized");
   return sync;
 }
 
 export async function initWholesaleStripe(): Promise<void> {
+  if(wholesaleStripePaused){logger.info("Stripe intentionally paused; catalog preparation remains available");return;}
   try {
     const stripe = await getUncachableStripeClient();
     const balance = await stripe.balance.retrieve();

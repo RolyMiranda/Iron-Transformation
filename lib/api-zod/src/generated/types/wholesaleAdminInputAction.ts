@@ -12,6 +12,7 @@ export type WholesaleAdminInputAction = typeof WholesaleAdminInputAction[keyof t
 export const WholesaleAdminInputAction = {
   save_config: 'save_config',
   save_variant: 'save_variant',
+  delete_variant: 'delete_variant',
   transition: 'transition',
   refund: 'refund',
   retry_email: 'retry_email',

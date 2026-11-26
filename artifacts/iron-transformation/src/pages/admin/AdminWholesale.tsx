@@ -36,6 +36,7 @@ import { Textarea } from "@workspace/iron-transformation-design-system/component
 import { toast } from "@workspace/iron-transformation-design-system/hooks/use-toast";
 import SignaturePad from "@/components/wholesale/SignaturePad";
 import VariantDialog from "@/components/wholesale/VariantDialog";
+import MerchantPreparation from "@/components/wholesale/MerchantPreparation";
 import { errorMessage, errorStatus, formatCents, formatDate, formatDateTime, statusLabel, statusVariant, WHOLESALE_STATUSES } from "@/lib/wholesale";
 
 const DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
@@ -147,6 +148,11 @@ export default function AdminWholesale() {
     } catch (error) {
       toast({ title: "No se pudo cambiar el estado", description: errorMessage(error, ""), variant: "destructive" });
     }
+  };
+  const discardVariant=async(variant:WholesaleVariant)=>{
+    if(!window.confirm(`¿Eliminar el borrador ${variant.sku}? Se eliminarán sus datos de catálogo. No se borrarán la ficha técnica ni los archivos de imagen compartidos.`))return;
+    try {await run({action:"delete_variant",variant},"No se pudo eliminar el borrador.");}
+    catch(error){toast({title:"No se pudo eliminar",description:errorMessage(error,"Recarga antes de reintentar."),variant:"destructive"});}
   };
 
   // ── Config (local draft initialized once; conflicts keep edits)
@@ -268,11 +274,11 @@ export default function AdminWholesale() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-4">
         <div>
           <h1 className="text-3xl">Ornamentos mayoristas</h1>
-          <p className="text-sm text-muted-foreground">Fabricados tras el pago · Recogida local · Solo ventas de prueba</p>
+          <p className="text-sm text-muted-foreground">Prepara modelos, fotos y precios · Pagos pausados hasta completar la LLC</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><a href="/wholesale" target="_blank" rel="noopener noreferrer" data-testid="link-public-wholesale">Ver catálogo público</a></Button>
-          <Button variant="outline" onClick={() => void orderAction({ action: "reconcile" }, "No se pudo conciliar.")} disabled={manage.isPending} data-testid="button-reconcile">
+          <Button variant="outline" onClick={() => void orderAction({ action: "reconcile" }, "No se pudo conciliar.")} disabled={manage.isPending||!data.stripeReady} data-testid="button-reconcile">
             <RefreshCw /> Conciliar pagos
           </Button>
         </div>
@@ -285,11 +291,12 @@ export default function AdminWholesale() {
             <CardDescription>La activación de cobros reales no está disponible aquí; requiere aprobación específica del dueño.</CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant={data.stripeReady ? "default" : "destructive"} data-testid="badge-stripe">{data.stripeReady ? "Stripe (prueba) listo" : "Stripe no listo"}</Badge>
+            <Badge variant={data.stripeReady ? "default" : "secondary"} data-testid="badge-stripe">{data.stripePaused?"Stripe pausado por el dueño":data.stripeReady ? "Stripe (prueba) listo" : "Stripe no disponible"}</Badge>
             <Badge variant={data.config.enabled ? "default" : "secondary"}>{data.config.enabled ? "Ventas de prueba activas" : "Ventas desactivadas"}</Badge>
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          {data.stripePaused&&<Alert data-testid="alert-stripe-paused"><AlertTitle>Puedes cargar el catálogo sin activar Stripe</AlertTitle><AlertDescription>Los modelos, fotos, fichas y precios se guardan como borradores. Los cobros siguen apagados y no se reactivarán desde este formulario.</AlertDescription></Alert>}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="border p-3"><p className="text-xs text-muted-foreground">Modelos activos</p><p className="font-mono text-2xl" data-testid="text-active-models">{activeModels}/10</p></div>
             <div className="border p-3"><p className="text-xs text-muted-foreground">Variantes</p><p className="font-mono text-2xl">{data.variants.length}</p></div>
@@ -303,7 +310,7 @@ export default function AdminWholesale() {
             <Alert data-testid="alert-blockers">
               <AlertTriangle />
               <AlertTitle>Pendiente antes de abrir la compra pública</AlertTitle>
-              <AlertDescription><ul className="list-disc pl-4">{data.blockers.map((b) => <li key={b}>{b}</li>)}</ul></AlertDescription>
+              <AlertDescription><details><summary>Ver requisitos pendientes ({data.blockers.length})</summary><ul className="list-disc pl-4">{data.blockers.map((b) => <li key={b}>{b}</li>)}</ul></details></AlertDescription>
             </Alert>
           ) : (
             <p className="flex items-center gap-2 text-sm"><CheckCircle2 className="size-4 text-primary" /> Sin bloqueos para ventas de prueba.</p>
@@ -316,11 +323,12 @@ export default function AdminWholesale() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="orders">
+      <Tabs defaultValue={data.stripePaused?"catalog":"orders"}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="orders" data-testid="tab-orders">Pedidos</TabsTrigger>
           <TabsTrigger value="production" data-testid="tab-production">Producción</TabsTrigger>
           <TabsTrigger value="catalog" data-testid="tab-catalog">Catálogo y precios</TabsTrigger>
+          <TabsTrigger value="merchant" data-testid="tab-merchant">Merchant Center</TabsTrigger>
           <TabsTrigger value="config" data-testid="tab-config">Configuración</TabsTrigger>
         </TabsList>
 
@@ -452,12 +460,13 @@ export default function AdminWholesale() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              <Switch checked={variant.active} onCheckedChange={() => void toggleVariant(variant)} disabled={manage.isPending} aria-label="Activar o pausar" data-testid={`switch-active-${variant.id}`} />
-                              <span className="text-xs">{variant.active ? "Activa" : "Pausada"}</span>
+                              <Switch checked={variant.active} onCheckedChange={() => void toggleVariant(variant)} disabled={manage.isPending||variant.storage==="draft"||!data.stripeReady} aria-label="Activar o pausar" data-testid={`switch-active-${variant.id}`} />
+                              <span className="text-xs">{variant.storage==="draft"?"Borrador guardado":variant.active ? "Activa" : "Pausada"}</span>
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
                             <Button size="sm" variant="outline" onClick={() => { setEditingVariant(variant); setVariantError(null); setVariantOpen(true); }} data-testid={`button-edit-variant-${variant.id}`}><Pencil /> Editar</Button>
+                            {variant.storage==="draft"&&<Button size="sm" variant="ghost" onClick={()=>void discardVariant(variant)} disabled={manage.isPending} data-testid={`button-delete-variant-${variant.id}`}>Eliminar borrador</Button>}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -470,6 +479,7 @@ export default function AdminWholesale() {
         </TabsContent>
 
         {/* CONFIG */}
+        <TabsContent value="merchant"><MerchantPreparation variants={data.variants} onEdit={v=>{setEditingVariant(v);setVariantError(null);setVariantOpen(true);}} /></TabsContent>
         <TabsContent value="config">
           {configDraft && (
             <Card>
@@ -493,7 +503,7 @@ export default function AdminWholesale() {
                 )}
 
                 <div className="flex items-start gap-3 border p-3">
-                  <Switch id="cfg-enabled" checked={configDraft.enabled} onCheckedChange={(v) => setConfigDraft({ ...configDraft, enabled: v })} data-testid="switch-config-enabled" />
+                  <Switch id="cfg-enabled" checked={configDraft.enabled} disabled={!!data.stripePaused} onCheckedChange={(v) => setConfigDraft({ ...configDraft, enabled: v })} data-testid="switch-config-enabled" />
                   <div>
                     <Label htmlFor="cfg-enabled">Habilitar ventas de prueba</Label>
                     <p className="text-xs text-muted-foreground">Solo modo de prueba de Stripe. No activa cobros reales.</p>

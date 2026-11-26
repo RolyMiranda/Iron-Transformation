@@ -1,13 +1,16 @@
 import { pool } from "@workspace/db";
 import { getStripeSync, getUncachableStripeClient, wholesaleStripeReady, wholesaleStripeAccountId } from "./wholesaleStripe";
 import { defaultWholesaleConfig, variantProblems, type WholesaleConfig, type WholesaleVariant } from "./wholesaleRules";
+import {wholesaleStripePaused} from "./wholesaleStripe";
+import {wholesaleDrafts,saveWholesaleDraft} from "./wholesaleDrafts";
 
 export async function wholesaleConfig(client: Pick<typeof pool, "query"> = pool): Promise<{ config: WholesaleConfig; version: number }> {
   const { rows } = await client.query("SELECT config,version FROM shop_wholesale_settings WHERE id=1");
-  return { config: { ...defaultWholesaleConfig, ...rows[0]?.config }, version: rows[0]?.version ?? 1 };
+  return { config: { ...defaultWholesaleConfig, ...rows[0]?.config,...(wholesaleStripePaused?{enabled:false}:{}) }, version: rows[0]?.version ?? 1 };
 }
 export async function wholesaleCatalog(): Promise<WholesaleVariant[]> {
-  if (!wholesaleStripeReady) return [];
+  const drafts=await wholesaleDrafts();
+  if (!wholesaleStripeReady) return drafts;
   const { rows } = await pool.query(`SELECT p.id,p.name,p.description,p.images,p.active,p.metadata,
     COALESCE(jsonb_agg(jsonb_build_object('id',pr.id,'amount',pr.unit_amount,'packUnits',
       COALESCE(pr.metadata->>'packUnits','1')::integer,'minimumUnits',COALESCE(pr.metadata->>'minimumUnits','1')::integer))
@@ -15,16 +18,16 @@ export async function wholesaleCatalog(): Promise<WholesaleVariant[]> {
     FROM stripe.products p LEFT JOIN stripe.prices pr ON pr.product=p.id AND pr.active=true AND pr.currency='usd'
     WHERE p.metadata->>'line'='iron_wholesale' AND p._account_id=$1
     GROUP BY p.id,p.name,p.description,p.images,p.active,p.metadata ORDER BY p.id`,[wholesaleStripeAccountId]);
-  return rows.map(r => {
+  return [...drafts,...rows.map(r => {
     const m = r.metadata || {};
-    return { id: r.id, modelKey: m.modelKey || "", sku: m.sku || "", name: r.name || "", nameEs: m.nameEs || "",
+    return { id: r.id, storage:"stripe" as const, modelKey: m.modelKey || "", sku: m.sku || "", name: r.name || "", nameEs: m.nameEs || "",
       description: r.description || "", descriptionEs: m.descriptionEs || "", material: m.material || "",
       dimensions: m.dimensions || "", weightOz: Number(m.weightOz || 0), minutesPerUnit: Number(m.minutesPerUnit || 0),
       images: Array.from({length:8},(_,i)=>m[`image${i}`]).filter(Boolean).length
         ? Array.from({length:8},(_,i)=>m[`image${i}`]).filter(Boolean) : r.images || [],
       active: !!r.active && m.published === "true", technicalSheetId: m.technicalSheetId ? Number(m.technicalSheetId) : null,
       publicDownloadUrl: m.publicDownloadUrl || "", prices: r.prices.map((p: { amount: unknown }) => ({ ...p, amount: Number(p.amount) })) };
-  });
+  })];
 }
 export function validateWholesaleConfig(c: WholesaleConfig) {
   if (!Number.isInteger(c.dailyMinutes) || c.dailyMinutes < 0 || c.dailyMinutes > 14400
@@ -39,20 +42,21 @@ export function validateWholesaleConfig(c: WholesaleConfig) {
 
 export async function saveWholesaleVariant(v: WholesaleVariant) {
   const variants = await wholesaleCatalog();
+  if(!v.name.trim()||!v.nameEs.trim())throw new Error("Indica el nombre del ornamento en inglés y español");
   if (!/^[\w.-]{1,60}$/.test(v.sku) || !/^[\w.-]{1,60}$/.test(v.modelKey)) throw new Error("Modelo y SKU son obligatorios, sin espacios");
   if (variants.some(x => x.sku.toLowerCase() === v.sku.toLowerCase() && x.id !== v.id)) throw new Error("Ese SKU ya existe");
   if (v.id && !variants.some(x => x.id === v.id)) throw new Error("Variante ajena a esta línea");
   if (v.active && variantProblems(v).length) throw new Error("Datos pendientes: " + variantProblems(v).join(", "));
   if (v.active && new Set(variants.filter(x => x.active && x.id !== v.id).map(x => x.modelKey).concat(v.modelKey)).size > 10)
     throw new Error("La primera fase admite un máximo de diez modelos activos");
-  if ([v.nameEs,v.descriptionEs,v.material,v.dimensions,v.publicDownloadUrl].some(x => x.length > 500)
-    || v.name.length > 250 || v.description.length > 4000 || v.images.length > 8
+  if ([v.nameEs,v.material,v.dimensions,v.publicDownloadUrl].some(x => x.length > 500)
+    || v.name.length > 250 || v.description.length > 4000 || v.descriptionEs.length>4000 || v.images.length > 8
     || !Number.isFinite(v.weightOz) || v.weightOz < 0 || v.weightOz > 100000
     || !Number.isInteger(v.minutesPerUnit) || v.minutesPerUnit < 0 || v.minutesPerUnit > 100000)
     throw new Error("Revisa los límites de textos y datos físicos");
   if (v.publicDownloadUrl && (!/^\/(?:images\/|api\/storage\/public-objects\/)[\w./%()-]+$/.test(v.publicDownloadUrl)
     || v.publicDownloadUrl.includes(".."))) throw new Error("Solo se permiten archivos expresamente publicados en imágenes o almacenamiento público");
-  if (v.images.some(url => !(url.startsWith("/images/") || url.startsWith("/api/storage/public-objects/") || /^https:\/\/[^@\s]+$/.test(url))))
+  if (v.images.some(url => !(url.startsWith("/images/") || url.startsWith("/api/storage/public-objects/") || url.startsWith("/api/storage/objects/public/site/") || /^https:\/\/[^@\s]+$/.test(url))))
     throw new Error("Utiliza imágenes públicas HTTPS o del catálogo");
   if (v.technicalSheetId) {
     const sheet = await pool.query("SELECT id FROM ornament_technical_sheets WHERE id=$1 AND is_active=true", [v.technicalSheetId]);
@@ -69,6 +73,7 @@ export async function saveWholesaleVariant(v: WholesaleVariant) {
     if (keys.has(key)) throw new Error("Tramo de precio duplicado");
     keys.add(key);
   }
+  if(!v.id||v.id.startsWith("draft_"))return saveWholesaleDraft(v);
   const stripe = await getUncachableStripeClient();
   const existing = variants.find(x => x.id === v.id);
   const metadata = { line: "iron_wholesale", modelKey: v.modelKey, sku: v.sku,

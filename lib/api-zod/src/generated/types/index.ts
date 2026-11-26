@@ -451,3 +451,4 @@ export * from './wholesalePrice';
 export * from './wholesaleSheet';
 export * from './wholesaleTracking';
 export * from './wholesaleVariant';
+export * from './wholesaleVariantStorage';

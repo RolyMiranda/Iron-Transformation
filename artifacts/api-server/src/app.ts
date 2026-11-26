@@ -7,7 +7,7 @@ import { publicPortfolioRouter } from "./routes/portfolio";
 import { publicSeoRouter } from "./routes/seo";
 import { logger } from "./lib/logger";
 import { redirectMiddleware } from "./middleware/redirectMiddleware";
-import { WebhookHandlers } from "./lib/wholesaleStripe";
+import { WebhookHandlers,wholesaleStripePaused } from "./lib/wholesaleStripe";
 
 // ── CORS origin allowlist ──────────────────────────────────────────────────
 //
@@ -127,6 +127,7 @@ app.use((error: unknown, _req: express.Request, res: express.Response, next: exp
 
 // Ornament image analysis accepts an inline image. Parse only this endpoint
 app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res): Promise<void> => {
+  if(wholesaleStripePaused){res.status(503).json({error:"Stripe processing is paused"});return;}
   const signature = req.headers["stripe-signature"];
   if (typeof signature !== "string") { res.status(400).json({ error: "Missing Stripe signature" }); return; }
   try {

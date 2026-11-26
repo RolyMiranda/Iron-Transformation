@@ -1,4 +1,5 @@
 export * from "./shopWholesale";
+export * from "./wholesaleDrafts";
 export * from "./products";
 export * from "./doorCatalog";
 export * from "./gateCatalog";

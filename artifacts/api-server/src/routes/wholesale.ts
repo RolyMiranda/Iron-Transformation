@@ -7,7 +7,7 @@ import { CreateWholesaleCheckoutBody, CreateWholesaleCheckoutResponse, EstimateW
 import { fullAdminAuth, getAdminSession } from "../middleware/adminAuth";
 import { wholesaleCatalog, wholesaleConfig, saveWholesaleVariant, validateWholesaleConfig } from "../lib/wholesaleCatalog";
 import { configProblems, variantProblems, assertTransition } from "../lib/wholesaleRules";
-import { wholesaleStripeReady, wholesaleStripeError, getUncachableStripeClient } from "../lib/wholesaleStripe";
+import { wholesaleStripeReady, wholesaleStripeError, wholesaleStripePaused, stripePauseMessage, getUncachableStripeClient } from "../lib/wholesaleStripe";
 import { buildWholesaleEstimate, createWholesaleOrder, serializeWholesaleOrder, withWholesaleLock,
   WholesaleError, digest, changeWholesaleState, type ShopRow } from "../lib/wholesaleOrders";
 import { reconcileWholesale, requestWholesaleRefund, deliverWholesaleMail } from "../lib/wholesaleWorker";
@@ -23,7 +23,7 @@ router.use("/wholesale",publicLimit,(_req,res,next)=>{res.setHeader("Cache-Contr
 router.get("/wholesale",async(_req,res):Promise<void>=>{
   const {config}=await wholesaleConfig();
   const variants=(await wholesaleCatalog()).filter(v=>v.active);
-  const blockers=[...configProblems(config),...(!wholesaleStripeReady?["Stripe de prueba no disponible"]:[]),
+  const blockers=[...configProblems(config),...(!wholesaleStripeReady?[wholesaleStripePaused?"Compras en línea desactivadas":"Stripe de prueba no disponible"]:[]),
     ...(!variants.length?["No hay modelos aprobados"]:[])];
   res.json(GetWholesaleCatalogResponse.parse({variants,purchasable:config.enabled&&!blockers.length,testMode:true,blockers,
     pickupAddress:config.pickupAddress,pickupHours:config.pickupHours,policyEn:config.policyEn,policyEs:config.policyEs}));
@@ -69,11 +69,11 @@ router.get("/admin/wholesale",fullAdminAuth,async(_req,res):Promise<void>=>{
     }
   }
   const sheets=await pool.query("SELECT id,internal_code AS code,name FROM ornament_technical_sheets WHERE is_active=true ORDER BY id");
-  const blockers=[...configProblems(config),...(!wholesaleStripeReady?["Stripe de prueba no disponible"]:[]),
+  const blockers=[...configProblems(config),...(!wholesaleStripeReady?[wholesaleStripePaused?stripePauseMessage:"Stripe de prueba no disponible"]:[]),
     ...(!variants.some(v=>v.active)?["No hay modelos aprobados"]:[]),
     ...variants.filter(v=>v.active).flatMap(v=>variantProblems(v).map(p=>`${v.sku}: ${p}`))];
   res.json(GetWholesaleAdminResponse.parse({config,configVersion:version,variants,orders,batches:[...batches.values()],
-    blockers,stripeReady:wholesaleStripeReady,stripeError:wholesaleStripeError,sheets:sheets.rows}));
+    blockers,stripeReady:wholesaleStripeReady,stripePaused:wholesaleStripePaused,stripeError:wholesaleStripeError,sheets:sheets.rows}));
 });
 
 router.post("/admin/wholesale/actions",fullAdminAuth,async(req,res):Promise<void>=>{
@@ -83,6 +83,8 @@ router.post("/admin/wholesale/actions",fullAdminAuth,async(req,res):Promise<void
   const session=await getAdminSession(req);
   const actor=session?.kind==="admin"?`Admin ${session.account.id}`:"Administrador general";
   try {
+    if(wholesaleStripePaused&&(data.action==="refund"||data.action==="reconcile"
+      ||data.action==="transition"&&data.nextStatus==="cancelled"))throw new WholesaleError(stripePauseMessage,503);
     if(data.action==="save_config") {
       if(!data.config||!Number.isInteger(data.configVersion))throw new WholesaleError("Falta configuración y versión");
       validateWholesaleConfig(data.config);
@@ -96,9 +98,15 @@ router.post("/admin/wholesale/actions",fullAdminAuth,async(req,res):Promise<void
         if(!result.rowCount)throw new WholesaleError("La configuración cambió. Recarga antes de guardar.",409);
       });
     } else if(data.action==="save_variant") {
-      if(!wholesaleStripeReady)throw new WholesaleError("Stripe de prueba no disponible",503);
       if(!data.variant)throw new WholesaleError("Falta variante");
       await withWholesaleLock(async()=>{await saveWholesaleVariant(data.variant!);});
+    } else if(data.action==="delete_variant") {
+      const v=data.variant;
+      if(!v?.id.startsWith("draft_")||!Number.isInteger(v.version))throw new WholesaleError("Solo se pueden eliminar borradores con versión válida");
+      await withWholesaleLock(async c=>{
+        const result=await c.query("DELETE FROM wholesale_catalog_drafts WHERE id=$1 AND version=$2 RETURNING id",[v.id,v.version]);
+        if(!result.rowCount)throw new WholesaleError("El borrador cambió; recarga antes de eliminarlo",409);
+      });
     } else if(data.action==="reconcile") {
       await reconcileWholesale();await deliverWholesaleMail();
     } else if(data.action==="retry_email") {

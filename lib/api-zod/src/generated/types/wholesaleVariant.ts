@@ -6,9 +6,22 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { WholesalePrice } from './wholesalePrice';
+import type { WholesaleVariantStorage } from './wholesaleVariantStorage';
 
 export interface WholesaleVariant {
   id: string;
+  version?: number;
+  storage?: WholesaleVariantStorage;
+  /** @maxLength 200 */
+  brand?: string;
+  /** @maxLength 14 */
+  gtin?: string;
+  /** @maxLength 70 */
+  mpn?: string;
+  identifierExists?: boolean;
+  /** @maxLength 250 */
+  googleProductCategory?: string;
+  merchantIssues?: string[];
   modelKey: string;
   sku: string;
   name: string;

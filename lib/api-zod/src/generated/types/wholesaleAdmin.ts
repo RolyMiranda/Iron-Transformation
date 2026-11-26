@@ -19,6 +19,7 @@ export interface WholesaleAdmin {
   batches: WholesaleBatch[];
   blockers: string[];
   stripeReady: boolean;
+  stripePaused?: boolean;
   /** @nullable */
   stripeError: string | null;
   sheets: WholesaleSheet[];

@@ -43,6 +43,7 @@ import {
 
 type ModelGroup = { modelKey: string; variants: WholesaleVariant[] };
 const READINESS_EN: Record<string, string> = {
+  "Compras en línea desactivadas":"Online purchases are temporarily disabled",
   "Capacidad diaria": "Workshop daily capacity",
   "Días laborables": "Working days",
   "Dirección de recogida": "Pickup address",
