@@ -10,6 +10,7 @@ import type { ConstructionRadarRun } from './constructionRadarRun';
 import type { ConstructionRadarSettings } from './constructionRadarSettings';
 import type { ConstructionRadarSource } from './constructionRadarSource';
 import type { ConstructionRadarWork } from './constructionRadarWork';
+import type { RadarAutomationSummary } from './radarAutomationSummary';
 
 export interface ConstructionRadarOverview {
   works: ConstructionRadarWork[];
@@ -19,5 +20,6 @@ export interface ConstructionRadarOverview {
   settings: ConstructionRadarSettings;
   running: boolean;
   automating?: boolean;
+  automationSummary?: RadarAutomationSummary;
   limitations: string[];
 }

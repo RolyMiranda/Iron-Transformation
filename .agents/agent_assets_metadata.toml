@@ -116,3 +116,31 @@ mtime_ms = 1794498332714
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:6dba2fe5-1717-4e6e-b05e-86cba465094a/e0d0ff66-b2c3-47f1-93ae-fc2272490e05/17b998a4-41c3-435b-8b0d-aae29a873c43"
 storage_version_token = "1794498344477214"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "X6dSMaOh7TkZU4KRTshTz"
+uri = "file://generated-artifacts/radar-prospects/lista-contratistas.csv"
+type = "table"
+title = "Lista de contratistas identificados"
+description = "Corte de 24 empresas vinculadas a obras compatibles, con teléfonos, correos disponibles, fuentes y consentimiento. La extracción continúa en el panel."
+logical_id = "48e9b8ea-e34e-4dc9-8c24-7eada0c1d655"
+content_hash = "sha256:a1d14d28ecfa52e2389fef735e221cc89cc870e09d7fb127de18a2c1e81db307"
+size = 14142
+mtime_ms = 1795709928185
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:6dba2fe5-1717-4e6e-b05e-86cba465094a/48e9b8ea-e34e-4dc9-8c24-7eada0c1d655/cf92b7d8-d397-4630-b479-30e3190cb724"
+storage_version_token = "1795710298490162"
+content_type = "text/csv"
+
+[[outputs]]
+id = "ZN2cFwS0WPi6O9PFYICTT"
+uri = "file://generated-artifacts/radar-prospects/contratistas-con-correo.csv"
+type = "table"
+title = "Contratistas con correo publicado"
+description = "Primera selección de 4 empresas con correo empresarial encontrado. Es una lista para revisar y preparar campañas, no una autorización de envío."
+logical_id = "b5d9d4d4-cb5f-402d-9681-a4affa678c18"
+content_hash = "sha256:aa89f25fb7a4ab920b4a1f7fa09dcfb0f3aa7c4ab1197f36774c5688abd0f8cc"
+size = 2881
+mtime_ms = 1795709928185
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:6dba2fe5-1717-4e6e-b05e-86cba465094a/b5d9d4d4-cb5f-402d-9681-a4affa678c18/a4321c63-6981-405f-9110-668882804951"
+storage_version_token = "1795710298955371"
+content_type = "text/csv"

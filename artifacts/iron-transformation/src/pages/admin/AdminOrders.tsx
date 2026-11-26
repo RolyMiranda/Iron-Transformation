@@ -223,7 +223,8 @@ export default function AdminOrders() {
                 <tr><td colSpan={3} className="px-6 py-8 text-center text-muted-foreground">{showInstalled || showArchived ? "No se encontraron órdenes." : "No hay órdenes activas. Las órdenes instaladas y archivadas están ocultas en esta vista."}</td></tr>
               ) : (
                 visibleOrders.map((order) => {
-                  const linkedDossier = order.orderType === "shop"
+                  const isWholesale = order.orderType === "wholesale";
+                  const linkedDossier = order.orderType === "shop" || isWholesale
                     ? undefined
                     : projectDossiers?.items.find((dossier) => dossier.orderId === order.id);
                   return (
@@ -235,7 +236,7 @@ export default function AdminOrders() {
                         <div className="text-muted-foreground mt-1">{order.city || order.address || "Sin dirección"}</div>
                         {order.archivedAt && <div className="mt-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Archivada</div>}
                         <div className={`text-[10px] uppercase tracking-widest font-bold mt-2 ${order.orderType === "shop" ? "text-blue-400" : "text-primary"}`}>
-                          {order.orderType === "shop" ? "Origen · Tienda" : "Origen · Cotización"}
+                          {isWholesale ? "Origen · Wholesale" : order.orderType === "shop" ? "Origen · Tienda" : "Origen · Cotización"}
                         </div>
                         {linkedDossier && (
                           <Link
@@ -251,7 +252,11 @@ export default function AdminOrders() {
                         )}
                       </td>
                       <td className="px-6 py-4">
-                        {order.orderType === "shop" ? (
+                        {isWholesale ? (
+                          <Link href="/admin/wholesale" className="text-xs font-semibold text-primary hover:underline" data-testid={`link-order-wholesale-${order.id}`}>
+                            Gestionar en Ornamentos mayoristas
+                          </Link>
+                        ) : order.orderType === "shop" ? (
                           <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 bg-primary/10 text-primary border border-primary/20">
                             <Truck className="w-3.5 h-3.5" /> {order.fulfillmentMethod === "pickup"
                               ? (isPickupExpired(order) ? "Recogida vencida" : "Recogida en taller · Pago al recoger")
@@ -285,7 +290,9 @@ export default function AdminOrders() {
                         )}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        {order.orderType === "shop" ? (
+                        {isWholesale ? (
+                          <span className="text-xs text-muted-foreground uppercase tracking-widest">Wholesale</span>
+                        ) : order.orderType === "shop" ? (
                           order.fulfillmentMethod === "pickup" ? (
                             <div className="inline-flex flex-col items-end gap-2">
                               {formatPickupDate((order as any).pickupExpiresAt) && (
@@ -315,7 +322,7 @@ export default function AdminOrders() {
                         ) : (
                             <span className="text-xs text-muted-foreground uppercase tracking-widest">Proyecto</span>
                         )}
-                        <Button
+                        {!isWholesale && <Button
                           type="button"
                           variant="outline"
                           size="sm"
@@ -326,7 +333,7 @@ export default function AdminOrders() {
                         >
                           {order.archivedAt ? <ArchiveRestore aria-hidden="true" /> : <Archive aria-hidden="true" />}
                           {order.archivedAt ? "Restaurar" : "Archivar"}
-                        </Button>
+                        </Button>}
                       </td>
                     </tr>
                     {shippingOrderId === order.id && order.orderType === "shop" && (

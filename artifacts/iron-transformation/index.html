@@ -38,7 +38,6 @@
 
     <!-- ── Fonts ── -->
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-649651735"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -50,7 +49,13 @@
         wait_for_update: 500
       });
       gtag('js', new Date());
-      gtag('config', 'AW-649651735', { allow_enhanced_conversions: true });
+      if (!window.location.pathname.startsWith('/wholesale/order/')) {
+        const tag = document.createElement('script');
+        tag.async = true;
+        tag.src = 'https://www.googletagmanager.com/gtag/js?id=AW-649651735';
+        document.head.appendChild(tag);
+        gtag('config', 'AW-649651735', { allow_enhanced_conversions: true });
+      }
     </script>
 
     <link rel="stylesheet" href="/initial-loader.css" />

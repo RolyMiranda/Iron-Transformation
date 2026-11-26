@@ -12,6 +12,7 @@
 import { pool } from "@workspace/db";
 import { logger } from "./logger";
 import { constructionRadarMigration, radarAutomationMigration, radarOutreachMigration } from "./constructionRadarMigration";
+import { wholesaleMigration } from "./wholesaleMigration";
 
 const MIGRATIONS: { name: string; sql: string }[] = [
   {
@@ -1669,6 +1670,9 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "create_construction_radar", sql: constructionRadarMigration },
   { name: "automate_iron_radar_opportunities", sql: radarAutomationMigration },
   { name: "radar_outreach_idempotency", sql: radarOutreachMigration },
+  { name: "shop_wholesale_first_launch", sql: wholesaleMigration },
+  { name: "shop_wholesale_checkout_creation_lease",
+    sql: "ALTER TABLE shop_wholesale_orders ADD COLUMN IF NOT EXISTS checkout_expires_at TIMESTAMPTZ;" },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

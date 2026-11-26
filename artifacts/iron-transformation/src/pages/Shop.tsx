@@ -66,6 +66,9 @@ export default function Shop() {
           <Link href="/catalog" className="min-h-11 w-full shrink-0 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors sm:w-auto">
             {t("shop.banner_btn")} <ArrowRight className="w-4 h-4" />
           </Link>
+          <Link href="/wholesale" className="min-h-11 w-full shrink-0 inline-flex items-center justify-center gap-2 border border-border px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:text-primary transition-colors sm:w-auto" data-testid="link-shop-wholesale">
+            {t("shop.wholesale_link", { defaultValue: "Wholesale ornaments" })} <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
 
         {/* Filters */}

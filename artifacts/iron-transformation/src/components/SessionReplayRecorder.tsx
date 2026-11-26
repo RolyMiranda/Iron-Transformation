@@ -23,6 +23,7 @@ const BLOCKED_PATHS = [
   /^\/quote(?:\/|$)/i,
   /^\/ornament-bulk-order(?:\/|$)/i,
   /^\/catalog(?:\/|$)/i,
+  /^\/wholesale(?:\/|$)/i,
   /^\/login(?:\/|$)/i,
   /^\/register(?:\/|$)/i,
   /^\/portal(?:\/|$)/i,

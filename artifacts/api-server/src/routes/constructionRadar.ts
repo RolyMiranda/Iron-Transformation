@@ -3,12 +3,15 @@ import { pool } from "@workspace/db";
 import {
   GetConstructionRadarResponse, ReviewConstructionRadarWorkBody, AssignConstructionRadarContractorBody,
   UpdateConstructionRadarContractorBody, UpdateConstructionRadarSettingsBody, CreateConstructionRadarCampaignBody,
+  ExportRadarContractorsQueryParams, ExportRadarContractorsResponse,
 } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { radarIsRunning, runConstructionRadar, seedRadarSources } from "../lib/constructionRadar";
 import { logger } from "../lib/logger";
 import { radarSources } from "../lib/constructionRadarSources";
-import { ensureRadarMarketingContact, radarAutomationIsRunning, runRadarAutomation } from "../lib/radarAutomation";
+import { ensureRadarMarketingContact, radarAutomationIsRunning, drainRadarAutomation } from "../lib/radarAutomation";
+import { radarProspects, radarSummary } from "../lib/radarProspects";
+import { filterRadarProspects, radarProspectCsv } from "../lib/radarProspectCsv";
 async function connectRadarClient() { return pool.connect(); }
 type PoolClient = Awaited<ReturnType<typeof connectRadarClient>>;
 
@@ -30,11 +33,7 @@ router.get("/radar/overview", async (_req, res): Promise<void> => {
       EXISTS(SELECT 1 FROM marketing_campaigns WHERE id=c.outreach_campaign_id) AS draft_exists FROM radar_works w
       JOIN radar_jurisdictions j ON j.id=w.jurisdiction_id LEFT JOIN radar_contractors c ON c.id=w.contractor_id
       WHERE w.issued_at >= NOW()-INTERVAL '90 days' ORDER BY w.issued_at DESC,w.id DESC`),
-    pool.query(`SELECT c.*,COUNT(w.id) FILTER (WHERE w.opportunity_status='eligible' AND w.feedback<>'irrelevant')::int AS active_works,
-      COALESCE(ROUND(AVG(w.score) FILTER (WHERE w.opportunity_status='eligible' AND w.feedback<>'irrelevant')),0)::int AS average_score,
-      (SELECT id FROM marketing_campaigns WHERE id=c.outreach_campaign_id) AS draft_campaign_id
-      FROM radar_contractors c LEFT JOIN radar_works w ON w.contractor_id=c.id AND w.issued_at>=NOW()-INTERVAL '90 days'
-      GROUP BY c.id ORDER BY COUNT(w.id)*COALESCE(AVG(w.score),0) DESC,c.id`),
+    radarProspects().then(rows=>({rows})),
     pool.query(`SELECT j.*,COUNT(w.id)::int AS record_count FROM radar_jurisdictions j
       LEFT JOIN radar_works w ON w.jurisdiction_id=j.id AND w.issued_at>=NOW()-INTERVAL '90 days' GROUP BY j.id ORDER BY j.name`),
     pool.query("SELECT * FROM radar_runs ORDER BY id DESC LIMIT 20"),
@@ -58,6 +57,8 @@ router.get("/radar/overview", async (_req, res): Promise<void> => {
       activeWorks:c.active_works,averageScore:c.average_score,leadValue:c.active_works*c.average_score,
       sourceUrl:c.source_url,emailVerified:c.email_verified,crmLeadId:c.crm_lead_id,
       contactSourceUrl:c.contact_source_url,automationDetail:c.automation_detail,draftCampaignId:c.draft_campaign_id,
+      jurisdictionIds:c.jurisdiction_ids,jurisdictions:c.jurisdictions,contactCheckedAt:iso(c.contact_checked_at),
+      consentStatus:c.consent_status,latestPermitAt:iso(c.latest_permit_at),
     })),
     sources:sources.rows.map(j => ({id:j.id,name:j.name,sourceUrl:j.source_url,coverage:j.coverage,status:j.status,
       detail:j.detail,failures:j.failures,lastAttemptAt:iso(j.last_attempt_at),lastSuccessAt:iso(j.last_success_at),
@@ -65,7 +66,7 @@ router.get("/radar/overview", async (_req, res): Promise<void> => {
     runs:runs.rows.map(r => ({id:r.id,status:r.status,startedAt:iso(r.started_at),finishedAt:iso(r.finished_at),
       readCount:r.read_count,newCount:r.new_count,errorCount:r.error_count,detail:r.detail})),
     settings:{minimumValue:s.minimum_value,minimumScore:s.minimum_score,prompt:s.prompt,promptVersion:s.prompt_version,nightlyEnabled:s.nightly_enabled},
-    running,automating,
+    running,automating,automationSummary:radarSummary(works.rows,contractors.rows),
     limitations:[
       `Conectores configurados: ${radarSources.filter(s => s.endpoint).length} de ${radarSources.length}. ${radarSources.some(s => !s.endpoint) ? `Pendiente de conexión automática: ${radarSources.filter(s => !s.endpoint).map(s => s.name).join(", ")}.` : "Todas las jurisdicciones tienen conector."} Consulta el estado de cada fuente: una consulta exitosa no garantiza permisos recientes.`,
       "Ventana de consulta y reconciliación: últimos 90 días. Tampa, Lakeland, Pinellas y Polk usan fecha de solicitud; Clearwater usa emisión y solo valores de construcción mayores que $0.",
@@ -78,10 +79,19 @@ router.get("/radar/overview", async (_req, res): Promise<void> => {
     ],
   }));
 });
+router.get("/radar/contractors/export",async(req,res):Promise<void>=>{
+  const filters=ExportRadarContractorsQueryParams.safeParse(req.query);
+  if(!filters.success){res.status(400).json({error:"Revisa los filtros de exportación."});return;}
+  const rows=filterRadarProspects(await radarProspects(),filters.data);
+  const csv=ExportRadarContractorsResponse.parse(radarProspectCsv(rows));
+  res.setHeader("Cache-Control","private, no-store");
+  res.setHeader("X-Content-Type-Options","nosniff");
+  res.attachment("iron-transformation-contratistas.csv").type("text/csv; charset=utf-8").send(csv);
+});
 router.post("/radar/automation",async(_req,res):Promise<void>=>{
   if(await radarAutomationIsRunning()){res.status(409).json({error:"La selección y búsqueda de empresas ya está en marcha."});return;}
-  void runRadarAutomation(true,10).catch(err=>logger.error({err},"Manual Radar qualification failed"));
-  res.status(202).json({message:"Reclasificación y búsqueda iniciadas. Se procesan hasta diez oportunidades por lote; el resto continúa automáticamente. No se envían mensajes."});
+  void drainRadarAutomation(true).catch(err=>logger.error({err},"Manual Radar qualification failed"));
+  res.status(202).json({message:"Extracción completa iniciada: Pinellas primero y después las demás fuentes disponibles. Los lotes continúan hasta revisar todas las obras compatibles pendientes. Los contactos no publicados quedan señalados; no se envían mensajes."});
 });
 router.post("/radar/sync", async (_req, res): Promise<void> => {
   if (await radarIsRunning()) { res.status(409).json({error:"La recolección ya está en ejecución."}); return; }

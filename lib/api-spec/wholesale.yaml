@@ -1,0 +1,317 @@
+openapi: 3.1.0
+info: { title: Wholesale, version: 1.0.0 }
+paths:
+  /wholesale:
+    get:
+      operationId: getWholesaleCatalog
+      tags: [wholesale]
+      responses:
+        "200":
+          description: Made-to-order catalog and purchasing readiness
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WholesaleCatalog" }
+  /wholesale/estimate:
+    post:
+      operationId: estimateWholesaleCart
+      tags: [wholesale]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WholesaleCartInput" }
+      responses:
+        "200":
+          description: Authoritative nonbinding price and workshop date
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WholesaleEstimate" }
+        "400": { description: Invalid or unavailable cart }
+        "503": { description: Workshop not configured }
+  /wholesale/checkout:
+    post:
+      operationId: createWholesaleCheckout
+      tags: [wholesale]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WholesaleCheckoutInput" }
+      responses:
+        "200":
+          description: Test checkout with immutable accepted estimate
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WholesaleCheckout" }
+        "400": { description: Invalid buyer or cart }
+        "409": { description: Price or promised date changed; review estimate again }
+        "503": { description: Sales gated or Stripe unavailable }
+  /wholesale/orders/{token}:
+    get:
+      operationId: getWholesaleTracking
+      tags: [wholesale]
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Buyer-safe tracking through unguessable token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WholesaleTracking" }
+        "404": { description: Not found }
+  /admin/wholesale:
+    get:
+      operationId: getWholesaleAdmin
+      tags: [wholesale]
+      responses:
+        "200":
+          description: Catalog, readiness, capacity, production and orders
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WholesaleAdmin" }
+        "403": { description: Full admin required }
+  /admin/wholesale/actions:
+    post:
+      operationId: manageWholesale
+      tags: [wholesale]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WholesaleAdminInput" }
+      responses:
+        "200":
+          description: Persisted action; refetch administrative state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WholesaleActionResult" }
+        "400": { description: Invalid data or transition }
+        "403": { description: Full admin required }
+        "409": { description: Concurrent edit; reload }
+        "503": { description: Stripe unavailable }
+  /admin/wholesale/orders/{id}/signature:
+    get:
+      operationId: downloadWholesaleSignature
+      tags: [wholesale]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Private pickup signature
+          content:
+            image/svg+xml:
+              schema: { type: string, format: binary }
+        "403": { description: Full admin required }
+        "404": { description: Signature not found }
+components:
+  # Binary signature download is authenticated and never uses the public storage routes.
+  schemas:
+    WholesalePrice:
+      type: object
+      required: [id, amount, packUnits, minimumUnits]
+      properties:
+        id: { type: string }
+        amount: { type: number, description: Price per pack in USD cents }
+        packUnits: { type: number }
+        minimumUnits: { type: number }
+    WholesaleVariant:
+      type: object
+      required: [id, modelKey, sku, name, nameEs, description, descriptionEs, material, dimensions, weightOz, minutesPerUnit, images, active, technicalSheetId, publicDownloadUrl, prices]
+      properties:
+        id: { type: string }
+        modelKey: { type: string }
+        sku: { type: string }
+        name: { type: string }
+        nameEs: { type: string }
+        description: { type: string }
+        descriptionEs: { type: string }
+        material: { type: string }
+        dimensions: { type: string }
+        weightOz: { type: number }
+        minutesPerUnit: { type: number }
+        images: { type: array, items: { type: string } }
+        active: { type: boolean }
+        technicalSheetId: { type: [number, "null"] }
+        publicDownloadUrl: { type: string }
+        prices: { type: array, items: { $ref: "#/components/schemas/WholesalePrice" } }
+    WholesaleConfig:
+      type: object
+      required: [enabled, dailyMinutes, workdays, holidays, finishDays, safetyDays, pickupAddress, pickupHours, taxBasisPoints, taxApproved, policiesApproved, policyEn, policyEs, catalogApproved]
+      properties:
+        enabled: { type: boolean }
+        dailyMinutes: { type: number }
+        workdays: { type: array, items: { type: number } }
+        holidays: { type: array, items: { type: string } }
+        finishDays: { type: number }
+        safetyDays: { type: number }
+        pickupAddress: { type: string }
+        pickupHours: { type: string }
+        taxBasisPoints: { type: [number, "null"] }
+        taxApproved: { type: boolean }
+        policiesApproved: { type: boolean }
+        policyEn: { type: string }
+        policyEs: { type: string }
+        catalogApproved: { type: boolean }
+    WholesaleCartItem:
+      type: object
+      required: [variantId, packUnits, quantity]
+      properties:
+        variantId: { type: string, minLength: 1 }
+        packUnits: { type: number, minimum: 1, maximum: 10000 }
+        quantity: { type: number, minimum: 1, maximum: 10000 }
+    WholesaleCartInput:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, minItems: 1, maxItems: 50, items: { $ref: "#/components/schemas/WholesaleCartItem" } }
+    WholesaleLine:
+      type: object
+      required: [variantId, sku, name, priceId, quantity, packUnits, units, unitAmount, amount, minutes]
+      properties:
+        variantId: { type: string }
+        sku: { type: string }
+        name: { type: string }
+        priceId: { type: string }
+        quantity: { type: number }
+        packUnits: { type: number }
+        units: { type: number }
+        unitAmount: { type: number }
+        amount: { type: number }
+        minutes: { type: number }
+    WholesaleEstimate:
+      type: object
+      required: [lines, subtotal, tax, total, minutes, promisedDate, estimateKey, pickupAddress, pickupHours, policyEn, policyEs, testMode]
+      properties:
+        lines: { type: array, items: { $ref: "#/components/schemas/WholesaleLine" } }
+        subtotal: { type: number }
+        tax: { type: number }
+        total: { type: number }
+        minutes: { type: number }
+        promisedDate: { type: string }
+        estimateKey: { type: string }
+        pickupAddress: { type: string }
+        pickupHours: { type: string }
+        policyEn: { type: string }
+        policyEs: { type: string }
+        testMode: { type: boolean }
+    WholesaleCheckoutInput:
+      allOf:
+        - $ref: "#/components/schemas/WholesaleCartInput"
+        - type: object
+          required: [name, email, phone, reference, estimateKey, acceptedPolicy]
+          properties:
+            name: { type: string, minLength: 2, maxLength: 150 }
+            email: { type: string, minLength: 3, maxLength: 254 }
+            phone: { type: string, minLength: 7, maxLength: 30 }
+            reference: { type: string, minLength: 16, maxLength: 100 }
+            estimateKey: { type: string }
+            acceptedPolicy: { type: boolean }
+    WholesaleCheckout:
+      type: object
+      required: [url, token, orderNumber]
+      properties:
+        url: { type: string }
+        token: { type: string }
+        orderNumber: { type: string }
+    WholesaleTracking:
+      type: object
+      required: [orderNumber, status, promisedDate, total, lines, pickupAddress, pickupHours, invoiceUrl, history]
+      properties:
+        orderNumber: { type: string }
+        status: { type: string }
+        promisedDate: { type: string }
+        total: { type: number }
+        lines: { type: array, items: { $ref: "#/components/schemas/WholesaleLine" } }
+        pickupAddress: { type: string }
+        pickupHours: { type: string }
+        invoiceUrl: { type: [string, "null"] }
+        history: { type: array, items: { $ref: "#/components/schemas/WholesaleEvent" } }
+    WholesaleEvent:
+      type: object
+      required: [status, at, actor]
+      properties:
+        status: { type: string }
+        at: { type: string }
+        actor: { type: string }
+    WholesaleCatalog:
+      type: object
+      required: [variants, purchasable, testMode, blockers, pickupAddress, pickupHours, policyEn, policyEs]
+      properties:
+        variants: { type: array, items: { $ref: "#/components/schemas/WholesaleVariant" } }
+        purchasable: { type: boolean }
+        testMode: { type: boolean }
+        blockers: { type: array, items: { type: string } }
+        pickupAddress: { type: string }
+        pickupHours: { type: string }
+        policyEn: { type: string }
+        policyEs: { type: string }
+    WholesaleOrder:
+      allOf:
+        - $ref: "#/components/schemas/WholesaleTracking"
+        - type: object
+          required: [id, unifiedOrderId, name, email, phone, createdAt, recipientName, signaturePath, emailErrors, version]
+          properties:
+            id: { type: string }
+            unifiedOrderId: { type: number }
+            name: { type: string }
+            email: { type: string }
+            phone: { type: string }
+            createdAt: { type: string }
+            recipientName: { type: [string, "null"] }
+            signaturePath: { type: [string, "null"] }
+            emailErrors: { type: array, items: { type: string } }
+            version: { type: number }
+    WholesaleBatch:
+      type: object
+      required: [sku, name, units, minutes, orders]
+      properties:
+        sku: { type: string }
+        name: { type: string }
+        units: { type: number }
+        minutes: { type: number }
+        orders: { type: array, items: { type: string } }
+    WholesaleSheet:
+      type: object
+      required: [id, code, name]
+      properties:
+        id: { type: number }
+        code: { type: string }
+        name: { type: string }
+    WholesaleAdmin:
+      type: object
+      required: [config, configVersion, variants, orders, batches, blockers, stripeReady, stripeError, sheets]
+      properties:
+        config: { $ref: "#/components/schemas/WholesaleConfig" }
+        configVersion: { type: number }
+        variants: { type: array, items: { $ref: "#/components/schemas/WholesaleVariant" } }
+        orders: { type: array, items: { $ref: "#/components/schemas/WholesaleOrder" } }
+        batches: { type: array, items: { $ref: "#/components/schemas/WholesaleBatch" } }
+        blockers: { type: array, items: { type: string } }
+        stripeReady: { type: boolean }
+        stripeError: { type: [string, "null"] }
+        sheets: { type: array, items: { $ref: "#/components/schemas/WholesaleSheet" } }
+    WholesalePoint:
+      type: object
+      required: [x, y]
+      properties:
+        x: { type: number, minimum: 0, maximum: 600 }
+        y: { type: number, minimum: 0, maximum: 200 }
+    WholesaleAdminInput:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [save_config, save_variant, transition, refund, retry_email, reconcile] }
+        config: { $ref: "#/components/schemas/WholesaleConfig" }
+        configVersion: { type: number }
+        variant: { $ref: "#/components/schemas/WholesaleVariant" }
+        orderId: { type: string }
+        version: { type: number }
+        nextStatus: { type: string, enum: [manufacturing, ready, collected, cancelled] }
+        recipientName: { type: string, maxLength: 150 }
+        signature: { type: array, maxItems: 2000, items: { $ref: "#/components/schemas/WholesalePoint" } }
+    WholesaleActionResult:
+      type: object
+      required: [ok, message]
+      properties:
+        ok: { type: boolean }
+        message: { type: string }

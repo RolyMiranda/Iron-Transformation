@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, or, isNull } from "drizzle-orm";
+import { eq, and, or, isNull, sql } from "drizzle-orm";
 import { db, ordersTable } from "@workspace/db";
 import {
   UpdateOrderStatusParams,
@@ -65,7 +65,7 @@ router.patch("/orders/:id/status", adminAuth, async (req, res): Promise<void> =>
   const [order] = await db
     .update(ordersTable)
     .set({ status: parsed.data.status })
-    .where(and(eq(ordersTable.id, params.data.id), isNull(ordersTable.archivedAt)))
+    .where(and(eq(ordersTable.id, params.data.id), isNull(ordersTable.archivedAt), sqlWholesaleExcluded()))
     .returning();
   if (!order) {
     res.status(404).json({ error: "Order not found" });
@@ -73,6 +73,11 @@ router.patch("/orders/:id/status", adminAuth, async (req, res): Promise<void> =>
   }
   res.json(serializeOrder(order));
 });
+
+// Wholesale fulfillment/payment transitions have their own validated, audited workflow.
+function sqlWholesaleExcluded() {
+  return sql`${ordersTable.orderType} <> 'wholesale'`;
+}
 
 router.patch("/orders/:id/archive", fullAdminAuth, async (req, res): Promise<void> => {
   const params = SetOrderArchivedParams.safeParse(req.params);

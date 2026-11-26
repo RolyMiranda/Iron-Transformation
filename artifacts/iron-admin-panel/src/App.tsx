@@ -76,6 +76,7 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Agenda de visitas", description: "Solicitudes, confirmaciones y horarios", icon: ClipboardList, path: "/admin/appointments" },
     { title: "Clientes", description: "Contactos y leads", icon: Users, path: "/admin/customers" },
     { title: "Órdenes", description: "Pedidos de tienda y proyectos", icon: ShoppingCart, path: "/admin/orders" },
+    { title: "Ornamentos mayoristas", description: "Catálogo, pedidos pagados y cola de fabricación", icon: ShoppingCart, path: "/admin/wholesale" },
     { title: "Secretaria IA", description: "Llamadas, nuevos leads y borradores revisables", icon: Bot, path: "/admin/laura" },
     { title: "Reseñas", description: "Solicitudes, respuestas y reputación", icon: Star, path: "/admin/reviews" },
     { title: "Publicaciones de trabajos", description: "Instalaciones reales y publicaciones en Google Business", icon: Map, path: "/admin/completed-projects" },

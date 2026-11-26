@@ -8,6 +8,332 @@
 import * as zod from 'zod';
 
 
+export const GetWholesaleCatalogResponse = zod.object({
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "modelKey": zod.string(),
+  "sku": zod.string(),
+  "name": zod.string(),
+  "nameEs": zod.string(),
+  "description": zod.string(),
+  "descriptionEs": zod.string(),
+  "material": zod.string(),
+  "dimensions": zod.string(),
+  "weightOz": zod.number(),
+  "minutesPerUnit": zod.number(),
+  "images": zod.array(zod.string()),
+  "active": zod.boolean(),
+  "technicalSheetId": zod.number().nullable(),
+  "publicDownloadUrl": zod.string(),
+  "prices": zod.array(zod.object({
+  "id": zod.string(),
+  "amount": zod.number().describe('Price per pack in USD cents'),
+  "packUnits": zod.number(),
+  "minimumUnits": zod.number()
+}))
+})),
+  "purchasable": zod.boolean(),
+  "testMode": zod.boolean(),
+  "blockers": zod.array(zod.string()),
+  "pickupAddress": zod.string(),
+  "pickupHours": zod.string(),
+  "policyEn": zod.string(),
+  "policyEs": zod.string()
+})
+
+
+
+export const estimateWholesaleCartBodyItemsItemPackUnitsMax = 10000;
+
+export const estimateWholesaleCartBodyItemsItemQuantityMax = 10000;
+
+export const estimateWholesaleCartBodyItemsMax = 50;
+
+
+
+export const EstimateWholesaleCartBody = zod.object({
+  "items": zod.array(zod.object({
+  "variantId": zod.string().min(1),
+  "packUnits": zod.number().min(1).max(estimateWholesaleCartBodyItemsItemPackUnitsMax),
+  "quantity": zod.number().min(1).max(estimateWholesaleCartBodyItemsItemQuantityMax)
+})).min(1).max(estimateWholesaleCartBodyItemsMax)
+})
+
+export const EstimateWholesaleCartResponse = zod.object({
+  "lines": zod.array(zod.object({
+  "variantId": zod.string(),
+  "sku": zod.string(),
+  "name": zod.string(),
+  "priceId": zod.string(),
+  "quantity": zod.number(),
+  "packUnits": zod.number(),
+  "units": zod.number(),
+  "unitAmount": zod.number(),
+  "amount": zod.number(),
+  "minutes": zod.number()
+})),
+  "subtotal": zod.number(),
+  "tax": zod.number(),
+  "total": zod.number(),
+  "minutes": zod.number(),
+  "promisedDate": zod.string(),
+  "estimateKey": zod.string(),
+  "pickupAddress": zod.string(),
+  "pickupHours": zod.string(),
+  "policyEn": zod.string(),
+  "policyEs": zod.string(),
+  "testMode": zod.boolean()
+})
+
+
+
+export const createWholesaleCheckoutBodyOneItemsItemPackUnitsMax = 10000;
+
+export const createWholesaleCheckoutBodyOneItemsItemQuantityMax = 10000;
+
+export const createWholesaleCheckoutBodyOneItemsMax = 50;
+
+export const createWholesaleCheckoutBodyTwoNameMin = 2;
+export const createWholesaleCheckoutBodyTwoNameMax = 150;
+
+export const createWholesaleCheckoutBodyTwoEmailMin = 3;
+export const createWholesaleCheckoutBodyTwoEmailMax = 254;
+
+export const createWholesaleCheckoutBodyTwoPhoneMin = 7;
+export const createWholesaleCheckoutBodyTwoPhoneMax = 30;
+
+export const createWholesaleCheckoutBodyTwoReferenceMin = 16;
+export const createWholesaleCheckoutBodyTwoReferenceMax = 100;
+
+
+
+export const CreateWholesaleCheckoutBody = zod.object({
+  "items": zod.array(zod.object({
+  "variantId": zod.string().min(1),
+  "packUnits": zod.number().min(1).max(createWholesaleCheckoutBodyOneItemsItemPackUnitsMax),
+  "quantity": zod.number().min(1).max(createWholesaleCheckoutBodyOneItemsItemQuantityMax)
+})).min(1).max(createWholesaleCheckoutBodyOneItemsMax)
+}).and(zod.object({
+  "name": zod.string().min(createWholesaleCheckoutBodyTwoNameMin).max(createWholesaleCheckoutBodyTwoNameMax),
+  "email": zod.string().min(createWholesaleCheckoutBodyTwoEmailMin).max(createWholesaleCheckoutBodyTwoEmailMax),
+  "phone": zod.string().min(createWholesaleCheckoutBodyTwoPhoneMin).max(createWholesaleCheckoutBodyTwoPhoneMax),
+  "reference": zod.string().min(createWholesaleCheckoutBodyTwoReferenceMin).max(createWholesaleCheckoutBodyTwoReferenceMax),
+  "estimateKey": zod.string(),
+  "acceptedPolicy": zod.boolean()
+}))
+
+export const CreateWholesaleCheckoutResponse = zod.object({
+  "url": zod.string(),
+  "token": zod.string(),
+  "orderNumber": zod.string()
+})
+
+
+export const GetWholesaleTrackingParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const GetWholesaleTrackingResponse = zod.object({
+  "orderNumber": zod.string(),
+  "status": zod.string(),
+  "promisedDate": zod.string(),
+  "total": zod.number(),
+  "lines": zod.array(zod.object({
+  "variantId": zod.string(),
+  "sku": zod.string(),
+  "name": zod.string(),
+  "priceId": zod.string(),
+  "quantity": zod.number(),
+  "packUnits": zod.number(),
+  "units": zod.number(),
+  "unitAmount": zod.number(),
+  "amount": zod.number(),
+  "minutes": zod.number()
+})),
+  "pickupAddress": zod.string(),
+  "pickupHours": zod.string(),
+  "invoiceUrl": zod.string().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "at": zod.string(),
+  "actor": zod.string()
+}))
+})
+
+
+export const GetWholesaleAdminResponse = zod.object({
+  "config": zod.object({
+  "enabled": zod.boolean(),
+  "dailyMinutes": zod.number(),
+  "workdays": zod.array(zod.number()),
+  "holidays": zod.array(zod.string()),
+  "finishDays": zod.number(),
+  "safetyDays": zod.number(),
+  "pickupAddress": zod.string(),
+  "pickupHours": zod.string(),
+  "taxBasisPoints": zod.number().nullable(),
+  "taxApproved": zod.boolean(),
+  "policiesApproved": zod.boolean(),
+  "policyEn": zod.string(),
+  "policyEs": zod.string(),
+  "catalogApproved": zod.boolean()
+}),
+  "configVersion": zod.number(),
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "modelKey": zod.string(),
+  "sku": zod.string(),
+  "name": zod.string(),
+  "nameEs": zod.string(),
+  "description": zod.string(),
+  "descriptionEs": zod.string(),
+  "material": zod.string(),
+  "dimensions": zod.string(),
+  "weightOz": zod.number(),
+  "minutesPerUnit": zod.number(),
+  "images": zod.array(zod.string()),
+  "active": zod.boolean(),
+  "technicalSheetId": zod.number().nullable(),
+  "publicDownloadUrl": zod.string(),
+  "prices": zod.array(zod.object({
+  "id": zod.string(),
+  "amount": zod.number().describe('Price per pack in USD cents'),
+  "packUnits": zod.number(),
+  "minimumUnits": zod.number()
+}))
+})),
+  "orders": zod.array(zod.object({
+  "orderNumber": zod.string(),
+  "status": zod.string(),
+  "promisedDate": zod.string(),
+  "total": zod.number(),
+  "lines": zod.array(zod.object({
+  "variantId": zod.string(),
+  "sku": zod.string(),
+  "name": zod.string(),
+  "priceId": zod.string(),
+  "quantity": zod.number(),
+  "packUnits": zod.number(),
+  "units": zod.number(),
+  "unitAmount": zod.number(),
+  "amount": zod.number(),
+  "minutes": zod.number()
+})),
+  "pickupAddress": zod.string(),
+  "pickupHours": zod.string(),
+  "invoiceUrl": zod.string().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "at": zod.string(),
+  "actor": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "unifiedOrderId": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "createdAt": zod.string(),
+  "recipientName": zod.string().nullable(),
+  "signaturePath": zod.string().nullable(),
+  "emailErrors": zod.array(zod.string()),
+  "version": zod.number()
+}))),
+  "batches": zod.array(zod.object({
+  "sku": zod.string(),
+  "name": zod.string(),
+  "units": zod.number(),
+  "minutes": zod.number(),
+  "orders": zod.array(zod.string())
+})),
+  "blockers": zod.array(zod.string()),
+  "stripeReady": zod.boolean(),
+  "stripeError": zod.string().nullable(),
+  "sheets": zod.array(zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string()
+}))
+})
+
+
+export const manageWholesaleBodyRecipientNameMax = 150;
+
+export const manageWholesaleBodySignatureItemXMin = 0;
+export const manageWholesaleBodySignatureItemXMax = 600;
+
+export const manageWholesaleBodySignatureItemYMin = 0;
+export const manageWholesaleBodySignatureItemYMax = 200;
+
+export const manageWholesaleBodySignatureMax = 2000;
+
+
+
+export const ManageWholesaleBody = zod.object({
+  "action": zod.enum(['save_config', 'save_variant', 'transition', 'refund', 'retry_email', 'reconcile']),
+  "config": zod.object({
+  "enabled": zod.boolean(),
+  "dailyMinutes": zod.number(),
+  "workdays": zod.array(zod.number()),
+  "holidays": zod.array(zod.string()),
+  "finishDays": zod.number(),
+  "safetyDays": zod.number(),
+  "pickupAddress": zod.string(),
+  "pickupHours": zod.string(),
+  "taxBasisPoints": zod.number().nullable(),
+  "taxApproved": zod.boolean(),
+  "policiesApproved": zod.boolean(),
+  "policyEn": zod.string(),
+  "policyEs": zod.string(),
+  "catalogApproved": zod.boolean()
+}).optional(),
+  "configVersion": zod.number().optional(),
+  "variant": zod.object({
+  "id": zod.string(),
+  "modelKey": zod.string(),
+  "sku": zod.string(),
+  "name": zod.string(),
+  "nameEs": zod.string(),
+  "description": zod.string(),
+  "descriptionEs": zod.string(),
+  "material": zod.string(),
+  "dimensions": zod.string(),
+  "weightOz": zod.number(),
+  "minutesPerUnit": zod.number(),
+  "images": zod.array(zod.string()),
+  "active": zod.boolean(),
+  "technicalSheetId": zod.number().nullable(),
+  "publicDownloadUrl": zod.string(),
+  "prices": zod.array(zod.object({
+  "id": zod.string(),
+  "amount": zod.number().describe('Price per pack in USD cents'),
+  "packUnits": zod.number(),
+  "minimumUnits": zod.number()
+}))
+}).optional(),
+  "orderId": zod.string().optional(),
+  "version": zod.number().optional(),
+  "nextStatus": zod.enum(['manufacturing', 'ready', 'collected', 'cancelled']).optional(),
+  "recipientName": zod.string().max(manageWholesaleBodyRecipientNameMax).optional(),
+  "signature": zod.array(zod.object({
+  "x": zod.number().min(manageWholesaleBodySignatureItemXMin).max(manageWholesaleBodySignatureItemXMax),
+  "y": zod.number().min(manageWholesaleBodySignatureItemYMin).max(manageWholesaleBodySignatureItemYMax)
+})).max(manageWholesaleBodySignatureMax).optional()
+})
+
+export const ManageWholesaleResponse = zod.object({
+  "ok": zod.boolean(),
+  "message": zod.string()
+})
+
+
+export const DownloadWholesaleSignatureParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DownloadWholesaleSignatureResponse = zod.unknown()
+
+
 export const getConstructionRadarResponseSettingsMinimumValueMin = 0;
 export const getConstructionRadarResponseSettingsMinimumValueMax = 100000000;
 
@@ -77,7 +403,12 @@ export const GetConstructionRadarResponse = zod.object({
   "crmLeadId": zod.number().nullish(),
   "contactSourceUrl": zod.string().nullish(),
   "automationDetail": zod.string().optional(),
-  "draftCampaignId": zod.number().nullish()
+  "draftCampaignId": zod.number().nullish(),
+  "jurisdictionIds": zod.array(zod.string()).optional(),
+  "jurisdictions": zod.array(zod.string()).optional(),
+  "contactCheckedAt": zod.string().nullish(),
+  "consentStatus": zod.string().optional(),
+  "latestPermitAt": zod.string().nullish()
 })),
   "runs": zod.array(zod.object({
   "id": zod.number(),
@@ -98,6 +429,19 @@ export const GetConstructionRadarResponse = zod.object({
 }),
   "running": zod.boolean(),
   "automating": zod.boolean().optional(),
+  "automationSummary": zod.object({
+  "eligible": zod.number(),
+  "pending": zod.number(),
+  "searching": zod.number(),
+  "processed": zod.number(),
+  "linked": zod.number(),
+  "notFound": zod.number(),
+  "blocked": zod.number(),
+  "companies": zod.number(),
+  "withEmail": zod.number(),
+  "withPhone": zod.number(),
+  "withBoth": zod.number()
+}).optional(),
   "limitations": zod.array(zod.string())
 })
 
@@ -170,6 +514,29 @@ export const TransferConstructionRadarContractorResponse = zod.object({
   "message": zod.string(),
   "id": zod.number().optional()
 })
+
+
+/**
+ * @summary Download a deduplicated public-business prospect list, never sends messages
+ */
+export const exportRadarContractorsQueryJurisdictionMax = 40;
+
+export const exportRadarContractorsQueryQMax = 200;
+
+export const exportRadarContractorsQueryIdsMax = 6000;
+
+
+export const exportRadarContractorsQueryIdsRegExp = new RegExp('^[0-9,]*$');
+
+
+export const ExportRadarContractorsQueryParams = zod.object({
+  "jurisdiction": zod.coerce.string().max(exportRadarContractorsQueryJurisdictionMax).optional(),
+  "contact": zod.enum(['all', 'email', 'phone', 'both', 'missing']).optional(),
+  "q": zod.coerce.string().max(exportRadarContractorsQueryQMax).optional(),
+  "ids": zod.coerce.string().max(exportRadarContractorsQueryIdsMax).regex(exportRadarContractorsQueryIdsRegExp).optional()
+})
+
+export const ExportRadarContractorsResponse = zod.unknown()
 
 
 export const AutomateConstructionRadarResponse = zod.object({

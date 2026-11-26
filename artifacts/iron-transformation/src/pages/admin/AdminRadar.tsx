@@ -37,6 +37,7 @@ import { ToggleGroup, ToggleGroupItem } from "@workspace/iron-transformation-des
 import { toast } from "@workspace/iron-transformation-design-system/hooks/use-toast";
 import { cn } from "@workspace/iron-transformation-design-system/lib/utils";
 import RadarMap, { pointInPolygon, scoreTone, type LatLngPoint, type MapBounds, type MapMode } from "@/components/radar/RadarMap";
+import ContractorProspects from "@/components/radar/ContractorProspects";
 
 const ALL = "all";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -411,7 +412,6 @@ export default function AdminRadar() {
   }
 
   const lastRun = data.runs[0];
-  const pickable = (c: ConstructionRadarContractor) => !!c.email && EMAIL_RE.test(c.email);
 
   return (
     <div className="space-y-4 p-2 sm:p-4" data-testid="admin-radar">
@@ -439,8 +439,15 @@ export default function AdminRadar() {
             onSuccess:r=>{toast({title:"Automatización iniciada",description:r.message});invalidate();},
             onError:e=>toast({variant:"destructive",title:"No se pudo iniciar",description:errorText(e)}),
           })} data-testid="button-automate-radar">
-            <RefreshCw className={cn(data.automating&&"animate-spin")} />{data.automating?"Buscando empresas…":"Actualizar selección y buscar contratistas"}
+            <RefreshCw className={cn(data.automating&&"animate-spin")} />{data.automating?"Extrayendo empresas y contactos…":"Extraer todos los contratistas pendientes"}
           </Button>
+          {data.automationSummary&&<div className="grid gap-2 pt-2 text-xs sm:grid-cols-2 lg:grid-cols-4" data-testid="radar-contact-progress">
+            <div><p className="font-semibold">Permisos compatibles revisados</p><p>{data.automationSummary.processed} de {data.automationSummary.eligible}</p></div>
+            <div><p className="font-semibold">Pendientes / en consulta</p><p>{data.automationSummary.pending} / {data.automationSummary.searching}</p></div>
+            <div><p className="font-semibold">Empresas identificadas</p><p>{data.automationSummary.companies} · {data.automationSummary.withEmail} con correo · {data.automationSummary.withPhone} con teléfono</p></div>
+            <div><p className="font-semibold">Sin identificación / fuente bloqueada</p><p>{data.automationSummary.notFound} / {data.automationSummary.blocked}</p></div>
+          </div>}
+          <p className="text-xs">Pinellas se procesa primero. El servidor continúa por lotes aunque cierres esta vista y retoma los pendientes al reiniciarse. Los intentos sin resultado se reintentan como máximo una vez al día; no se promete encontrar un contacto para cada permiso.</p>
         </AlertDescription>
       </Alert>
 
@@ -627,100 +634,11 @@ export default function AdminRadar() {
 
         {/* ── Contractors ── */}
         <TabsContent value="contractors" className="space-y-3">
-          <Card>
-            <CardHeader className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-              <div>
-                <CardTitle className="text-base">Empresas contratistas</CardTitle>
-                <CardDescription>Selecciona empresas con correo comercial para crear un borrador en Marketing por correo. Nada se envía desde aquí.</CardDescription>
-              </div>
-              <Button disabled={picked.size === 0} onClick={() => { setCampaignName(""); setCampaignError(null); setCampaignOpen(true); }} data-testid="button-open-campaign">
-                <Mail />Crear borrador ({picked.size})
-              </Button>
-            </CardHeader>
-            <CardContent className="p-0">
-              {contractors.length === 0 ? (
-                <div className="space-y-1 p-6 text-center" data-testid="empty-contractors">
-                  <p className="text-sm font-medium">Sin contratistas vinculados</p>
-                  <p className="text-xs text-muted-foreground">Abre un permiso en la pestaña Obras y vincula la empresa con su licencia y fuente.</p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10" />
-                        <TableHead>Empresa</TableHead>
-                        <TableHead>Licencia</TableHead>
-                        <TableHead>Contacto</TableHead>
-                        <TableHead className="text-right">Obras</TableHead>
-                        <TableHead className="text-right">Puntaje</TableHead>
-                        <TableHead className="text-right">Prioridad</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead className="text-right">Acciones</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {contractors.map((c) => {
-                        const hasEmail = pickable(c);
-                        return (
-                          <TableRow key={c.id} data-testid={`row-contractor-${c.id}`}>
-                            <TableCell>
-                              <Checkbox
-                                checked={picked.has(c.id)}
-                                disabled={!hasEmail}
-                                aria-label={`Seleccionar ${c.name}`}
-                                onCheckedChange={(v) => setPicked((prev) => { const n = new Set(prev); if (v === true) n.add(c.id); else n.delete(c.id); return n; })}
-                                data-testid={`checkbox-contractor-${c.id}`}
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <div className="font-medium">{c.name}</div>
-                              <div className="text-xs text-muted-foreground">{c.city}</div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="font-mono text-xs">{c.license||"Licencia pendiente"}</div>
-                              <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary underline" data-testid={`link-contractor-source-${c.id}`}>Fuente <ExternalLink className="h-3 w-3" /></a>
-                            </TableCell>
-                            <TableCell className="text-xs">
-                              {c.email ? (
-                                <div className="flex flex-wrap items-center gap-1">{c.email}<Badge variant="outline">{c.emailVerified ? "Verificado" : "No verificado"}</Badge></div>
-                              ) : <span className="text-muted-foreground">Sin correo</span>}
-                              {c.phone && <a className="block text-primary underline" href={`tel:${c.phone.replace(/[^\d+]/g,"")}`}>{c.phone}</a>}
-                              {c.automationDetail && <p className="mt-1 max-w-xs text-muted-foreground">{c.automationDetail}</p>}
-                              {c.draftCampaignId && <Button size="sm" variant="link" onClick={()=>setLocation("/admin/email-marketing")}>Ver borrador #{c.draftCampaignId}</Button>}
-                              {c.website && <a href={c.website.startsWith("http") ? c.website : `https://${c.website}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">Sitio web</a>}
-                            </TableCell>
-                            <TableCell className="text-right font-mono tabular-nums">{c.activeWorks}</TableCell>
-                            <TableCell className="text-right"><ScoreChip score={Math.round(c.averageScore)} /></TableCell>
-                            <TableCell title="Suma de puntajes de obras compatibles; no es un importe en dólares" className="text-right font-mono text-xs tabular-nums">{Math.round(c.leadValue)} pts</TableCell>
-                            <TableCell>
-                              <Badge variant={c.crmLeadId ? "default" : "outline"}>{c.crmLeadId ? `En CRM #${c.crmLeadId}` : c.status}</Badge>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex justify-end gap-1">
-                                <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "edit", contractor: c })} data-testid={`button-edit-contractor-${c.id}`}><Pencil />Editar</Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={!hasEmail || !!c.crmLeadId || (transfer.isPending && transfer.variables?.id === c.id)}
-                                  title={!hasEmail ? "Requiere un correo comercial válido" : c.crmLeadId ? "Ya está en el CRM" : undefined}
-                                  onClick={() => runTransfer(c)}
-                                  data-testid={`button-transfer-contractor-${c.id}`}
-                                >
-                                  <Send />{transfer.isPending && transfer.variables?.id === c.id ? "Enviando..." : "Al CRM"}
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-          <p className="text-xs text-muted-foreground">"No verificado" significa que no se ha confirmado que el correo exista o reciba mensajes. Las empresas sin correo válido no pueden enviarse al CRM ni a campañas; el consentimiento existente en Marketing por correo se respeta y bloquea contactos dados de baja.</p>
+          <ContractorProspects contractors={contractors} jurisdictions={data.sources} picked={picked} onPicked={setPicked}
+            onEdit={c=>setDialog({kind:"edit",contractor:c})} onTransfer={runTransfer}
+            onCampaign={()=>{setCampaignName("");setCampaignError(null);setCampaignOpen(true);}}
+            onDraft={()=>setLocation("/admin/email-marketing")}
+            transferPendingId={transfer.isPending?transfer.variables?.id:undefined} />
         </TabsContent>
 
         {/* ── Sources & settings ── */}

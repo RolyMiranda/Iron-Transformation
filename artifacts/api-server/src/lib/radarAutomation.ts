@@ -3,12 +3,15 @@ import { classifyIronOpportunity, IRON_RULE_VERSION } from "./radarOpportunityRu
 import { discoverAccelaBusiness, discoverClearwaterBusinesses, type PublicBusiness } from "./radarBusinessDiscovery";
 import { findBusinessContacts } from "./radarContactDiscovery";
 import { logger } from "./logger";
+import { drainRadarBatches } from "./radarBatchDrain";
 async function connectClient(){return pool.connect();}
 type PoolClient=Awaited<ReturnType<typeof connectClient>>;
 
 const LOCK=73294083;
+let draining=false;
+const blockedSources=new Map<string,{until:number;detail:string}>();
 export async function radarAutomationIsRunning() {
-  return (await pool.query("SELECT EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND objid=$1 AND granted) AS running",[LOCK])).rows[0].running as boolean;
+  return draining || (await pool.query("SELECT EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND objid=$1 AND granted) AS running",[LOCK])).rows[0].running as boolean;
 }
 export async function reclassifyRadarWorks(force=false) {
   const {rows:[settings]}=await pool.query("SELECT minimum_value FROM radar_settings WHERE id=1");
@@ -75,7 +78,9 @@ async function saveBusiness(b:PublicBusiness,city:string) {
   try {
     await client.query("BEGIN");
     const {rows:[prior]}=await client.query(`SELECT * FROM radar_contractors WHERE ($1::text IS NOT NULL AND license=$1)
-      OR lower(name)=lower($2) ORDER BY (license IS NOT NULL) DESC,id LIMIT 1 FOR UPDATE`,[b.license,b.name]);
+      OR (regexp_replace(lower(name),'[^a-z0-9]','','g')=regexp_replace(lower($2),'[^a-z0-9]','','g')
+        AND ($1::text IS NULL OR license IS NULL OR license=$1))
+      ORDER BY (license=$1) DESC NULLS LAST,(license IS NOT NULL) DESC,id LIMIT 1 FOR UPDATE`,[b.license,b.name]);
     if(prior && b.license && prior.license===b.license && prior.name.toLowerCase().replace(/\W/g,"")!==b.name.toLowerCase().replace(/\W/g,""))
       throw new Error("La licencia aparece vinculada a otra empresa; requiere revisión.");
     let id=prior?.id;
@@ -87,6 +92,7 @@ async function saveBusiness(b:PublicBusiness,city:string) {
     } else if(!prior.license && b.license) {
       await client.query("UPDATE radar_contractors SET license=$2,source_url=$3,status='identified' WHERE id=$1",[id,b.license,b.sourceUrl]);
     }
+    if(b.phone)await client.query("UPDATE radar_contractors SET phone=COALESCE(NULLIF(phone,''),$2) WHERE id=$1",[id,b.phone]);
     await client.query("COMMIT");return id as number;
   } catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
 }
@@ -99,9 +105,12 @@ export async function runRadarAutomation(force=false,limit=5) {
     const {rows:queue}=await client.query(`SELECT w.*,c.name AS business_name,c.license,c.phone AS business_phone,c.source_url AS business_source,
       c.email AS business_email,c.website AS business_website FROM radar_works w LEFT JOIN radar_contractors c ON c.id=w.contractor_id
       WHERE w.opportunity_status='eligible' AND w.feedback<>'irrelevant' AND w.issued_at>=NOW()-INTERVAL '90 days'
-      AND w.automation_status<>'draft_ready' AND (w.automation_attempted_at IS NULL OR w.automation_attempted_at<NOW()-INTERVAL '1 day')
-      ORDER BY ROW_NUMBER() OVER(PARTITION BY w.jurisdiction_id ORDER BY w.score DESC,w.issued_at DESC,w.id),
-        (w.jurisdiction_id IN ('clearwater','pinellas','polk')) DESC,w.score DESC,w.issued_at DESC,w.id
+      AND (w.automation_status<>'draft_ready' OR c.phone IS NULL OR c.email IS NULL)
+      AND (w.automation_attempted_at IS NULL OR w.automation_status='pending'
+        OR (w.automation_status='searching' AND w.automation_attempted_at<NOW()-INTERVAL '15 minutes')
+        OR w.automation_attempted_at<NOW()-INTERVAL '1 day')
+      ORDER BY CASE w.jurisdiction_id WHEN 'pinellas' THEN 0 WHEN 'clearwater' THEN 1 WHEN 'polk' THEN 2 ELSE 3 END,
+        (w.automation_status='pending') DESC,w.score DESC,w.issued_at DESC,w.id
       LIMIT $1`,[Math.min(20,Math.max(1,limit))]);
     const clearwater=new Map<string,Map<string,PublicBusiness>>();
     let matched=0,drafts=0;
@@ -109,6 +118,8 @@ export async function runRadarAutomation(force=false,limit=5) {
       await client.query("UPDATE radar_works SET automation_attempted_at=NOW(),automation_status='searching',automation_detail='Consultando el contratista en la fuente oficial.' WHERE id=$1",[work.id]);
       try {
         let business:PublicBusiness|null=work.contractor_id ? {name:work.business_name,license:work.license,phone:work.business_phone,sourceUrl:work.business_source} : null;
+        const blockedSource=blockedSources.get(work.jurisdiction_id);
+        if(!business && blockedSource && blockedSource.until>Date.now())throw new Error(blockedSource.detail);
         if(!business && work.jurisdiction_id==="clearwater") {
           const date=new Date(work.issued_at).toISOString().slice(0,10);
           if(!clearwater.has(date))clearwater.set(date,await discoverClearwaterBusinesses(new Date(date)));
@@ -126,7 +137,7 @@ export async function runRadarAutomation(force=false,limit=5) {
         let detail=business.license?"Licencia publicada; comprueba su vigencia antes de contratar.":"La fuente no publica la licencia; pendiente de verificar.";
         const {rows:[current]}=await client.query("SELECT * FROM radar_contractors WHERE id=$1",[id]);
         const checkedRecently=current.contact_checked_at && Date.now()-new Date(current.contact_checked_at).getTime()<86400000;
-        if(!current.email && !checkedRecently) {
+        if((!current.email || !current.phone) && !checkedRecently) {
           // Cache failed lookups as well: many permits can belong to the same builder.
           await client.query("UPDATE radar_contractors SET contact_checked_at=NOW() WHERE id=$1",[id]);
           try {
@@ -152,6 +163,8 @@ export async function runRadarAutomation(force=false,limit=5) {
           [work.id,draft?"draft_ready":"identified",draft?`Borrador personalizado creado en Marketing por correo. No se envió. ${detail}`:detail]);
       } catch(err) {
         const detail=err instanceof Error?err.message.slice(0,250):"Error de consulta";
+        if(!work.contractor_id && /anti.bot|captcha|HTTP\s*(?:403|429)|access denied|too many requests|acceso denegado/i.test(detail))
+          blockedSources.set(work.jurisdiction_id,{until:Date.now()+15*60000,detail});
         await client.query("UPDATE radar_works SET automation_status='blocked',automation_detail=$2 WHERE id=$1",[work.id,detail]);
         logger.warn({workId:work.id},"Radar contractor discovery pending");
       }
@@ -160,9 +173,17 @@ export async function runRadarAutomation(force=false,limit=5) {
   } finally{if(locked)await client.query("SELECT pg_advisory_unlock($1)",[LOCK]).catch(()=>{});client.release();}
 }
 let started=false;
+export async function drainRadarAutomation(force=false) {
+  if(draining)return {started:false};
+  draining=true;
+  try {
+    const checked=await drainRadarBatches(f=>runRadarAutomation(f,20),force);
+    return {started:true,checked};
+  } finally {draining=false;}
+}
 export function startRadarAutomationPoller() {
   if(started)return;started=true;
-  const tick=()=>void runRadarAutomation().catch(err=>logger.error({err},"Radar qualification failed"));
-  const timer=setInterval(tick,10*60000);timer.unref();
+  const tick=()=>void drainRadarAutomation().catch(err=>logger.error({err},"Radar qualification failed"));
+  const timer=setInterval(tick,60000);timer.unref();
   const initial=setTimeout(tick,20000);initial.unref();
 }

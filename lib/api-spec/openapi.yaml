@@ -49,6 +49,20 @@ tags:
   - name: gate-designer
     description: Full-admin-only parametric gate design drafts.
 paths:
+  /wholesale:
+    $ref: "./wholesale.yaml#/paths/~1wholesale"
+  /wholesale/estimate:
+    $ref: "./wholesale.yaml#/paths/~1wholesale~1estimate"
+  /wholesale/checkout:
+    $ref: "./wholesale.yaml#/paths/~1wholesale~1checkout"
+  /wholesale/orders/{token}:
+    $ref: "./wholesale.yaml#/paths/~1wholesale~1orders~1{token}"
+  /admin/wholesale:
+    $ref: "./wholesale.yaml#/paths/~1admin~1wholesale"
+  /admin/wholesale/actions:
+    $ref: "./wholesale.yaml#/paths/~1admin~1wholesale~1actions"
+  /admin/wholesale/orders/{id}/signature:
+    $ref: "./wholesale.yaml#/paths/~1admin~1wholesale~1orders~1{id}~1signature"
   /radar/overview:
     get:
       operationId: getConstructionRadar
@@ -124,6 +138,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ConstructionRadarResult"
+  /radar/contractors/export:
+    get:
+      operationId: exportRadarContractors
+      tags: [construction-radar]
+      summary: Download a deduplicated public-business prospect list, never sends messages
+      parameters:
+        - {name: jurisdiction, in: query, schema: {type: string, maxLength: 40}}
+        - {name: contact, in: query, schema: {type: string, enum: [all, email, phone, both, missing]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 200}}
+        - {name: ids, in: query, schema: {type: string, maxLength: 6000, pattern: '^[0-9,]*$'}}
+      responses:
+        "200":
+          description: UTF-8 CSV of matching business contacts and their evidence
+          content:
+            text/csv:
+              schema: {type: string}
+        "400": {description: Invalid filters}
+        "401": {description: Administrator authentication required}
   /radar/automation:
     post:
       operationId: automateConstructionRadar
@@ -4742,6 +4774,26 @@ components:
         contactSourceUrl: {type: [string, "null"]}
         automationDetail: {type: string}
         draftCampaignId: {type: [number, "null"]}
+        jurisdictionIds: {type: array, items: {type: string}}
+        jurisdictions: {type: array, items: {type: string}}
+        contactCheckedAt: {type: [string, "null"]}
+        consentStatus: {type: string}
+        latestPermitAt: {type: [string, "null"]}
+    RadarAutomationSummary:
+      type: object
+      required: [eligible, pending, searching, processed, linked, notFound, blocked, companies, withEmail, withPhone, withBoth]
+      properties:
+        eligible: {type: number}
+        pending: {type: number}
+        searching: {type: number}
+        processed: {type: number}
+        linked: {type: number}
+        notFound: {type: number}
+        blocked: {type: number}
+        companies: {type: number}
+        withEmail: {type: number}
+        withPhone: {type: number}
+        withBoth: {type: number}
     ConstructionRadarRun:
       type: object
       required: [id, status, startedAt, readCount, newCount, errorCount, detail]
@@ -4765,6 +4817,7 @@ components:
         settings: {$ref: "#/components/schemas/ConstructionRadarSettings"}
         running: {type: boolean}
         automating: {type: boolean}
+        automationSummary: {$ref: "#/components/schemas/RadarAutomationSummary"}
         limitations: {type: array, items: {type: string}}
     MarketingCampaignGroupInput:
       type: object

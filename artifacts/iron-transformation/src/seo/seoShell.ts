@@ -279,6 +279,17 @@ const STATIC_PAGES: Record<string, SeoPage> = {
       { question: "Can the ornament be modified?", answer: "Yes. The reference starts the conversation; dimensions, material, finish, and related variations can be reviewed with the studio." },
     ],
   },
+  "/wholesale": {
+    title: "Wholesale Iron Ornaments, Made After Payment | Iron Transformation",
+    description: "Order iron ornaments by the unit or by the pack for local pickup. Every piece is fabricated after payment, with the pickup date shown before checkout.",
+    h1: "Iron ornaments, made to order.",
+    eyebrow: "Wholesale ornaments · Local pickup",
+    lead: "Builders and fabricators can order ornaments by the unit or by the pack. Production starts after a confirmed payment.",
+    sections: [
+      { heading: "Made after payment", text: "Pieces are fabricated after the payment is confirmed. The estimated pickup date is calculated from current workshop capacity before checkout." },
+      { heading: "Local pickup", text: "Orders are collected at the workshop. Pickup address, hours, taxes, and the order policy are shown before payment." },
+    ],
+  },
   "/search": {
     title: "Search Iron Transformation | Services, Projects & Products",
     description: "Search Iron Transformation services, completed projects, products, and helpful pages.",
@@ -664,6 +675,18 @@ function dynamicPage(pathname: string): SeoPage | null {
       sections: [],
       catalogKind: "product",
       catalogSlug: productMatch[1],
+    };
+  }
+
+  if (pathname.startsWith("/wholesale/order/")) {
+    return {
+      title: "Wholesale Order Status | Iron Transformation",
+      description: "Private wholesale order status.",
+      h1: "Wholesale order status",
+      eyebrow: "Private order",
+      lead: "This page is available only through the private link sent to the buyer.",
+      sections: [],
+      robots: "noindex, nofollow",
     };
   }
 

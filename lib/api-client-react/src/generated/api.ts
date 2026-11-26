@@ -76,6 +76,7 @@ import type {
   ErrorEnvelope,
   ErrorResponse,
   ExportAdminCatalogs424,
+  ExportRadarContractorsParams,
   FenceCatalogDesign,
   FenceCatalogInput,
   FenceCatalogListResponse,
@@ -235,7 +236,16 @@ import type {
   WelderApplication,
   WelderApplicationInput,
   WelderApplicationReceipt,
-  WelderApplicationUpdate
+  WelderApplicationUpdate,
+  WholesaleActionResult,
+  WholesaleAdmin,
+  WholesaleAdminInput,
+  WholesaleCartInput,
+  WholesaleCatalog,
+  WholesaleCheckout,
+  WholesaleCheckoutInput,
+  WholesaleEstimate,
+  WholesaleTracking
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -264,6 +274,536 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetWholesaleCatalogUrl = () => {
+
+
+
+
+  return `/api/wholesale`
+}
+
+export const getWholesaleCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<WholesaleCatalog> => {
+
+  return customFetch<WholesaleCatalog>(getGetWholesaleCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWholesaleCatalogQueryKey = () => {
+    return [
+    `/api/wholesale`
+    ] as const;
+    }
+
+
+export const getGetWholesaleCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getWholesaleCatalog>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWholesaleCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWholesaleCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWholesaleCatalog>>> = ({ signal }) => getWholesaleCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWholesaleCatalog>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWholesaleCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getWholesaleCatalog>>>
+export type GetWholesaleCatalogQueryError = ErrorType<unknown>
+
+
+
+export function useGetWholesaleCatalog<TData = Awaited<ReturnType<typeof getWholesaleCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWholesaleCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWholesaleCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getEstimateWholesaleCartUrl = () => {
+
+
+
+
+  return `/api/wholesale/estimate`
+}
+
+export const estimateWholesaleCart = async (wholesaleCartInput: WholesaleCartInput, options?: Parameters<typeof customFetch>[1]): Promise<WholesaleEstimate> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WholesaleEstimate>(getEstimateWholesaleCartUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(wholesaleCartInput)
+  }
+);}
+
+
+
+
+
+export const getEstimateWholesaleCartMutationKey = () => ['estimateWholesaleCart'] as const;
+
+export const getEstimateWholesaleCartMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof estimateWholesaleCart>>, TError,EstimateWholesaleCartMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof estimateWholesaleCart>>, TError,EstimateWholesaleCartMutationVariables, TContext> => {
+
+const mutationKey = getEstimateWholesaleCartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof estimateWholesaleCart>>, EstimateWholesaleCartMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  estimateWholesaleCart(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EstimateWholesaleCartMutationResult = NonNullable<Awaited<ReturnType<typeof estimateWholesaleCart>>>
+    export type EstimateWholesaleCartMutationBody = BodyType<WholesaleCartInput>
+    export type EstimateWholesaleCartMutationError = ErrorType<void>
+    export type EstimateWholesaleCartMutationVariables = {data: BodyType<WholesaleCartInput>}
+
+    export const useEstimateWholesaleCart = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof estimateWholesaleCart>>, TError,EstimateWholesaleCartMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof estimateWholesaleCart>>,
+        TError,
+        EstimateWholesaleCartMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEstimateWholesaleCartMutationOptions(options));
+    }
+
+export const getCreateWholesaleCheckoutUrl = () => {
+
+
+
+
+  return `/api/wholesale/checkout`
+}
+
+export const createWholesaleCheckout = async (wholesaleCheckoutInput: WholesaleCheckoutInput, options?: Parameters<typeof customFetch>[1]): Promise<WholesaleCheckout> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WholesaleCheckout>(getCreateWholesaleCheckoutUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(wholesaleCheckoutInput)
+  }
+);}
+
+
+
+
+
+export const getCreateWholesaleCheckoutMutationKey = () => ['createWholesaleCheckout'] as const;
+
+export const getCreateWholesaleCheckoutMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWholesaleCheckout>>, TError,CreateWholesaleCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWholesaleCheckout>>, TError,CreateWholesaleCheckoutMutationVariables, TContext> => {
+
+const mutationKey = getCreateWholesaleCheckoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWholesaleCheckout>>, CreateWholesaleCheckoutMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createWholesaleCheckout(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWholesaleCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof createWholesaleCheckout>>>
+    export type CreateWholesaleCheckoutMutationBody = BodyType<WholesaleCheckoutInput>
+    export type CreateWholesaleCheckoutMutationError = ErrorType<void>
+    export type CreateWholesaleCheckoutMutationVariables = {data: BodyType<WholesaleCheckoutInput>}
+
+    export const useCreateWholesaleCheckout = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWholesaleCheckout>>, TError,CreateWholesaleCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createWholesaleCheckout>>,
+        TError,
+        CreateWholesaleCheckoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateWholesaleCheckoutMutationOptions(options));
+    }
+
+export const getGetWholesaleTrackingUrl = (token: string,) => {
+
+
+
+
+  return `/api/wholesale/orders/${token}`
+}
+
+export const getWholesaleTracking = async (token: string, options?: Parameters<typeof customFetch>[1]): Promise<WholesaleTracking> => {
+
+  return customFetch<WholesaleTracking>(getGetWholesaleTrackingUrl(token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWholesaleTrackingQueryKey = (token: string,) => {
+    return [
+    `/api/wholesale/orders/${token}`
+    ] as const;
+    }
+
+
+export const getGetWholesaleTrackingQueryOptions = <TData = Awaited<ReturnType<typeof getWholesaleTracking>>, TError = ErrorType<void>>(token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWholesaleTracking>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWholesaleTrackingQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWholesaleTracking>>> = ({ signal }) => getWholesaleTracking(token, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWholesaleTracking>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWholesaleTrackingQueryResult = NonNullable<Awaited<ReturnType<typeof getWholesaleTracking>>>
+export type GetWholesaleTrackingQueryError = ErrorType<void>
+
+
+
+export function useGetWholesaleTracking<TData = Awaited<ReturnType<typeof getWholesaleTracking>>, TError = ErrorType<void>>(
+ token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWholesaleTracking>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWholesaleTrackingQueryOptions(token,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetWholesaleAdminUrl = () => {
+
+
+
+
+  return `/api/admin/wholesale`
+}
+
+export const getWholesaleAdmin = async ( options?: Parameters<typeof customFetch>[1]): Promise<WholesaleAdmin> => {
+
+  return customFetch<WholesaleAdmin>(getGetWholesaleAdminUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWholesaleAdminQueryKey = () => {
+    return [
+    `/api/admin/wholesale`
+    ] as const;
+    }
+
+
+export const getGetWholesaleAdminQueryOptions = <TData = Awaited<ReturnType<typeof getWholesaleAdmin>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWholesaleAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWholesaleAdminQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWholesaleAdmin>>> = ({ signal }) => getWholesaleAdmin({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWholesaleAdmin>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWholesaleAdminQueryResult = NonNullable<Awaited<ReturnType<typeof getWholesaleAdmin>>>
+export type GetWholesaleAdminQueryError = ErrorType<void>
+
+
+
+export function useGetWholesaleAdmin<TData = Awaited<ReturnType<typeof getWholesaleAdmin>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWholesaleAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWholesaleAdminQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getManageWholesaleUrl = () => {
+
+
+
+
+  return `/api/admin/wholesale/actions`
+}
+
+export const manageWholesale = async (wholesaleAdminInput: WholesaleAdminInput, options?: Parameters<typeof customFetch>[1]): Promise<WholesaleActionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WholesaleActionResult>(getManageWholesaleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(wholesaleAdminInput)
+  }
+);}
+
+
+
+
+
+export const getManageWholesaleMutationKey = () => ['manageWholesale'] as const;
+
+export const getManageWholesaleMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof manageWholesale>>, TError,ManageWholesaleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof manageWholesale>>, TError,ManageWholesaleMutationVariables, TContext> => {
+
+const mutationKey = getManageWholesaleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof manageWholesale>>, ManageWholesaleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  manageWholesale(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ManageWholesaleMutationResult = NonNullable<Awaited<ReturnType<typeof manageWholesale>>>
+    export type ManageWholesaleMutationBody = BodyType<WholesaleAdminInput>
+    export type ManageWholesaleMutationError = ErrorType<void>
+    export type ManageWholesaleMutationVariables = {data: BodyType<WholesaleAdminInput>}
+
+    export const useManageWholesale = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof manageWholesale>>, TError,ManageWholesaleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof manageWholesale>>,
+        TError,
+        ManageWholesaleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getManageWholesaleMutationOptions(options));
+    }
+
+export const getDownloadWholesaleSignatureUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/wholesale/orders/${id}/signature`
+}
+
+export const downloadWholesaleSignature = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadWholesaleSignatureUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadWholesaleSignatureQueryKey = (id: string,) => {
+    return [
+    `/api/admin/wholesale/orders/${id}/signature`
+    ] as const;
+    }
+
+
+export const getDownloadWholesaleSignatureQueryOptions = <TData = Awaited<ReturnType<typeof downloadWholesaleSignature>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadWholesaleSignature>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadWholesaleSignatureQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadWholesaleSignature>>> = ({ signal }) => downloadWholesaleSignature(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadWholesaleSignature>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type DownloadWholesaleSignatureQueryResult = NonNullable<Awaited<ReturnType<typeof downloadWholesaleSignature>>>
+export type DownloadWholesaleSignatureQueryError = ErrorType<void>
+
+
+
+export function useDownloadWholesaleSignature<TData = Awaited<ReturnType<typeof downloadWholesaleSignature>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadWholesaleSignature>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getDownloadWholesaleSignatureQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetConstructionRadarUrl = () => {
 
@@ -637,6 +1177,90 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getTransferConstructionRadarContractorMutationOptions(options));
     }
+
+export const getExportRadarContractorsUrl = (params?: ExportRadarContractorsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/radar/contractors/export?${stringifiedParams}` : `/api/radar/contractors/export`
+}
+
+/**
+ * @summary Download a deduplicated public-business prospect list, never sends messages
+ */
+export const exportRadarContractors = async (params?: ExportRadarContractorsParams, options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getExportRadarContractorsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportRadarContractorsQueryKey = (params?: ExportRadarContractorsParams,) => {
+    return [
+    `/api/radar/contractors/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportRadarContractorsQueryOptions = <TData = Awaited<ReturnType<typeof exportRadarContractors>>, TError = ErrorType<void>>(params?: ExportRadarContractorsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportRadarContractors>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportRadarContractorsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportRadarContractors>>> = ({ signal }) => exportRadarContractors(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportRadarContractors>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportRadarContractorsQueryResult = NonNullable<Awaited<ReturnType<typeof exportRadarContractors>>>
+export type ExportRadarContractorsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Download a deduplicated public-business prospect list, never sends messages
+ */
+
+export function useExportRadarContractors<TData = Awaited<ReturnType<typeof exportRadarContractors>>, TError = ErrorType<void>>(
+ params?: ExportRadarContractorsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportRadarContractors>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportRadarContractorsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getAutomateConstructionRadarUrl = () => {
 

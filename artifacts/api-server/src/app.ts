@@ -7,6 +7,7 @@ import { publicPortfolioRouter } from "./routes/portfolio";
 import { publicSeoRouter } from "./routes/seo";
 import { logger } from "./lib/logger";
 import { redirectMiddleware } from "./middleware/redirectMiddleware";
+import { WebhookHandlers } from "./lib/wholesaleStripe";
 
 // ── CORS origin allowlist ──────────────────────────────────────────────────
 //
@@ -104,7 +105,7 @@ app.use(
         return {
           id: req.id,
           method: req.method,
-          url: req.url?.split("?")[0],
+          url: req.url?.split("?")[0]?.replace(/(\/wholesale\/orders\/)[^/]+/, "$1[private]"),
         };
       },
       res(res) {
@@ -122,6 +123,18 @@ app.use((error: unknown, _req: express.Request, res: express.Response, next: exp
     return;
   }
   next(error);
+});
+
+// Ornament image analysis accepts an inline image. Parse only this endpoint
+app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res): Promise<void> => {
+  const signature = req.headers["stripe-signature"];
+  if (typeof signature !== "string") { res.status(400).json({ error: "Missing Stripe signature" }); return; }
+  try {
+    await WebhookHandlers.processWebhook(req.body as Buffer, signature);
+    res.json({ received: true });
+  } catch {
+    res.status(400).json({ error: "Invalid Stripe event" });
+  }
 });
 
 // Ornament image analysis accepts an inline image. Parse only this endpoint

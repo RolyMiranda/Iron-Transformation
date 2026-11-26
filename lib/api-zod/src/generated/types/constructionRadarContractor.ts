@@ -31,4 +31,11 @@ export interface ConstructionRadarContractor {
   automationDetail?: string;
   /** @nullable */
   draftCampaignId?: number | null;
+  jurisdictionIds?: string[];
+  jurisdictions?: string[];
+  /** @nullable */
+  contactCheckedAt?: string | null;
+  consentStatus?: string;
+  /** @nullable */
+  latestPermitAt?: string | null;
 }

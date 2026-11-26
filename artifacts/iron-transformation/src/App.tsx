@@ -100,6 +100,9 @@ import CallIntentModal from '@/components/CallIntentModal';
 const MaintenancePage = lazy(() => import('@/pages/MaintenancePage'));
 const Search = lazy(() => import('@/pages/Search'));
 const BulkOrnamentOrder = lazy(() => import('@/pages/BulkOrnamentOrder'));
+const Wholesale = lazy(() => import('@/pages/Wholesale'));
+const WholesaleTracking = lazy(() => import('@/pages/WholesaleTracking'));
+const AdminWholesale = lazy(() => import('@/pages/admin/AdminWholesale'));
 const RegionalLandingPage = lazy(() => import('@/pages/RegionalLandingPage'));
 const ScheduleAppointment = lazy(() => import('@/pages/ScheduleAppointment'));
 
@@ -152,6 +155,8 @@ function AdminQuotesView() {
 }
 
 const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: string }) => {
+  // Buyer bearer links must not mount public analytics or conversion widgets.
+  if (path === "/wholesale/order") return <>{children}</>;
   if (path.startsWith('/admin')) {
     return <AdminLayout>{children}</AdminLayout>;
   }
@@ -235,6 +240,9 @@ function Router() {
       </Route>
       <Route path="/admin/orders">
         {() => <LayoutWrapper path="/admin"><AdminOrders /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/wholesale">
+        {() => <LayoutWrapper path="/admin"><AdminWholesale /></LayoutWrapper>}
       </Route>
       <Route path="/admin/production-colors">
         {() => <LayoutWrapper path="/admin"><AdminProductionColors /></LayoutWrapper>}
@@ -363,6 +371,12 @@ function Router() {
       </Route>
       <Route path="/ornament-bulk-order">
         {() => <LayoutWrapper path="/ornament-bulk-order"><BulkOrnamentOrder /></LayoutWrapper>}
+      </Route>
+      <Route path="/wholesale">
+        {() => <LayoutWrapper path="/wholesale"><Wholesale /></LayoutWrapper>}
+      </Route>
+      <Route path="/wholesale/order/:token">
+        {() => <LayoutWrapper path="/wholesale/order"><WholesaleTracking /></LayoutWrapper>}
       </Route>
       <Route path="/catalog/:slug">
         {() => <LayoutWrapper path="/catalog"><ShopAvailabilityGate><ProductDetail /></ShopAvailabilityGate></LayoutWrapper>}
@@ -507,7 +521,7 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [status, setStatus] = useState<MaintenanceStatus | null>(null);
   const isAdmin = location === "/admin" || location.startsWith("/admin/");
-  const isClientUpload = location.startsWith("/project-upload/");
+  const isClientUpload = location.startsWith("/project-upload/") || location.startsWith("/wholesale/order/");
   const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
   useEffect(() => {
@@ -541,7 +555,7 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
 function GlobalOverlays() {
   const [location] = useLocation();
   const path = location.split("?")[0].replace(/\/+$/, "") || "/";
-  if (path === "/virtual-showroom" || location.startsWith("/project-upload/") || location === "/book" || location.startsWith("/schedule/")) return null;
+  if (path === "/virtual-showroom" || location.startsWith("/project-upload/") || location.startsWith("/wholesale/order/") || location === "/book" || location.startsWith("/schedule/")) return null;
   return (
     <>
       <CookieConsent />

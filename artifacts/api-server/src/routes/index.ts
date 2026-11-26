@@ -56,7 +56,9 @@ import installationsRouter from "./installations";
 import showroomRouter from "./showroom";
 import constructionRadarRouter from "./constructionRadar";
 
+import wholesaleRouter from "./wholesale";
 const router: IRouter = Router();
+router.use(wholesaleRouter);
 
 router.use(heroRouter);
 router.use(homeGalleryRouter);

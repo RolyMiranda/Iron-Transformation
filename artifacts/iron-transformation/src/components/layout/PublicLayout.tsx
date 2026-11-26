@@ -281,11 +281,11 @@ export default function PublicLayout({ children, immersive = false }: { children
     }
     if (anchor) anchor.scrollIntoView({ behavior: "instant", block: "start" });
     else window.scrollTo({ top: 0, behavior: "instant" });
-    trackEvent("page_view");
+    if (!location.startsWith("/wholesale/order/")) trackEvent("page_view");
   }, [location]);
 
   useEffect(() => {
-    if (!analyticsConsent) return;
+    if (!analyticsConsent || location.startsWith("/wholesale/order/")) return;
     let stopped = false;
     const sendPresence = () => {
       if (!stopped) void sendVisitorPresence(location);
@@ -733,6 +733,7 @@ export default function PublicLayout({ children, immersive = false }: { children
                  <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
                 <li><Link href="/services" className="hover:text-primary transition-colors">{t("nav.serviceAreas")}</Link></li>
                 {shopEnabled && <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>}
+                <li><Link href="/wholesale" className="hover:text-primary transition-colors" data-testid="link-footer-wholesale">{i18n.language?.startsWith("es") ? "Ornamentos al por mayor" : "Wholesale ornaments"}</Link></li>
                   {PRODUCT_CATALOG_DOWNLOADS.map((catalog) => (
                     <li key={catalog.id}>
                       <a

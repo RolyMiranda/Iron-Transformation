@@ -160,6 +160,27 @@ export interface ConstructionRadarContractor {
   automationDetail?: string;
   /** @nullable */
   draftCampaignId?: number | null;
+  jurisdictionIds?: string[];
+  jurisdictions?: string[];
+  /** @nullable */
+  contactCheckedAt?: string | null;
+  consentStatus?: string;
+  /** @nullable */
+  latestPermitAt?: string | null;
+}
+
+export interface RadarAutomationSummary {
+  eligible: number;
+  pending: number;
+  searching: number;
+  processed: number;
+  linked: number;
+  notFound: number;
+  blocked: number;
+  companies: number;
+  withEmail: number;
+  withPhone: number;
+  withBoth: number;
 }
 
 export interface ConstructionRadarRun {
@@ -182,6 +203,7 @@ export interface ConstructionRadarOverview {
   settings: ConstructionRadarSettings;
   running: boolean;
   automating?: boolean;
+  automationSummary?: RadarAutomationSummary;
   limitations: string[];
 }
 
@@ -4775,6 +4797,288 @@ export interface AdminGateDesignerDesignList {
 export interface AdminGateDesignerDesignResponse {
   design: AdminGateDesignerDesign;
 }
+
+export interface WholesalePrice {
+  id: string;
+  /** Price per pack in USD cents */
+  amount: number;
+  packUnits: number;
+  minimumUnits: number;
+}
+
+export interface WholesaleVariant {
+  id: string;
+  modelKey: string;
+  sku: string;
+  name: string;
+  nameEs: string;
+  description: string;
+  descriptionEs: string;
+  material: string;
+  dimensions: string;
+  weightOz: number;
+  minutesPerUnit: number;
+  images: string[];
+  active: boolean;
+  /** @nullable */
+  technicalSheetId: number | null;
+  publicDownloadUrl: string;
+  prices: WholesalePrice[];
+}
+
+export interface WholesaleConfig {
+  enabled: boolean;
+  dailyMinutes: number;
+  workdays: number[];
+  holidays: string[];
+  finishDays: number;
+  safetyDays: number;
+  pickupAddress: string;
+  pickupHours: string;
+  /** @nullable */
+  taxBasisPoints: number | null;
+  taxApproved: boolean;
+  policiesApproved: boolean;
+  policyEn: string;
+  policyEs: string;
+  catalogApproved: boolean;
+}
+
+export interface WholesaleCartItem {
+  /** @minLength 1 */
+  variantId: string;
+  /**
+     * @minimum 1
+     * @maximum 10000
+     */
+  packUnits: number;
+  /**
+     * @minimum 1
+     * @maximum 10000
+     */
+  quantity: number;
+}
+
+export interface WholesaleCartInput {
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: WholesaleCartItem[];
+}
+
+export interface WholesaleLine {
+  variantId: string;
+  sku: string;
+  name: string;
+  priceId: string;
+  quantity: number;
+  packUnits: number;
+  units: number;
+  unitAmount: number;
+  amount: number;
+  minutes: number;
+}
+
+export interface WholesaleEstimate {
+  lines: WholesaleLine[];
+  subtotal: number;
+  tax: number;
+  total: number;
+  minutes: number;
+  promisedDate: string;
+  estimateKey: string;
+  pickupAddress: string;
+  pickupHours: string;
+  policyEn: string;
+  policyEs: string;
+  testMode: boolean;
+}
+
+export type WholesaleCheckoutInput = WholesaleCartInput & {
+  /**
+     * @minLength 2
+     * @maxLength 150
+     */
+  name: string;
+  /**
+     * @minLength 3
+     * @maxLength 254
+     */
+  email: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  phone: string;
+  /**
+     * @minLength 16
+     * @maxLength 100
+     */
+  reference: string;
+  estimateKey: string;
+  acceptedPolicy: boolean;
+};
+
+export interface WholesaleCheckout {
+  url: string;
+  token: string;
+  orderNumber: string;
+}
+
+export interface WholesaleEvent {
+  status: string;
+  at: string;
+  actor: string;
+}
+
+export interface WholesaleTracking {
+  orderNumber: string;
+  status: string;
+  promisedDate: string;
+  total: number;
+  lines: WholesaleLine[];
+  pickupAddress: string;
+  pickupHours: string;
+  /** @nullable */
+  invoiceUrl: string | null;
+  history: WholesaleEvent[];
+}
+
+export interface WholesaleCatalog {
+  variants: WholesaleVariant[];
+  purchasable: boolean;
+  testMode: boolean;
+  blockers: string[];
+  pickupAddress: string;
+  pickupHours: string;
+  policyEn: string;
+  policyEs: string;
+}
+
+export type WholesaleOrder = WholesaleTracking & ({
+  id: string;
+  unifiedOrderId: number;
+  name: string;
+  email: string;
+  phone: string;
+  createdAt: string;
+  /** @nullable */
+  recipientName: string | null;
+  /** @nullable */
+  signaturePath: string | null;
+  emailErrors: string[];
+  version: number;
+});
+
+export interface WholesaleBatch {
+  sku: string;
+  name: string;
+  units: number;
+  minutes: number;
+  orders: string[];
+}
+
+export interface WholesaleSheet {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface WholesaleAdmin {
+  config: WholesaleConfig;
+  configVersion: number;
+  variants: WholesaleVariant[];
+  orders: WholesaleOrder[];
+  batches: WholesaleBatch[];
+  blockers: string[];
+  stripeReady: boolean;
+  /** @nullable */
+  stripeError: string | null;
+  sheets: WholesaleSheet[];
+}
+
+export interface WholesalePoint {
+  /**
+     * @minimum 0
+     * @maximum 600
+     */
+  x: number;
+  /**
+     * @minimum 0
+     * @maximum 200
+     */
+  y: number;
+}
+
+export type WholesaleAdminInputAction = typeof WholesaleAdminInputAction[keyof typeof WholesaleAdminInputAction];
+
+
+export const WholesaleAdminInputAction = {
+  save_config: 'save_config',
+  save_variant: 'save_variant',
+  transition: 'transition',
+  refund: 'refund',
+  retry_email: 'retry_email',
+  reconcile: 'reconcile',
+} as const;
+
+export type WholesaleAdminInputNextStatus = typeof WholesaleAdminInputNextStatus[keyof typeof WholesaleAdminInputNextStatus];
+
+
+export const WholesaleAdminInputNextStatus = {
+  manufacturing: 'manufacturing',
+  ready: 'ready',
+  collected: 'collected',
+  cancelled: 'cancelled',
+} as const;
+
+export interface WholesaleAdminInput {
+  action: WholesaleAdminInputAction;
+  config?: WholesaleConfig;
+  configVersion?: number;
+  variant?: WholesaleVariant;
+  orderId?: string;
+  version?: number;
+  nextStatus?: WholesaleAdminInputNextStatus;
+  /** @maxLength 150 */
+  recipientName?: string;
+  /** @maxItems 2000 */
+  signature?: WholesalePoint[];
+}
+
+export interface WholesaleActionResult {
+  ok: boolean;
+  message: string;
+}
+
+export type ExportRadarContractorsParams = {
+/**
+ * @maxLength 40
+ */
+jurisdiction?: string;
+contact?: ExportRadarContractorsContact;
+/**
+ * @maxLength 200
+ */
+q?: string;
+/**
+ * @maxLength 6000
+ * @pattern ^[0-9,]*$
+ */
+ids?: string;
+};
+
+export type ExportRadarContractorsContact = typeof ExportRadarContractorsContact[keyof typeof ExportRadarContractorsContact];
+
+
+export const ExportRadarContractorsContact = {
+  all: 'all',
+  email: 'email',
+  phone: 'phone',
+  both: 'both',
+  missing: 'missing',
+} as const;
 
 export type UnreadAdminOperationsNotification200 = { [key: string]: unknown };
 
