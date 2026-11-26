@@ -18,5 +18,6 @@ export interface ConstructionRadarOverview {
   runs: ConstructionRadarRun[];
   settings: ConstructionRadarSettings;
   running: boolean;
+  automating?: boolean;
   limitations: string[];
 }

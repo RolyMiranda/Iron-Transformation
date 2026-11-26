@@ -8,7 +8,15 @@
 - Correo: reutiliza el proveedor configurado del sitio; no instala otro proveedor.
 - Tablas `radar_*` aditivas; el sistema no reemplaza cotizaciones, contactos ni campañas.
 
-## Cobertura verificada el 25 de noviembre de 2026
+## Cobertura y selección
+
+La vista inicial muestra únicamente **Oportunidades Iron**: exteriores compatibles (portones, barandales, cercas, balcones y estructuras exteriores) o edificios/viviendas nuevos. Se excluyen piscinas, techos, interiores e instalaciones técnicas. Un edificio nuevo puede mencionar una piscina en otro permiso sin que eso convierta la obra entera en una remodelación de piscina. Los ejemplos impresos dentro del nombre genérico de un tipo de permiso no se confunden con su descripción real.
+
+Los casos sin alcance suficiente quedan en **Alcance por confirmar**, sin contacto automático. Los descartados se conservan y pueden consultarse; no se borra su historial ni la revisión del administrador. Un valor no publicado no equivale a cero ni descarta una oportunidad. El total declarado de la construcción no se presenta como presupuesto de herrería.
+
+Las reglas obligatorias se aplican al historial, a nuevas sincronizaciones y antes de buscar contratistas. La IA solo puede ajustar ligeramente el puntaje de una obra ya compatible; no puede recuperar piscinas/techos ni cambiar el alcance obligatorio.
+
+### Cobertura verificada
 
 | Jurisdicción | Conector | Limitación |
 | --- | --- | --- |
@@ -16,7 +24,7 @@
 | Hillsborough County | ArcGIS oficial, RegulatoryZoning/3 | La consulta de 90 días no devolvió permisos válidos. Existen fechas anómalas futuras que se excluyen. No representa cobertura reciente confirmada. |
 | City of Lakeland | Development Tracker oficial, IMS_Projects_Permits/6 | Proyectos/permisos; fecha de solicitud. Se omite el solicitante porque puede ser propietario. |
 | Pinellas County | Accela público PINELLAS, búsqueda + Export2CSV | Fecha de solicitud, no emisión. Solo autoridad del condado, no todos los municipios. Sin presupuesto ni coordenadas. |
-| City of Clearwater | Reporte SSRS oficial Issued Construction Permits | Fecha de emisión; el reporte solo incluye valor de construcción mayor que $0. Se descartan todas las columnas de identidad. Sin coordenadas. |
+| City of Clearwater | Reporte SSRS oficial Issued Construction Permits | Fecha de emisión; solo valor mayor que $0. El recolector omite identidad; una búsqueda separada lee únicamente empresas en el bloque Contractor. Sin coordenadas. |
 | City of St. Petersburg | Bloqueado, no automatizado | Click2Gov presenta anti-bot. Property Appraiser ofrece RP_PERMITS actual por navegador, pero su endpoint devuelve HTTP 403 desde el servidor. Requiere exportaciones oficiales o acceso autorizado. No sustituirlo por la ciudad postal de un permiso del condado. |
 | Polk County | Accela público POLKCO, búsqueda + Export2CSV | Fecha de solicitud; se excluyen borradores, búsquedas y registros de licencias. Sin presupuesto ni coordenadas. |
 
@@ -46,6 +54,7 @@ La clasificación por reglas se guarda antes de solicitar IA. Se intenta enrique
 
 Mientras el servidor está activo:
 
+- Cada diez minutos se reclasifican entradas nuevas y se procesan cinco oportunidades para identificar empresa/contacto. El botón manual procesa hasta diez. Errores o casos sin evidencia se reintentan después de un día, no en cada carga de pantalla.
 - Entre las 02:00 y las 07:00 de America/New_York se intenta una ejecución nocturna diaria.
 - Entre las 07:00 y las 08:00 se prepara el resumen interno.
 - Se conserva el registro de ejecuciones y errores.
@@ -67,13 +76,31 @@ node dist/radar-nightly.mjs --manual --sources=pinellas,clearwater,polk
 
 La opción de fuentes es interna del comando, no una URL arbitraria aceptada del navegador.
 
+Clasificación y búsqueda sin volver a descargar todos los permisos:
+
+```sh
+cd artifacts/api-server
+node build-radar.mjs
+node dist/radar-nightly.mjs --classify-only
+node dist/radar-nightly.mjs --qualify
+node dist/radar-nightly.mjs --verify-automation
+```
+
+La última opción prueba borradores, consentimiento, idempotencia y conservación de ediciones en una transacción que siempre se revierte; nunca envía correos.
+
 Para operación independiente del proceso web, un programador de tareas autorizado debe ejecutar el primer comando a las 02:00 y el segundo a las 07:00, ambos en America/New_York, con la configuración del mismo entorno. Ese programador externo **no se ha desplegado ni contratado automáticamente**.
 
 Los avisos internos utilizan el correo ya configurado hacia Sales, no destinatarios de campañas. La bandeja durable evita volver a preparar el mismo aviso. Se reintenta un máximo de tres veces con la misma clave de idempotencia. Dos ejecuciones nocturnas de fechas distintas que fallen para la misma fuente generan aviso; no se confunden dos clics manuales con dos noches. La entrega efectiva necesita un proveedor y remitente operativos. No se envían correos como parte de las pruebas de desarrollo.
 
 ## Empresas y campañas
 
-Las fuentes habilitadas no proporcionan una relación verificable con contratistas licenciados. No se transforma automáticamente el nombre de solicitante en un contacto.
+La identificación automática consulta las empresas de los profesionales en Accela y prioriza licencias generales sobre especialidades exteriores; no toma al primer profesional, que puede ser de aire acondicionado. El nombre empresarial se separa del calificador personal y su correo. Clearwater utiliza únicamente el bloque Contractor. Nunca se usa al propietario o solicitante. Una empresa con teléfono pero licencia no publicada queda expresamente pendiente; no se inventa un número ni se afirma vigencia de licencia/seguro.
+
+La búsqueda comercial propone el sitio de la empresa con la IA ya integrada y comprueba su identidad contra licencia publicada o nombre empresarial más teléfono del permiso. Solo extrae buzones comerciales publicados en el mismo dominio; no adivina correos ni recoge buzones personales. Las conexiones HTTPS restringen IPs privadas, fijan DNS y revalidan redirecciones. Cada firma se consulta como máximo una vez por día, también cuando falla. El panel ofrece fuente, teléfono y un guion de primer contacto.
+
+Cuando existe correo, prepara un borrador individual con referencia al permiso en Marketing por correo. El mismo borrador se reutiliza sin sobrescribir ediciones del administrador; si se elimina, no se recrea automáticamente. Los contactos nuevos entran con consentimiento desconocido y se preserva cualquier baja previa. **La automatización no envía, no programa envíos y no realiza llamadas.** La revisión y permisos del sistema de correo existente siguen siendo obligatorios.
+
+Las fuentes que no publican una relación empresarial comprobable quedan pendientes; no se transforma el nombre del solicitante en un contacto.
 
 Se puede vincular una empresa con licencia, buzón comercial general, fuente HTTPS y confirmación administrativa. La licencia es la clave para evitar fusiones por nombres parecidos. Esto es una revisión humana; **no es una verificación automática de DBPR**.
 
@@ -86,9 +113,9 @@ Seleccionar empresas y crear campaña genera un único borrador con destinatario
 El módulo básico de consulta y gestión es utilizable, pero el documento completo no está terminado:
 
 - Resolver el acceso autorizado o importar los reportes oficiales de St. Petersburg y obtener una fuente reciente de Hillsborough.
-- Enriquecimiento automático de licencias y contactos con procedencia y revisión cada 90 días.
+- Ampliar la identificación empresarial a fuentes que no publican un contratista comprobable y añadir revisión periódica de vigencia de licencias.
 - Verificación real de entregabilidad sin confundirla con sintaxis, DNS o aceptación por el proveedor de envío.
-- Borradores individuales IA revisables con referencias verificables a las obras y aprobación de secuencias.
+- Ampliar los borradores individuales revisables a variantes editoriales IA y aprobación de secuencias.
 - Secuencias a los días 4 y 10 y tareas idempotentes de llamada.
 - Reportes de clics/segmentos y atribución verificable a cotizaciones y proyectos ganados.
 - Activar un programador independiente en el entorno autorizado.

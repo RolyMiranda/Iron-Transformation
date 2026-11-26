@@ -126,5 +126,7 @@
 - [Contratos de salida de visión](vision-output-contracts.md) — esquemas Gemini simples; validación estricta en servidor y esquema explícito en el prompt de proveedores alternos.
 - [DNS y Google Tag Gateway](cloudflare-tag-gateway.md) — GoDaddy dirige el dominio a Replit; migrar solo tras verificar los registros de correo y cada ruta de medición.
 - [Aprendizaje revisado de Mía y los pines](ai-learning.md) — Mía usa notas por audiencia; el analizador visual aprende de asignaciones manuales aprobadas, sin reentrenar pesos.
-- [Servicios de Radar de Obras](radar-obras-services.md) — usar el correo integrado y un mapa gratuito con Leaflet/OpenStreetMap, sin exigir Google Maps ni otro proveedor.
+- [Servicios y alcance de Radar](radar-obras-services.md) — correo integrado, mapa gratuito y solo exteriores o construcciones nuevas; excluir piscinas y techos.
 - [Vigencia de fuentes de Radar](radar-source-freshness.md) — una consulta exitosa no prueba datos actuales; distinguir autoridad emisora, ciudad postal y carga manual.
+- [Contratistas de Radar](radar-contractor-evidence.md) — el primer profesional de Accela puede ser HVAC; separar empresa, calificador personal y especialidad antes de vincular.
+- [Modelo mayorista de ornamentos](wholesale-business-model.md) — línea solicitada de fabricación tras el pago, separada de las reservas existentes y de los proyectos con visita.

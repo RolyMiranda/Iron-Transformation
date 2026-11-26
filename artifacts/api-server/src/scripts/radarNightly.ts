@@ -3,10 +3,18 @@ import { runStartupMigrations } from "../lib/migrate";
 import { runConstructionRadar } from "../lib/constructionRadar";
 import { logger } from "../lib/logger";
 import { queueRadarDailySummary, deliverRadarNotices } from "../lib/constructionRadarNotices";
+import { reclassifyRadarWorks, runRadarAutomation } from "../lib/radarAutomation";
+import { verifyRadarAutomation } from "./radarAutomationCheck";
 
 try {
   await runStartupMigrations();
-  if(process.argv.includes("--summary")) {
+  if(process.argv.includes("--verify-automation")) {
+    logger.info({result:await verifyRadarAutomation()},"Radar automation safety checks passed");
+  } else if(process.argv.includes("--classify-only")) {
+    logger.info({result:await reclassifyRadarWorks(true)},"Iron opportunity classification finished");
+  } else if(process.argv.includes("--qualify")) {
+    logger.info({result:await runRadarAutomation(false,3)},"Radar business discovery finished");
+  } else if(process.argv.includes("--summary")) {
     await queueRadarDailySummary();
     await deliverRadarNotices();
     logger.info("Construction Radar summary processing finished");

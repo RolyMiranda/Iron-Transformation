@@ -8,6 +8,7 @@ import { adminAuth } from "../middleware/adminAuth";
 import { radarIsRunning, runConstructionRadar, seedRadarSources } from "../lib/constructionRadar";
 import { logger } from "../lib/logger";
 import { radarSources } from "../lib/constructionRadarSources";
+import { ensureRadarMarketingContact, radarAutomationIsRunning, runRadarAutomation } from "../lib/radarAutomation";
 async function connectRadarClient() { return pool.connect(); }
 type PoolClient = Awaited<ReturnType<typeof connectRadarClient>>;
 
@@ -24,12 +25,14 @@ async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
 const iso = (value: Date | string | null) => value ? new Date(value).toISOString() : null;
 router.get("/radar/overview", async (_req, res): Promise<void> => {
   await seedRadarSources();
-  const [works, contractors, sources, runs, settings, running] = await Promise.all([
-    pool.query(`SELECT w.*,j.name AS jurisdiction,c.name AS contractor_name FROM radar_works w
+  const [works, contractors, sources, runs, settings, running, automating] = await Promise.all([
+    pool.query(`SELECT w.*,j.name AS jurisdiction,c.name AS contractor_name,
+      EXISTS(SELECT 1 FROM marketing_campaigns WHERE id=c.outreach_campaign_id) AS draft_exists FROM radar_works w
       JOIN radar_jurisdictions j ON j.id=w.jurisdiction_id LEFT JOIN radar_contractors c ON c.id=w.contractor_id
       WHERE w.issued_at >= NOW()-INTERVAL '90 days' ORDER BY w.issued_at DESC,w.id DESC`),
-    pool.query(`SELECT c.*,COUNT(w.id) FILTER (WHERE w.status !~* 'final|closed|complete|expired|cancel' AND w.feedback<>'irrelevant')::int AS active_works,
-      COALESCE(ROUND(AVG(w.score) FILTER (WHERE w.feedback<>'irrelevant')),0)::int AS average_score
+    pool.query(`SELECT c.*,COUNT(w.id) FILTER (WHERE w.opportunity_status='eligible' AND w.feedback<>'irrelevant')::int AS active_works,
+      COALESCE(ROUND(AVG(w.score) FILTER (WHERE w.opportunity_status='eligible' AND w.feedback<>'irrelevant')),0)::int AS average_score,
+      (SELECT id FROM marketing_campaigns WHERE id=c.outreach_campaign_id) AS draft_campaign_id
       FROM radar_contractors c LEFT JOIN radar_works w ON w.contractor_id=c.id AND w.issued_at>=NOW()-INTERVAL '90 days'
       GROUP BY c.id ORDER BY COUNT(w.id)*COALESCE(AVG(w.score),0) DESC,c.id`),
     pool.query(`SELECT j.*,COUNT(w.id)::int AS record_count FROM radar_jurisdictions j
@@ -37,6 +40,7 @@ router.get("/radar/overview", async (_req, res): Promise<void> => {
     pool.query("SELECT * FROM radar_runs ORDER BY id DESC LIMIT 20"),
     pool.query("SELECT * FROM radar_settings WHERE id=1"),
     radarIsRunning(),
+    radarAutomationIsRunning(),
   ]);
   const s = settings.rows[0];
   res.json(GetConstructionRadarResponse.parse({
@@ -45,11 +49,15 @@ router.get("/radar/overview", async (_req, res): Promise<void> => {
       address:w.address,city:w.city,type:w.type,description:w.description,status:w.status,sourceUrl:w.source_url,
       issuedAt:iso(w.issued_at),value:w.value,lat:w.lat,lng:w.lng,score:w.score,reason:w.reason,category:w.category,
       feedback:w.feedback,classificationMethod:w.classification_method,contractorId:w.contractor_id,contractorName:w.contractor_name,
+      opportunityStatus:w.opportunity_status,automationStatus:w.automation_status==="draft_ready"&&!w.draft_exists?"identified":w.automation_status,
+      automationDetail:w.automation_status==="draft_ready"&&!w.draft_exists?"El borrador anterior ya no está disponible; no se recrea automáticamente.":w.automation_detail,
+      automationAttemptedAt:iso(w.automation_attempted_at),
     })),
     contractors: contractors.rows.map(c => ({
       id:c.id,name:c.name,license:c.license,city:c.city,email:c.email,phone:c.phone,website:c.website,status:c.status,
       activeWorks:c.active_works,averageScore:c.average_score,leadValue:c.active_works*c.average_score,
       sourceUrl:c.source_url,emailVerified:c.email_verified,crmLeadId:c.crm_lead_id,
+      contactSourceUrl:c.contact_source_url,automationDetail:c.automation_detail,draftCampaignId:c.draft_campaign_id,
     })),
     sources:sources.rows.map(j => ({id:j.id,name:j.name,sourceUrl:j.source_url,coverage:j.coverage,status:j.status,
       detail:j.detail,failures:j.failures,lastAttemptAt:iso(j.last_attempt_at),lastSuccessAt:iso(j.last_success_at),
@@ -57,18 +65,23 @@ router.get("/radar/overview", async (_req, res): Promise<void> => {
     runs:runs.rows.map(r => ({id:r.id,status:r.status,startedAt:iso(r.started_at),finishedAt:iso(r.finished_at),
       readCount:r.read_count,newCount:r.new_count,errorCount:r.error_count,detail:r.detail})),
     settings:{minimumValue:s.minimum_value,minimumScore:s.minimum_score,prompt:s.prompt,promptVersion:s.prompt_version,nightlyEnabled:s.nightly_enabled},
-    running,
+    running,automating,
     limitations:[
       `Conectores configurados: ${radarSources.filter(s => s.endpoint).length} de ${radarSources.length}. ${radarSources.some(s => !s.endpoint) ? `Pendiente de conexión automática: ${radarSources.filter(s => !s.endpoint).map(s => s.name).join(", ")}.` : "Todas las jurisdicciones tienen conector."} Consulta el estado de cada fuente: una consulta exitosa no garantiza permisos recientes.`,
       "Ventana de consulta y reconciliación: últimos 90 días. Tampa, Lakeland, Pinellas y Polk usan fecha de solicitud; Clearwater usa emisión y solo valores de construcción mayores que $0.",
       "Los reportes de Pinellas, Polk y Clearwater no incluyen coordenadas: aparecen en el listado, no como pines inventados. El filtro por mapa o área excluye los permisos sin ubicación.",
-      "Las fuentes disponibles no identifican contratistas con licencia. Se deben vincular empresas verificadas manualmente; nunca se usa el solicitante o propietario como contratista.",
-      "La puntuación muestra si se obtuvo por IA o reglas. Un campo no publicado permanece vacío.",
-      "No hay verificación externa de entregabilidad ni enriquecimiento automático de licencia/contactos. Los emails permanecen sin verificar.",
-      "Crear una campaña produce un borrador en tu sistema de correo; no envía ni concede consentimiento. La personalización individual y secuencias de 4/10 días aún no están habilitadas en Radar.",
+      "Selección automática: solo exteriores compatibles con Iron y construcciones nuevas. Piscinas, techos, interiores e instalaciones técnicas quedan fuera. Los casos ambiguos se separan para revisión.",
+      "Se busca la empresa en el bloque de contratistas del permiso oficial; nunca se asignan propietarios o solicitantes. Fuentes bloqueadas y licencias no publicadas quedan señaladas, sin inventar datos.",
+      "Los contactos se buscan en sitios comerciales con identidad comprobable. Publicado no significa entregabilidad verificada ni permiso para campañas.",
+      "La automatización prepara borradores personalizados en el correo integrado, sin enviarlos, hacer llamadas ni cambiar consentimiento o bajas. Los seguimientos automáticos de 4/10 días no están activados.",
       "La tarea nocturna funciona mientras el servidor está activo. Existe comando independiente; un despliegue programado externo aún no está configurado.",
     ],
   }));
+});
+router.post("/radar/automation",async(_req,res):Promise<void>=>{
+  if(await radarAutomationIsRunning()){res.status(409).json({error:"La selección y búsqueda de empresas ya está en marcha."});return;}
+  void runRadarAutomation(true,10).catch(err=>logger.error({err},"Manual Radar qualification failed"));
+  res.status(202).json({message:"Reclasificación y búsqueda iniciadas. Se procesan hasta diez oportunidades por lote; el resto continúa automáticamente. No se envían mensajes."});
 });
 router.post("/radar/sync", async (_req, res): Promise<void> => {
   if (await radarIsRunning()) { res.status(409).json({error:"La recolección ya está en ejecución."}); return; }
@@ -117,7 +130,8 @@ router.put("/radar/obras/:id/contratista", async (req, res): Promise<void> => {
           [d.name.trim(),license,d.email?.trim().toLowerCase() || null,d.phone || null,d.website || null,d.city || "",d.sourceUrl]);
         contractor = created.rows[0];
       }
-      await client.query("UPDATE radar_works SET contractor_id=$2 WHERE id=$1",[req.params.id,contractor.id]);
+      await client.query(`UPDATE radar_works SET contractor_id=$2,automation_status='identified',
+        automation_detail='Empresa vinculada manualmente; contacto comercial por comprobar.',automation_attempted_at=NULL WHERE id=$1`,[req.params.id,contractor.id]);
       return contractor.id;
     });
     res.json({message:"Empresa vinculada a la obra.",id});
@@ -145,16 +159,7 @@ router.patch("/radar/contratistas/:id", async (req, res): Promise<void> => {
   }
 });
 async function transferToCrm(client: PoolClient,id:number) {
-  const { rows:[c] }=await client.query("SELECT * FROM radar_contractors WHERE id=$1 FOR UPDATE",[id]);
-  if (!c) throw new RadarError("Contratista no encontrado.",404);
-  if (!c.email) throw new RadarError(`Añade el correo comercial de ${c.name} antes de transferirlo.`);
-  const email=c.email.trim().toLowerCase();
-  const { rows:[contact] }=await client.query(`INSERT INTO marketing_contacts(email,name,company,phone,city,source,source_url,notes)
-    VALUES($1,$2,$2,$3,$4,'construction_radar',$5,$6)
-    ON CONFLICT(email) DO UPDATE SET updated_at=marketing_contacts.updated_at RETURNING id`,
-    [email,c.name,c.phone,c.city,c.source_url,`Radar de Obras. Licencia ${c.license}. Sin consentimiento de campaña ni entregabilidad verificada.`]);
-  await client.query("UPDATE radar_contractors SET crm_lead_id=$2 WHERE id=$1",[id,contact.id]);
-  return contact.id as number;
+  try{return await ensureRadarMarketingContact(client,id);}catch(err){throw new RadarError(err instanceof Error?err.message:"Empresa inválida.");}
 }
 router.post("/radar/contratistas/:id/crm",async(req,res):Promise<void>=>{
   if (!validId(req.params.id)) {res.status(400).json({error:"Contratista inválido."});return;}
@@ -170,6 +175,7 @@ router.patch("/radar/settings",async(req,res):Promise<void>=>{
   await pool.query(`UPDATE radar_settings SET minimum_value=$1,minimum_score=$2,prompt_version=CASE WHEN prompt<>$3 OR minimum_value<>$1
     THEN prompt_version+1 ELSE prompt_version END,prompt=$3,nightly_enabled=$4 WHERE id=1`,
     [d.minimumValue,d.minimumScore,d.prompt,d.nightlyEnabled]);
+  await pool.query("UPDATE radar_works SET rules_version=''");
   res.json({message:"Configuración guardada. Se aplicará en la siguiente recolección."});
 });
 router.post("/radar/campaigns",async(req,res):Promise<void>=>{

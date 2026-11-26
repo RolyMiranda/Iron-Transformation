@@ -34,4 +34,9 @@ export interface ConstructionRadarWork {
   contractorId?: number | null;
   /** @nullable */
   contractorName?: string | null;
+  opportunityStatus?: string;
+  automationStatus?: string;
+  automationDetail?: string;
+  /** @nullable */
+  automationAttemptedAt?: string | null;
 }

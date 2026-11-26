@@ -41,16 +41,17 @@ export function normalizeReportPermit(row: Record<string, string>, source: "pine
 }
 
 /** Session cookies/ASP.NET state only live in memory for this public report request. */
-class PublicReportSession {
+export class PublicReportSession {
   private cookies = new Map<string, string>();
+  lastUrl: string | undefined;
   private readonly url: string;
   constructor(url: string) { this.url = url; }
-  async request(target = this.url, body?: URLSearchParams): Promise<string> {
+  async request(target = this.url, body?: URLSearchParams, redirects=0): Promise<string> {
     if (new URL(target).origin !== new URL(this.url).origin) throw new Error("El reporte intentó salir del portal oficial.");
     const origin = new URL(this.url).origin;
     await paceReportRequest(origin);
     let r = await fetch(target, {
-      method: body ? "POST" : "GET", body, redirect: "error",
+      method: body ? "POST" : "GET", body, redirect: "manual",
       headers: { Referer: this.url, Origin: new URL(this.url).origin,
         Cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "),
         ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
@@ -67,18 +68,27 @@ class PublicReportSession {
       if (wait > 180) throw new Error(`Portal limitado: reintentar después de ${Math.ceil(wait)} segundos.`);
       await paceReportRequest(origin);
       r = await fetch(target, {
-        method: body ? "POST" : "GET", body, redirect: "error",
+        method: body ? "POST" : "GET", body, redirect: "manual",
         headers: { Referer: this.url, Origin: origin,
           Cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "),
           ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
         signal: AbortSignal.timeout(120000),
       });
     }
-    if (!r.ok) throw new Error(`Reporte oficial HTTP ${r.status}`);
     for (const cookie of r.headers.getSetCookie()) {
       const [name, ...value] = cookie.split(";")[0].split("=");
       if (this.cookies.size < 100) this.cookies.set(name, value.join("="));
     }
+    if([301,302,303,307,308].includes(r.status)) {
+      const location=r.headers.get("Location");
+      await r.body?.cancel();
+      if(!location || redirects>=3)throw new Error("Redirección inesperada del portal oficial.");
+      const next=new URL(location,target);
+      if(next.origin!==new URL(this.url).origin)throw new Error("El reporte intentó salir del portal oficial.");
+      return this.request(next.href,[307,308].includes(r.status)?body:undefined,redirects+1);
+    }
+    if (!r.ok) throw new Error(`Reporte oficial HTTP ${r.status}`);
+    this.lastUrl=target;
     const reader = r.body?.getReader();
     if (!reader) throw new Error("Reporte vacío.");
     const chunks: Uint8Array[] = [];
@@ -109,6 +119,25 @@ export function reportForm(html: string) {
   return form;
 }
 const usDate = (d: Date) => `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
+/** Opens only the exact matching public permit. Never treats a search applicant as a contractor. */
+export async function fetchAccelaPermitDetail(url: string, permitNumber: string) {
+  const session = new PublicReportSession(url), form = reportForm(await session.request());
+  const prefix = "ctl00$PlaceHolderMain$generalSearchForm$";
+  if (!form.has(prefix + "txtGSPermitNumber")) throw new Error("El portal no ofrece búsqueda pública por número de permiso.");
+  form.set(prefix + "txtGSPermitNumber", permitNumber);
+  form.set(prefix + "txtGSStartDate", ""); form.set(prefix + "txtGSEndDate", "");
+  form.set("__EVENTTARGET", "ctl00$PlaceHolderMain$btnNewSearch"); form.set("__EVENTARGUMENT", "");
+  const html = await session.request(url, form), $ = load(html);
+  // Accela redirects directly to details when an exact search has only one record.
+  if(session.lastUrl && /\/CapDetail\.aspx/i.test(new URL(session.lastUrl).pathname)
+    && new RegExp(`\\b${permitNumber.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}\\b`,"i").test($("body").text()))
+    return {html,sourceUrl:session.lastUrl};
+  const href = $("a[href]").filter((_i, e) => $(e).text().trim().toUpperCase() === permitNumber.toUpperCase())
+    .map((_i, e) => $(e).attr("href")).get().find(h => /CapDetail\.aspx/i.test(h));
+  if (!href) throw new Error("El buscador no entregó un enlace al permiso exacto; no se asigna otra obra.");
+  const sourceUrl = new URL(href, url).href;
+  return {html: await session.request(sourceUrl), sourceUrl};
+}
 export function parseAccelaExport(csv: string): Record<string, string>[] {
   const records = parse(csv, { bom: true, columns: true, skip_empty_lines: true }) as Record<string, string>[];
   if (records.length && !["Record Number", "Record Type", "Address", "Date"].every(k => k in records[0]))
@@ -176,7 +205,7 @@ export function parseClearwaterExport(csv: string): Record<string, string>[] {
   return parse(lines.slice(index).join("\n"), { columns: true, skip_empty_lines: true }) // Duplicate private columns are never returned.
     .map((row: Record<string, string>) => Object.fromEntries(columns.map(k => [k, row[k] || ""])));
 }
-export async function fetchClearwaterWindow(url: string, since: Date, until: Date): Promise<Permit[]> {
+export async function fetchClearwaterRawReport(url: string, since: Date, until: Date): Promise<string> {
   const session = new PublicReportSession(url), initial = await session.request();
   const form = reportForm(initial);
   if (!form.has("ReportViewer1$ctl08$ctl03$txtValue")) throw new Error("No se encontraron parámetros del reporte de Clearwater.");
@@ -191,7 +220,10 @@ export async function fetchClearwaterWindow(url: string, since: Date, until: Dat
   const exportUrl = new URL(JSON.parse(match[1]) + "CSV", url);
   if (!exportUrl.pathname.endsWith("/Reserved.ReportViewerWebControl.axd") || exportUrl.searchParams.get("OpType") !== "Export")
     throw new Error("Enlace de reporte inesperado.");
-  const rows = parseClearwaterExport(await session.request(exportUrl.href));
+  return session.request(exportUrl.href);
+}
+export async function fetchClearwaterWindow(url: string, since: Date, until: Date): Promise<Permit[]> {
+  const rows = parseClearwaterExport(await fetchClearwaterRawReport(url, since, until));
   const permits = new Map<string, Permit>(), earliest = new Date(since.toISOString().slice(0, 10));
   for (const row of rows) {
     const permit = normalizeReportPermit(row, "clearwater");

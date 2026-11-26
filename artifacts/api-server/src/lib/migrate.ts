@@ -11,7 +11,7 @@
 
 import { pool } from "@workspace/db";
 import { logger } from "./logger";
-import { constructionRadarMigration } from "./constructionRadarMigration";
+import { constructionRadarMigration, radarAutomationMigration, radarOutreachMigration } from "./constructionRadarMigration";
 
 const MIGRATIONS: { name: string; sql: string }[] = [
   {
@@ -1667,6 +1667,8 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           );`,
   },
   { name: "create_construction_radar", sql: constructionRadarMigration },
+  { name: "automate_iron_radar_opportunities", sql: radarAutomationMigration },
+  { name: "radar_outreach_idempotency", sql: radarOutreachMigration },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

@@ -124,6 +124,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ConstructionRadarResult"
+  /radar/automation:
+    post:
+      operationId: automateConstructionRadar
+      tags: [ConstructionRadar]
+      responses:
+        "202":
+          description: Automatización iniciada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConstructionRadarResult"
   /radar/obras/{id}/contratista:
     put:
       operationId: assignConstructionRadarContractor
@@ -4691,6 +4702,10 @@ components:
         classificationMethod: {type: string}
         contractorId: {type: [number, "null"]}
         contractorName: {type: [string, "null"]}
+        opportunityStatus: {type: string}
+        automationStatus: {type: string}
+        automationDetail: {type: string}
+        automationAttemptedAt: {type: [string, "null"]}
     ConstructionRadarSource:
       type: object
       required: [id, name, sourceUrl, coverage, status, detail, failures]
@@ -4712,7 +4727,7 @@ components:
       properties:
         id: {type: number}
         name: {type: string}
-        license: {type: string}
+        license: {type: [string, "null"]}
         city: {type: string}
         email: {type: [string, "null"]}
         phone: {type: [string, "null"]}
@@ -4724,6 +4739,9 @@ components:
         sourceUrl: {type: string}
         emailVerified: {type: boolean}
         crmLeadId: {type: [number, "null"]}
+        contactSourceUrl: {type: [string, "null"]}
+        automationDetail: {type: string}
+        draftCampaignId: {type: [number, "null"]}
     ConstructionRadarRun:
       type: object
       required: [id, status, startedAt, readCount, newCount, errorCount, detail]
@@ -4746,6 +4764,7 @@ components:
         runs: {type: array, items: {$ref: "#/components/schemas/ConstructionRadarRun"}}
         settings: {$ref: "#/components/schemas/ConstructionRadarSettings"}
         running: {type: boolean}
+        automating: {type: boolean}
         limitations: {type: array, items: {type: string}}
     MarketingCampaignGroupInput:
       type: object

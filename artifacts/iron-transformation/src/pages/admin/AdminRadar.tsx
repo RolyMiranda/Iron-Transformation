@@ -6,6 +6,7 @@ import { AlertTriangle, ExternalLink, Hexagon, Mail, Pencil, RefreshCw, Send, Th
 import {
   getGetConstructionRadarQueryKey,
   useAssignConstructionRadarContractor,
+  useAutomateConstructionRadar,
   useCreateConstructionRadarCampaign,
   useGetConstructionRadar,
   useReviewConstructionRadarWork,
@@ -61,6 +62,8 @@ function fmtValue(value?: number | null) {
 }
 
 const FEEDBACK_LABEL: Record<string, string> = { good: "Relevante", irrelevant: "Irrelevante", pending: "Sin revisar" };
+const CATEGORY_LABEL: Record<string,string> = {new_home:"Construcción nueva",commercial:"Edificio comercial nuevo",exterior_metal:"Portones y barandales",exterior_structure:"Estructuras exteriores",other:"Sin alcance compatible"};
+const AUTOMATION_LABEL: Record<string,string> = {pending:"En cola",searching:"Buscando empresa",identified:"Empresa identificada",draft_ready:"Borrador listo",blocked:"Fuente bloqueada",not_found:"Empresa por verificar",excluded:"Fuera de selección"};
 const SOURCE_STATUS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   ok: { label: "Operativa", variant: "default" },
   active: { label: "Operativa", variant: "default" },
@@ -100,7 +103,7 @@ function ContractorDialog({ state, onClose, onSaved }: { state: ContractorDialog
   const initial = useMemo<ConstructionRadarContractorInput>(() => {
     if (state?.kind === "edit") {
       const c = state.contractor;
-      return { name: c.name, license: c.license, email: c.email ?? "", phone: c.phone ?? "", website: c.website ?? "", city: c.city, sourceUrl: c.sourceUrl, businessConfirmed: false };
+      return { name: c.name, license: c.license ?? "", email: c.email ?? "", phone: c.phone ?? "", website: c.website ?? "", city: c.city, sourceUrl: c.sourceUrl, businessConfirmed: false };
     }
     if (state?.kind === "assign") return { ...emptyInput(), city: state.work.city };
     return emptyInput();
@@ -187,7 +190,7 @@ function ContractorDialog({ state, onClose, onSaved }: { state: ContractorDialog
 }
 
 // ─── Permit detail ─────────────────────────────────────────────────────────
-function WorkDetail({ work, onClose, onLink, onInvalidate }: { work: ConstructionRadarWork; onClose: () => void; onLink: () => void; onInvalidate: () => void }) {
+function WorkDetail({ work, contractor, onClose, onLink, onInvalidate }: { work: ConstructionRadarWork; contractor?: ConstructionRadarContractor; onClose: () => void; onLink: () => void; onInvalidate: () => void }) {
   const review = useReviewConstructionRadarWork();
   const send = (feedback: "good" | "irrelevant" | "pending") =>
     review.mutate({ id: work.id, data: { feedback } }, {
@@ -206,7 +209,7 @@ function WorkDetail({ work, onClose, onLink, onInvalidate }: { work: Constructio
       <CardContent className="space-y-3 p-4 pt-0 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <ScoreChip score={work.score} />
-          <Badge variant="outline">{work.category}</Badge>
+          <Badge variant="outline">{CATEGORY_LABEL[work.category]||work.category}</Badge>
           <Badge variant="secondary">{work.classificationMethod === "ai" ? "Clasificado por IA" : "Clasificado por reglas"}</Badge>
           <Badge variant={work.feedback === "good" ? "default" : work.feedback === "irrelevant" ? "destructive" : "outline"}>{FEEDBACK_LABEL[work.feedback] ?? work.feedback}</Badge>
         </div>
@@ -219,6 +222,11 @@ function WorkDetail({ work, onClose, onLink, onInvalidate }: { work: Constructio
         </dl>
         <p className="text-sm">{work.description || "Sin descripción publicada."}</p>
         <div className="rounded-md bg-muted p-3 text-xs"><span className="font-semibold">Motivo del puntaje: </span>{work.reason}</div>
+        <div className="rounded-md border p-3 text-xs space-y-1" data-testid="radar-automation-detail">
+          <Badge variant={work.automationStatus==="blocked"?"destructive":"outline"}>{AUTOMATION_LABEL[work.automationStatus||"pending"]||"En cola"}</Badge>
+          <p>{work.automationDetail||"La empresa se buscará automáticamente en su fuente oficial."}</p>
+          {work.automationAttemptedAt && <p className="text-muted-foreground">Última consulta: {fmtDateTime(work.automationAttemptedAt)}</p>}
+        </div>
         <Button asChild variant="link" size="sm" className="h-auto px-0">
           <a href={work.sourceUrl} target="_blank" rel="noopener noreferrer" data-testid="link-work-source">Ver permiso en la fuente oficial <ExternalLink /></a>
         </Button>
@@ -233,6 +241,17 @@ function WorkDetail({ work, onClose, onLink, onInvalidate }: { work: Constructio
         <div className="space-y-2 border-t pt-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contratista</p>
           {work.contractorName ? <p data-testid="text-work-contractor">{work.contractorName}</p> : <p className="text-muted-foreground">Sin empresa vinculada.</p>}
+          {contractor && <div className="space-y-2 text-xs">
+            <p>{contractor.license ? `Licencia publicada: ${contractor.license}` : "Licencia no publicada: pendiente de verificar."}</p>
+            {contractor.phone && <a className="block text-primary underline" href={`tel:${contractor.phone.replace(/[^\d+]/g,"")}`}>Llamar: {contractor.phone}</a>}
+            {contractor.email && <p>Correo comercial: {contractor.email} · Entregabilidad no verificada</p>}
+            {contractor.contactSourceUrl && <a className="block text-primary underline" href={contractor.contactSourceUrl} target="_blank" rel="noopener noreferrer">Ver fuente del contacto</a>}
+            {contractor.automationDetail && <p className="text-muted-foreground">{contractor.automationDetail}</p>}
+            <Label htmlFor={`radar-call-script-${work.id}`}>Guion de primer contacto</Label>
+            <Textarea id={`radar-call-script-${work.id}`} readOnly rows={5}
+              value={`Hello, this is Iron Transformation. Your company is listed on permit ${work.permitNumber} at ${work.address}. Are you still accepting estimates for custom gates, fencing or exterior railings? Who handles subcontractor estimates for this project?`} />
+            {contractor.draftCampaignId && <a className="block text-primary underline" href={`${import.meta.env.BASE_URL}admin/email-marketing`}>Revisar borrador personalizado #{contractor.draftCampaignId}</a>}
+          </div>}
           <Button size="sm" variant="secondary" onClick={onLink} data-testid="button-link-contractor"><UserPlus />{work.contractorId ? "Cambiar empresa" : "Vincular empresa"}</Button>
         </div>
       </CardContent>
@@ -248,22 +267,24 @@ export default function AdminRadar() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const queryKey = getGetConstructionRadarQueryKey();
-  const radar = useGetConstructionRadar({ query: { queryKey, refetchInterval: (query) => query.state.data?.running ? 30000 : 60000 } });
+  const radar = useGetConstructionRadar({ query: { queryKey, refetchInterval: (query) => query.state.data?.running || query.state.data?.automating ? 30000 : 60000 } });
   const invalidate = () => queryClient.invalidateQueries({ queryKey });
 
   const sync = useSyncConstructionRadar();
+  const automate = useAutomateConstructionRadar();
   const transfer = useTransferConstructionRadarContractor();
   const updateSettings = useUpdateConstructionRadarSettings();
   const createCampaign = useCreateConstructionRadarCampaign();
 
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
+  const [scope,setScope] = useState("eligible");
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [useBounds, setUseBounds] = useState(false);
   const [visibleCount, setVisibleCount] = useState(200);
   const [mapMode, setMapMode] = useState<MapMode>("markers");
   const [drawing, setDrawing] = useState(false);
   const [polygon, setPolygon] = useState<LatLngPoint[]>([]);
-  useEffect(() => setVisibleCount(200), [filters, bounds, useBounds, polygon]);
+  useEffect(() => setVisibleCount(200), [filters, scope, bounds, useBounds, polygon]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [dialog, setDialog] = useState<ContractorDialogState>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
@@ -292,6 +313,8 @@ export default function AdminRadar() {
     const minValue = filters.minValue === "" ? null : Number(filters.minValue);
     const minScore = Number(filters.minScore) || 0;
     return works.filter((w) => {
+      if(scope!==ALL && w.opportunityStatus!==scope)return false;
+      if(scope==="eligible" && w.feedback==="irrelevant")return false;
       if (filters.days !== ALL) {
         if (!w.issuedAt) return false;
         const t = new Date(w.issuedAt).getTime();
@@ -307,7 +330,7 @@ export default function AdminRadar() {
       if (text && ![w.address, w.city, w.permitNumber, w.description, w.type, w.contractorName ?? ""].some((s) => s.toLowerCase().includes(text))) return false;
       return true;
     });
-  }, [works, filters]);
+  }, [works, filters, scope]);
 
   const listed = useMemo(() => baseFiltered.filter((w) => {
     const located = w.lat != null && w.lng != null;
@@ -408,6 +431,18 @@ export default function AdminRadar() {
           </Button>
         </div>
       </header>
+      <Alert data-testid="radar-iron-scope">
+        <AlertTitle>Solo oportunidades para Iron Transformation</AlertTitle>
+        <AlertDescription className="space-y-2">
+          <p>Exteriores compatibles y construcciones nuevas. Sin piscinas, techos, interiores ni instalaciones técnicas. La búsqueda de empresas se procesa por lotes automáticamente; no envía mensajes.</p>
+          <Button size="sm" variant="outline" disabled={automate.isPending||data.automating} onClick={()=>automate.mutate(undefined,{
+            onSuccess:r=>{toast({title:"Automatización iniciada",description:r.message});invalidate();},
+            onError:e=>toast({variant:"destructive",title:"No se pudo iniciar",description:errorText(e)}),
+          })} data-testid="button-automate-radar">
+            <RefreshCw className={cn(data.automating&&"animate-spin")} />{data.automating?"Buscando empresas…":"Actualizar selección y buscar contratistas"}
+          </Button>
+        </AlertDescription>
+      </Alert>
 
       {data.limitations.length > 0 && (
         <Alert data-testid="alert-limitations">
@@ -431,8 +466,8 @@ export default function AdminRadar() {
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {[
-          ["Permisos", data.works.length],
-          ["Sin revisar", data.works.filter((w) => w.feedback === "pending").length],
+          ["Oportunidades Iron", data.works.filter(w=>w.opportunityStatus==="eligible"&&w.feedback!=="irrelevant").length],
+          ["Descartados", data.works.filter(w=>w.opportunityStatus==="excluded").length],
           ["Contratistas", data.contractors.length],
           ["Fuentes con problemas", data.sources.filter((s) => ["error", "unavailable", "stale", "historical"].includes(s.status)).length],
         ].map(([label, value]) => (
@@ -473,7 +508,7 @@ export default function AdminRadar() {
                 <Label>Categoría</Label>
                 <Select value={filters.category} onValueChange={(v) => setF("category", v)}>
                   <SelectTrigger data-testid="select-filter-category"><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value={ALL}>Todas</SelectItem>{categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                  <SelectContent><SelectItem value={ALL}>Todas</SelectItem>{categories.map((c) => <SelectItem key={c} value={c}>{CATEGORY_LABEL[c]||c}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
@@ -487,6 +522,18 @@ export default function AdminRadar() {
               <div className="space-y-1">
                 <Label htmlFor="radar-min-score">Puntaje mínimo</Label>
                 <Input id="radar-min-score" type="number" min={0} max={100} value={filters.minScore} onChange={(e) => setF("minScore", e.target.value)} data-testid="input-filter-min-score" />
+              </div>
+              <div className="space-y-1">
+                <Label>Selección automática</Label>
+                <Select value={scope} onValueChange={setScope}>
+                  <SelectTrigger data-testid="select-opportunity-scope"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="eligible">Oportunidades Iron</SelectItem>
+                    <SelectItem value="review">Alcance por confirmar</SelectItem>
+                    <SelectItem value="excluded">Descartados y cerrados</SelectItem>
+                    <SelectItem value={ALL}>Todos los permisos</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-1">
                 <Label>Contratista</Label>
@@ -541,7 +588,7 @@ export default function AdminRadar() {
             </Card>
 
             <div className="space-y-3 lg:col-span-2">
-              {selected && <WorkDetail work={selected} onClose={() => setSelectedId(null)} onLink={() => setDialog({ kind: "assign", work: selected })} onInvalidate={invalidate} />}
+              {selected && <WorkDetail work={selected} contractor={contractors.find(c=>c.id===selected.contractorId)} onClose={() => setSelectedId(null)} onLink={() => setDialog({ kind: "assign", work: selected })} onInvalidate={invalidate} />}
               <Card>
                 <CardHeader className="p-3"><CardTitle className="text-sm" data-testid="text-list-count">{listed.length} permisos en la selección</CardTitle></CardHeader>
                 <CardContent className="max-h-[36rem] overflow-y-auto p-0">
@@ -607,7 +654,7 @@ export default function AdminRadar() {
                         <TableHead>Contacto</TableHead>
                         <TableHead className="text-right">Obras</TableHead>
                         <TableHead className="text-right">Puntaje</TableHead>
-                        <TableHead className="text-right">Valor</TableHead>
+                        <TableHead className="text-right">Prioridad</TableHead>
                         <TableHead>Estado</TableHead>
                         <TableHead className="text-right">Acciones</TableHead>
                       </TableRow>
@@ -631,19 +678,21 @@ export default function AdminRadar() {
                               <div className="text-xs text-muted-foreground">{c.city}</div>
                             </TableCell>
                             <TableCell>
-                              <div className="font-mono text-xs">{c.license}</div>
+                              <div className="font-mono text-xs">{c.license||"Licencia pendiente"}</div>
                               <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary underline" data-testid={`link-contractor-source-${c.id}`}>Fuente <ExternalLink className="h-3 w-3" /></a>
                             </TableCell>
                             <TableCell className="text-xs">
                               {c.email ? (
                                 <div className="flex flex-wrap items-center gap-1">{c.email}<Badge variant="outline">{c.emailVerified ? "Verificado" : "No verificado"}</Badge></div>
                               ) : <span className="text-muted-foreground">Sin correo</span>}
-                              {c.phone && <div>{c.phone}</div>}
+                              {c.phone && <a className="block text-primary underline" href={`tel:${c.phone.replace(/[^\d+]/g,"")}`}>{c.phone}</a>}
+                              {c.automationDetail && <p className="mt-1 max-w-xs text-muted-foreground">{c.automationDetail}</p>}
+                              {c.draftCampaignId && <Button size="sm" variant="link" onClick={()=>setLocation("/admin/email-marketing")}>Ver borrador #{c.draftCampaignId}</Button>}
                               {c.website && <a href={c.website.startsWith("http") ? c.website : `https://${c.website}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">Sitio web</a>}
                             </TableCell>
                             <TableCell className="text-right font-mono tabular-nums">{c.activeWorks}</TableCell>
                             <TableCell className="text-right"><ScoreChip score={Math.round(c.averageScore)} /></TableCell>
-                            <TableCell className="text-right font-mono text-xs tabular-nums">{money.format(c.leadValue)}</TableCell>
+                            <TableCell title="Suma de puntajes de obras compatibles; no es un importe en dólares" className="text-right font-mono text-xs tabular-nums">{Math.round(c.leadValue)} pts</TableCell>
                             <TableCell>
                               <Badge variant={c.crmLeadId ? "default" : "outline"}>{c.crmLeadId ? `En CRM #${c.crmLeadId}` : c.status}</Badge>
                             </TableCell>

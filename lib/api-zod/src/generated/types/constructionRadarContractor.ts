@@ -9,7 +9,8 @@
 export interface ConstructionRadarContractor {
   id: number;
   name: string;
-  license: string;
+  /** @nullable */
+  license: string | null;
   city: string;
   /** @nullable */
   email?: string | null;
@@ -25,4 +26,9 @@ export interface ConstructionRadarContractor {
   emailVerified: boolean;
   /** @nullable */
   crmLeadId?: number | null;
+  /** @nullable */
+  contactSourceUrl?: string | null;
+  automationDetail?: string;
+  /** @nullable */
+  draftCampaignId?: number | null;
 }

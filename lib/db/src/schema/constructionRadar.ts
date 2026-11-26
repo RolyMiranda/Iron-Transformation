@@ -11,10 +11,13 @@ export const radarJurisdictionsTable = pgTable("radar_jurisdictions", {
   newestPermitAt: timestamp("newest_permit_at", { withTimezone: true }),
 });
 export const radarContractorsTable = pgTable("radar_contractors", {
-  id: serial("id").primaryKey(), name: text("name").notNull(), license: text("license").notNull(),
+  id: serial("id").primaryKey(), name: text("name").notNull(), license: text("license"),
   city: text("city").notNull().default(""), email: text("email"), phone: text("phone"), website: text("website"),
   sourceUrl: text("source_url").notNull(), status: text("status").notNull().default("new"),
   emailVerified: boolean("email_verified").notNull().default(false), crmLeadId: integer("crm_lead_id"),
+  contactSourceUrl: text("contact_source_url"), contactCheckedAt: timestamp("contact_checked_at", {withTimezone:true}),
+  automationDetail: text("automation_detail").notNull().default(""),
+  outreachCampaignId: integer("outreach_campaign_id"),
   verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, t => [uniqueIndex("radar_contractor_license_unique").on(t.license)]);
@@ -32,9 +35,14 @@ export const radarWorksTable = pgTable("radar_works", {
   feedback: text("feedback").notNull().default("pending"),
   contractorId: integer("contractor_id").references(() => radarContractorsTable.id),
   sanitizedSource: jsonb("sanitized_source").notNull().default({}),
+  opportunityStatus: text("opportunity_status").notNull().default("review"), rulesVersion: text("rules_version").notNull().default(""),
+  automationStatus: text("automation_status").notNull().default("pending"),
+  automationDetail: text("automation_detail").notNull().default(""),
+  automationAttemptedAt: timestamp("automation_attempted_at", {withTimezone:true}),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, t => [uniqueIndex("radar_work_permit_unique").on(t.jurisdictionId, t.permitNumber),
-  index("radar_work_coordinates_idx").on(t.lat, t.lng), index("radar_work_date_idx").on(t.issuedAt)]);
+  index("radar_work_coordinates_idx").on(t.lat, t.lng), index("radar_work_date_idx").on(t.issuedAt),
+  index("radar_opportunity_queue_idx").on(t.opportunityStatus,t.automationAttemptedAt)]);
 export const radarRunsTable = pgTable("radar_runs", {
   id: serial("id").primaryKey(), status: text("status").notNull().default("running"),
   trigger: text("trigger").notNull().default("manual"), startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),

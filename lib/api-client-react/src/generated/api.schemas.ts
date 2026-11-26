@@ -111,6 +111,11 @@ export interface ConstructionRadarWork {
   contractorId?: number | null;
   /** @nullable */
   contractorName?: string | null;
+  opportunityStatus?: string;
+  automationStatus?: string;
+  automationDetail?: string;
+  /** @nullable */
+  automationAttemptedAt?: string | null;
 }
 
 export interface ConstructionRadarSource {
@@ -133,7 +138,8 @@ export interface ConstructionRadarSource {
 export interface ConstructionRadarContractor {
   id: number;
   name: string;
-  license: string;
+  /** @nullable */
+  license: string | null;
   city: string;
   /** @nullable */
   email?: string | null;
@@ -149,6 +155,11 @@ export interface ConstructionRadarContractor {
   emailVerified: boolean;
   /** @nullable */
   crmLeadId?: number | null;
+  /** @nullable */
+  contactSourceUrl?: string | null;
+  automationDetail?: string;
+  /** @nullable */
+  draftCampaignId?: number | null;
 }
 
 export interface ConstructionRadarRun {
@@ -170,6 +181,7 @@ export interface ConstructionRadarOverview {
   runs: ConstructionRadarRun[];
   settings: ConstructionRadarSettings;
   running: boolean;
+  automating?: boolean;
   limitations: string[];
 }
 

@@ -5,7 +5,7 @@ import { normalizePermit, ruleClassification, fetchPermits, radarSources } from 
 const now = new Date("2026-11-25T12:00:00Z");
 const feature = {
   attributes: {PERMIT_NO:"TEST-123",SITE_ADDR:"100 MAIN ST",SITE_CITY:"Lakeland",APPLIED:Date.parse("2026-11-20"),
-    JOBVALUE:100000,TYPE:"Residential",DESCRIPTION:"New construction",APPLICANT_NAME:"PRIVATE OWNER",OWNER_EMAIL:"private@example.com"},
+    JOBVALUE:100000,TYPE:"Residential",DESCRIPTION:"New single family residence",APPLICANT_NAME:"PRIVATE OWNER",OWNER_EMAIL:"private@example.com"},
   geometry:{x:-81.95,y:28.04},
 };
 test("only allowlisted permit fields survive normalization", () => {

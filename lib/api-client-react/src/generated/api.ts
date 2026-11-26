@@ -638,6 +638,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getTransferConstructionRadarContractorMutationOptions(options));
     }
 
+export const getAutomateConstructionRadarUrl = () => {
+
+
+
+
+  return `/api/radar/automation`
+}
+
+export const automateConstructionRadar = async ( options?: Parameters<typeof customFetch>[1]): Promise<ConstructionRadarResult> => {
+
+  return customFetch<ConstructionRadarResult>(getAutomateConstructionRadarUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAutomateConstructionRadarMutationKey = () => ['automateConstructionRadar'] as const;
+
+export const getAutomateConstructionRadarMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof automateConstructionRadar>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof automateConstructionRadar>>, TError,void, TContext> => {
+
+const mutationKey = getAutomateConstructionRadarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof automateConstructionRadar>>, void> = () => {
+
+
+          return  automateConstructionRadar(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AutomateConstructionRadarMutationResult = NonNullable<Awaited<ReturnType<typeof automateConstructionRadar>>>
+
+    export type AutomateConstructionRadarMutationError = ErrorType<unknown>
+
+
+    export const useAutomateConstructionRadar = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof automateConstructionRadar>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof automateConstructionRadar>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAutomateConstructionRadarMutationOptions(options));
+    }
+
 export const getAssignConstructionRadarContractorUrl = (id: number,) => {
 
 

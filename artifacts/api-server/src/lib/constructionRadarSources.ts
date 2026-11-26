@@ -1,3 +1,4 @@
+import { classifyIronOpportunity } from "./radarOpportunityRules.ts";
 /** ArcGIS requests use field allowlists; report exports are reduced to permit fields before persistence. */
 export type RadarSource = {
   id: string; name: string; sourceUrl: string; coverage: string; detail: string;
@@ -103,17 +104,5 @@ export async function fetchPermits(source: RadarSource, since: Date): Promise<Pe
   throw new Error("Límite de seguridad de paginación: extracción no confirmada.");
 }
 export function ruleClassification(permit: Permit, minimumValue: number) {
-  const text = `${permit.type} ${permit.description}`.toLowerCase();
-  const excluded = /\b(roof|reroof|roofing|hvac|electrical only|plumbing only|demolition|signage)\b/.test(text);
-  const belowValue = permit.value !== null && permit.value < minimumValue;
-  const category = /new construction|new single|new residence/.test(text) ? "new_home"
-    : /addition/.test(text) ? "addition" : /commercial/.test(text) ? "commercial"
-    : /remodel|renovat/.test(text) ? "major_remodel" : "other";
-  const age = Math.max(0, (Date.now() - permit.issuedAt.getTime()) / 86400000);
-  const score = excluded || belowValue ? 0 : Math.max(0, Math.min(100,
-    (category === "new_home" ? 65 : category === "commercial" ? 60 : category === "other" ? 30 : 50)
-    + (permit.value !== null && permit.value >= 1000000 ? 20 : 0) - Math.floor(age / 15)));
-  return { category, score, reason: excluded ? "Tipo de permiso excluido por reglas."
-    : belowValue ? "Valor declarado por debajo del mínimo configurado."
-    : `Preclasificación por reglas: ${category}. ${permit.value === null ? "Valor no publicado. " : ""}Alcance y contratista por verificar.` };
+  return classifyIronOpportunity(permit, minimumValue);
 }

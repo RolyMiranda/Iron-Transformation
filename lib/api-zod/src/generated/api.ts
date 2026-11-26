@@ -41,7 +41,11 @@ export const GetConstructionRadarResponse = zod.object({
   "feedback": zod.string(),
   "classificationMethod": zod.string(),
   "contractorId": zod.number().nullish(),
-  "contractorName": zod.string().nullish()
+  "contractorName": zod.string().nullish(),
+  "opportunityStatus": zod.string().optional(),
+  "automationStatus": zod.string().optional(),
+  "automationDetail": zod.string().optional(),
+  "automationAttemptedAt": zod.string().nullish()
 })),
   "sources": zod.array(zod.object({
   "id": zod.string(),
@@ -59,7 +63,7 @@ export const GetConstructionRadarResponse = zod.object({
   "contractors": zod.array(zod.object({
   "id": zod.number(),
   "name": zod.string(),
-  "license": zod.string(),
+  "license": zod.string().nullable(),
   "city": zod.string(),
   "email": zod.string().nullish(),
   "phone": zod.string().nullish(),
@@ -70,7 +74,10 @@ export const GetConstructionRadarResponse = zod.object({
   "leadValue": zod.number(),
   "sourceUrl": zod.string(),
   "emailVerified": zod.boolean(),
-  "crmLeadId": zod.number().nullish()
+  "crmLeadId": zod.number().nullish(),
+  "contactSourceUrl": zod.string().nullish(),
+  "automationDetail": zod.string().optional(),
+  "draftCampaignId": zod.number().nullish()
 })),
   "runs": zod.array(zod.object({
   "id": zod.number(),
@@ -90,6 +97,7 @@ export const GetConstructionRadarResponse = zod.object({
   "promptVersion": zod.number().optional()
 }),
   "running": zod.boolean(),
+  "automating": zod.boolean().optional(),
   "limitations": zod.array(zod.string())
 })
 
@@ -159,6 +167,12 @@ export const TransferConstructionRadarContractorParams = zod.object({
 })
 
 export const TransferConstructionRadarContractorResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.number().optional()
+})
+
+
+export const AutomateConstructionRadarResponse = zod.object({
   "message": zod.string(),
   "id": zod.number().optional()
 })

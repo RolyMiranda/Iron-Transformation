@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fetchAccelaReports, fetchClearwaterReport, fetchClearwaterWindow, normalizeReportPermit, parseAccelaExport, parseClearwaterExport, reportDate, reportForm } from "./radarPublicReports.ts";
+import { fetchAccelaReports, fetchAccelaPermitDetail, fetchClearwaterReport, fetchClearwaterWindow, PublicReportSession, normalizeReportPermit, parseAccelaExport, parseClearwaterExport, reportDate, reportForm } from "./radarPublicReports.ts";
 
 const now = new Date("2026-11-25T18:00:00Z");
 const row = { "Record Number": "BR-2026-TEST", "Record Type": "Residential New Permit", Address: "100 MAIN ST, LAKELAND FL 33801",
@@ -127,4 +127,25 @@ test("Clearwater's inclusive next-day midnight is excluded, not mistaken for a f
     assert.equal(rows.length, 1);
     assert.equal(rows[0].permitNumber, "VALID");
   } finally { globalThis.fetch = old; }
+});
+test("an exact Accela search can redirect to its matching permit, preserving its public session",async()=>{
+  const old=globalThis.fetch;let calls=0;
+  globalThis.fetch=(async(_url,init)=>{
+    calls++;
+    if(calls===1)return new Response('<input name="ctl00$PlaceHolderMain$generalSearchForm$txtGSPermitNumber">',{headers:{"Set-Cookie":"publicSession=test; Path=/"}});
+    if(calls===2)return new Response(null,{status:302,headers:{Location:"CapDetail.aspx?capID1=26&capID2=00000&capID3=00001"}});
+    assert.equal(init?.method,"GET");
+    assert.match(String((init?.headers as Record<string,string>).Cookie),/publicSession=test/);
+    return new Response("<body>Record BR-TEST-123 Licensed Professional Information</body>");
+  }) as typeof fetch;
+  try {
+    const r=await fetchAccelaPermitDetail("https://records.example/Cap/CapHome.aspx","BR-TEST-123");
+    assert.match(r.sourceUrl,/CapDetail\.aspx/);assert.equal(calls,3);
+  }finally{globalThis.fetch=old;}
+});
+test("official-report redirects cannot forward a session to another host",async()=>{
+  const old=globalThis.fetch;let calls=0;
+  globalThis.fetch=(async()=>{calls++;return new Response(null,{status:302,headers:{Location:"https://127.0.0.1/private"}});}) as typeof fetch;
+  try{await assert.rejects(()=>new PublicReportSession("https://records.example/report").request(),/salir del portal/);assert.equal(calls,1);}
+  finally{globalThis.fetch=old;}
 });
