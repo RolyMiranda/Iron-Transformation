@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { allocateCapacity, assertConfirmedWholesalePayment, assertTransition, configProblems, defaultWholesaleConfig, priceCart, variantProblems,
+import { allocateCapacity, assertConfirmedWholesalePayment, assertTransition, configProblems, defaultWholesaleConfig, hasDuplicateTechnicalSheetLink, priceCart, variantProblems,
   type WholesaleVariant } from "./wholesaleRules.ts";
 
 const variant:WholesaleVariant={id:"fixture",sku:"TEST-ONLY",modelKey:"fixture",name:"Test only",nameEs:"Solo prueba",
@@ -32,6 +32,12 @@ test("drafts, missing data, unknown IDs and fractional quantities cannot sell",(
     ()=>priceCart([{variantId:"fixture",quantity:1,packUnits:1}],[{...variant,minutesPerUnit:0}]),
   ])assert.throws(input);
   assert.ok(variantProblems({...variant,images:[]}).includes("Imágenes"));
+});
+test("one technical sheet cannot create duplicate wholesale variants",()=>{
+  const linked={...variant,technicalSheetId:42};
+  assert.equal(hasDuplicateTechnicalSheetLink(linked,[linked]),false);
+  assert.equal(hasDuplicateTechnicalSheetLink({...linked,id:"second"},[linked]),true);
+  assert.equal(hasDuplicateTechnicalSheetLink(variant,[variant]),false);
 });
 test("default configuration invents neither capacity nor tax policy",()=>{
   assert.ok(configProblems(defaultWholesaleConfig).length);

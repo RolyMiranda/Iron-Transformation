@@ -294,6 +294,58 @@ export const GetWholesaleAdminResponse = zod.object({
 })
 
 
+
+
+
+export const GetWholesaleVariantForTechnicalSheetParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const getWholesaleVariantForTechnicalSheetResponseVariantOneBrandMax = 200;
+
+export const getWholesaleVariantForTechnicalSheetResponseVariantOneGtinMax = 14;
+
+export const getWholesaleVariantForTechnicalSheetResponseVariantOneMpnMax = 70;
+
+export const getWholesaleVariantForTechnicalSheetResponseVariantOneGoogleProductCategoryMax = 250;
+
+
+
+export const GetWholesaleVariantForTechnicalSheetResponse = zod.object({
+  "variant": zod.union([zod.object({
+  "id": zod.string(),
+  "version": zod.number().optional(),
+  "storage": zod.enum(['draft', 'stripe']).optional(),
+  "brand": zod.string().max(getWholesaleVariantForTechnicalSheetResponseVariantOneBrandMax).optional(),
+  "gtin": zod.string().max(getWholesaleVariantForTechnicalSheetResponseVariantOneGtinMax).optional(),
+  "mpn": zod.string().max(getWholesaleVariantForTechnicalSheetResponseVariantOneMpnMax).optional(),
+  "identifierExists": zod.boolean().optional(),
+  "googleProductCategory": zod.string().max(getWholesaleVariantForTechnicalSheetResponseVariantOneGoogleProductCategoryMax).optional(),
+  "merchantIssues": zod.array(zod.string()).optional(),
+  "modelKey": zod.string(),
+  "sku": zod.string(),
+  "name": zod.string(),
+  "nameEs": zod.string(),
+  "description": zod.string(),
+  "descriptionEs": zod.string(),
+  "material": zod.string(),
+  "dimensions": zod.string(),
+  "weightOz": zod.number(),
+  "minutesPerUnit": zod.number(),
+  "images": zod.array(zod.string()),
+  "active": zod.boolean(),
+  "technicalSheetId": zod.number().nullable(),
+  "publicDownloadUrl": zod.string(),
+  "prices": zod.array(zod.object({
+  "id": zod.string(),
+  "amount": zod.number().describe('Price per pack in USD cents'),
+  "packUnits": zod.number(),
+  "minimumUnits": zod.number()
+}))
+}),zod.null()])
+})
+
+
 export const manageWholesaleBodyVariantBrandMax = 200;
 
 export const manageWholesaleBodyVariantGtinMax = 14;

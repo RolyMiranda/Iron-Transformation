@@ -59,6 +59,8 @@ paths:
     $ref: "./wholesale.yaml#/paths/~1wholesale~1orders~1{token}"
   /admin/wholesale:
     $ref: "./wholesale.yaml#/paths/~1admin~1wholesale"
+  /admin/wholesale/technical-sheets/{id}:
+    $ref: "./wholesale.yaml#/paths/~1admin~1wholesale~1technical-sheets~1{id}"
   /admin/wholesale/actions:
     $ref: "./wholesale.yaml#/paths/~1admin~1wholesale~1actions"
   /admin/wholesale/orders/{id}/signature:

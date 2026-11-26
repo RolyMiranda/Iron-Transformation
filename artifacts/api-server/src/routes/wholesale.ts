@@ -1,8 +1,10 @@
 import { Router, type IRouter } from "express";
 import rateLimit from "express-rate-limit";
+import { z } from "zod";
 import { pool } from "@workspace/db";
 import { CreateWholesaleCheckoutBody, CreateWholesaleCheckoutResponse, EstimateWholesaleCartBody,
   EstimateWholesaleCartResponse, GetWholesaleAdminResponse, GetWholesaleCatalogResponse,
+  GetWholesaleVariantForTechnicalSheetResponse,
   GetWholesaleTrackingParams, GetWholesaleTrackingResponse, ManageWholesaleBody, ManageWholesaleResponse } from "@workspace/api-zod";
 import { fullAdminAuth, getAdminSession } from "../middleware/adminAuth";
 import { wholesaleCatalog, wholesaleConfig, saveWholesaleVariant, validateWholesaleConfig } from "../lib/wholesaleCatalog";
@@ -74,6 +76,13 @@ router.get("/admin/wholesale",fullAdminAuth,async(_req,res):Promise<void>=>{
     ...variants.filter(v=>v.active).flatMap(v=>variantProblems(v).map(p=>`${v.sku}: ${p}`))];
   res.json(GetWholesaleAdminResponse.parse({config,configVersion:version,variants,orders,batches:[...batches.values()],
     blockers,stripeReady:wholesaleStripeReady,stripePaused:wholesaleStripePaused,stripeError:wholesaleStripeError,sheets:sheets.rows}));
+});
+
+router.get("/admin/wholesale/technical-sheets/:id",fullAdminAuth,async(req,res):Promise<void>=>{
+  const params=z.object({id:z.coerce.number().int().positive()}).safeParse(req.params);
+  if(!params.success){res.status(400).json({error:"Ficha técnica inválida"});return;}
+  const variant=(await wholesaleCatalog()).find(item=>item.technicalSheetId===params.data.id)??null;
+  res.json(GetWholesaleVariantForTechnicalSheetResponse.parse({variant}));
 });
 
 router.post("/admin/wholesale/actions",fullAdminAuth,async(req,res):Promise<void>=>{

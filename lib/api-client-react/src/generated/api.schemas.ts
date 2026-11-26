@@ -4846,6 +4846,10 @@ export interface WholesaleVariant {
   prices: WholesalePrice[];
 }
 
+export interface WholesaleTechnicalSheetVariant {
+  variant: WholesaleVariant | null;
+}
+
 export interface WholesaleConfig {
   enabled: boolean;
   dailyMinutes: number;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Edit, Trash2, Printer, FileDown, Search, Box, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,8 +18,28 @@ export default function AdminTechnicalSheets() {
   const [editing, setEditing] = useState<OrnamentTechnicalSheet | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [handledRouteAction, setHandledRouteAction] = useState(false);
 
   const close = () => { setFormOpen(false); setEditing(null); void refetch(); };
+
+  useEffect(() => {
+    if (handledRouteAction || !sheets) return;
+    const params = new URLSearchParams(window.location.search);
+    const editId = Number(params.get("edit"));
+    const requested = Number.isInteger(editId) && editId > 0
+      ? sheets.find((item) => item.id === editId)
+      : undefined;
+    if (requested) {
+      setEditing(requested);
+      setFormOpen(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    } else if (params.get("new") === "1") {
+      setEditing(null);
+      setFormOpen(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    setHandledRouteAction(true);
+  }, [handledRouteAction, sheets]);
 
   const deleteSheet = (sheet: OrnamentTechnicalSheet) => {
     if (!confirm(`¿Eliminar "${sheet.name}"? Esta acción no se puede deshacer.`)) return;
@@ -41,9 +61,9 @@ export default function AdminTechnicalSheets() {
         <>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">Fichas Técnicas</h1>
+              <h1 className="text-3xl font-bold tracking-tight text-foreground">Ornamentos</h1>
               <p className="text-muted-foreground mt-1 text-sm">
-                Registro maestro de ornamentos, medidas físicas y asistencia IA para producción.
+                Un solo flujo para ficha, análisis IA, producto de tienda y preparación mayorista.
               </p>
             </div>
             <Button onClick={() => setFormOpen(true)} className="gap-2">
@@ -106,6 +126,11 @@ export default function AdminTechnicalSheets() {
                       {sheet.internalCode && (
                         <span className="text-[10px] px-2 py-0.5 bg-secondary text-secondary-foreground rounded-sm font-mono font-medium tracking-wide">
                           {sheet.internalCode}
+                        </span>
+                      )}
+                      {sheet.relatedProductId != null && (
+                        <span className="text-[10px] px-2 py-0.5 bg-primary/10 text-primary rounded-sm font-medium tracking-wide">
+                          Producto de tienda vinculado
                         </span>
                       )}
                     </div>

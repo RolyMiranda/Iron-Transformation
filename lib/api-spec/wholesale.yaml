@@ -70,6 +70,19 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/WholesaleAdmin" }
         "403": { description: Full admin required }
+  /admin/wholesale/technical-sheets/{id}:
+    get:
+      operationId: getWholesaleVariantForTechnicalSheet
+      tags: [wholesale]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Wholesale draft linked to this technical sheet, if any
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WholesaleTechnicalSheetVariant" }
+        "403": { description: Full admin required }
   /admin/wholesale/actions:
     post:
       operationId: manageWholesale
@@ -142,6 +155,14 @@ components:
         technicalSheetId: { type: [number, "null"] }
         publicDownloadUrl: { type: string }
         prices: { type: array, items: { $ref: "#/components/schemas/WholesalePrice" } }
+    WholesaleTechnicalSheetVariant:
+      type: object
+      required: [variant]
+      properties:
+        variant:
+          oneOf:
+            - $ref: "#/components/schemas/WholesaleVariant"
+            - type: "null"
     WholesaleConfig:
       type: object
       required: [enabled, dailyMinutes, workdays, holidays, finishDays, safetyDays, pickupAddress, pickupHours, taxBasisPoints, taxApproved, policiesApproved, policyEn, policyEs, catalogApproved]

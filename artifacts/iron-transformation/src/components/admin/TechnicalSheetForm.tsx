@@ -11,9 +11,14 @@ import {
   type OrnamentTechnicalSheetInput,
   useListProducts,
   useUpsertOrnamentStoreProduct,
+  useGetWholesaleVariantForTechnicalSheet,
+  useManageWholesale,
   getListProductsQueryKey,
   getListOrnamentTechnicalSheetsQueryKey,
   getGetOrnamentTechnicalSheetQueryKey,
+  getGetWholesaleAdminQueryKey,
+  getGetWholesaleVariantForTechnicalSheetQueryKey,
+  type WholesaleVariant,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@workspace/iron-transformation-design-system/hooks/use-toast";
@@ -22,6 +27,7 @@ import { useUpload } from "@workspace/object-storage-web";
 import { Upload, X, Loader2, Sparkles, FileText, Ruler, Cpu, NotebookPen, ArrowLeft, Image as ImageIcon, Plus, Trash2, RefreshCw } from "lucide-react";
 
 type TechnicalSheetFormState = OrnamentTechnicalSheetInput & { internalCode?: string };
+type WholesalePriceDraft = { id: string; amount: string; packUnits: string; minimumUnits: string };
 
 const EMPTY: TechnicalSheetFormState = {
   name: "", pieceType: "Ornamento", units: "in", internalCode: "",
@@ -40,9 +46,16 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const update = useUpdateOrnamentTechnicalSheet();
   const analyzeImage = useAnalyzeOrnamentImage();
   const upsertStore = useUpsertOrnamentStoreProduct();
+  const manageWholesale = useManageWholesale();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<TechnicalSheetFormState>(EMPTY);
   const { data: products } = useListProducts({ includeInactive: true });
+  const wholesaleQuery = useGetWholesaleVariantForTechnicalSheet(sheet?.id ?? 1, {
+    query: {
+      enabled: Boolean(sheet?.id),
+      queryKey: getGetWholesaleVariantForTechnicalSheetQueryKey(sheet?.id ?? 1),
+    },
+  });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [aiDraftNotice, setAiDraftNotice] = useState(false);
@@ -59,6 +72,11 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const [storeDescEn, setStoreDescEn] = useState("");
   const [storeDescEs, setStoreDescEs] = useState("");
   const [persistedSheetId, setPersistedSheetId] = useState<number | null>(sheet?.id ?? null);
+  const [wholesaleIncluded, setWholesaleIncluded] = useState(false);
+  const [wholesaleNameEs, setWholesaleNameEs] = useState("");
+  const [wholesaleMinutes, setWholesaleMinutes] = useState("");
+  const [wholesalePrices, setWholesalePrices] = useState<WholesalePriceDraft[]>([]);
+  const wholesaleHydratedId = useRef<number | null>(null);
 
   useEffect(() => {
     setStoreEnabled(false);
@@ -91,6 +109,29 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     }
   }, [sheet, products]);
 
+  useEffect(() => {
+    if (!sheet) {
+      wholesaleHydratedId.current = null;
+      setWholesaleIncluded(false);
+      setWholesaleNameEs("");
+      setWholesaleMinutes("");
+      setWholesalePrices([]);
+      return;
+    }
+    if (!wholesaleQuery.isSuccess || wholesaleHydratedId.current === sheet.id) return;
+    const variant = wholesaleQuery.data.variant;
+    wholesaleHydratedId.current = sheet.id;
+    setWholesaleIncluded(Boolean(variant));
+    setWholesaleNameEs(variant?.nameEs ?? "");
+    setWholesaleMinutes(variant ? String(variant.minutesPerUnit) : "");
+    setWholesalePrices((variant?.prices ?? []).map((price) => ({
+      id: price.id,
+      amount: (price.amount / 100).toFixed(2),
+      packUnits: String(price.packUnits),
+      minimumUnits: String(price.minimumUnits),
+    })));
+  }, [sheet, wholesaleQuery.data, wholesaleQuery.isSuccess]);
+
   const { uploadFile, isUploading } = useUpload({
     basePath: "/api/admin/storage",
     onSuccess: (response: { objectPath: string }) => {
@@ -111,6 +152,8 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     set("dimensions", { ...(form.dimensions ?? {}), [key]: value ? Number(value) : null });
   const setList = (key: "materials" | "finishes" | "processes" | "hardware", value: string) =>
     set(key, value.split(",").map(item => item.trim()).filter(Boolean));
+  const updateWholesalePrice = (index: number, patch: Partial<WholesalePriceDraft>) =>
+    setWholesalePrices((current) => current.map((price, i) => i === index ? { ...price, ...patch } : price));
 
   const addMeasurement = () => {
     set("additionalMeasurements", [...(form.additionalMeasurements || []), { label: "", value: "" }]);
@@ -222,7 +265,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     setAnalysisError("");
   };
 
-  const save = () => {
+  const save = async () => {
     if (!form.name.trim()) { toast({ title: "El nombre es obligatorio", variant: "destructive" }); return; }
 
     const parsedPrice = Number(storePrice);
@@ -234,59 +277,171 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
       toast({ title: "Se requiere al menos una imagen para la tienda", variant: "destructive" });
       return;
     }
+    if (wholesaleIncluded && (!storeEnabled || storeMode !== "sale")) {
+      toast({ title: "Activa la venta en tienda con precio para preparar también el mayorista", variant: "destructive" });
+      return;
+    }
+    if (wholesaleIncluded && sheet?.id && !wholesaleQuery.isSuccess) {
+      toast({ title: "No se pudo comprobar el borrador mayorista", description: "Reintenta la consulta antes de guardar para evitar duplicados.", variant: "destructive" });
+      return;
+    }
+    const existingWholesale = sheet?.id === wholesaleQuery.data?.variant?.technicalSheetId && wholesaleQuery.data
+      ? wholesaleQuery.data.variant
+      : null;
+    const removeWholesaleDraft = Boolean(existingWholesale && !wholesaleIncluded);
+    if (removeWholesaleDraft && existingWholesale && !window.confirm(
+      "¿Retirar el borrador mayorista vinculado? La ficha técnica y el producto de tienda se conservarán.",
+    )) return;
+    if (wholesaleIncluded && (!wholesaleNameEs.trim() || wholesaleNameEs.trim().length > 250)) {
+      toast({ title: "Indica el nombre mayorista en español", variant: "destructive" });
+      return;
+    }
+    if (wholesaleIncluded && wholesaleMinutes.trim() && (!Number.isInteger(Number(wholesaleMinutes)) || Number(wholesaleMinutes) < 0)) {
+      toast({ title: "Los minutos por pieza deben ser un entero no negativo", variant: "destructive" });
+      return;
+    }
+    if (wholesaleIncluded) {
+      for (const [index, price] of wholesalePrices.entries()) {
+        const empty = !price.amount.trim() && !price.packUnits.trim() && !price.minimumUnits.trim();
+        if (empty) continue;
+        const amount = Number(price.amount);
+        const packUnits = Number(price.packUnits);
+        const minimumUnits = Number(price.minimumUnits);
+        if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100
+          || !Number.isInteger(packUnits) || packUnits < 1 || !Number.isInteger(minimumUnits)
+          || minimumUnits < 1 || (packUnits > 1 && minimumUnits !== packUnits)) {
+          toast({ title: `Revisa el precio mayorista ${index + 1}`, description: "Usa un precio positivo de hasta dos decimales y cantidades enteras válidas.", variant: "destructive" });
+          return;
+        }
+      }
+    }
 
     const effectiveSheetId = sheet?.id ?? persistedSheetId;
     const payloadFields = { ...form, name: form.name.trim(), imageUrls: (form.imageUrls ?? []).filter(Boolean) };
     Reflect.deleteProperty(payloadFields, "internalCode");
     const payload = payloadFields as OrnamentTechnicalSheetInput;
 
-    const handleStoreSync = (savedSheet: OrnamentTechnicalSheet) => {
+    let stage: "ficha" | "tienda" | "mayorista" = "ficha";
+    try {
+      let savedSheet = effectiveSheetId
+        ? await update.mutateAsync({ id: effectiveSheetId, data: payload })
+        : await create.mutateAsync({ data: payload });
       setPersistedSheetId(savedSheet.id);
       setForm({ ...savedSheet });
-      const wasLinked = Boolean(savedSheet.relatedProductId);
-      if (!storeEnabled && !wasLinked) {
-        toast({ title: sheet ? "Ficha actualizada" : "Ficha creada" });
-        onSaved();
-        return;
+
+      let product: Awaited<ReturnType<typeof upsertStore.mutateAsync>>["product"] = null;
+      if (storeEnabled || savedSheet.relatedProductId) {
+        stage = "tienda";
+        const result = await upsertStore.mutateAsync({
+          id: savedSheet.id,
+          data: {
+            enabled: storeEnabled,
+            isUpcoming: storeMode === "upcoming",
+            ...(storeMode === "sale" ? {
+              price: parsedPrice,
+              inventoryQuantity: storeInventory ? Number(storeInventory) : null,
+              pickupOnly: storePickupOnly,
+            } : {}),
+            isActive: storePublish,
+            descriptionEn: storeDescEn || null,
+            descriptionEs: storeDescEs || null,
+          },
+        });
+        savedSheet = result.sheet;
+        product = result.product;
       }
 
-      upsertStore.mutate({
-        id: savedSheet.id,
-        data: {
-          enabled: storeEnabled,
-          isUpcoming: storeMode === "upcoming",
-          ...(storeMode === "sale" ? {
-            price: parsedPrice,
-            inventoryQuantity: storeInventory ? Number(storeInventory) : null,
-            pickupOnly: storePickupOnly,
-          } : {}),
-          isActive: storePublish,
-          descriptionEn: storeDescEn || null,
-          descriptionEs: storeDescEs || null,
-        }
-      }, {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getListOrnamentTechnicalSheetsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetOrnamentTechnicalSheetQueryKey(savedSheet.id) });
-          toast({ title: storeEnabled ? "Ficha y producto sincronizados exitosamente" : "Producto retirado de la tienda" });
-          onSaved();
-        },
-        onError: (err: any) => {
-          toast({ title: "La ficha se guardó pero falló la tienda", description: err.data?.error || err.message, variant: "destructive" });
-        }
-      });
-    };
+      if (wholesaleIncluded) {
+        if (!product) throw new Error("Primero guarda el producto de tienda para completar su vínculo mayorista.");
+        stage = "mayorista";
+        const existing = sheet?.id === savedSheet.id ? wholesaleQuery.data?.variant ?? null : null;
+        const linkedSku = existing?.sku || product.sku || (savedSheet.internalCode
+          ? `IT-${savedSheet.internalCode}`
+          : `IT-ORN-${savedSheet.id}`);
+        const dimensions = form.dimensions ?? {};
+        const dimensionParts = [
+          dimensions.width != null && `Ancho ${dimensions.width} ${form.units}`,
+          dimensions.height != null && `alto ${dimensions.height} ${form.units}`,
+          dimensions.depth != null && `profundidad ${dimensions.depth} ${form.units}`,
+          dimensions.thickness != null && `grosor ${dimensions.thickness} ${form.units}`,
+          dimensions.diameter != null && `diámetro ${dimensions.diameter} ${form.units}`,
+          ...(form.additionalMeasurements ?? []).filter((item) => item.label.trim() && item.value.trim()).map((item) => `${item.label.trim()}: ${item.value.trim()}`),
+        ].filter((part): part is string => typeof part === "string");
+        const variant: WholesaleVariant = {
+          id: existing?.id ?? "",
+          ...(existing?.version != null ? { version: existing.version } : {}),
+          storage: "draft",
+          brand: existing?.brand || product.brand || "Iron Transformation",
+          gtin: existing?.gtin || "",
+          mpn: existing?.mpn || "",
+          identifierExists: existing?.identifierExists ?? false,
+          googleProductCategory: existing?.googleProductCategory || "",
+          modelKey: existing?.modelKey || linkedSku,
+          sku: linkedSku,
+          name: savedSheet.name,
+          nameEs: wholesaleNameEs.trim(),
+          description: product.descriptionEn || storeDescEn || existing?.description || "",
+          descriptionEs: product.descriptionEs || storeDescEs || existing?.descriptionEs || "",
+          material: (savedSheet.materials ?? []).join(", "),
+          dimensions: dimensionParts.join(" × "),
+          weightOz: savedSheet.weight != null ? savedSheet.weight * 16 : existing?.weightOz ?? 0,
+          minutesPerUnit: wholesaleMinutes.trim() ? Number(wholesaleMinutes) : existing?.minutesPerUnit ?? 0,
+          images: (savedSheet.imageUrls ?? []).filter(Boolean).slice(0, 8),
+          active: false,
+          technicalSheetId: savedSheet.id,
+          publicDownloadUrl: existing?.publicDownloadUrl || "",
+          prices: wholesalePrices
+            .filter((price) => price.amount.trim() || price.packUnits.trim() || price.minimumUnits.trim())
+            .map((price) => ({
+              id: price.id,
+              amount: Math.round(Number(price.amount) * 100),
+              packUnits: Number(price.packUnits),
+              minimumUnits: Number(price.minimumUnits),
+            })),
+        };
+        await manageWholesale.mutateAsync({ data: { action: "save_variant", variant } });
+      } else if (removeWholesaleDraft && existingWholesale?.id.startsWith("draft_")) {
+        stage = "mayorista";
+        await manageWholesale.mutateAsync({
+          data: {
+            action: "delete_variant",
+            variant: { ...existingWholesale, version: existingWholesale.version ?? -1 },
+          },
+        });
+      }
 
-    const options = {
-      onSuccess: (res: OrnamentTechnicalSheet) => handleStoreSync(res),
-      onError: (error: Error) => toast({ title: "No se pudo guardar", description: error.message, variant: "destructive" }),
-    };
-    if (effectiveSheetId) update.mutate({ id: effectiveSheetId, data: payload }, options);
-    else create.mutate({ data: payload }, options);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListOrnamentTechnicalSheetsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetOrnamentTechnicalSheetQueryKey(savedSheet.id) }),
+        queryClient.invalidateQueries({ queryKey: getGetWholesaleVariantForTechnicalSheetQueryKey(savedSheet.id) }),
+        queryClient.invalidateQueries({ queryKey: getGetWholesaleAdminQueryKey() }),
+      ]);
+      toast({
+        title: wholesaleIncluded
+          ? "Ficha, tienda y borrador mayorista sincronizados"
+          : removeWholesaleDraft
+            ? "Borrador mayorista retirado"
+          : storeEnabled
+            ? "Ficha y producto de tienda sincronizados"
+            : savedSheet.relatedProductId
+              ? "Producto retirado de la tienda"
+              : sheet ? "Ficha actualizada" : "Ficha creada",
+        description: wholesaleIncluded ? "El borrador mayorista queda guardado sin publicar ni cobrar." : undefined,
+      });
+      onSaved();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "No se pudo completar el guardado.";
+      const savedNotice = stage === "ficha"
+        ? "No se pudo guardar la ficha."
+        : stage === "tienda"
+          ? "La ficha se guardó, pero falló la sincronización con la tienda."
+          : "La ficha y la tienda se guardaron, pero falló el borrador mayorista. Puedes guardar de nuevo sin crear otro producto.";
+      toast({ title: savedNotice, description: message, variant: "destructive" });
+    }
   };
 
-  const pending = create.isPending || update.isPending || upsertStore.isPending;
+  const pending = create.isPending || update.isPending || upsertStore.isPending || manageWholesale.isPending;
 
   return (
     <div className="space-y-6 pb-12 max-w-6xl mx-auto">
@@ -436,6 +591,166 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
               <p className="text-sm text-muted-foreground">
                 Activa esta opción para sincronizar automáticamente esta ficha como un producto de la tienda.
               </p>
+            )}
+          </section>
+
+          <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+              <div>
+                <h3 className="font-semibold text-base">Preparación mayorista</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Usa la misma ficha, imágenes y SKU. Los precios por unidad o pack se guardan como borrador.
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={wholesaleIncluded}
+                  onChange={(event) => {
+                    const enabled = event.target.checked;
+                    setWholesaleIncluded(enabled);
+                    if (enabled) {
+                      setStoreEnabled(true);
+                      setStoreMode("sale");
+                    }
+                  }}
+                  className="h-4 w-4 accent-primary"
+                  data-testid="checkbox-ornament-wholesale"
+                />
+                Preparar también para venta mayorista
+              </label>
+            </div>
+
+            {sheet?.id && wholesaleQuery.isError && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border border-destructive/40 p-3 text-sm text-destructive">
+                <span>No se pudo leer el borrador mayorista vinculado. Reintenta la consulta antes de sincronizarlo.</span>
+                <Button type="button" size="sm" variant="outline" onClick={() => void wholesaleQuery.refetch()}>Reintentar</Button>
+              </div>
+            )}
+
+            {wholesaleIncluded && (
+              <div className="space-y-4">
+                {wholesaleQuery.data?.variant && (
+                  <p className="text-xs text-muted-foreground">
+                    Borrador vinculado: <span className="font-mono">{wholesaleQuery.data.variant.sku}</span>.
+                    Los cobros y la publicación mayorista siguen apagados.
+                  </p>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="wholesale-name-es">Nombre en español *</Label>
+                    <Input
+                      id="wholesale-name-es"
+                      value={wholesaleNameEs}
+                      onChange={(event) => setWholesaleNameEs(event.target.value)}
+                      maxLength={250}
+                      placeholder="Nombre comercial en español"
+                      data-testid="input-ornament-wholesale-name-es"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="wholesale-minutes">Minutos reales de fabricación por pieza</Label>
+                    <Input
+                      id="wholesale-minutes"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={wholesaleMinutes}
+                      onChange={(event) => setWholesaleMinutes(event.target.value)}
+                      placeholder="Pendiente"
+                      data-testid="input-ornament-wholesale-minutes"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <Label>Precios mayoristas por pieza o pack</Label>
+                      <p className="mt-1 text-xs text-muted-foreground">No se copian del precio minorista. Añádelos solo cuando estén confirmados.</p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setWholesalePrices((current) => [
+                        ...current,
+                        { id: "", amount: "", packUnits: "1", minimumUnits: "1" },
+                      ])}
+                      data-testid="button-add-ornament-wholesale-price"
+                    >
+                      <Plus className="h-4 w-4" /> Añadir precio
+                    </Button>
+                  </div>
+                  {wholesalePrices.map((price, index) => (
+                    <div key={`${price.id || "new"}-${index}`} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                      <div className="space-y-1">
+                        <Label htmlFor={`wholesale-price-${index}`} className="text-xs">Precio USD</Label>
+                        <Input
+                          id={`wholesale-price-${index}`}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={price.amount}
+                          onChange={(event) => updateWholesalePrice(index, { amount: event.target.value })}
+                          data-testid={`input-ornament-wholesale-price-${index}`}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor={`wholesale-pack-${index}`} className="text-xs">Unidades por pack</Label>
+                        <Input
+                          id={`wholesale-pack-${index}`}
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={price.packUnits}
+                          onChange={(event) => {
+                            const packUnits = event.target.value;
+                            updateWholesalePrice(index, {
+                              packUnits,
+                              ...(Number(packUnits) > 1 ? { minimumUnits: packUnits } : {}),
+                            });
+                          }}
+                          data-testid={`input-ornament-wholesale-pack-${index}`}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor={`wholesale-minimum-${index}`} className="text-xs">Mínimo de unidades</Label>
+                        <Input
+                          id={`wholesale-minimum-${index}`}
+                          type="number"
+                          min="1"
+                          step="1"
+                          disabled={Number(price.packUnits) > 1}
+                          value={price.minimumUnits}
+                          onChange={(event) => updateWholesalePrice(index, { minimumUnits: event.target.value })}
+                          data-testid={`input-ornament-wholesale-minimum-${index}`}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Quitar precio mayorista ${index + 1}`}
+                        onClick={() => setWholesalePrices((current) => current.filter((_, i) => i !== index))}
+                        data-testid={`button-remove-ornament-wholesale-price-${index}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {!wholesalePrices.length && (
+                    <p className="border border-dashed border-border p-3 text-xs text-muted-foreground">
+                      Sin precios mayoristas todavía. El borrador podrá completarse después, pero no estará listo para compra.
+                    </p>
+                  )}
+                </div>
+
+                <div className="border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
+                  Medidas, material, peso e imágenes salen de esta ficha. El SKU y el producto de tienda se comparten; la IA no inventa precios ni minutos.
+                  El documento de fabricación no se publica como descarga.
+                </div>
+              </div>
             )}
           </section>
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useListProducts, useDeleteProduct } from "@workspace/api-client-react";
+import { useListProducts, useDeleteProduct, useListOrnamentTechnicalSheets } from "@workspace/api-client-react";
 import { Plus, Search, Edit, Trash2 } from "lucide-react";
+import { useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import ProductForm from "@/components/admin/ProductForm";
@@ -8,8 +9,10 @@ import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@workspace/api-client-react";
 
 export default function AdminProducts() {
+  const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
   const { data: products, isLoading, isError, refetch } = useListProducts({ search: search || undefined, includeInactive: true });
+  const { data: technicalSheets } = useListOrnamentTechnicalSheets();
   const deleteProduct = useDeleteProduct();
   const { toast } = useToast();
 
@@ -17,7 +20,15 @@ export default function AdminProducts() {
   const [editing, setEditing] = useState<Product | null>(null);
 
   const openAdd = () => { setEditing(null); setFormOpen(true); };
-  const openEdit = (p: Product) => { setEditing(p); setFormOpen(true); };
+  const openEdit = (p: Product) => {
+    const sheet = technicalSheets?.find((item) => item.relatedProductId === p.id);
+    if (sheet && /ornament/i.test(p.category)) {
+      setLocation(`/admin/technical-sheets?edit=${sheet.id}`);
+      return;
+    }
+    setEditing(p);
+    setFormOpen(true);
+  };
   const closeForm = () => { setFormOpen(false); setEditing(null); refetch(); };
 
   const handleDelete = (product: Product) => {
@@ -115,7 +126,7 @@ export default function AdminProducts() {
                 </div>
                 <div className="mt-3 flex gap-2">
                   <Button type="button" size="sm" variant="outline" onClick={() => openEdit(product)} aria-label={`Editar ${product.name}`}>
-                    <Edit className="h-4 w-4" />Editar
+                    <Edit className="h-4 w-4" />{/ornament/i.test(product.category) && technicalSheets?.some((sheet) => sheet.relatedProductId === product.id) ? "Editar ficha" : "Editar"}
                   </Button>
                   <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(product)} aria-label={`Eliminar ${product.name}`}>
                     <Trash2 className="h-4 w-4" />Eliminar
@@ -219,7 +230,7 @@ export default function AdminProducts() {
                         <button
                           onClick={() => openEdit(product)}
                           className="p-2 text-muted-foreground hover:text-primary transition-colors"
-                          title="Editar producto"
+                          title={/ornament/i.test(product.category) && technicalSheets?.some((sheet) => sheet.relatedProductId === product.id) ? "Editar ficha técnica y ventas" : "Editar producto"}
                         >
                           <Edit className="w-4 h-4" />
                         </button>

@@ -1,6 +1,6 @@
 import { pool } from "@workspace/db";
 import { getStripeSync, getUncachableStripeClient, wholesaleStripeReady, wholesaleStripeAccountId } from "./wholesaleStripe";
-import { defaultWholesaleConfig, variantProblems, type WholesaleConfig, type WholesaleVariant } from "./wholesaleRules";
+import { defaultWholesaleConfig, hasDuplicateTechnicalSheetLink, variantProblems, type WholesaleConfig, type WholesaleVariant } from "./wholesaleRules";
 import {wholesaleStripePaused} from "./wholesaleStripe";
 import {wholesaleDrafts,saveWholesaleDraft} from "./wholesaleDrafts";
 
@@ -42,6 +42,9 @@ export function validateWholesaleConfig(c: WholesaleConfig) {
 
 export async function saveWholesaleVariant(v: WholesaleVariant) {
   const variants = await wholesaleCatalog();
+  if (hasDuplicateTechnicalSheetLink(v, variants)) {
+    throw new Error("Esta ficha técnica ya tiene una variante mayorista. Recarga la ficha y edita la variante vinculada.");
+  }
   if(!v.name.trim()||!v.nameEs.trim())throw new Error("Indica el nombre del ornamento en inglés y español");
   if (!/^[\w.-]{1,60}$/.test(v.sku) || !/^[\w.-]{1,60}$/.test(v.modelKey)) throw new Error("Modelo y SKU son obligatorios, sin espacios");
   if (variants.some(x => x.sku.toLowerCase() === v.sku.toLowerCase() && x.id !== v.id)) throw new Error("Ese SKU ya existe");

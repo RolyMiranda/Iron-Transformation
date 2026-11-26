@@ -28,6 +28,13 @@ export type WholesaleVariant = {
   version?:number;storage?:"draft"|"stripe";brand?:string;gtin?:string;mpn?:string;
   identifierExists?:boolean;googleProductCategory?:string;merchantIssues?:string[];
 };
+export function hasDuplicateTechnicalSheetLink(
+  variant: Pick<WholesaleVariant, "id" | "technicalSheetId">,
+  variants: WholesaleVariant[],
+): boolean {
+  return variant.technicalSheetId != null
+    && variants.some((item) => item.technicalSheetId === variant.technicalSheetId && item.id !== variant.id);
+}
 export type WholesaleLine = {
   variantId: string; sku: string; name: string; priceId: string; quantity: number;
   packUnits: number; units: number; unitAmount: number; amount: number; minutes: number;

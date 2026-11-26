@@ -449,6 +449,7 @@ export * from './wholesaleOrder';
 export * from './wholesalePoint';
 export * from './wholesalePrice';
 export * from './wholesaleSheet';
+export * from './wholesaleTechnicalSheetVariant';
 export * from './wholesaleTracking';
 export * from './wholesaleVariant';
 export * from './wholesaleVariantStorage';

@@ -428,7 +428,9 @@ export default function AdminWholesale() {
         <TabsContent value="catalog" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">Máximo diez modelos activos. Nada se publica sin precio, minutos reales y la aprobación del catálogo.</p>
-            <Button onClick={() => { setEditingVariant(null); setVariantError(null); setVariantOpen(true); }} data-testid="button-new-variant"><Plus /> Nueva variante</Button>
+            <Button asChild data-testid="button-new-variant">
+              <Link href="/admin/technical-sheets?new=1"><Plus /> Nuevo ornamento con ficha e IA</Link>
+            </Button>
           </div>
           {data.variants.length === 0 ? (
             <Empty className="border" data-testid="empty-catalog">
@@ -465,7 +467,13 @@ export default function AdminWholesale() {
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button size="sm" variant="outline" onClick={() => { setEditingVariant(variant); setVariantError(null); setVariantOpen(true); }} data-testid={`button-edit-variant-${variant.id}`}><Pencil /> Editar</Button>
+                            {variant.technicalSheetId != null ? (
+                              <Button size="sm" variant="outline" asChild data-testid={`button-edit-variant-${variant.id}`}>
+                                <Link href={`/admin/technical-sheets?edit=${variant.technicalSheetId}`}><Pencil /> Editar ficha</Link>
+                              </Button>
+                            ) : (
+                              <Button size="sm" variant="outline" onClick={() => { setEditingVariant(variant); setVariantError(null); setVariantOpen(true); }} data-testid={`button-edit-variant-${variant.id}`}><Pencil /> Editar</Button>
+                            )}
                             {variant.storage==="draft"&&<Button size="sm" variant="ghost" onClick={()=>void discardVariant(variant)} disabled={manage.isPending} data-testid={`button-delete-variant-${variant.id}`}>Eliminar borrador</Button>}
                           </TableCell>
                         </TableRow>

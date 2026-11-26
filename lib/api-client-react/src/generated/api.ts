@@ -245,6 +245,7 @@ import type {
   WholesaleCheckout,
   WholesaleCheckoutInput,
   WholesaleEstimate,
+  WholesaleTechnicalSheetVariant,
   WholesaleTracking
 } from './api.schemas';
 
@@ -640,6 +641,77 @@ export function useGetWholesaleAdmin<TData = Awaited<ReturnType<typeof getWholes
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetWholesaleAdminQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetWholesaleVariantForTechnicalSheetUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/wholesale/technical-sheets/${id}`
+}
+
+export const getWholesaleVariantForTechnicalSheet = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<WholesaleTechnicalSheetVariant> => {
+
+  return customFetch<WholesaleTechnicalSheetVariant>(getGetWholesaleVariantForTechnicalSheetUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWholesaleVariantForTechnicalSheetQueryKey = (id: number,) => {
+    return [
+    `/api/admin/wholesale/technical-sheets/${id}`
+    ] as const;
+    }
+
+
+export const getGetWholesaleVariantForTechnicalSheetQueryOptions = <TData = Awaited<ReturnType<typeof getWholesaleVariantForTechnicalSheet>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWholesaleVariantForTechnicalSheet>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWholesaleVariantForTechnicalSheetQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWholesaleVariantForTechnicalSheet>>> = ({ signal }) => getWholesaleVariantForTechnicalSheet(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWholesaleVariantForTechnicalSheet>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWholesaleVariantForTechnicalSheetQueryResult = NonNullable<Awaited<ReturnType<typeof getWholesaleVariantForTechnicalSheet>>>
+export type GetWholesaleVariantForTechnicalSheetQueryError = ErrorType<void>
+
+
+
+export function useGetWholesaleVariantForTechnicalSheet<TData = Awaited<ReturnType<typeof getWholesaleVariantForTechnicalSheet>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWholesaleVariantForTechnicalSheet>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWholesaleVariantForTechnicalSheetQueryOptions(id,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
