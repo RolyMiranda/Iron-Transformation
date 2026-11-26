@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {wholesaleMerchantIssues} from "./wholesaleDrafts.ts";
-import {wholesaleStripePaused,getUncachableStripeClient,initWholesaleStripe,wholesaleStripeReady} from "./wholesaleStripe.ts";
+import {wholesaleStripePaused,getUncachableStripeClient,getStripeSync,wholesaleStripeReady} from "./wholesaleStripe.ts";
 import type {WholesaleVariant} from "./wholesaleRules.ts";
 const variant:WholesaleVariant={id:"draft_test",modelKey:"TEST",sku:"TEST-1",name:"Test ornament",nameEs:"Ornamento de prueba",
   description:"Test only",descriptionEs:"Solo prueba",material:"Steel",dimensions:"4 in",weightOz:5,minutesPerUnit:0,
@@ -12,13 +12,13 @@ test("catalog preparation works with handmade identifiers absent and never inven
   assert.ok(wholesaleMerchantIssues({...variant,brand:"",images:[],prices:[]}).includes("Marca"));
   assert.ok(wholesaleMerchantIssues({...variant,identifierExists:true}).includes("GTIN real o MPN"));
 });
-test("Stripe pause prevents initialization and any client access before reaching the provider",async()=>{
-  assert.equal(wholesaleStripePaused,true,"Run this regression with WHOLESALE_STRIPE_ENABLED=false");
+test("disconnected payments reject client and synchronization access without reaching any provider",async()=>{
+  assert.equal(wholesaleStripePaused,true);
   const original=globalThis.fetch;let requests=0;
   globalThis.fetch=(async()=>{requests++;throw new Error("Provider must never be reached");}) as typeof fetch;
   try {
-    await initWholesaleStripe();
     await assert.rejects(getUncachableStripeClient(),/pausado/);
+    await assert.rejects(getStripeSync(),/pausado/);
     assert.equal(wholesaleStripeReady,false);assert.equal(requests,0);
   } finally {globalThis.fetch=original;}
 });

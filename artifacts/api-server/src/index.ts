@@ -13,7 +13,6 @@ import { startGoogleAdsLeadSyncPoller } from "./lib/googleAds";
 import { startQuoteWorkflowAutomation } from "./lib/quoteWorkflowAutomation";
 import { startConstructionRadarPoller } from "./lib/constructionRadar";
 import { startRadarAutomationPoller } from "./lib/radarAutomation";
-import { initWholesaleStripe } from "./lib/wholesaleStripe";
 import { startWholesaleWorker } from "./lib/wholesaleWorker";
 
 // PORT defaults to 3000 so the server starts on any host without extra config.
@@ -52,7 +51,6 @@ function startBackgroundServices() {
 // Run idempotent startup migrations before accepting traffic so that
 // existing production databases receive any new schema columns.
 runStartupMigrations()
-  .then(() => initWholesaleStripe())
   .then(() => {
     const server = app.listen(port, (err) => {
       if (err) {

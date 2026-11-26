@@ -23,7 +23,7 @@ El feed existente de la tienda sigue separado en `/api/merchant-center/feed.xml`
 
 ## Pausa de pagos
 
-El usuario pidió mantener Stripe apagado mientras completa los datos de la LLC. `WHOLESALE_STRIPE_ENABLED` queda en `false` y la ausencia de esa variable también significa pausa.
+El usuario pidió mantener Stripe apagado mientras completa los datos de la LLC. Se retiraron el cliente de ejecución, la inicialización, la sincronización y el webhook; una variable de entorno ya no puede reactivar los pagos.
 
 - No se inicializan sincronización ni webhooks de Stripe.
 - No se puede obtener un cliente de Stripe, crear pagos, conciliar ni solicitar reembolsos mientras dure la pausa.
@@ -50,4 +50,4 @@ pnpm --filter @workspace/scripts exec tsx --test \
   ../artifacts/iron-transformation/tests/wholesalePreparation.test.ts
 ```
 
-Las pruebas de la pausa requieren `WHOLESALE_STRIPE_ENABLED=false`. No ejecutar pruebas de pagos contra el proveedor mientras Stripe esté pausado.
+Las pruebas de desconexión comprueban que ni el cliente ni la sincronización puedan alcanzar al proveedor. No ejecutar pruebas de pagos contra Stripe mientras esté desconectado. La implementación anterior y sus pruebas específicas están conservadas en `docs/paused-payments/`, fuera de la publicación.

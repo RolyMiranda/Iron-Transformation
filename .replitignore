@@ -21,3 +21,6 @@ attached_assets
 # Downloadable project archives are not runtime files.
 *.zip
 /generated-artifacts/
+
+# Retained payment-provider source is reference material, never a runtime input.
+/docs/paused-payments/
