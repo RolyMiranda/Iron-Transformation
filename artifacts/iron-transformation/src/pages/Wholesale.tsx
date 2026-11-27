@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "wouter";
-import { AlertTriangle, FileDown, Minus, Package, Plus, RefreshCw, ShoppingCart, Trash2 } from "lucide-react";
+import { AlertTriangle, Eye, Minus, Package, Plus, RefreshCw, ShoppingCart, Trash2 } from "lucide-react";
 import {
   getGetWholesaleCatalogQueryKey,
+  getGetWholesaleAdminQueryKey,
+  getListOrnamentTechnicalSheetsQueryKey,
   useCreateWholesaleCheckout,
   useEstimateWholesaleCart,
   useGetWholesaleCatalog,
+  useGetWholesaleAdmin,
+  useListOrnamentTechnicalSheets,
+  type OrnamentTechnicalSheet,
   type WholesaleCartItem,
   type WholesaleEstimate,
   type WholesaleVariant,
@@ -20,7 +25,6 @@ import { Checkbox } from "@workspace/iron-transformation-design-system/component
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@workspace/iron-transformation-design-system/components/ui/empty";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { Separator } from "@workspace/iron-transformation-design-system/components/ui/separator";
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { useSEO } from "@/hooks/useSEO";
@@ -36,12 +40,13 @@ import {
   formatDate,
   packOptions,
   readCart,
-  unitTiers,
   writeCart,
   type WholesaleLanguage,
 } from "@/lib/wholesale";
+import WholesalePreviewProductDialog from "@/components/admin/WholesalePreviewProductDialog";
 
 type ModelGroup = { modelKey: string; variants: WholesaleVariant[] };
+type WholesaleProps = { previewMode?: boolean };
 const READINESS_EN: Record<string, string> = {
   "Compras en línea desactivadas":"Online purchases are temporarily disabled",
   "Capacidad diaria": "Workshop daily capacity",
@@ -55,12 +60,34 @@ const READINESS_EN: Record<string, string> = {
   "Stripe de prueba no disponible": "Stripe test payments unavailable",
 };
 
+function technicalDimensions(sheet: OrnamentTechnicalSheet): string {
+  const labels: Record<string, string> = {
+    width: "Ancho",
+    height: "Alto",
+    depth: "Profundidad",
+    diameter: "Diámetro",
+    thickness: "Grosor",
+  };
+  const values = Object.entries(sheet.dimensions ?? {})
+    .filter(([, value]) => typeof value === "number" && value > 0)
+    .map(([key, value]) => `${labels[key] ?? key}: ${value}`);
+  const extras = (sheet.additionalMeasurements ?? [])
+    .filter((item) => item.label.trim() && item.value.trim())
+    .map((item) => `${item.label}: ${item.value}`);
+  return [...values, ...extras].join(" · ") + (values.length ? ` ${sheet.units}` : "");
+}
 
 function cartKey(items: WholesaleCartItem[]): string {
   return JSON.stringify(items.map((item) => [item.variantId, item.packUnits, item.quantity]));
 }
 
-export default function Wholesale() {
+function priceForPreviewCartLine(variant: WholesaleVariant | undefined, packUnits: number, quantity: number) {
+  return (variant?.prices ?? [])
+    .filter((price) => price.packUnits === packUnits && price.minimumUnits <= quantity * packUnits)
+    .sort((a, b) => b.minimumUnits - a.minimumUnits)[0];
+}
+
+export default function Wholesale({ previewMode = false }: WholesaleProps) {
   const { i18n } = useTranslation();
   const lang: WholesaleLanguage = i18n.language?.startsWith("es") ? "es" : "en";
   const tr = (en: string, es: string) => (lang === "es" ? es : en);
@@ -71,17 +98,20 @@ export default function Wholesale() {
       "Order iron ornaments by the unit or by the pack for local pickup. Every piece is fabricated after payment, with the pickup date shown before checkout.",
       "Pide ornamentos de hierro por unidad o por pack para recoger en el taller. Cada pieza se fabrica tras el pago, con la fecha de recogida visible antes de pagar.",
     ),
-    canonical: "https://irontransformation.com/wholesale",
+    canonical: previewMode ? undefined : "https://irontransformation.com/wholesale",
     language: lang,
+    noindex: previewMode,
   });
 
   const queryClient = useQueryClient();
-  const catalog = useGetWholesaleCatalog();
+  const catalog = useGetWholesaleCatalog({ query: { queryKey: getGetWholesaleCatalogQueryKey(), enabled: !previewMode } });
+  const technicalSheets = useListOrnamentTechnicalSheets({ query: { queryKey: getListOrnamentTechnicalSheetsQueryKey(), enabled: previewMode } });
+  const wholesaleAdmin = useGetWholesaleAdmin({ query: { queryKey: getGetWholesaleAdminQueryKey(), enabled: previewMode } });
   const estimateMutation = useEstimateWholesaleCart();
   const checkoutMutation = useCreateWholesaleCheckout();
 
-  const [cart, setCart] = useState<WholesaleCartItem[]>(() => (typeof window === "undefined" ? [] : readCart()));
-  const [selection, setSelection] = useState<Record<string, { variantId: string; packUnits: number; quantity: number }>>({});
+  const [cart, setCart] = useState<WholesaleCartItem[]>(() => (typeof window === "undefined" || previewMode ? [] : readCart()));
+  const [selectedDetailVariant, setSelectedDetailVariant] = useState<WholesaleVariant | null>(null);
   const [estimate, setEstimate] = useState<WholesaleEstimate | null>(null);
   const [estimatedFor, setEstimatedFor] = useState("");
   const [estimateError, setEstimateError] = useState<string | null>(null);
@@ -90,10 +120,41 @@ export default function Wholesale() {
   const [buyer, setBuyer] = useState({ name: "", email: "", phone: "" });
   const [acceptedPolicy, setAcceptedPolicy] = useState(false);
 
-  useEffect(() => { writeCart(cart); }, [cart]);
+  useEffect(() => { if (!previewMode) writeCart(cart); }, [cart, previewMode]);
 
-  const variants = catalog.data?.variants ?? [];
+  const previewVariants = useMemo<WholesaleVariant[]>(() => {
+    const savedVariants = wholesaleAdmin.data?.variants ?? [];
+    return (technicalSheets.data ?? []).flatMap((sheet) => {
+      const linkedVariants = savedVariants.filter((variant) => variant.technicalSheetId === sheet.id);
+      const variantsForSheet = linkedVariants.length ? linkedVariants : [undefined];
+      return variantsForSheet.map((saved) => ({
+          ...saved,
+          id: saved?.id ?? `preview-sheet-${sheet.id}`,
+          modelKey: saved?.modelKey ?? `preview-sheet-${sheet.id}`,
+          sku: saved?.sku ?? sheet.internalCode,
+          name: saved?.name ?? sheet.name,
+          nameEs: saved?.nameEs ?? sheet.name,
+          description: saved?.description ?? sheet.technicalDescription ?? "",
+          descriptionEs: saved?.descriptionEs ?? sheet.technicalDescription ?? "",
+          material: sheet.materials.join(", "),
+          dimensions: technicalDimensions(sheet),
+          weightOz: saved?.weightOz ?? (sheet.weight == null ? 0 : sheet.weight * 16),
+          minutesPerUnit: saved?.minutesPerUnit ?? 0,
+          images: saved?.images?.length ? saved.images : sheet.imageUrls,
+          active: true,
+          technicalSheetId: sheet.id,
+          publicDownloadUrl: saved?.publicDownloadUrl ?? "",
+          prices: saved?.prices ?? [],
+          storage: saved?.storage ?? "draft",
+        }));
+    });
+  }, [technicalSheets.data, wholesaleAdmin.data?.variants]);
+  const variants = previewMode ? previewVariants : catalog.data?.variants ?? [];
   const variantById = useMemo(() => new Map(variants.map((variant) => [variant.id, variant])), [variants]);
+  const previewSheetById = useMemo(
+    () => new Map((technicalSheets.data ?? []).map((sheet) => [sheet.id, sheet])),
+    [technicalSheets.data],
+  );
 
   const models = useMemo<ModelGroup[]>(() => {
     const groups = new Map<string, WholesaleVariant[]>();
@@ -103,12 +164,13 @@ export default function Wholesale() {
       list.push(variant);
       groups.set(variant.modelKey, list);
     }
-    return Array.from(groups, ([modelKey, list]) => ({ modelKey, variants: list })).slice(0, 10);
-  }, [variants]);
+    const result = Array.from(groups, ([modelKey, list]) => ({ modelKey, variants: list }));
+    return previewMode ? result : result.slice(0, 10);
+  }, [previewMode, variants]);
 
   // Drop cart lines that no longer exist in the live catalog.
   useEffect(() => {
-    if (!catalog.data) return;
+    if (previewMode || !catalog.data) return;
     setCart((current) => {
       const next = current.filter((item) => {
         const variant = variantById.get(item.variantId);
@@ -116,17 +178,34 @@ export default function Wholesale() {
       });
       return next.length === current.length ? current : next;
     });
-  }, [catalog.data, variantById]);
+  }, [catalog.data, previewMode, variantById]);
 
   const currentKey = cartKey(cart);
   // Checkout attempt (reference + created session) survives reloads for the same cart only.
-  const [attempt, setAttempt] = useState(() => attemptForCart(currentKey));
+  const [attempt, setAttempt] = useState(() => previewMode
+    ? { cartKey: currentKey, reference: "private-preview" }
+    : attemptForCart(currentKey));
   useEffect(() => {
+    if (previewMode) {
+      setAttempt({ cartKey: currentKey, reference: "private-preview" });
+      return;
+    }
     setAttempt((current) => (current.cartKey === currentKey ? current : attemptForCart(currentKey)));
-  }, [currentKey]);
-  const existingSession = attempt.cartKey === currentKey && (attempt.url || attempt.token) ? attempt : null;
+  }, [currentKey, previewMode]);
+  const existingSession = !previewMode && attempt.cartKey === currentKey && (attempt.url || attempt.token) ? attempt : null;
   const estimateFresh = !!estimate && estimatedFor === currentKey;
-  const purchasable = !!catalog.data?.purchasable;
+  const purchasable = !previewMode && !!catalog.data?.purchasable;
+  const pageLoading = previewMode ? technicalSheets.isLoading : catalog.isLoading;
+  const pageError = previewMode ? technicalSheets.isError : catalog.isError;
+  const pageReady = previewMode ? technicalSheets.data !== undefined : catalog.data !== undefined;
+  const previewSubtotal = previewMode && cart.length > 0 && cart.every((item) => priceForPreviewCartLine(variantById.get(item.variantId), item.packUnits, item.quantity))
+    ? cart.reduce((sum, item) => sum + (priceForPreviewCartLine(variantById.get(item.variantId), item.packUnits, item.quantity)?.amount ?? 0) * item.quantity, 0)
+    : null;
+  const pickupAddress = previewMode ? wholesaleAdmin.data?.config.pickupAddress : catalog.data?.pickupAddress;
+  const pickupHours = previewMode ? wholesaleAdmin.data?.config.pickupHours : catalog.data?.pickupHours;
+  const pickupPolicy = previewMode
+    ? (lang === "es" ? wholesaleAdmin.data?.config.policyEs : wholesaleAdmin.data?.config.policyEn)
+    : (lang === "es" ? catalog.data?.policyEs : catalog.data?.policyEn);
 
   const updateCart = (next: WholesaleCartItem[]) => {
     setCart(next);
@@ -134,18 +213,20 @@ export default function Wholesale() {
     setCheckoutError(null);
   };
 
-  const addToCart = (group: ModelGroup) => {
-    const chosen = selection[group.modelKey];
-    const variant = variantById.get(chosen?.variantId ?? group.variants[0].id) ?? group.variants[0];
-    const packUnits = chosen?.packUnits && packOptions(variant).includes(chosen.packUnits) ? chosen.packUnits : packOptions(variant)[0];
-    const quantity = Math.max(1, Math.min(10000, chosen?.quantity ?? 1));
-    if (!packUnits) return;
-    const existing = cart.find((item) => item.variantId === variant.id && item.packUnits === packUnits);
-    if (existing) {
-      updateCart(cart.map((item) => (item === existing ? { ...item, quantity: Math.min(10000, item.quantity + quantity) } : item)));
-    } else if (cart.length < 50) {
-      updateCart([...cart, { variantId: variant.id, packUnits, quantity }]);
-    }
+  const addVariantToCart = (variant: WholesaleVariant, packUnits: number, quantity: number) => {
+    if (!packOptions(variant).includes(packUnits) && !(previewMode && packUnits === 1)) return;
+    setCart((current) => {
+      const existing = current.find((item) => item.variantId === variant.id && item.packUnits === packUnits);
+      if (existing) {
+        return current.map((item) => item === existing
+          ? { ...item, quantity: Math.min(10000, item.quantity + quantity) }
+          : item);
+      }
+      return current.length < 50 ? [...current, { variantId: variant.id, packUnits, quantity }] : current;
+    });
+    setAcceptedPolicy(false);
+    setCheckoutError(null);
+    setSelectedDetailVariant(null);
   };
 
   const runEstimate = async (): Promise<WholesaleEstimate | null> => {
@@ -164,7 +245,7 @@ export default function Wholesale() {
   };
 
   const submitCheckout = async () => {
-    if (!estimate || !estimateFresh || !acceptedPolicy || existingSession) return;
+    if (previewMode || !estimate || !estimateFresh || !acceptedPolicy || existingSession) return;
     setCheckoutError(null);
     setRepriced(false);
     try {
@@ -209,7 +290,9 @@ export default function Wholesale() {
       <header className="flex flex-col gap-4 border-b pb-8">
         <div className="flex flex-wrap items-center gap-2">
           <span className="label-eyebrow text-muted-foreground">{tr("Wholesale ornaments · Local pickup", "Ornamentos al por mayor · Recogida local")}</span>
-          {catalog.data?.testMode && <Badge variant="outline" data-testid="badge-test-mode">{tr("Test mode: no real charges", "Modo de prueba: sin cobros reales")}</Badge>}
+          {previewMode
+            ? <Badge variant="outline" data-testid="badge-private-preview">Vista privada de la tienda</Badge>
+            : catalog.data?.testMode && <Badge variant="outline" data-testid="badge-test-mode">{tr("Test mode: no real charges", "Modo de prueba: sin cobros reales")}</Badge>}
         </div>
         <h1 className="text-4xl sm:text-5xl">{tr("Iron ornaments, made after payment.", "Ornamentos de hierro, fabricados tras el pago.")}</h1>
         <p className="max-w-3xl text-muted-foreground">
@@ -220,7 +303,7 @@ export default function Wholesale() {
         </p>
       </header>
 
-      {catalog.isLoading && (
+      {pageLoading && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-testid="state-loading">
           {[0, 1, 2].map((index) => (
             <div key={index} className="flex flex-col gap-3">
@@ -232,20 +315,28 @@ export default function Wholesale() {
         </div>
       )}
 
-      {catalog.isError && (
+      {pageError && (
         <Alert variant="destructive" data-testid="state-error">
           <AlertTriangle />
           <AlertTitle>{tr("The catalog could not be loaded.", "No se pudo cargar el catálogo.")}</AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-3">
-            <span>{errorMessage(catalog.error, tr("Please try again.", "Inténtalo de nuevo."))}</span>
-            <Button variant="outline" size="sm" onClick={() => void catalog.refetch()} data-testid="button-retry-catalog">
+            <span>{errorMessage(previewMode ? technicalSheets.error : catalog.error, tr("Please try again.", "Inténtalo de nuevo."))}</span>
+            <Button variant="outline" size="sm" onClick={() => void (previewMode ? technicalSheets.refetch() : catalog.refetch())} data-testid="button-retry-catalog">
               <RefreshCw /> {tr("Retry", "Reintentar")}
             </Button>
           </AlertDescription>
         </Alert>
       )}
 
-      {catalog.data && !catalog.data.purchasable && (
+      {previewMode && wholesaleAdmin.isError && (
+        <Alert data-testid="preview-price-data-unavailable">
+          <AlertTriangle />
+          <AlertTitle>Precios mayoristas no disponibles</AlertTitle>
+          <AlertDescription>Las fichas y la tienda se muestran igualmente; los importes pendientes se podrán ver al cargar la configuración mayorista.</AlertDescription>
+        </Alert>
+      )}
+
+      {!previewMode && catalog.data && !catalog.data.purchasable && (
         <Alert data-testid="alert-not-purchasable">
           <AlertTriangle />
           <AlertTitle>{tr("Online ordering is not open yet", "La compra en línea aún no está abierta")}</AlertTitle>
@@ -259,125 +350,76 @@ export default function Wholesale() {
         </Alert>
       )}
 
-      {catalog.data && (
+      {pageReady && (
         <div className="grid gap-10 lg:grid-cols-3">
           <section className="flex flex-col gap-6 lg:col-span-2" aria-label={tr("Catalog", "Catálogo")}>
             {models.length === 0 ? (
               <Empty className="border" data-testid="state-empty">
                 <EmptyHeader>
                   <EmptyMedia variant="icon"><Package /></EmptyMedia>
-                  <EmptyTitle>{tr("No ornaments published yet", "Aún no hay ornamentos publicados")}</EmptyTitle>
+                  <EmptyTitle>
+                    {previewMode ? "No hay fichas técnicas de ornamentos" : tr("No ornaments published yet", "Aún no hay ornamentos publicados")}
+                  </EmptyTitle>
                   <EmptyDescription>
-                    {tr("The workshop is preparing its first models. For a custom ornament quote, use the bulk ornament request.", "El taller está preparando sus primeros modelos. Para una cotización personalizada, usa la solicitud de ornamentos por volumen.")}
+                    {previewMode
+                      ? "Cuando guardes fichas técnicas, aparecerán aquí con el mismo diseño de la tienda."
+                      : tr("The workshop is preparing its first models. For a custom ornament quote, use the bulk ornament request.", "El taller está preparando sus primeros modelos. Para una cotización personalizada, usa la solicitud de ornamentos por volumen.")}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             ) : (
               <div className="grid gap-6 md:grid-cols-2">
                 {models.map((group) => {
-                  const chosen = selection[group.modelKey];
-                  const variant = variantById.get(chosen?.variantId ?? "") ?? group.variants[0];
+                  const variant = group.variants[0];
                   const packs = packOptions(variant);
-                  const packUnits = chosen?.packUnits && packs.includes(chosen.packUnits) ? chosen.packUnits : packs[0];
+                  const packUnits = packs[0];
                   const price = packUnits ? basePrice(variant, packUnits) : undefined;
-                  const tiers = unitTiers(variant);
-                  const setChoice = (patch: Partial<{ variantId: string; packUnits: number; quantity: number }>) =>
-                    setSelection((current) => ({
-                      ...current,
-                      [group.modelKey]: { variantId: variant.id, packUnits: packUnits ?? 1, quantity: chosen?.quantity ?? 1, ...patch },
-                    }));
                   const name = lang === "es" ? variant.nameEs || variant.name : variant.name || variant.nameEs;
-                  const description = lang === "es" ? variant.descriptionEs || variant.description : variant.description || variant.descriptionEs;
+                  const sheet = previewMode && variant.technicalSheetId != null
+                    ? previewSheetById.get(variant.technicalSheetId)
+                    : undefined;
                   return (
-                    <Card key={group.modelKey} className="flex flex-col" data-testid={`card-model-${group.modelKey}`}>
-                      {variant.images[0] && (
-                        <img src={variant.images[0]} alt={name} loading="lazy" className="aspect-square w-full border-b object-cover" />
-                      )}
-                      <CardHeader className="gap-1">
+                    <Card key={group.modelKey} className="flex flex-col overflow-hidden" data-testid={`card-model-${group.modelKey}`}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDetailVariant(variant)}
+                        className="group relative flex aspect-square w-full items-center justify-center border-b bg-muted p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-label={tr(`View ${name} details`, `Ver detalles de ${name}`)}
+                      >
+                        {variant.images[0] ? (
+                          <img src={variant.images[0]} alt={name} loading="lazy" className="h-full w-full object-contain transition-transform group-hover:scale-[1.03]" />
+                        ) : (
+                          <span className="text-sm text-muted-foreground">{tr("Image pending", "Imagen pendiente")}</span>
+                        )}
+                        {previewMode && (
+                          <Badge variant="secondary" className="absolute left-3 top-3">
+                            {variant.storage === "draft" ? "Vista privada" : "Visible en catálogo"}
+                          </Badge>
+                        )}
+                      </button>
+                      <CardHeader className="gap-2">
                         <span className="font-mono text-xs text-muted-foreground" data-testid={`text-sku-${variant.id}`}>{variant.sku}</span>
-                        <CardTitle className="text-xl">{name}</CardTitle>
-                      </CardHeader>
-                      <CardContent className="flex flex-1 flex-col gap-4">
-                        {description && <p className="text-sm text-muted-foreground">{description}</p>}
-                        <dl className="grid grid-cols-3 gap-2 text-xs">
-                          <div><dt className="text-muted-foreground">{tr("Material", "Material")}</dt><dd className="font-mono">{variant.material || "—"}</dd></div>
-                          <div><dt className="text-muted-foreground">{tr("Size", "Medidas")}</dt><dd className="font-mono">{variant.dimensions || "—"}</dd></div>
-                          <div><dt className="text-muted-foreground">{tr("Weight", "Peso")}</dt><dd className="font-mono">{variant.weightOz ? `${variant.weightOz} oz` : "—"}</dd></div>
-                        </dl>
-
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDetailVariant(variant)}
+                          className="text-left text-xl font-semibold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {name}
+                        </button>
+                        <p className="text-sm text-muted-foreground">{sheet?.pieceType || tr("Iron ornament", "Ornamento de hierro")}</p>
                         {group.variants.length > 1 && (
-                          <div className="flex flex-col gap-1">
-                            <Label>{tr("Variant", "Variante")}</Label>
-                            <Select value={variant.id} onValueChange={(value) => setChoice({ variantId: value, packUnits: undefined })}>
-                              <SelectTrigger data-testid={`select-variant-${group.modelKey}`}><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                {group.variants.map((option) => (
-                                  <SelectItem key={option.id} value={option.id}>
-                                    {(lang === "es" ? option.nameEs || option.name : option.name) || option.sku} · {option.sku}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
+                          <p className="text-xs text-muted-foreground">{group.variants.length} {tr("options", "opciones")}</p>
                         )}
-
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="flex flex-col gap-1">
-                            <Label>{tr("Sold as", "Se vende por")}</Label>
-                            <Select value={String(packUnits ?? "")} onValueChange={(value) => setChoice({ packUnits: Number(value) })} disabled={!packs.length}>
-                              <SelectTrigger data-testid={`select-pack-${group.modelKey}`}><SelectValue placeholder="—" /></SelectTrigger>
-                              <SelectContent>
-                                {packs.map((units) => (
-                                  <SelectItem key={units} value={String(units)}>
-                                    {units === 1 ? tr("Single unit", "Unidad") : tr(`Pack of ${units}`, `Pack de ${units}`)}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="flex flex-col gap-1">
-                            <Label htmlFor={`qty-${group.modelKey}`}>{tr("Quantity", "Cantidad")}</Label>
-                            <Input
-                              id={`qty-${group.modelKey}`}
-                              type="number"
-                              inputMode="numeric"
-                              min={1}
-                              max={10000}
-                              value={chosen?.quantity ?? 1}
-                              onChange={(event) => setChoice({ quantity: Math.max(1, Math.min(10000, Math.floor(Number(event.target.value) || 1))) })}
-                              data-testid={`input-quantity-${group.modelKey}`}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-sm text-muted-foreground">{tr("From", "Desde")}</span>
-                          <span className="font-mono text-lg" data-testid={`text-price-${variant.id}`}>
+                      </CardHeader>
+                      <CardContent className="mt-auto flex items-center justify-between gap-3 border-t pt-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground">{tr("From", "Desde")}</p>
+                          <p className="font-mono text-lg" data-testid={`text-price-${variant.id}`}>
                             {price ? `${formatCents(price.amount, lang)} / ${packUnits === 1 ? tr("unit", "unidad") : tr(`pack of ${packUnits}`, `pack de ${packUnits}`)}` : tr("Price pending", "Precio pendiente")}
-                          </span>
+                          </p>
                         </div>
-
-                        {tiers.length > 1 && (
-                          <div className="flex flex-col gap-1 border p-3 text-xs" data-testid={`tiers-${variant.id}`}>
-                            <span className="font-semibold">{tr("Volume pricing, single units", "Precio por volumen, unidades sueltas")}</span>
-                            {tiers.map((tier) => (
-                              <div key={tier.id} className="flex justify-between font-mono">
-                                <span>{tier.minimumUnits}+ {tr("units", "uds.")}</span>
-                                <span>{formatCents(tier.amount, lang)}</span>
-                              </div>
-                            ))}
-                            <span className="text-muted-foreground">{tr("Packs are priced as listed and never stack with volume tiers.", "Los packs tienen su precio fijo y nunca se combinan con los tramos.")}</span>
-                          </div>
-                        )}
-
-                        {variant.publicDownloadUrl && (
-                          <a href={variant.publicDownloadUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" data-testid={`link-download-${variant.id}`}>
-                            <FileDown className="size-4" /> {tr("Technical sheet", "Ficha técnica")}
-                          </a>
-                        )}
-
-                        <Button className="mt-auto" onClick={() => addToCart(group)} disabled={!price} data-testid={`button-add-${group.modelKey}`}>
-                          <Plus /> {tr("Add to order", "Añadir al pedido")}
+                        <Button variant="outline" onClick={() => setSelectedDetailVariant(variant)} data-testid={`button-view-details-${variant.id}`}>
+                          <Eye /> {tr("View details", "Ver detalles")}
                         </Button>
                       </CardContent>
                     </Card>
@@ -391,14 +433,14 @@ export default function Wholesale() {
               <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
                 <div>
                   <p className="text-muted-foreground">{tr("Pickup address", "Dirección de recogida")}</p>
-                  <p data-testid="text-pickup-address">{catalog.data.pickupAddress || tr("Pending confirmation", "Pendiente de confirmar")}</p>
+                  <p data-testid="text-pickup-address">{pickupAddress || tr("Pending confirmation", "Pendiente de confirmar")}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">{tr("Pickup hours", "Horario de recogida")}</p>
-                  <p data-testid="text-pickup-hours">{catalog.data.pickupHours || tr("Pending confirmation", "Pendiente de confirmar")}</p>
+                  <p data-testid="text-pickup-hours">{pickupHours || tr("Pending confirmation", "Pendiente de confirmar")}</p>
                 </div>
-                {(lang === "es" ? catalog.data.policyEs : catalog.data.policyEn) && (
-                  <p className="whitespace-pre-line text-muted-foreground sm:col-span-2">{lang === "es" ? catalog.data.policyEs : catalog.data.policyEn}</p>
+                {pickupPolicy && (
+                  <p className="whitespace-pre-line text-muted-foreground sm:col-span-2">{pickupPolicy}</p>
                 )}
               </CardContent>
             </Card>
@@ -412,7 +454,11 @@ export default function Wholesale() {
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 {cart.length === 0 ? (
-                  <p className="text-sm text-muted-foreground" data-testid="text-cart-empty">{tr("Add ornaments to see an authoritative estimate with taxes and pickup date.", "Añade ornamentos para ver el presupuesto oficial con impuestos y fecha de recogida.")}</p>
+                  <p className="text-sm text-muted-foreground" data-testid="text-cart-empty">
+                    {previewMode
+                      ? "Añade ornamentos para probar el carrito; no se creará un pedido."
+                      : tr("Add ornaments to see an authoritative estimate with taxes and pickup date.", "Añade ornamentos para ver el presupuesto oficial con impuestos y fecha de recogida.")}
+                  </p>
                 ) : (
                   <ul className="flex flex-col gap-3">
                     {cart.map((item, index) => {
@@ -423,6 +469,16 @@ export default function Wholesale() {
                             <span>{variant ? (lang === "es" ? variant.nameEs || variant.name : variant.name) : item.variantId}</span>
                             <span className="font-mono text-xs text-muted-foreground">{variant?.sku}</span>
                           </div>
+                          {previewMode && (
+                            <p className="text-xs text-muted-foreground">
+                              {(() => {
+                                const price = priceForPreviewCartLine(variant, item.packUnits, item.quantity);
+                                return price
+                                  ? `Precio guardado: ${formatCents(price.amount, lang)} por ${item.packUnits === 1 ? "unidad" : `pack de ${item.packUnits}`}`
+                                  : "Precio pendiente de definir";
+                              })()}
+                            </p>
+                          )}
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs text-muted-foreground">
                               {item.packUnits === 1 ? tr("Single unit", "Unidad") : tr(`Pack of ${item.packUnits}`, `Pack de ${item.packUnits}`)} · {item.quantity * item.packUnits} {tr("pcs", "pzs")}
@@ -449,20 +505,27 @@ export default function Wholesale() {
                   </ul>
                 )}
 
-                {cart.length > 0 && (
+                {previewMode && previewSubtotal != null && (
+                  <div className="flex justify-between border-t pt-3 text-sm font-semibold" data-testid="text-preview-subtotal">
+                    <span>Subtotal estimado (sin impuestos)</span>
+                    <span className="font-mono">{formatCents(previewSubtotal, lang)}</span>
+                  </div>
+                )}
+
+                {cart.length > 0 && !previewMode && (
                   <Button variant={estimateFresh ? "outline" : "default"} onClick={() => void runEstimate()} disabled={estimateMutation.isPending} data-testid="button-estimate">
                     <RefreshCw /> {estimateMutation.isPending ? tr("Calculating…", "Calculando…") : estimateFresh ? tr("Recalculate", "Recalcular") : tr("Get estimate", "Calcular presupuesto")}
                   </Button>
                 )}
 
-                {estimateError && (
+                {!previewMode && estimateError && (
                   <Alert variant="destructive" data-testid="alert-estimate-error">
                     <AlertTriangle />
                     <AlertDescription>{estimateError}</AlertDescription>
                   </Alert>
                 )}
 
-                {repriced && (
+                {!previewMode && repriced && (
                   <Alert data-testid="alert-repriced">
                     <AlertTriangle />
                     <AlertTitle>{tr("Prices or dates changed", "Cambiaron precios o fechas")}</AlertTitle>
@@ -470,11 +533,11 @@ export default function Wholesale() {
                   </Alert>
                 )}
 
-                {estimateMutation.isPending && !estimate && (
+                {!previewMode && estimateMutation.isPending && !estimate && (
                   <div className="flex flex-col gap-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-6 w-1/2" /></div>
                 )}
 
-                {estimate && cart.length > 0 && (
+                {!previewMode && estimate && cart.length > 0 && (
                   <div className={estimateFresh ? "flex flex-col gap-3" : "flex flex-col gap-3 opacity-50"} data-testid="panel-estimate">
                     {!estimateFresh && <p className="text-xs text-destructive">{tr("Your order changed. Recalculate before paying.", "Tu pedido cambió. Recalcula antes de pagar.")}</p>}
                     <ul className="flex flex-col gap-1 text-xs">
@@ -503,7 +566,7 @@ export default function Wholesale() {
               </CardContent>
             </Card>
 
-            {estimate && estimateFresh && cart.length > 0 && (
+            {!previewMode && estimate && estimateFresh && cart.length > 0 && (
               <Card data-testid="panel-checkout">
                 <CardHeader><CardTitle className="text-lg">{tr("Buyer details", "Datos del comprador")}</CardTitle></CardHeader>
                 <CardContent className="flex flex-col gap-3">
@@ -558,6 +621,18 @@ export default function Wholesale() {
           </aside>
         </div>
       )}
+      <WholesalePreviewProductDialog
+        sheet={previewMode && selectedDetailVariant?.technicalSheetId != null
+          ? previewSheetById.get(selectedDetailVariant.technicalSheetId) ?? null
+          : null}
+        variant={selectedDetailVariant}
+        variants={selectedDetailVariant
+          ? models.find((group) => group.modelKey === selectedDetailVariant.modelKey)?.variants ?? [selectedDetailVariant]
+          : []}
+        previewMode={previewMode}
+        onOpenChange={(open) => { if (!open) setSelectedDetailVariant(null); }}
+        onAdd={addVariantToCart}
+      />
     </div>
   );
 }
