@@ -12,6 +12,7 @@ This system was extracted from the existing Iron Transformation web app. The sou
 - Keep corners square: the source premium tone relies on architectural edges rather than rounded cards.
 - Build hierarchy with generous vertical gaps, thin warm borders, restrained shadows, and strong image crops instead of dense decoration.
 - Treat gates as the signature category and the primary visual/conversion path; other services remain visible as secondary options.
+- The wholesale storefront and its private admin preview use the scoped `wholesale-theme` utility (`wholesaleSurface` with `wholesaleForeground`); other public pages retain the warm cream background.
 - Use gold for emphasis and focus, rust for editorial highlights and action notes, and charcoal for high-contrast actions.
 - Preserve the distinction between public cream surfaces and dark admin rails; do not flatten both modes into one neutral theme.
 - Keep forms visible when they are the primary conversion path; do not hide a quote request behind a disclosure control.

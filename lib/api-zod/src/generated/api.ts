@@ -2060,6 +2060,8 @@ export const listOrnamentTechnicalSheetsResponseOneDimensionsThicknessMin = 0;
 
 export const listOrnamentTechnicalSheetsResponseOneWeightMin = 0;
 
+export const listOrnamentTechnicalSheetsResponseOneImageUrlsMax = 3;
+
 
 export const listOrnamentTechnicalSheetsResponseOneIsActiveDefault = true;
 
@@ -2089,7 +2091,7 @@ export const ListOrnamentTechnicalSheetsResponseItem = zod.object({
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
   "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
-  "imageUrls": zod.array(zod.string()),
+  "imageUrls": zod.array(zod.string()).max(listOrnamentTechnicalSheetsResponseOneImageUrlsMax),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(listOrnamentTechnicalSheetsResponseOneIsActiveDefault)
 }).and(zod.object({
@@ -2118,6 +2120,8 @@ export const createOrnamentTechnicalSheetBodyDimensionsDepthMin = 0;
 export const createOrnamentTechnicalSheetBodyDimensionsThicknessMin = 0;
 
 export const createOrnamentTechnicalSheetBodyWeightMin = 0;
+
+export const createOrnamentTechnicalSheetBodyImageUrlsMax = 3;
 
 
 export const createOrnamentTechnicalSheetBodyIsActiveDefault = true;
@@ -2148,7 +2152,7 @@ export const CreateOrnamentTechnicalSheetBody = zod.object({
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
   "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
-  "imageUrls": zod.array(zod.string()).optional(),
+  "imageUrls": zod.array(zod.string()).max(createOrnamentTechnicalSheetBodyImageUrlsMax).optional(),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(createOrnamentTechnicalSheetBodyIsActiveDefault)
 })
@@ -2167,6 +2171,8 @@ export const createOrnamentTechnicalSheetResponseOneDimensionsDepthMin = 0;
 export const createOrnamentTechnicalSheetResponseOneDimensionsThicknessMin = 0;
 
 export const createOrnamentTechnicalSheetResponseOneWeightMin = 0;
+
+export const createOrnamentTechnicalSheetResponseOneImageUrlsMax = 3;
 
 
 export const createOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
@@ -2197,7 +2203,7 @@ export const CreateOrnamentTechnicalSheetResponse = zod.object({
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
   "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
-  "imageUrls": zod.array(zod.string()),
+  "imageUrls": zod.array(zod.string()).max(createOrnamentTechnicalSheetResponseOneImageUrlsMax),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(createOrnamentTechnicalSheetResponseOneIsActiveDefault)
 }).and(zod.object({
@@ -2231,6 +2237,8 @@ export const analyzeOrnamentImageResponseDimensionsThicknessMin = 0;
 
 export const analyzeOrnamentImageResponseWeightMin = 0;
 
+export const analyzeOrnamentImageResponseImageUrlsMax = 3;
+
 
 export const analyzeOrnamentImageResponseIsActiveDefault = true;
 
@@ -2260,7 +2268,7 @@ export const AnalyzeOrnamentImageResponse = zod.object({
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
   "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
-  "imageUrls": zod.array(zod.string()).optional(),
+  "imageUrls": zod.array(zod.string()).max(analyzeOrnamentImageResponseImageUrlsMax).optional(),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(analyzeOrnamentImageResponseIsActiveDefault)
 })
@@ -2291,6 +2299,8 @@ export const getOrnamentTechnicalSheetResponseOneDimensionsThicknessMin = 0;
 
 export const getOrnamentTechnicalSheetResponseOneWeightMin = 0;
 
+export const getOrnamentTechnicalSheetResponseOneImageUrlsMax = 3;
+
 
 export const getOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
 
@@ -2320,7 +2330,7 @@ export const GetOrnamentTechnicalSheetResponse = zod.object({
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
   "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
-  "imageUrls": zod.array(zod.string()),
+  "imageUrls": zod.array(zod.string()).max(getOrnamentTechnicalSheetResponseOneImageUrlsMax),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(getOrnamentTechnicalSheetResponseOneIsActiveDefault)
 }).and(zod.object({
@@ -2354,6 +2364,8 @@ export const updateOrnamentTechnicalSheetBodyDimensionsThicknessMin = 0;
 
 export const updateOrnamentTechnicalSheetBodyWeightMin = 0;
 
+export const updateOrnamentTechnicalSheetBodyImageUrlsMax = 3;
+
 
 
 
@@ -2383,7 +2395,7 @@ export const UpdateOrnamentTechnicalSheetBody = zod.object({
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
   "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
-  "imageUrls": zod.array(zod.string()).optional(),
+  "imageUrls": zod.array(zod.string()).max(updateOrnamentTechnicalSheetBodyImageUrlsMax).optional(),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().optional()
 })
@@ -2402,6 +2414,8 @@ export const updateOrnamentTechnicalSheetResponseOneDimensionsDepthMin = 0;
 export const updateOrnamentTechnicalSheetResponseOneDimensionsThicknessMin = 0;
 
 export const updateOrnamentTechnicalSheetResponseOneWeightMin = 0;
+
+export const updateOrnamentTechnicalSheetResponseOneImageUrlsMax = 3;
 
 
 export const updateOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
@@ -2432,7 +2446,7 @@ export const UpdateOrnamentTechnicalSheetResponse = zod.object({
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
   "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
-  "imageUrls": zod.array(zod.string()),
+  "imageUrls": zod.array(zod.string()).max(updateOrnamentTechnicalSheetResponseOneImageUrlsMax),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(updateOrnamentTechnicalSheetResponseOneIsActiveDefault)
 }).and(zod.object({
@@ -2500,6 +2514,8 @@ export const upsertOrnamentStoreProductResponseSheetOneDimensionsThicknessMin = 
 
 export const upsertOrnamentStoreProductResponseSheetOneWeightMin = 0;
 
+export const upsertOrnamentStoreProductResponseSheetOneImageUrlsMax = 3;
+
 
 export const upsertOrnamentStoreProductResponseSheetOneIsActiveDefault = true;
 export const upsertOrnamentStoreProductResponseProductOneIsUpcomingDefault = false;
@@ -2534,7 +2550,7 @@ export const UpsertOrnamentStoreProductResponse = zod.object({
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
   "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
-  "imageUrls": zod.array(zod.string()),
+  "imageUrls": zod.array(zod.string()).max(upsertOrnamentStoreProductResponseSheetOneImageUrlsMax),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(upsertOrnamentStoreProductResponseSheetOneIsActiveDefault)
 }).and(zod.object({

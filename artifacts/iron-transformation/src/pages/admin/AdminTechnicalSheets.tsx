@@ -119,9 +119,9 @@ export default function AdminTechnicalSheets() {
                 className="group flex flex-col sm:flex-row gap-4 p-4 items-start sm:items-center justify-between bg-card border border-border rounded-lg shadow-sm hover:border-primary/40 transition-colors"
               >
                 <div className="flex items-center gap-4 flex-1 overflow-hidden">
-                  <div className="h-16 w-16 shrink-0 bg-muted rounded-md border border-border overflow-hidden flex items-center justify-center">
+                  <div className="h-16 w-16 shrink-0 bg-wholesale-surface rounded-md border border-border overflow-hidden flex items-center justify-center">
                     {sheet.imageUrls?.[0] ? (
-                      <img src={sheet.imageUrls[0]} alt={sheet.name} className="h-full w-full object-cover" />
+                      <img src={sheet.imageUrls[0]} alt={sheet.name} className="h-full w-full object-contain" />
                     ) : (
                       <ImageIcon className="h-6 w-6 text-muted-foreground/30" />
                     )}

@@ -28,6 +28,7 @@ import { Upload, X, Loader2, Sparkles, FileText, Ruler, Cpu, NotebookPen, ArrowL
 
 type TechnicalSheetFormState = OrnamentTechnicalSheetInput & { internalCode?: string };
 type WholesalePriceDraft = { id: string; amount: string; packUnits: string; minimumUnits: string };
+const MAX_SHEET_IMAGES = 3;
 
 const EMPTY: TechnicalSheetFormState = {
   name: "", pieceType: "Ornamento", units: "in", internalCode: "",
@@ -73,6 +74,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const [storeDescEs, setStoreDescEs] = useState("");
   const [persistedSheetId, setPersistedSheetId] = useState<number | null>(sheet?.id ?? null);
   const [wholesaleIncluded, setWholesaleIncluded] = useState(false);
+  const [wholesaleNameEn, setWholesaleNameEn] = useState("");
   const [wholesaleNameEs, setWholesaleNameEs] = useState("");
   const [wholesaleMinutes, setWholesaleMinutes] = useState("");
   const [wholesalePrices, setWholesalePrices] = useState<WholesalePriceDraft[]>([]);
@@ -113,6 +115,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     if (!sheet) {
       wholesaleHydratedId.current = null;
       setWholesaleIncluded(false);
+      setWholesaleNameEn("");
       setWholesaleNameEs("");
       setWholesaleMinutes("");
       setWholesalePrices([]);
@@ -122,6 +125,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     const variant = wholesaleQuery.data.variant;
     wholesaleHydratedId.current = sheet.id;
     setWholesaleIncluded(Boolean(variant));
+    setWholesaleNameEn(variant?.name ?? "");
     setWholesaleNameEs(variant?.nameEs ?? "");
     setWholesaleMinutes(variant ? String(variant.minutesPerUnit) : "");
     setWholesalePrices((variant?.prices ?? []).map((price) => ({
@@ -138,7 +142,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
       const url = `/api/storage${response.objectPath}`;
       setForm(prev => ({
         ...prev,
-        imageUrls: [...(prev.imageUrls || []), url]
+        imageUrls: [...(prev.imageUrls || []), url].slice(0, MAX_SHEET_IMAGES)
       }));
     },
     onError: (err: Error) => {
@@ -212,6 +216,11 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if ((form.imageUrls ?? []).length >= MAX_SHEET_IMAGES) {
+      toast({ title: "Cada ficha admite hasta 3 imágenes", variant: "destructive" });
+      e.target.value = "";
+      return;
+    }
     const supportedTypes = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
     if (!supportedTypes.includes(file.type)) {
       toast({ title: "Formato no compatible", description: "Usa una imagen JPG, PNG, WebP, HEIC o HEIF.", variant: "destructive" });
@@ -267,6 +276,10 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
 
   const save = async () => {
     if (!form.name.trim()) { toast({ title: "El nombre es obligatorio", variant: "destructive" }); return; }
+    if ((form.imageUrls ?? []).filter(Boolean).length > MAX_SHEET_IMAGES) {
+      toast({ title: "Reduce las imágenes a un máximo de 3 antes de guardar", variant: "destructive" });
+      return;
+    }
 
     const parsedPrice = Number(storePrice);
     if (storeEnabled && storeMode === "sale" && (!storePrice.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0)) {
@@ -292,6 +305,10 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     if (removeWholesaleDraft && existingWholesale && !window.confirm(
       "¿Retirar el borrador mayorista vinculado? La ficha técnica y el producto de tienda se conservarán.",
     )) return;
+    if (wholesaleIncluded && (!wholesaleNameEn.trim() || wholesaleNameEn.trim().length > 250)) {
+      toast({ title: "Indica el nombre comercial en inglés", variant: "destructive" });
+      return;
+    }
     if (wholesaleIncluded && (!wholesaleNameEs.trim() || wholesaleNameEs.trim().length > 250)) {
       toast({ title: "Indica el nombre mayorista en español", variant: "destructive" });
       return;
@@ -378,7 +395,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
           googleProductCategory: existing?.googleProductCategory || "",
           modelKey: existing?.modelKey || linkedSku,
           sku: linkedSku,
-          name: savedSheet.name,
+          name: wholesaleNameEn.trim(),
           nameEs: wholesaleNameEs.trim(),
           description: product.descriptionEn || storeDescEn || existing?.description || "",
           descriptionEs: product.descriptionEs || storeDescEs || existing?.descriptionEs || "",
@@ -386,7 +403,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
           dimensions: dimensionParts.join(" × "),
           weightOz: savedSheet.weight != null ? savedSheet.weight * 16 : existing?.weightOz ?? 0,
           minutesPerUnit: wholesaleMinutes.trim() ? Number(wholesaleMinutes) : existing?.minutesPerUnit ?? 0,
-          images: (savedSheet.imageUrls ?? []).filter(Boolean).slice(0, 8),
+          images: (savedSheet.imageUrls ?? []).filter(Boolean).slice(0, MAX_SHEET_IMAGES),
           active: false,
           technicalSheetId: savedSheet.id,
           publicDownloadUrl: existing?.publicDownloadUrl || "",
@@ -550,8 +567,8 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                      </p>
                    )}
                  </div>
-                 {storeMode === "sale" && (
-                <div className="grid gap-4 sm:grid-cols-2">
+                  {storeMode === "sale" && (
+                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>Precio ($) *</Label>
                     <Input type="number" min="0" step="0.01" value={storePrice} onChange={e => setStorePrice(e.target.value)} placeholder="0.00" className="bg-background" />
@@ -636,7 +653,18 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                     Los cobros y la publicación mayorista siguen apagados.
                   </p>
                 )}
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="wholesale-name-en">English product name *</Label>
+                    <Input
+                      id="wholesale-name-en"
+                      value={wholesaleNameEn}
+                      onChange={(event) => setWholesaleNameEn(event.target.value)}
+                      maxLength={250}
+                      placeholder="Product name in English"
+                      data-testid="input-ornament-wholesale-name-en"
+                    />
+                  </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="wholesale-name-es">Nombre en español *</Label>
                     <Input
@@ -863,7 +891,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
           <div className="bg-card border border-border rounded-lg p-4 shadow-sm space-y-4 sticky top-6">
             <div>
               <h3 className="font-semibold flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Medios de Referencia</h3>
-              <p className="text-xs text-muted-foreground mt-1">Sube una foto clara para auto-completar los campos descriptivos con IA.</p>
+               <p className="text-xs text-muted-foreground mt-1">Sube hasta 3 imágenes; la IA usa cada imagen para completar campos descriptivos.</p>
             </div>
 
             <div className="space-y-3">
@@ -874,7 +902,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                 variant="outline"
                 className="w-full h-28 border-dashed border-2 relative overflow-hidden flex flex-col items-center justify-center gap-2 hover:border-primary hover:bg-primary/5 transition-colors"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading || isAnalyzing}
+                disabled={isUploading || isAnalyzing || (form.imageUrls ?? []).length >= MAX_SHEET_IMAGES}
               >
                 {(isUploading || isAnalyzing) ? (
                   <>
@@ -884,19 +912,19 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                 ) : (
                   <>
                     <Upload className="w-6 h-6 text-muted-foreground" />
-                    <span className="text-sm font-medium">Subir Imagen</span>
-                    <span className="text-[10px] text-muted-foreground">JPG, PNG, WebP (Max 8MB)</span>
+                    <span className="text-sm font-medium">{(form.imageUrls ?? []).length >= MAX_SHEET_IMAGES ? "Máximo de imágenes alcanzado" : "Subir imagen"}</span>
+                    <span className="text-[10px] text-muted-foreground">JPG, PNG, WebP · {form.imageUrls?.length ?? 0}/{MAX_SHEET_IMAGES} · Máx. 8 MB cada una</span>
                   </>
                 )}
               </Button>
 
               {(form.imageUrls && form.imageUrls.length > 0) && (
                 <div className="pt-2 space-y-2">
-                  <Label className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Imágenes adjuntas</Label>
+                  <Label className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Imágenes adjuntas ({form.imageUrls.length}/{MAX_SHEET_IMAGES})</Label>
                   <div className="grid grid-cols-2 gap-2">
                     {form.imageUrls.map((url, i) => (
-                      <div key={i} className="relative group border border-border bg-muted/50 rounded-md overflow-hidden aspect-square">
-                        <img src={url} alt={`Imagen ${i+1}`} className="w-full h-full object-cover" />
+                      <div key={i} className="relative group border border-border bg-wholesale-surface rounded-md overflow-hidden aspect-square">
+                        <img src={url} alt={`Imagen ${i+1}`} className="w-full h-full object-contain" />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-start justify-end p-1">
                           <button
                             type="button"
@@ -953,7 +981,14 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                     className="text-xs h-8"
                     placeholder="URLs separadas por comas"
                     value={(form.imageUrls ?? []).join(", ")}
-                    onChange={e => set("imageUrls", e.target.value.split(",").map(v => v.trim()).filter(Boolean))}
+                    onChange={e => {
+                      const urls = e.target.value.split(",").map(v => v.trim()).filter(Boolean);
+                      if (urls.length > MAX_SHEET_IMAGES) {
+                        toast({ title: "Cada ficha admite hasta 3 imágenes", variant: "destructive" });
+                        return;
+                      }
+                      set("imageUrls", urls);
+                    }}
                   />
                 </div>
               </div>

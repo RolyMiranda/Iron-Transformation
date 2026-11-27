@@ -5487,7 +5487,7 @@ components:
         installationNotes: { type: ["string", "null"] }
         internalNotes: { type: ["string", "null"] }
         outlineSvgPath: { type: ["string", "null"], description: "Sanitized SVG path d string in 0..100 coordinate space" }
-        imageUrls: { type: array, items: { type: string } }
+        imageUrls: { type: array, maxItems: 3, items: { type: string } }
         relatedProductId: { type: ["number", "null"], minimum: 1 }
         isActive: { type: boolean, default: true }
 
@@ -5515,7 +5515,7 @@ components:
         installationNotes: { type: ["string", "null"] }
         internalNotes: { type: ["string", "null"] }
         outlineSvgPath: { type: ["string", "null"], description: "Sanitized SVG path d string in 0..100 coordinate space" }
-        imageUrls: { type: array, items: { type: string } }
+        imageUrls: { type: array, maxItems: 3, items: { type: string } }
         relatedProductId: { type: ["number", "null"], minimum: 1 }
         isActive: { type: boolean }
 

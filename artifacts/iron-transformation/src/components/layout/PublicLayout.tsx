@@ -135,6 +135,7 @@ export default function PublicLayout({ children, immersive = false }: { children
   const routePath = location.split("?")[0].replace(/\/+$/, "") || "/";
   const isQuotePage = routePath === "/quote";
   const isShowroomPage = routePath === "/virtual-showroom";
+  const isWholesalePage = routePath === "/wholesale";
   const [headerSearch, setHeaderSearch] = useState("");
   const { itemCount } = useCart();
   const { t, i18n } = useTranslation();
@@ -383,12 +384,12 @@ export default function PublicLayout({ children, immersive = false }: { children
   };
 
   return (
-    <div className={`flex flex-col bg-background text-foreground selection:bg-primary selection:text-white ${immersive ? "h-[100dvh] overflow-visible" : `min-h-screen ${isQuotePage ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0"}`}`}>
+    <div className={`flex flex-col ${isWholesalePage ? "wholesale-theme bg-wholesale-surface text-wholesale-foreground" : "bg-background text-foreground"} selection:bg-primary selection:text-white ${immersive ? "h-[100dvh] overflow-visible" : `min-h-screen ${isQuotePage ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0"}`}`}>
       <SessionReplayRecorder consented={analyticsConsent} path={location} />
       {/* Navbar */}
       <header
         ref={navbarRef}
-        className={`fixed top-0 z-[100] isolate w-full border-b border-border/80 ${immersive ? "bg-background/78" : "bg-background/95"} py-4 backdrop-blur-md transition-all duration-300`}
+        className={`fixed top-0 z-[100] isolate w-full border-b border-border/80 ${isWholesalePage ? "bg-wholesale-surface" : immersive ? "bg-background/78" : "bg-background/95"} py-4 backdrop-blur-md transition-all duration-300`}
       >
         <div className="container mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
           <Link href="/">
@@ -639,7 +640,7 @@ export default function PublicLayout({ children, immersive = false }: { children
 
       {!immersive && <>
       {/* Footer */}
-      <footer className="bg-card border-t border-border pt-12 pb-6">
+      <footer className={`${isWholesalePage ? "bg-wholesale-surface" : "bg-card"} border-t border-border pt-12 pb-6`}>
         <div className="container mx-auto px-6 md:px-12">
           <div className="grid grid-cols-1 gap-8 mb-8 md:grid-cols-4 md:gap-8">
             <div className="col-span-1 md:col-span-2">

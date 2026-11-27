@@ -54,7 +54,7 @@ const SheetBody = z.object({
   installationNotes: z.string().nullable().optional(),
   internalNotes: z.string().nullable().optional(),
   outlineSvgPath: z.string().nullable().optional(),
-  imageUrls: z.array(z.string()).optional().default([]),
+  imageUrls: z.array(z.string()).max(3, "Cada ficha admite hasta 3 imágenes").optional().default([]),
   relatedProductId: z.number().int().positive().nullable().optional(),
   isActive: z.boolean().optional().default(true),
 });

@@ -89,7 +89,7 @@ function priceForPreviewCartLine(variant: WholesaleVariant | undefined, packUnit
 
 export default function Wholesale({ previewMode = false }: WholesaleProps) {
   const { i18n } = useTranslation();
-  const lang: WholesaleLanguage = i18n.language?.startsWith("es") ? "es" : "en";
+  const lang: WholesaleLanguage = previewMode ? "en" : i18n.language?.startsWith("es") ? "es" : "en";
   const tr = (en: string, es: string) => (lang === "es" ? es : en);
 
   useSEO({
@@ -132,15 +132,15 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
           id: saved?.id ?? `preview-sheet-${sheet.id}`,
           modelKey: saved?.modelKey ?? `preview-sheet-${sheet.id}`,
           sku: saved?.sku ?? sheet.internalCode,
-          name: saved?.name ?? sheet.name,
+          name: saved?.name ?? "",
           nameEs: saved?.nameEs ?? sheet.name,
-          description: saved?.description ?? sheet.technicalDescription ?? "",
-          descriptionEs: saved?.descriptionEs ?? sheet.technicalDescription ?? "",
+          description: saved?.description ?? "",
+          descriptionEs: saved?.descriptionEs ?? "",
           material: sheet.materials.join(", "),
           dimensions: technicalDimensions(sheet),
           weightOz: saved?.weightOz ?? (sheet.weight == null ? 0 : sheet.weight * 16),
           minutesPerUnit: saved?.minutesPerUnit ?? 0,
-          images: saved?.images?.length ? saved.images : sheet.imageUrls,
+          images: (saved?.images?.length ? saved.images : sheet.imageUrls).slice(0, 3),
           active: true,
           technicalSheetId: sheet.id,
           publicDownloadUrl: saved?.publicDownloadUrl ?? "",
@@ -204,8 +204,9 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
   const pickupAddress = previewMode ? wholesaleAdmin.data?.config.pickupAddress : catalog.data?.pickupAddress;
   const pickupHours = previewMode ? wholesaleAdmin.data?.config.pickupHours : catalog.data?.pickupHours;
   const pickupPolicy = previewMode
-    ? (lang === "es" ? wholesaleAdmin.data?.config.policyEs : wholesaleAdmin.data?.config.policyEn)
+    ? wholesaleAdmin.data?.config.policyEn
     : (lang === "es" ? catalog.data?.policyEs : catalog.data?.policyEn);
+  const pickupSetupIncomplete = !pickupAddress?.trim() || !pickupHours?.trim() || !pickupPolicy?.trim();
 
   const updateCart = (next: WholesaleCartItem[]) => {
     setCart(next);
@@ -286,12 +287,13 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
   const policyText = estimate ? (lang === "es" ? estimate.policyEs : estimate.policyEn) : "";
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pb-24 sm:px-6 lg:px-8" data-testid="page-wholesale">
+    <div className="wholesale-theme w-full bg-wholesale-surface text-wholesale-foreground" data-testid="page-wholesale">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pb-24 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-4 border-b pb-8">
         <div className="flex flex-wrap items-center gap-2">
           <span className="label-eyebrow text-muted-foreground">{tr("Wholesale ornaments · Local pickup", "Ornamentos al por mayor · Recogida local")}</span>
           {previewMode
-            ? <Badge variant="outline" data-testid="badge-private-preview">Vista privada de la tienda</Badge>
+             ? <Badge variant="outline" data-testid="badge-private-preview">Private store preview</Badge>
             : catalog.data?.testMode && <Badge variant="outline" data-testid="badge-test-mode">{tr("Test mode: no real charges", "Modo de prueba: sin cobros reales")}</Badge>}
         </div>
         <h1 className="text-4xl sm:text-5xl">{tr("Iron ornaments, made after payment.", "Ornamentos de hierro, fabricados tras el pago.")}</h1>
@@ -331,8 +333,8 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
       {previewMode && wholesaleAdmin.isError && (
         <Alert data-testid="preview-price-data-unavailable">
           <AlertTriangle />
-          <AlertTitle>Precios mayoristas no disponibles</AlertTitle>
-          <AlertDescription>Las fichas y la tienda se muestran igualmente; los importes pendientes se podrán ver al cargar la configuración mayorista.</AlertDescription>
+          <AlertTitle>Wholesale pricing is unavailable</AlertTitle>
+          <AlertDescription>Product sheets and the store preview are still available. Pending prices will appear after wholesale settings load.</AlertDescription>
         </Alert>
       )}
 
@@ -354,15 +356,15 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
         <div className="grid gap-10 lg:grid-cols-3">
           <section className="flex flex-col gap-6 lg:col-span-2" aria-label={tr("Catalog", "Catálogo")}>
             {models.length === 0 ? (
-              <Empty className="border" data-testid="state-empty">
+              <Empty className="border bg-wholesale-surface text-wholesale-foreground" data-testid="state-empty">
                 <EmptyHeader>
                   <EmptyMedia variant="icon"><Package /></EmptyMedia>
                   <EmptyTitle>
-                    {previewMode ? "No hay fichas técnicas de ornamentos" : tr("No ornaments published yet", "Aún no hay ornamentos publicados")}
+                    {previewMode ? "No ornament sheets yet" : tr("No ornaments published yet", "Aún no hay ornamentos publicados")}
                   </EmptyTitle>
                   <EmptyDescription>
                     {previewMode
-                      ? "Cuando guardes fichas técnicas, aparecerán aquí con el mismo diseño de la tienda."
+                      ? "Saved ornament sheets will appear here in the same layout customers see in the store."
                       : tr("The workshop is preparing its first models. For a custom ornament quote, use the bulk ornament request.", "El taller está preparando sus primeros modelos. Para una cotización personalizada, usa la solicitud de ornamentos por volumen.")}
                   </EmptyDescription>
                 </EmptyHeader>
@@ -374,16 +376,18 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
                   const packs = packOptions(variant);
                   const packUnits = packs[0];
                   const price = packUnits ? basePrice(variant, packUnits) : undefined;
-                  const name = lang === "es" ? variant.nameEs || variant.name : variant.name || variant.nameEs;
+                  const name = previewMode
+                    ? variant.name || "English product name pending"
+                    : lang === "es" ? variant.nameEs || variant.name : variant.name || variant.nameEs;
                   const sheet = previewMode && variant.technicalSheetId != null
                     ? previewSheetById.get(variant.technicalSheetId)
                     : undefined;
                   return (
-                    <Card key={group.modelKey} className="flex flex-col overflow-hidden" data-testid={`card-model-${group.modelKey}`}>
+                    <Card key={group.modelKey} className="flex flex-col overflow-hidden bg-wholesale-surface text-wholesale-foreground" data-testid={`card-model-${group.modelKey}`}>
                       <button
                         type="button"
                         onClick={() => setSelectedDetailVariant(variant)}
-                        className="group relative flex aspect-square w-full items-center justify-center border-b bg-muted p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="group relative flex aspect-square w-full items-center justify-center border-b bg-wholesale-surface p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={tr(`View ${name} details`, `Ver detalles de ${name}`)}
                       >
                         {variant.images[0] ? (
@@ -393,7 +397,7 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
                         )}
                         {previewMode && (
                           <Badge variant="secondary" className="absolute left-3 top-3">
-                            {variant.storage === "draft" ? "Vista privada" : "Visible en catálogo"}
+                            {variant.storage === "draft" ? "Private preview" : "In catalog"}
                           </Badge>
                         )}
                       </button>
@@ -406,7 +410,7 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
                         >
                           {name}
                         </button>
-                        <p className="text-sm text-muted-foreground">{sheet?.pieceType || tr("Iron ornament", "Ornamento de hierro")}</p>
+                        <p className="text-sm text-muted-foreground">{previewMode ? "Iron ornament" : sheet?.pieceType || tr("Iron ornament", "Ornamento de hierro")}</p>
                         {group.variants.length > 1 && (
                           <p className="text-xs text-muted-foreground">{group.variants.length} {tr("options", "opciones")}</p>
                         )}
@@ -428,7 +432,7 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
               </div>
             )}
 
-            <Card>
+            <Card className="bg-wholesale-surface text-wholesale-foreground">
               <CardHeader><CardTitle className="text-lg">{tr("Pickup and policy", "Recogida y política")}</CardTitle></CardHeader>
               <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
                 <div>
@@ -439,15 +443,24 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
                   <p className="text-muted-foreground">{tr("Pickup hours", "Horario de recogida")}</p>
                   <p data-testid="text-pickup-hours">{pickupHours || tr("Pending confirmation", "Pendiente de confirmar")}</p>
                 </div>
-                {pickupPolicy && (
+                {pickupPolicy ? (
                   <p className="whitespace-pre-line text-muted-foreground sm:col-span-2">{pickupPolicy}</p>
+                ) : previewMode ? (
+                  <p className="text-muted-foreground sm:col-span-2">Pickup policy is not configured yet.</p>
+                ) : null}
+                {previewMode && pickupSetupIncomplete && (
+                  <div className="sm:col-span-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href="/admin/wholesale">Configure pickup and policy</Link>
+                    </Button>
+                  </div>
                 )}
               </CardContent>
             </Card>
           </section>
 
           <aside className="flex flex-col gap-4 lg:sticky lg:top-28 lg:self-start" aria-label={tr("Your order", "Tu pedido")}>
-            <Card data-testid="panel-cart">
+            <Card className="bg-wholesale-surface text-wholesale-foreground" data-testid="panel-cart">
               <CardHeader className="flex-row items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2 text-lg"><ShoppingCart className="size-5" /> {tr("Your order", "Tu pedido")}</CardTitle>
                 {cart.length > 0 && <Badge variant="secondary">{cart.length}</Badge>}
@@ -456,7 +469,7 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
                 {cart.length === 0 ? (
                   <p className="text-sm text-muted-foreground" data-testid="text-cart-empty">
                     {previewMode
-                      ? "Añade ornamentos para probar el carrito; no se creará un pedido."
+                       ? "Add ornaments to test the cart. No order will be created."
                       : tr("Add ornaments to see an authoritative estimate with taxes and pickup date.", "Añade ornamentos para ver el presupuesto oficial con impuestos y fecha de recogida.")}
                   </p>
                 ) : (
@@ -474,8 +487,8 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
                               {(() => {
                                 const price = priceForPreviewCartLine(variant, item.packUnits, item.quantity);
                                 return price
-                                  ? `Precio guardado: ${formatCents(price.amount, lang)} por ${item.packUnits === 1 ? "unidad" : `pack de ${item.packUnits}`}`
-                                  : "Precio pendiente de definir";
+                                   ? `Saved price: ${formatCents(price.amount, lang)} per ${item.packUnits === 1 ? "unit" : `pack of ${item.packUnits}`}`
+                                   : "Price not set yet";
                               })()}
                             </p>
                           )}
@@ -507,7 +520,7 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
 
                 {previewMode && previewSubtotal != null && (
                   <div className="flex justify-between border-t pt-3 text-sm font-semibold" data-testid="text-preview-subtotal">
-                    <span>Subtotal estimado (sin impuestos)</span>
+                    <span>Estimated subtotal (before tax)</span>
                     <span className="font-mono">{formatCents(previewSubtotal, lang)}</span>
                   </div>
                 )}
@@ -567,7 +580,7 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
             </Card>
 
             {!previewMode && estimate && estimateFresh && cart.length > 0 && (
-              <Card data-testid="panel-checkout">
+              <Card className="bg-wholesale-surface text-wholesale-foreground" data-testid="panel-checkout">
                 <CardHeader><CardTitle className="text-lg">{tr("Buyer details", "Datos del comprador")}</CardTitle></CardHeader>
                 <CardContent className="flex flex-col gap-3">
                   <div className="flex flex-col gap-1">
@@ -630,9 +643,11 @@ export default function Wholesale({ previewMode = false }: WholesaleProps) {
           ? models.find((group) => group.modelKey === selectedDetailVariant.modelKey)?.variants ?? [selectedDetailVariant]
           : []}
         previewMode={previewMode}
+        language={lang}
         onOpenChange={(open) => { if (!open) setSelectedDetailVariant(null); }}
         onAdd={addVariantToCart}
       />
+    </div>
     </div>
   );
 }

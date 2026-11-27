@@ -40,6 +40,7 @@ export interface OrnamentTechnicalSheetInput {
      * @nullable
      */
   outlineSvgPath?: string | null;
+  /** @maxItems 3 */
   imageUrls?: string[];
   /**
      * @minimum 1

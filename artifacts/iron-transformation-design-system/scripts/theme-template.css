@@ -23,6 +23,8 @@
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
   --color-card-border: hsl(var(--card-border));
+  --color-wholesale-surface: hsl(var(--wholesale-surface));
+  --color-wholesale-foreground: hsl(var(--wholesale-foreground));
 
   --color-popover: hsl(var(--popover));
   --color-popover-foreground: hsl(var(--popover-foreground));
@@ -119,6 +121,8 @@
   --border: __DS_LIGHT_BORDER__;
   --card: __DS_LIGHT_CARD__;
   --card-foreground: __DS_LIGHT_CARDFOREGROUND__;
+  --wholesale-surface: __DS_LIGHT_WHOLESALESURFACE__;
+  --wholesale-foreground: __DS_LIGHT_WHOLESALEFOREGROUND__;
   --sidebar: __DS_LIGHT_SIDEBAR__;
   --sidebar-foreground: __DS_LIGHT_SIDEBARFOREGROUND__;
   --sidebar-border: __DS_LIGHT_SIDEBARBORDER__;
@@ -187,6 +191,8 @@
   --border: __DS_DARK_BORDER__;
   --card: __DS_DARK_CARD__;
   --card-foreground: __DS_DARK_CARDFOREGROUND__;
+  --wholesale-surface: __DS_DARK_WHOLESALESURFACE__;
+  --wholesale-foreground: __DS_DARK_WHOLESALEFOREGROUND__;
   --sidebar: __DS_DARK_SIDEBAR__;
   --sidebar-foreground: __DS_DARK_SIDEBARFOREGROUND__;
   --sidebar-border: __DS_DARK_SIDEBARBORDER__;
@@ -242,6 +248,20 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
   }
+}
+
+.wholesale-theme {
+  --background: var(--wholesale-surface);
+  --foreground: var(--wholesale-foreground);
+  --card: var(--wholesale-surface);
+  --card-foreground: var(--wholesale-foreground);
+  --popover: var(--wholesale-surface);
+  --popover-foreground: var(--wholesale-foreground);
+  --muted: var(--wholesale-surface);
+  --secondary: var(--wholesale-surface);
+  --secondary-foreground: var(--wholesale-foreground);
+  --accent: var(--wholesale-surface);
+  --accent-foreground: var(--wholesale-foreground);
 }
 
 @layer utilities {
