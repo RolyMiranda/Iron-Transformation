@@ -8,6 +8,7 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/iron-transformation-design-system/components/ui/select";
 import { formatCents, type WholesaleLanguage } from "@/lib/wholesale";
+import { translateOrnamentDetail } from "@/lib/ornamentEnglish";
 
 const DIMENSION_LABELS: Record<WholesaleLanguage, Record<string, string>> = {
   en: {
@@ -60,8 +61,12 @@ export default function WholesalePreviewProductDialog({
       : activeVariant?.name || activeVariant?.nameEs || sheet?.name || "";
   const productCode = activeVariant?.sku ?? sheet?.internalCode ?? "";
   const pieceType = previewMode ? "Iron ornament" : sheet?.pieceType ?? (language === "en" ? "Iron ornament" : "Ornamento");
-  const material = sheet ? sheet.materials.join(", ") : activeVariant?.material ?? "";
-  const finishes = sheet?.finishes.join(", ") ?? "";
+  const material = sheet
+    ? sheet.materials.map((value) => previewMode ? translateOrnamentDetail(value) : value).join(", ")
+    : previewMode ? translateOrnamentDetail(activeVariant?.material ?? "") : activeVariant?.material ?? "";
+  const finishes = (sheet?.finishes ?? [])
+    .map((value) => previewMode ? translateOrnamentDetail(value) : value)
+    .join(", ");
   const dimensions = sheet
     ? Object.entries(sheet.dimensions ?? {})
       .filter(([, value]) => typeof value === "number" && value > 0)
@@ -150,7 +155,10 @@ export default function WholesalePreviewProductDialog({
                 {sheet?.weight != null && <div><dt className="text-xs text-muted-foreground">{tr("Weight", "Peso")}</dt><dd className="mt-1">{sheet.weight} lbs</dd></div>}
                 {!sheet && activeVariant?.weightOz ? <div><dt className="text-xs text-muted-foreground">{tr("Weight", "Peso")}</dt><dd className="mt-1">{(activeVariant.weightOz / 16).toFixed(2)} lbs</dd></div> : null}
                 {(sheet?.additionalMeasurements ?? []).map((measurement, index) => (
-                  <div key={`${measurement.label}-${index}`}><dt className="text-xs text-muted-foreground">{measurement.label}</dt><dd className="mt-1">{measurement.value}</dd></div>
+                  <div key={`${measurement.label}-${index}`}>
+                    <dt className="text-xs text-muted-foreground">{previewMode ? translateOrnamentDetail(measurement.label) : measurement.label}</dt>
+                    <dd className="mt-1">{previewMode ? translateOrnamentDetail(measurement.value) : measurement.value}</dd>
+                  </div>
                 ))}
               </dl>
 
