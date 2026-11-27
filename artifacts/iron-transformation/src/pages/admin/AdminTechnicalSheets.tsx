@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Printer, FileDown, Search, Box, Image as ImageIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Plus, Edit, Trash2, Printer, FileDown, Search, Box, Image as ImageIcon, Eye } from "lucide-react";
+import { Link } from "wouter";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import {
   useDeleteOrnamentTechnicalSheet,
@@ -66,9 +67,14 @@ export default function AdminTechnicalSheets() {
                 Un solo flujo para ficha, análisis IA, producto de tienda y preparación mayorista.
               </p>
             </div>
-            <Button onClick={() => setFormOpen(true)} className="gap-2">
-              <Plus className="h-4 w-4" /> Nueva Ficha
-            </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" className="gap-2">
+                  <Link href="/admin/wholesale-preview"><Eye className="h-4 w-4" /> Vista previa mayorista</Link>
+                </Button>
+                <Button onClick={() => setFormOpen(true)} className="gap-2">
+                  <Plus className="h-4 w-4" /> Nueva Ficha
+                </Button>
+              </div>
           </div>
 
           <div className="flex items-center gap-2 max-w-sm">

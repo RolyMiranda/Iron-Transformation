@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Mail, Package, Pencil, Plus, Printer, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, Mail, Package, Pencil, Plus, Printer, RefreshCw } from "lucide-react";
 import {
   getGetWholesaleAdminQueryKey,
   getGetWholesaleCatalogQueryKey,
@@ -428,9 +428,14 @@ export default function AdminWholesale() {
         <TabsContent value="catalog" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">Máximo diez modelos activos. Nada se publica sin precio, minutos reales y la aprobación del catálogo.</p>
-            <Button asChild data-testid="button-new-variant">
-              <Link href="/admin/technical-sheets?new=1"><Plus /> Nuevo ornamento con ficha e IA</Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline" data-testid="button-wholesale-preview">
+                <Link href="/admin/wholesale-preview"><Eye /> Vista previa del catálogo</Link>
+              </Button>
+              <Button asChild data-testid="button-new-variant">
+                <Link href="/admin/technical-sheets?new=1"><Plus /> Nuevo ornamento con ficha e IA</Link>
+              </Button>
+            </div>
           </div>
           {data.variants.length === 0 ? (
             <Empty className="border" data-testid="empty-catalog">

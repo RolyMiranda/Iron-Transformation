@@ -34,6 +34,7 @@ const OperationsWorkshop = lazy(() => import('@/pages/admin/OperationsWorkshop')
 const OperationsAnalytics = lazy(() => import('@/pages/admin/OperationsAnalytics'));
 const AdminProducts = lazy(() => import('@/pages/admin/AdminProducts'));
 const AdminShopPreview = lazy(() => import('@/pages/admin/AdminShopPreview'));
+const AdminWholesalePreview = lazy(() => import('@/pages/admin/AdminWholesalePreview'));
 const AdminTechnicalSheets = lazy(() => import('@/pages/admin/AdminTechnicalSheets'));
 const AdminPortfolio = lazy(() => import('@/pages/admin/AdminPortfolio'));
 const AdminQuotes = lazy(() => import('@/pages/admin/AdminQuotes'));
@@ -199,6 +200,9 @@ function Router() {
       </Route>
       <Route path="/admin/shop-preview">
         {() => <LayoutWrapper path="/admin"><AdminShopPreview /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/wholesale-preview">
+        {() => <LayoutWrapper path="/admin"><AdminWholesalePreview /></LayoutWrapper>}
       </Route>
       <Route path="/admin/door-catalog">
         {() => <LayoutWrapper path="/admin"><AdminDoorCatalog /></LayoutWrapper>}
