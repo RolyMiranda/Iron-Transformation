@@ -11,11 +11,12 @@ import { useSEO } from "@/hooks/useSEO";
 import { productPath } from "@/lib/seoPaths";
 import { trackEvent } from "@/lib/analytics";
 
-export default function Shop() {
+export default function Shop({ previewMode = false }: { previewMode?: boolean }) {
   const { t } = useTranslation();
   useSEO({
-    title: "Shop the Collection",
+    title: previewMode ? "Private Store Preview" : "Shop the Collection",
     description: "Shop Iron Transformation's ready-to-order collection of premium ironwork, designed and fabricated in Florida.",
+    noindex: previewMode,
   });
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
@@ -23,7 +24,10 @@ export default function Shop() {
   const { addItem } = useCart();
   const { toast } = useToast();
 
-  const { data: allProducts, isLoading } = useListProducts({ channel: "shop" });
+  const { data: allProducts, isLoading } = useListProducts({
+    channel: "shop",
+    ...(previewMode ? { includeInactive: true } : {}),
+  });
 
   const products = allProducts?.filter((p) => {
     if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
@@ -36,6 +40,7 @@ export default function Shop() {
   const handleAdd = (e: React.MouseEvent, p: NonNullable<typeof products>[0]) => {
     e.preventDefault();
     e.stopPropagation();
+    if (previewMode) return;
     const isOutOfStock = !p.isUpcoming && p.inventoryQuantity != null && p.inventoryQuantity <= 0;
     if (p.isUpcoming || !p.price || p.price <= 0 || isOutOfStock) return;
     addItem({ id: `product-${p.id}`, productId: p.id, name: p.name, category: p.category, price: p.price, imageUrl: p.imageUrls?.[0], pickupOnly: p.pickupOnly, isUpcoming: p.isUpcoming });
@@ -46,7 +51,7 @@ export default function Shop() {
   };
 
   return (
-    <div className="pt-32 pb-20 min-h-screen bg-background">
+    <div className={`${previewMode ? "pt-8 pb-12 min-h-0" : "pt-32 pb-20 min-h-screen"} bg-background`} data-shop-preview={previewMode || undefined}>
       <div className="container mx-auto px-6 md:px-12">
         {/* Header */}
         <div className="mb-12">
@@ -63,12 +68,25 @@ export default function Shop() {
             <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">{t("shop.banner_large")}</div>
             <div className="text-sm text-foreground">{t("shop.banner_sub")}</div>
           </div>
-          <Link href="/catalog" className="min-h-11 w-full shrink-0 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors sm:w-auto">
-            {t("shop.banner_btn")} <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link href="/wholesale" className="min-h-11 w-full shrink-0 inline-flex items-center justify-center gap-2 border border-border px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:text-primary transition-colors sm:w-auto" data-testid="link-shop-wholesale">
-            {t("shop.wholesale_link", { defaultValue: "Wholesale ornaments" })} <ArrowRight className="w-4 h-4" />
-          </Link>
+          {previewMode ? (
+            <>
+              <span className="min-h-11 w-full shrink-0 inline-flex items-center justify-center gap-2 bg-primary/70 text-primary-foreground px-5 py-2.5 text-xs font-bold uppercase tracking-widest sm:w-auto">
+                {t("shop.banner_btn")} <ArrowRight className="w-4 h-4" />
+              </span>
+              <span className="min-h-11 w-full shrink-0 inline-flex items-center justify-center gap-2 border border-border px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-muted-foreground sm:w-auto">
+                {t("shop.wholesale_link", { defaultValue: "Wholesale ornaments" })} <ArrowRight className="w-4 h-4" />
+              </span>
+            </>
+          ) : (
+            <>
+              <Link href="/catalog" className="min-h-11 w-full shrink-0 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors sm:w-auto">
+                {t("shop.banner_btn")} <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link href="/wholesale" className="min-h-11 w-full shrink-0 inline-flex items-center justify-center gap-2 border border-border px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:text-primary transition-colors sm:w-auto" data-testid="link-shop-wholesale">
+                {t("shop.wholesale_link", { defaultValue: "Wholesale ornaments" })} <ArrowRight className="w-4 h-4" />
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Filters */}
@@ -86,7 +104,7 @@ export default function Shop() {
             value={category}
              onChange={(e) => {
                setCategory(e.target.value);
-               if (e.target.value) trackEvent("catalog_filter_used", { filter: "category", value: e.target.value, page_source: "shop" });
+               if (e.target.value && !previewMode) trackEvent("catalog_filter_used", { filter: "category", value: e.target.value, page_source: "shop" });
              }}
             className="h-12 w-full min-w-0 px-4 bg-card border border-border rounded-none text-foreground text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-primary"
           >
@@ -116,9 +134,19 @@ export default function Shop() {
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {products.map((p) => (
-              <Link key={p.id} href={productPath(p)} className="group flex flex-col bg-card border border-border hover:border-primary/50 transition-all">
+            {products.map((p) => {
+              const card = (
+                <>
                 <div className="aspect-square relative overflow-hidden bg-secondary/30">
+                  {previewMode && (
+                    <span className={`absolute left-3 top-3 z-10 border px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${
+                      p.isActive
+                        ? "border-primary/30 bg-background/90 text-primary"
+                        : "border-border bg-background/95 text-muted-foreground"
+                    }`}>
+                      {p.isActive ? "Activo en tienda" : "Borrador · no público"}
+                    </span>
+                  )}
                   {p.imageUrls?.[0] ? (
                     <img
                       src={p.imageUrls[0]}
@@ -156,23 +184,34 @@ export default function Shop() {
                     </span>
                      {!p.isUpcoming && (
                        <button
+                          type="button"
                          onClick={(e) => handleAdd(e, p)}
-                         disabled={!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0)}
+                          disabled={previewMode || !p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0)}
                          className={`h-11 w-11 shrink-0 flex items-center justify-center border transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
                            addedIds.has(p.id)
                              ? "border-primary bg-primary/20 text-primary"
                              : "border-border hover:border-primary hover:bg-primary/10 hover:text-primary text-muted-foreground"
                          }`}
-                         title={!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0) ? t("shop.out_of_stock") : t("product.add_cart")}
-                         aria-label={`${!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0) ? t("shop.out_of_stock") : t("product.add_cart")}: ${p.name}`}
+                          title={previewMode ? "Vista previa: compras desactivadas" : !p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0) ? t("shop.out_of_stock") : t("product.add_cart")}
+                          aria-label={`${previewMode ? "Vista previa" : !p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0) ? t("shop.out_of_stock") : t("product.add_cart")}: ${p.name}`}
                        >
                          {addedIds.has(p.id) ? <Check className="w-4 h-4" /> : <ShoppingCart className="w-4 h-4" />}
                        </button>
                      )}
                   </div>
                 </div>
-              </Link>
-            ))}
+                </>
+              );
+              return previewMode ? (
+                <article key={p.id} className="group flex flex-col bg-card border border-border" data-testid={`shop-preview-product-${p.id}`}>
+                  {card}
+                </article>
+              ) : (
+                <Link key={p.id} href={productPath(p)} className="group flex flex-col bg-card border border-border hover:border-primary/50 transition-all">
+                  {card}
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>

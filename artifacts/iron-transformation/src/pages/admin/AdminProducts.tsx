@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useListProducts, useDeleteProduct, useListOrnamentTechnicalSheets } from "@workspace/api-client-react";
-import { Plus, Search, Edit, Trash2 } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Eye } from "lucide-react";
 import { useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -54,9 +54,14 @@ export default function AdminProducts() {
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Catálogo de productos</h1>
           <p className="text-muted-foreground">Administra productos estándar y plantillas.</p>
         </div>
-        <Button onClick={openAdd} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
-           <Plus className="w-4 h-4" /> Agregar producto
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => setLocation("/admin/shop-preview")} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
+            <Eye className="w-4 h-4" /> Vista previa de tienda
+          </Button>
+          <Button onClick={openAdd} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
+             <Plus className="w-4 h-4" /> Agregar producto
+          </Button>
+        </div>
       </div>
 
       <div className="bg-card border border-border">
