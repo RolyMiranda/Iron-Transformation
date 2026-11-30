@@ -33,12 +33,12 @@ export async function seedRadarSources() {
     name=EXCLUDED.name,source_url=EXCLUDED.source_url,coverage=EXCLUDED.coverage,
     status=CASE WHEN (SELECT v.disabled FROM (VALUES ${radarSources.map((_, index) => {
       const first = index * 7 + 1;
-      return `($${first},$${first + 6})`;
+      return `($${first}::text,$${first + 6}::boolean)`;
     }).join(",")}) AS v(id,disabled) WHERE v.id=radar_jurisdictions.id) AND radar_jurisdictions.last_success_at IS NULL
       THEN EXCLUDED.status ELSE radar_jurisdictions.status END,
     detail=CASE WHEN (SELECT v.disabled FROM (VALUES ${radarSources.map((_, index) => {
       const first = index * 7 + 1;
-      return `($${first},$${first + 6})`;
+      return `($${first}::text,$${first + 6}::boolean)`;
     }).join(",")}) AS v(id,disabled) WHERE v.id=radar_jurisdictions.id) AND radar_jurisdictions.last_success_at IS NULL
       THEN EXCLUDED.detail ELSE radar_jurisdictions.detail END`, values);
 }
