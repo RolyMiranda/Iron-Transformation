@@ -5,15 +5,25 @@
     "tsBuildInfoFile": ".tsbuildinfo",
     "outDir": "dist",
     "rootDir": "src",
+    "allowImportingTsExtensions": true,
     "types": ["node"]
   },
   "include": ["src"],
   "references": [
     {
+      "path": "../../lib/showroom-animations"
+    },
+    {
       "path": "../../lib/db"
     },
     {
       "path": "../../lib/api-zod"
+    },
+    {
+      "path": "../../lib/service-area"
+    },
+    {
+      "path": "../../lib/integrations-gemini-ai"
     }
   ]
 }

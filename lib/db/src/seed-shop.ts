@@ -7,6 +7,7 @@ async function seedShop() {
   const items = [
     {
       name: "Iron Door Knocker — Fleur de Lis",
+      sku: "IT-SHOP-KNOCKER-FLEUR",
       category: "Decorative",
       material: "Solid Iron",
       finish: "Powder Coated Black",
@@ -21,6 +22,7 @@ async function seedShop() {
     },
     {
       name: "Wrought Iron Wall Hook Set (3-Pack)",
+      sku: "IT-SHOP-WALL-HOOK-3PK",
       category: "Decorative",
       material: "Solid Iron",
       finish: "Matte Bronze",
@@ -35,6 +37,7 @@ async function seedShop() {
     },
     {
       name: "Iron Candle Holder — Taper Pair",
+      sku: "IT-SHOP-CANDLE-TAPER-PAIR",
       category: "Decorative",
       material: "Solid Iron",
       finish: "Raw / Clear Coat",
@@ -49,6 +52,7 @@ async function seedShop() {
     },
     {
       name: "Iron Shelf Bracket Pair — Scroll Design",
+      sku: "IT-SHOP-SHELF-BRACKET-SCROLL",
       category: "Decorative",
       material: "Solid Iron",
       finish: "Powder Coated Black",
@@ -63,6 +67,7 @@ async function seedShop() {
     },
     {
       name: "Iron Address Number — Per Digit",
+      sku: "IT-SHOP-ADDRESS-NUMBER",
       category: "Decorative",
       material: "Solid Iron",
       finish: "Powder Coated Black",
@@ -77,6 +82,7 @@ async function seedShop() {
     },
     {
       name: "Iron Boot Scraper — Classic Scroll",
+      sku: "IT-SHOP-BOOT-SCRAPER",
       category: "Decorative",
       material: "Solid Iron",
       finish: "Raw / Clear Coat",
@@ -91,6 +97,7 @@ async function seedShop() {
     },
     {
       name: "Iron Plant Hanger — Wall Bracket",
+      sku: "IT-SHOP-PLANT-HANGER",
       category: "Decorative",
       material: "Solid Iron",
       finish: "Powder Coated Black",
@@ -105,6 +112,7 @@ async function seedShop() {
     },
     {
       name: "Iron Towel Ring — Industrial Style",
+      sku: "IT-SHOP-TOWEL-RING",
       category: "Decorative",
       material: "Solid Iron",
       finish: "Matte Bronze",

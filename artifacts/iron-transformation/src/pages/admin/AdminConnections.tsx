@@ -1,1455 +1,417 @@
-import { useState, useEffect } from "react";
-import { useToast } from "@/hooks/use-toast";
-import {
-  Cpu,
-  Globe,
-  Share2,
-  CheckCircle2,
-  XCircle,
-  Eye,
-  EyeOff,
-  Save,
-  RefreshCw,
-  MessageSquare,
-  Instagram,
-  Truck,
-  CreditCard,
-  Activity,
-  ExternalLink,
-  PlayCircle,
-  ShieldCheck,
-  Users,
-  UserPlus,
-  Power,
-  Map,
-} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, ExternalLink, Eye, EyeOff, Mail, Map, MessageCircle, PhoneCall, Save, ShieldCheck, Sparkles } from "lucide-react";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
+import { Switch } from "@workspace/iron-transformation-design-system/components/ui/switch";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
-interface SettingRow {
-  key: string;
-  label: string;
-  category: string;
-  isSecret: boolean;
-  value: string | null;
-  isSet: boolean;
-  updatedAt: string | null;
-}
-
-interface StatusResp {
+type Setting = { key: string; label: string; category: string; isSecret: boolean; value: string | null; isSet: boolean };
+type TwilioMessage = { id: number; quoteId: number | null; appointmentId: number | null; toPhone: string; channel: string; body: string; status: string; scheduledAt: string | null; sentAt: string | null; failureReason: string | null };
+type VapiPhoneNumber = { number: string; provider: string; status: string | null };
+type Status = {
   activeAiProvider: string;
   providers: Record<string, { configured: boolean }>;
   social: Record<string, { configured: boolean }>;
-  stripe: { configured: boolean; enabled: boolean };
-  twilio: {
+  communicationsProvider: "google_voice_manual";
+  communicationsApiEnabled: boolean;
+  futureCommunicationsProvider: string | null;
+  googleVoice: { messagesUrl: string; callsUrl: string };
+  voiceAssistant: {
     enabled: boolean;
-    mode: "direct" | "replit_connector";
-    configured: boolean;
-    credentialsConfigured: boolean;
-    senderConfigured: boolean;
-    authTokenConfigured: boolean;
-    confirmed: boolean;
-    fromNumber: string | null;
+    inboundEnabled: boolean;
+    outboundEnabled: boolean;
+    transcriptStorageConfirmed: boolean;
+    customerSmsEnabled: boolean;
+    vapiApiKeyConfigured: boolean;
+    webhookSecretConfigured: boolean;
+    assistantConfigured: boolean;
+    phoneNumberConfigured: boolean;
+    outboundPhoneNumberConfigured: boolean;
+    transferNumberConfigured: boolean;
   };
+};
+async function api(path: string, init?: RequestInit) {
+  const response = await fetch(`${BASE}${path}`, { credentials: "include", ...init });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "No se pudo completar la solicitud.");
+  return data;
 }
 
-interface StripeAccount {
-  ok: boolean;
-  accountId: string;
-  businessName: string | null;
-  email: string | null;
-  country: string | null;
-  defaultCurrency: string | null;
-  livemode: boolean;
-  chargesEnabled: boolean;
-  payoutsEnabled: boolean;
-  detailsSubmitted: boolean;
-  connectEnabled: boolean;
-  dashboardUrl: string;
-  accountSettingsUrl: string;
-}
+function TwilioMessagingPanel() {
+  const [quoteId, setQuoteId] = useState("");
+  const [appointmentId, setAppointmentId] = useState("");
+  const [channel, setChannel] = useState<"sms" | "mms">("sms");
+  const [body, setBody] = useState("");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
+  const [messages, setMessages] = useState<TwilioMessage[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
 
-interface QaCheck {
-  id: string;
-  label: string;
-  status: "passed" | "failed" | "skipped";
-  detail: string;
-  durationMs: number;
-}
+  const loadMessages = async () => {
+    try { setMessages(await api("/api/admin/twilio-messages")); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo cargar el historial."); }
+  };
+  useEffect(() => { void loadMessages(); }, []);
 
-interface QaReport {
-  ok: boolean;
-  ranAt: string;
-  actor: string;
-  safeMode: boolean;
-  summary: { total: number; passed: number; failed: number; skipped: number };
-  checks: QaCheck[];
-}
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await api("/api/admin/twilio-messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quoteId: Number(quoteId),
+          appointmentId: appointmentId ? Number(appointmentId) : undefined,
+          channel,
+          body,
+          mediaUrl: channel === "mms" ? mediaUrl || undefined : undefined,
+          scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+        }),
+      });
+      setNotice(result.status === "queued" ? "Recordatorio guardado y programado." : "Mensaje aceptado para envío.");
+      setBody("");
+      setMediaUrl("");
+      setScheduledAt("");
+      await loadMessages();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "No se pudo enviar el mensaje.");
+    } finally { setBusy(false); }
+  };
 
-interface AdminUser {
-  id: number;
-  name: string;
-  email: string;
-  isActive: boolean;
-  lastLoginAt: string | null;
-  createdAt: string;
-}
+  const cancel = async (id: number) => {
+    try {
+      await api(`/api/admin/twilio-messages/${id}`, { method: "DELETE" });
+      setNotice("Recordatorio cancelado.");
+      await loadMessages();
+    } catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo cancelar."); }
+  };
 
-interface ShippingConfig {
-  mode: "manual" | "automatic";
-  provider: "manual" | "shippo";
-  providerConfigured: boolean;
-  originConfigured: boolean;
-  origin: {
-    name: string;
-    street1: string;
-    city: string;
-    state: string;
-    zip: string;
-    country: string;
-  } | null;
-}
-
-const AI_PROVIDERS = [
-  {
-    id: "groq",
-    name: "Groq (Llama)",
-    description: "Ultra-rápido · Llama 3 · Gratuito con límites",
-    color: "from-orange-500/10 to-amber-500/10 border-orange-500/30",
-    badge: "bg-orange-500/20 text-orange-300",
-    models: ["llama-3.3-70b-versatile", "llama-3.1-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"],
-    keyField: "groq_api_key",
-    modelField: "groq_model",
-    docsUrl: "https://console.groq.com/keys",
-    defaultModel: "llama-3.3-70b-versatile",
-  },
-  {
-    id: "openai",
-    name: "OpenAI (ChatGPT)",
-    description: "GPT-4o · GPT-4o mini · Más usado del mundo",
-    color: "from-green-500/10 to-emerald-500/10 border-green-500/30",
-    badge: "bg-green-500/20 text-green-300",
-    models: ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo"],
-    keyField: "openai_api_key",
-    modelField: "openai_model",
-    docsUrl: "https://platform.openai.com/api-keys",
-    defaultModel: "gpt-4o-mini",
-  },
-  {
-    id: "anthropic",
-    name: "Anthropic (Claude)",
-    description: "Claude 3.5 · Excelente para texto y análisis",
-    color: "from-violet-500/10 to-purple-500/10 border-violet-500/30",
-    badge: "bg-violet-500/20 text-violet-300",
-    models: [
-      "claude-opus-4-5",
-      "claude-sonnet-4-5",
-      "claude-3-5-sonnet-20241022",
-      "claude-3-5-haiku-20241022",
-      "claude-3-opus-20240229",
-    ],
-    keyField: "anthropic_api_key",
-    modelField: "anthropic_model",
-    docsUrl: "https://console.anthropic.com/settings/keys",
-    defaultModel: "claude-3-5-haiku-20241022",
-  },
-  {
-    id: "gemini",
-    name: "Google Gemini",
-    description: "Gemini 1.5 Flash/Pro · Google AI Studio",
-    color: "from-blue-500/10 to-cyan-500/10 border-blue-500/30",
-    badge: "bg-blue-500/20 text-blue-300",
-    models: ["gemini-1.5-flash", "gemini-1.5-pro", "gemini-1.0-pro"],
-    keyField: "gemini_api_key",
-    modelField: "gemini_model",
-    docsUrl: "https://aistudio.google.com/app/apikey",
-    defaultModel: "gemini-1.5-flash",
-  },
-];
-
-// ── Helper ────────────────────────────────────────────────────────────────────
-function SecretInput({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-}) {
-  const [show, setShow] = useState(false);
   return (
-    <div className="relative">
-      <input
-        type={show ? "text" : "password"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder ?? "Ingresa la clave…"}
-        className="w-full bg-secondary border border-border rounded-sm px-3 py-2 pr-10 text-sm font-mono focus:outline-none focus:border-primary transition-colors"
-        autoComplete="new-password"
-      />
-      <button
-        type="button"
-        onClick={() => setShow((s) => !s)}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-      >
-        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-      </button>
-    </div>
+    <section className="space-y-5 border border-border bg-card p-6">
+      <div>
+        <h2 className="font-bold uppercase tracking-widest">Mensajes Twilio</h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Envíos manuales y recordatorios persistentes. Solo se habilitan para una cotización con consentimiento SMS explícito; las bajas STOP se aplican globalmente.</p>
+      </div>
+      {notice && <p role="status" className="border border-primary/30 bg-primary/5 px-4 py-3 text-sm">{notice}</p>}
+      <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="twilio-quote">ID de cotización con consentimiento</Label>
+          <Input id="twilio-quote" type="number" min="1" required value={quoteId} onChange={(event) => setQuoteId(event.target.value)} className="h-11 rounded-none" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="twilio-appointment">ID de cita confirmada (para recordatorios)</Label>
+          <Input id="twilio-appointment" type="number" min="1" value={appointmentId} onChange={(event) => setAppointmentId(event.target.value)} className="h-11 rounded-none" />
+        </div>
+        <label className="space-y-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Canal
+          <select value={channel} onChange={(event) => setChannel(event.target.value as typeof channel)} className="mt-2 h-11 w-full rounded-none border border-border bg-background px-3 text-sm font-normal text-foreground">
+            <option value="sms">SMS</option><option value="mms">MMS con imagen</option>
+          </select>
+        </label>
+        <div className="space-y-2">
+          <Label htmlFor="twilio-schedule">Programar (opcional)</Label>
+          <Input id="twilio-schedule" type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className="h-11 rounded-none" />
+        </div>
+        {channel === "mms" && <div className="space-y-2 md:col-span-2"><Label htmlFor="twilio-media">URL HTTPS pública de la imagen</Label><Input id="twilio-media" type="url" value={mediaUrl} onChange={(event) => setMediaUrl(event.target.value)} required className="h-11 rounded-none" /></div>}
+        <div className="space-y-2 md:col-span-2">
+          <Label htmlFor="twilio-body">Mensaje</Label>
+          <textarea id="twilio-body" required maxLength={1400} value={body} onChange={(event) => setBody(event.target.value)} className="min-h-28 w-full border border-border bg-background p-3 text-sm" />
+        </div>
+        <div className="md:col-span-2"><Button type="submit" disabled={busy} className="rounded-none uppercase tracking-widest">{busy ? "Procesando…" : scheduledAt ? "Programar recordatorio" : "Enviar mensaje"}</Button></div>
+      </form>
+      <div className="border-t border-border pt-5">
+        <div className="mb-3 flex items-center justify-between"><h3 className="text-xs font-bold uppercase tracking-widest">Actividad reciente</h3><Button type="button" variant="outline" onClick={() => void loadMessages()} className="rounded-none">Actualizar</Button></div>
+        {messages.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no hay mensajes.</p> : <div className="space-y-2">
+          {messages.map((item) => <article key={item.id} className="flex flex-col gap-2 border border-border bg-background p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0"><p className="text-xs font-semibold uppercase">{item.channel} · {item.status} · cotización #{item.quoteId}</p><p className="mt-1 truncate text-sm">{item.body}</p><p className="mt-1 text-xs text-muted-foreground">{item.scheduledAt ? `Programado: ${new Date(item.scheduledAt).toLocaleString()}` : item.sentAt ? `Enviado: ${new Date(item.sentAt).toLocaleString()}` : item.failureReason ?? item.toPhone}</p></div>
+            {item.status === "queued" && <Button type="button" variant="outline" onClick={() => void cancel(item.id)} className="rounded-none">Cancelar</Button>}
+          </article>)}
+        </div>}
+      </div>
+    </section>
   );
 }
 
-// ── Main Component ────────────────────────────────────────────────────────────
 export default function AdminConnections() {
-  const { toast } = useToast();
-
-  const [settings, setSettings] = useState<Record<string, SettingRow>>({});
-  const [status, setStatus] = useState<StatusResp | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState<string | null>(null);
-
-  // Local editable values (only keys the user has typed something in)
+  const [settings, setSettings] = useState<Setting[]>([]);
+  const [status, setStatus] = useState<Status | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
-  const [shippingConfig, setShippingConfig] = useState<ShippingConfig | null>(null);
-  const [stripeTesting, setStripeTesting] = useState(false);
-  const [stripeAccount, setStripeAccount] = useState<StripeAccount | null>(null);
-  const [stripeAccountLoading, setStripeAccountLoading] = useState(false);
-  const [qaRunning, setQaRunning] = useState(false);
-  const [qaReport, setQaReport] = useState<QaReport | null>(null);
-  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
-  const [adminForm, setAdminForm] = useState({ name: "", email: "", password: "" });
-  const [adminSaving, setAdminSaving] = useState(false);
-  const [twilioTesting, setTwilioTesting] = useState(false);
-  const [twilioTestPhone, setTwilioTestPhone] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  const [vapiPhoneNumber, setVapiPhoneNumber] = useState<VapiPhoneNumber | null>(null);
+  const [vapiPhoneNumberError, setVapiPhoneNumberError] = useState("");
+  const [connectingTwilioNumber, setConnectingTwilioNumber] = useState(false);
+  const [twilioNumberNotice, setTwilioNumberNotice] = useState("");
+  const [twilioTargetNumber, setTwilioTargetNumber] = useState("4176743747");
 
-  // ── Fetch ───────────────────────────────────────────────────────────────────
-  const fetchData = async () => {
-    setLoading(true);
+  const load = async () => {
     try {
-      const [sResp, stResp, shipResp, stripeResp, usersResp] = await Promise.all([
-        fetch(`${BASE}/api/connections/settings`, { credentials: "include" }),
-        fetch(`${BASE}/api/connections/status`, { credentials: "include" }),
-        fetch(`${BASE}/api/shipping/config`, { credentials: "include" }),
-        fetch(`${BASE}/api/connections/stripe/account`, { credentials: "include" }),
-        fetch(`${BASE}/api/admin/users`, { credentials: "include" }),
+      const [nextSettings, nextStatus] = await Promise.all([
+        api("/api/connections/settings"),
+        api("/api/connections/status"),
       ]);
-      const sData: SettingRow[] = await sResp.json();
-      const stData: StatusResp = await stResp.json();
-      const shipData: ShippingConfig = await shipResp.json();
-      const stripeData = await stripeResp.json().catch(() => null);
-      const usersData: AdminUser[] = usersResp.ok ? await usersResp.json() : [];
-      setSettings(Object.fromEntries(sData.map((r) => [r.key, r])));
-      setStatus(stData);
-      setShippingConfig(shipData);
-      setStripeAccount(stripeResp.ok && stripeData?.ok ? stripeData : null);
-      setAdminUsers(usersData);
-    } catch {
-      toast({ title: "Error cargando configuración", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  // ── Save helpers ────────────────────────────────────────────────────────────
-  const setEdit = (key: string, value: string) =>
-    setEdits((prev) => ({ ...prev, [key]: value }));
-
-  const getDisplayValue = (key: string) =>
-    edits[key] !== undefined ? edits[key] : "";
-
-  const saveSection = async (keys: string[], sectionId: string) => {
-    setSaving(sectionId);
-    // Only send keys that the user has typed a value for
-    const body: Record<string, string> = {};
-    for (const key of keys) {
-      if (edits[key] !== undefined) body[key] = edits[key];
-    }
-    if (Object.keys(body).length === 0) {
-      toast({ title: "Sin cambios", description: "No hay valores nuevos para guardar." });
-      setSaving(null);
-      return;
-    }
-    try {
-      const resp = await fetch(`${BASE}/api/connections/settings`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!resp.ok) throw new Error("Error del servidor");
-      // Clear edits for saved keys
-      setEdits((prev) => {
-        const next = { ...prev };
-        for (const k of keys) delete next[k];
-        return next;
-      });
-      await fetchData();
-      toast({ title: "✓ Guardado", description: "Configuración actualizada correctamente." });
-    } catch {
-      toast({ title: "Error guardando", variant: "destructive" });
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  const activeProvider = edits["ai_provider_active"] ?? status?.activeAiProvider ?? "groq";
-
-  const testStripeConnection = async () => {
-    setStripeTesting(true);
-    try {
-      const response = await fetch(`${BASE}/api/connections/stripe/test`, {
-        method: "POST",
-        credentials: "include",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.ok) {
-        throw new Error(result.error ?? "Stripe no pudo verificarse.");
+      setSettings(nextSettings);
+      setStatus(nextStatus);
+      setVapiPhoneNumber(null);
+      setVapiPhoneNumberError("");
+      if (nextStatus.voiceAssistant.outboundPhoneNumberConfigured) {
+        try {
+          setVapiPhoneNumber(await api("/api/connections/vapi-phone-number"));
+        } catch (error) {
+          setVapiPhoneNumberError(error instanceof Error ? error.message : "No se pudo consultar Vapi.");
+        }
       }
-      toast({
-        title: "✓ Stripe conectado",
-        description: result.message,
-      });
-      await fetchData();
     } catch (error) {
-      toast({
-        title: "Stripe no está listo",
-        description: error instanceof Error ? error.message : "No se pudo verificar Stripe.",
-        variant: "destructive",
-      });
-    } finally {
-      setStripeTesting(false);
+      setMessage(error instanceof Error ? error.message : "No se pudo cargar la configuración.");
     }
   };
+  useEffect(() => { void load(); }, []);
 
-  const testTwilioConnection = async () => {
-    setTwilioTesting(true);
+  const useTwilioNumberForOutbound = async () => {
+    setConnectingTwilioNumber(true);
+    setTwilioNumberNotice("");
     try {
-      const response = await fetch(`${BASE}/api/connections/twilio/test`, {
+      const result = await api("/api/connections/vapi-phone-number/use-twilio", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: twilioTestPhone }),
+        body: JSON.stringify({ phoneNumber: twilioTargetNumber }),
       });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.ok) throw new Error(result.error ?? "Twilio could not be verified.");
-      toast({ title: "✓ SMS aceptado por Twilio", description: "La prueba fue enviada al número indicado." });
+      setTwilioNumberNotice("Las llamadas salientes de Vapi ahora usarán la línea Twilio conectada.");
+      setVapiPhoneNumber(result);
+      setVapiPhoneNumberError("");
+      await load();
     } catch (error) {
-      toast({
-        title: "Twilio no está listo",
-        description: error instanceof Error ? error.message : "No se pudo enviar la prueba.",
-        variant: "destructive",
-      });
+      setTwilioNumberNotice(error instanceof Error ? error.message : "No se pudo conectar la línea Twilio.");
     } finally {
-      setTwilioTesting(false);
+      setConnectingTwilioNumber(false);
     }
   };
 
-  const loadStripeAccount = async () => {
-    setStripeAccountLoading(true);
+  const byKey = useMemo(() => Object.fromEntries(settings.map((item) => [item.key, item])), [settings]);
+  const valueFor = (key: string) => edits[key] ?? byKey[key]?.value ?? "";
+  const setValue = (key: string, value: string) => setEdits((current) => ({ ...current, [key]: value }));
+  const save = async (keys: string[]) => {
+    setSaving(true);
+    setMessage("");
     try {
-      const response = await fetch(`${BASE}/api/connections/stripe/account`, {
-        credentials: "include",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.ok) throw new Error(result.error ?? "No se pudo cargar la cuenta Stripe.");
-      setStripeAccount(result);
-      toast({ title: "✓ Cuenta Stripe identificada", description: "Los cobros se crean en esta cuenta conectada." });
-    } catch (error) {
-      toast({
-        title: "No se pudo cargar la cuenta",
-        description: error instanceof Error ? error.message : "Verifica la conexión de Stripe.",
-        variant: "destructive",
-      });
-    } finally {
-      setStripeAccountLoading(false);
-    }
-  };
-
-  const runQaBot = async () => {
-    setQaRunning(true);
-    try {
-      const response = await fetch(`${BASE}/api/admin/qa/run`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error ?? "No se pudo ejecutar el QA Bot.");
-      setQaReport(result);
-      toast({
-        title: result.ok ? "✓ QA Bot terminó sin errores" : "QA Bot encontró errores",
-        description: `${result.summary.passed}/${result.summary.total} pruebas pasaron.`,
-        variant: result.ok ? "default" : "destructive",
-      });
-    } catch (error) {
-      toast({
-        title: "No se pudo ejecutar QA Bot",
-        description: error instanceof Error ? error.message : "Error inesperado.",
-        variant: "destructive",
-      });
-    } finally {
-      setQaRunning(false);
-    }
-  };
-
-  const createAdminUser = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setAdminSaving(true);
-    try {
-      const response = await fetch(`${BASE}/api/admin/users`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(adminForm),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error ?? "No se pudo crear el administrador.");
-      setAdminForm({ name: "", email: "", password: "" });
-      const usersResponse = await fetch(`${BASE}/api/admin/users`, { credentials: "include" });
-      if (usersResponse.ok) setAdminUsers(await usersResponse.json());
-      toast({ title: "✓ Administrador creado", description: `${result.email} ya puede iniciar sesión.` });
-    } catch (error) {
-      toast({
-        title: "No se pudo crear el administrador",
-        description: error instanceof Error ? error.message : "Revisa los datos e inténtalo de nuevo.",
-        variant: "destructive",
-      });
-    } finally {
-      setAdminSaving(false);
-    }
-  };
-
-  const toggleAdminUser = async (user: AdminUser) => {
-    try {
-      const response = await fetch(`${BASE}/api/admin/users/${user.id}`, {
+      await api("/api/connections/settings", {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: !user.isActive }),
+        body: JSON.stringify(Object.fromEntries(keys.map((key) => [key, edits[key] ?? byKey[key]?.value ?? ""]))),
       });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error ?? "No se pudo actualizar el administrador.");
-      setAdminUsers((current) => current.map((item) => item.id === user.id ? { ...item, isActive: result.isActive } : item));
-      toast({ title: user.isActive ? "Administrador desactivado" : "Administrador activado" });
+      await load();
+      setEdits({});
+      setMessage("Configuración guardada.");
     } catch (error) {
-      toast({
-        title: "No se pudo actualizar el administrador",
-        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const saveStripe = async () => {
-    const enabled = edits.stripe_enabled ?? (status?.stripe.enabled ? "true" : "false");
-    setSaving("stripe");
-    try {
-      const response = await fetch(`${BASE}/api/connections/settings`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stripe_enabled: enabled }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result.error ?? "No se pudo actualizar Stripe.");
-      }
-      setEdits((previous) => {
-        const next = { ...previous };
-        delete next.stripe_enabled;
-        return next;
-      });
-      await fetchData();
-      toast({
-        title: enabled === "true" ? "✓ Checkout Stripe activado" : "Stripe desactivado",
-        description: enabled === "true"
-          ? "Los clientes ya pueden pagar con tarjeta mediante transacciones reales de Stripe."
-          : "El checkout online permanece cerrado para los clientes.",
-      });
-    } catch (error) {
-      toast({
-        title: "No se pudo actualizar Stripe",
-        description: error instanceof Error ? error.message : "Verifica la conexión de Stripe.",
-        variant: "destructive",
-      });
+      setMessage(error instanceof Error ? error.message : "No se pudo guardar.");
     } finally {
-      setSaving(null);
+      setSaving(false);
     }
   };
 
-  const saveShipping = async () => {
-    setSaving("shipping");
-    try {
-      const response = await fetch(`${BASE}/api/shipping/config`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: edits.shipping_mode ?? shippingConfig?.mode ?? "manual",
-          provider: edits.shipping_provider ?? shippingConfig?.provider ?? "manual",
-          apiKey: edits.shipping_api_key || undefined,
-          originName: edits.shipping_origin_name ?? shippingConfig?.origin?.name ?? "",
-          originAddress: edits.shipping_origin_address ?? shippingConfig?.origin?.street1 ?? "",
-          originCity: edits.shipping_origin_city ?? shippingConfig?.origin?.city ?? "",
-          originState: edits.shipping_origin_state ?? shippingConfig?.origin?.state ?? "FL",
-          originZip: edits.shipping_origin_zip ?? shippingConfig?.origin?.zip ?? "",
-        }),
-      });
-      if (!response.ok) throw new Error("Error del servidor");
-      setEdits((previous) => {
-        const next = { ...previous };
-        [
-          "shipping_mode", "shipping_provider", "shipping_api_key",
-          "shipping_origin_name", "shipping_origin_address", "shipping_origin_city",
-          "shipping_origin_state", "shipping_origin_zip",
-        ].forEach((key) => delete next[key]);
-        return next;
-      });
-      await fetchData();
-      toast({ title: "✓ Guardado", description: "Configuración de envíos actualizada." });
-    } catch {
-      toast({ title: "Error guardando envíos", variant: "destructive" });
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  if (loading) {
+  const field = (key: string, placeholder?: string) => {
+    const setting = byKey[key];
+    const secret = setting?.isSecret;
     return (
-      <div className="flex items-center justify-center h-64 text-muted-foreground">
-        <RefreshCw className="w-5 h-5 animate-spin mr-2" /> Cargando…
+      <div key={key} className="space-y-2">
+        <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{setting?.label ?? key}</label>
+        <div className="relative">
+          <Input
+            type={secret && !showSecrets[key] ? "password" : "text"}
+            value={valueFor(key)}
+            placeholder={placeholder}
+            onChange={(event) => setValue(key, event.target.value)}
+            className="h-11 rounded-none bg-background pr-10"
+          />
+          {secret && <button type="button" onClick={() => setShowSecrets((current) => ({ ...current, [key]: !current[key] }))} className="absolute right-3 top-3 text-muted-foreground">{showSecrets[key] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>}
+        </div>
       </div>
     );
-  }
+  };
 
   return (
-    <div className="space-y-10">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Conexiones del Sistema</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Configura pagos, integraciones de IA y redes sociales que usa la plataforma.
-          </p>
-        </div>
-        <button
-          onClick={fetchData}
-          className="flex items-center gap-2 px-3 py-2 rounded-sm border border-border text-sm text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-        >
-          <RefreshCw className="w-4 h-4" /> Actualizar
-        </button>
-      </div>
+    <div className="space-y-8">
+      <header>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Infraestructura</p>
+        <h1 className="mt-2 text-4xl font-display font-bold tracking-tight">Conexiones</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Administra las integraciones activas. Google Voice sigue siendo manual; Laura por teléfono usa Vapi y permanece desactivada hasta que la configures.</p>
+      </header>
+      {message && <p className="border border-primary/30 bg-primary/5 px-4 py-3 text-sm">{message}</p>}
+      <TwilioMessagingPanel />
 
-      {/* ── ADMIN USERS ─────────────────────────────────────────────────────── */}
-      <section className="rounded-sm border border-border bg-card">
-        <div className="border-b border-border px-6 py-5">
-          <div className="flex items-start gap-4">
-            <div className="w-11 h-11 shrink-0 bg-primary/10 text-primary flex items-center justify-center">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold">Administradores del panel</h2>
-              <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-                Crea accesos individuales para tu equipo. Las contraseñas se guardan cifradas y nunca se muestran en esta pantalla.
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="p-6 space-y-6">
-          <form onSubmit={createAdminUser} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-              Nombre
-              <input
-                required
-                minLength={2}
-                value={adminForm.name}
-                onChange={(event) => setAdminForm((current) => ({ ...current, name: event.target.value }))}
-                placeholder="Nombre del administrador"
-                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
-              />
-            </label>
-            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-              Email
-              <input
-                required
-                type="email"
-                value={adminForm.email}
-                onChange={(event) => setAdminForm((current) => ({ ...current, email: event.target.value }))}
-                placeholder="admin@empresa.com"
-                autoComplete="username"
-                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
-              />
-            </label>
-            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-              Contraseña
-              <input
-                required
-                minLength={12}
-                type="password"
-                value={adminForm.password}
-                onChange={(event) => setAdminForm((current) => ({ ...current, password: event.target.value }))}
-                placeholder="Mínimo 12 caracteres"
-                autoComplete="new-password"
-                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={adminSaving}
-              className="h-10 flex items-center justify-center gap-2 px-4 bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest hover:bg-primary/90 disabled:opacity-50"
-            >
-              {adminSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
-              Crear administrador
-            </button>
-          </form>
-          <p className="text-xs text-muted-foreground">
-            La contraseña maestra configurada en Replit sigue disponible como acceso de emergencia. Los nuevos administradores entran con su email y su propia contraseña.
-          </p>
-          <div className="border border-border divide-y divide-border">
-            {adminUsers.length === 0 ? (
-              <p className="p-4 text-sm text-muted-foreground">Todavía no hay administradores individuales creados.</p>
-            ) : adminUsers.map((user) => (
-              <div key={user.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="font-medium text-sm">{user.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                  <p className="text-[10px] text-muted-foreground mt-1">
-                    {user.lastLoginAt ? `Último acceso: ${new Date(user.lastLoginAt).toLocaleString()}` : "Sin accesos todavía"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleAdminUser(user)}
-                  className={`flex items-center justify-center gap-2 px-3 py-2 border text-xs font-medium shrink-0 ${
-                    user.isActive
-                      ? "border-green-500/40 text-green-400 hover:bg-green-500/10"
-                      : "border-border text-muted-foreground hover:bg-secondary"
-                  }`}
-                >
-                  <Power className="w-3.5 h-3.5" />
-                  {user.isActive ? "Activo — desactivar" : "Inactivo — activar"}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
+      <section className="grid gap-4 md:grid-cols-3">
+        {[
+          { title: "IA", icon: Sparkles, ok: Boolean(status?.providers?.[status.activeAiProvider]?.configured), detail: status?.activeAiProvider ?? "—" },
+          { title: "Email", icon: Mail, ok: Boolean(byKey.email_from_address?.isSet), detail: byKey.email_from_address?.value || "No configurado" },
+        ].map(({ title, icon: Icon, ok, detail }) => <div key={title} className="border border-border bg-card p-5"><Icon className="mb-3 h-5 w-5 text-primary" /><div className="flex items-center gap-2 font-semibold">{title}{ok && <CheckCircle2 className="h-4 w-4 text-green-600" />}</div><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div>)}
       </section>
 
-      {/* ── STRIPE PAYMENTS ───────────────────────────────────────────────── */}
-      <section className="rounded-sm border border-primary/40 bg-card shadow-sm">
-        <div className="border-b border-primary/20 bg-primary/5 px-6 py-5">
-          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
-            <div className="flex items-start gap-4">
-              <div className="w-11 h-11 shrink-0 bg-[#635bff] flex items-center justify-center">
-                <CreditCard className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="text-lg font-semibold">Stripe — pagos con tarjeta</h2>
-                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
-                    status?.stripe.configured
-                      ? "border-green-500/40 text-green-400"
-                      : "border-border text-muted-foreground"
-                  }`}>
-                    {status?.stripe.configured ? "Conectado" : "No conectado"}
-                  </span>
-                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
-                    status?.stripe.enabled
-                      ? "border-green-500/40 text-green-400"
-                      : "border-border text-muted-foreground"
-                  }`}>
-                    {status?.stripe.enabled ? "Checkout activo" : "Checkout desactivado"}
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
-                  Usa la conexión segura de Stripe del proyecto. No necesitas pegar claves aquí.
-                  Al activarlo, los clientes podrán pagar con tarjeta y los pagos se crearán en la cuenta Stripe conectada.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={testStripeConnection}
-              disabled={stripeTesting}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 border border-border text-sm font-medium hover:bg-secondary disabled:opacity-50 shrink-0"
-            >
-              {stripeTesting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-              {stripeTesting ? "Verificando…" : "Probar conexión"}
-            </button>
-          </div>
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center gap-3"><Sparkles className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Proveedores de IA</h2><p className="text-xs text-muted-foreground">La clave del entorno se usa como respaldo; estas claves pueden sobrescribirse desde administración.</p></div></div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="space-y-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Proveedor activo<select value={valueFor("ai_provider_active")} onChange={(event) => setValue("ai_provider_active", event.target.value)} className="mt-2 h-11 w-full rounded-none border border-border bg-background px-3 text-sm font-normal text-foreground"><option value="groq">Groq</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="gemini">Gemini</option></select></label>
+          {field("groq_model", "llama-3.3-70b-versatile")}
+          {field("groq_api_key")}
+          {field("openai_model", "gpt-4o-mini")}
+          {field("openai_api_key")}
+          {field("anthropic_model", "claude-3-5-sonnet")}
+          {field("anthropic_api_key")}
+          {field("gemini_model", "gemini-2.0-flash")}
+          {field("gemini_api_key")}
         </div>
-        <div className="px-6 py-5">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
-            <div>
-              <p className="text-sm font-semibold">
-                {status?.stripe.enabled ? "El checkout está abierto para clientes." : "El checkout está cerrado para clientes."}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Solo se mostrará el formulario de tarjeta; no se mostrarán bancos, wallets ni herramientas de desarrollador.
-              </p>
-            </div>
-            <label className="flex items-center gap-3 cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={(edits.stripe_enabled ?? (status?.stripe.enabled ? "true" : "false")) === "true"}
-                onChange={(event) => setEdit("stripe_enabled", event.target.checked ? "true" : "false")}
-                disabled={!status?.stripe.configured}
-                className="h-5 w-5 accent-primary disabled:opacity-40"
-              />
-              <span className="text-xs uppercase tracking-widest font-bold">
-                Activar checkout
-              </span>
-            </label>
-          </div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-5 pt-5 border-t border-border">
-            <p className="text-xs text-muted-foreground">
-              {status?.stripe.configured
-                ? "Stripe está disponible para validar y activar."
-                : "Primero conecta Stripe en las integraciones de Replit; después pulsa “Probar conexión”."}
-            </p>
-            <button
-              type="button"
-              onClick={saveStripe}
-              disabled={saving === "stripe" || !status?.stripe.configured}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
-            >
-              {saving === "stripe" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Guardar estado de Stripe
-            </button>
-          </div>
-          <div className="mt-6 pt-6 border-t border-border space-y-5">
-            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 bg-secondary flex items-center justify-center text-primary shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">Cuenta que recibe los cobros</p>
-                  <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
-                    Los pagos entran directamente en la cuenta Stripe conectada. La cuenta bancaria y el calendario de transferencias se configuran en Stripe, no en este sitio.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={loadStripeAccount}
-                  disabled={stripeAccountLoading || !status?.stripe.configured}
-                  className="flex items-center gap-2 px-3 py-2 border border-border text-xs font-medium hover:bg-secondary disabled:opacity-50"
-                >
-                  {stripeAccountLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Activity className="w-3.5 h-3.5" />}
-                  Ver cuenta conectada
-                </button>
-                <a
-                  href={stripeAccount?.dashboardUrl ?? "https://dashboard.stripe.com/settings/payouts"}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 px-3 py-2 border border-primary/40 text-primary text-xs font-medium hover:bg-primary/10"
-                >
-                  Configurar transferencias <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </div>
-            {stripeAccount && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {[
-                  ["Cuenta", stripeAccount.businessName || stripeAccount.accountId],
-                  ["Modo", stripeAccount.livemode ? "Live" : "Test"],
-                  ["Cobros", stripeAccount.chargesEnabled ? "Habilitados" : "Pendientes"],
-                  ["Transferencias", stripeAccount.payoutsEnabled ? "Habilitadas" : "Pendientes"],
-                ].map(([label, value]) => (
-                  <div key={label} className="bg-secondary/60 border border-border p-3">
-                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
-                    <p className="text-sm font-semibold mt-1 break-words">{value}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-secondary/40 border border-border p-4">
-              <div className="flex items-start gap-3">
-                <PlayCircle className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-sm font-semibold">Iron QA Bot — revisión automática</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Prueba API, catálogo, slugs, SEO, checkout, tracking, webhook y Stripe. Modo seguro: no cobra, no envía SMS y no modifica ni borra datos.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={runQaBot}
-                disabled={qaRunning}
-                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest hover:bg-primary/90 disabled:opacity-50 shrink-0"
-              >
-                {qaRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
-                {qaRunning ? "Probando…" : "Ejecutar QA Bot"}
-              </button>
-            </div>
-            {qaReport && (
-              <div className="border border-border">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border">
-                  <div>
-                    <p className="text-sm font-semibold">{qaReport.actor}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(qaReport.ranAt).toLocaleString()} · modo seguro
-                    </p>
-                  </div>
-                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
-                    qaReport.ok ? "border-green-500/40 text-green-400" : "border-red-500/40 text-red-400"
-                  }`}>
-                    {qaReport.summary.passed}/{qaReport.summary.total} aprobadas
-                  </span>
-                </div>
-                <div className="divide-y divide-border">
-                  {qaReport.checks.map((item) => (
-                    <div key={item.id} className="flex items-start gap-3 px-4 py-3">
-                      {item.status === "passed" ? (
-                        <CheckCircle2 className="w-4 h-4 text-green-400 mt-0.5 shrink-0" />
-                      ) : (
-                        <XCircle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold">{item.label}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{item.detail}</p>
-                      </div>
-                      <span className="ml-auto text-[10px] text-muted-foreground font-mono shrink-0">{item.durationMs} ms</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <Button onClick={() => save(["ai_provider_active", "groq_model", "groq_api_key", "openai_model", "openai_api_key", "anthropic_model", "anthropic_api_key", "gemini_model", "gemini_api_key"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar IA</Button>
       </section>
 
-      {/* ── TWILIO REVIEW SMS ─────────────────────────────────────────────── */}
-      <section className="rounded-sm border border-border bg-card shadow-sm">
-        <div className="border-b border-border px-6 py-5">
-          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
-            <div className="flex items-start gap-4">
-              <div className="w-11 h-11 shrink-0 bg-[#F22F46] flex items-center justify-center">
-                <MessageSquare className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-semibold">Twilio — SMS de reseñas</h2>
-                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
-                    status?.twilio.configured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"
-                  }`}>
-                    {status?.twilio.configured ? "Conexión disponible" : "No configurado"}
-                  </span>
-                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
-                    status?.twilio.enabled ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"
-                  }`}>
-                    {status?.twilio.enabled ? "SMS activo" : "SMS desactivado"}
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
-                  Las campañas se ponen en cola automáticamente al instalar un proyecto o entregar un producto.
-                  El envío real permanece apagado hasta activarlo aquí. Nunca mostramos secretos en el panel.
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-wider font-bold shrink-0">
-              <span className={`px-2.5 py-1 border ${status?.twilio.credentialsConfigured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
-                {status?.twilio.mode === "direct" ? "API directa" : "Conector Replit"}
-              </span>
-              <span className={`px-2.5 py-1 border ${status?.twilio.senderConfigured ? "border-green-500/40 text-green-400" : "border-yellow-500/40 text-yellow-400"}`}>
-                Remitente: {status?.twilio.fromNumber ?? "auto"}
-              </span>
-            </div>
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center gap-3"><Mail className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Email</h2><p className="text-xs text-muted-foreground">Usa Resend o SMTP para notificaciones y campañas autorizadas.</p></div></div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="space-y-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Proveedor<select value={valueFor("email_provider")} onChange={(event) => setValue("email_provider", event.target.value)} className="mt-2 h-11 w-full rounded-none border border-border bg-background px-3 text-sm font-normal text-foreground"><option value="resend">Resend</option><option value="smtp">SMTP</option></select></label>
+          {field("email_resend_api_key")}
+          {field("email_from_name", "Iron Transformation")}
+          {field("email_from_address", "hello@irontransformation.com")}
+          {field("email_reply_to")}
+          {field("email_business_address", "Dirección postal comercial")}
+          {field("email_site_url", "https://irontransformation.com")}
+        </div>
+        <Button onClick={() => save(["email_provider", "email_resend_api_key", "email_from_name", "email_from_address", "email_reply_to", "email_business_address", "email_site_url"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar email</Button>
+      </section>
+
+      <section className="border border-primary/30 bg-primary/5 p-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div className="flex gap-3"><MessageCircle className="mt-1 h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Google Voice manual</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground">Para llamadas y mensajes que no formen parte del flujo telefónico de Laura, abre Google Voice y gestiona la comunicación allí. Esos envíos no se automatizan ni se sincronizan.</p><p className="mt-3 text-xs font-semibold uppercase tracking-widest text-primary">La automatización telefónica de Laura se configura por separado</p></div></div><ShieldCheck className="hidden h-6 w-6 text-primary sm:block" /></div>
+        <div className="mt-5 flex flex-wrap gap-3"><a className="inline-flex items-center gap-2 border border-border bg-background px-4 py-3 text-xs font-bold uppercase tracking-widest hover:border-primary" href={status?.googleVoice.messagesUrl ?? "https://voice.google.com/u/0/messages"} target="_blank" rel="noreferrer">Mensajes <ExternalLink className="h-3.5 w-3.5" /></a><a className="inline-flex items-center gap-2 border border-border bg-background px-4 py-3 text-xs font-bold uppercase tracking-widest hover:border-primary" href={status?.googleVoice.callsUrl ?? "https://voice.google.com/u/0/calls"} target="_blank" rel="noreferrer">Llamadas <ExternalLink className="h-3.5 w-3.5" /></a></div>
+      </section>
+
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center gap-3">
+          <PhoneCall className="h-5 w-5 text-primary" />
+          <div>
+            <h2 className="font-bold uppercase tracking-widest">Laura por teléfono · Vapi</h2>
+            <p className="text-xs text-muted-foreground">Las llamadas salientes solo se procesan con consentimiento telefónico guardado, dentro del horario de Laura y cuando la automatización esté activada.</p>
           </div>
         </div>
-        <div className="p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-              Método de conexión
-              <select
-                value={(edits.twilio_direct_api ?? (status?.twilio.mode === "direct" ? "true" : "false"))}
-                onChange={(event) => setEdit("twilio_direct_api", event.target.value)}
-                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
-              >
-                <option value="false">Conexión Twilio de Replit</option>
-                <option value="true">API directa con credenciales</option>
-              </select>
-            </label>
-            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-              Número remitente (E.164)
-              <input
-                value={getDisplayValue("twilio_from_number") || ""}
-                onChange={(event) => setEdit("twilio_from_number", event.target.value)}
-                placeholder={status?.twilio.fromNumber ?? "+1… (opcional: se detecta automáticamente)"}
-                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {[
+            ["voice_assistant_enabled", "Activar el asistente telefónico"],
+            ["voice_inbound_enabled", "Permitir llamadas entrantes"],
+            ["voice_outbound_enabled", "Permitir seguimientos salientes consentidos"],
+            ["voice_transcription_storage_confirmed", "Confirmo audio apagado y transcripción habilitada en Vapi"],
+          ].map(([key, label]) => (
+            <div key={key} className="flex items-center justify-between gap-4 border border-border bg-background px-4 py-3">
+              <Label htmlFor={key} className="text-sm font-medium">{label}</Label>
+              <Switch
+                id={key}
+                checked={valueFor(key) === "true"}
+                onCheckedChange={(checked) => setValue(key, String(checked))}
+                aria-label={label}
               />
-            </label>
-          </div>
-          <div className="border-t border-border pt-5">
-            <label className="text-xs uppercase tracking-widest font-bold block mb-2">Auth Token para webhooks</label>
-            <SecretInput
-              value={getDisplayValue("twilio_auth_token")}
-              onChange={(value) => setEdit("twilio_auth_token", value)}
-              placeholder="dejar vacío para conservar"
-            />
-            <p className="text-xs text-muted-foreground mt-2">
-              Se usa para validar STOP y estados de entrega enviados por Twilio. Nunca se muestra.
-            </p>
-          </div>
-          {(edits.twilio_direct_api ?? (status?.twilio.mode === "direct" ? "true" : "false")) === "true" && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-border pt-5">
-              {[
-                ["twilio_account_sid", "Account SID"],
-                ["twilio_api_key_sid", "API Key SID"],
-                ["twilio_api_key_secret", "API Key Secret"],
-              ].map(([key, label]) => (
-                <div key={key}>
-                  <label className="text-xs uppercase tracking-widest font-bold block mb-2">{label}</label>
-                  <SecretInput
-                    value={getDisplayValue(key)}
-                    onChange={(value) => setEdit(key, value)}
-                    placeholder="dejar vacío para conservar"
-                  />
-                </div>
-              ))}
+            </div>
+          ))}
+          {field("voice_vapi_assistant_id", "ID del asistente Iron Transformation Receptionist")}
+          {field("voice_vapi_phone_number_id", "ID del número configurado en Vapi")}
+          {field("voice_transfer_number", "+1… · número del taller para transferencias")}
+        </div>
+
+        <div className="mt-4 border border-border bg-background p-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Número telefónico conectado en Vapi</p>
+          {vapiPhoneNumber
+            ? <p className="mt-2 font-mono text-sm font-semibold">{vapiPhoneNumber.number}<span className="ml-2 font-sans text-xs font-normal text-muted-foreground">{vapiPhoneNumber.provider}{vapiPhoneNumber.status ? ` · ${vapiPhoneNumber.status}` : ""}</span></p>
+            : <p className="mt-2 text-sm text-muted-foreground">{vapiPhoneNumberError || (status?.voiceAssistant.phoneNumberConfigured ? "Consultando Vapi…" : "Configura el Phone Number ID y la clave privada de Vapi.")}</p>}
+          {twilioNumberNotice && <p role="status" className="mt-3 text-sm text-muted-foreground">{twilioNumberNotice}</p>}
+          {status?.voiceAssistant.vapiApiKeyConfigured && (
+            <div className="mt-4">
+              <Label htmlFor="vapi-twilio-number">Número Twilio ya registrado en Vapi</Label>
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+                <Input id="vapi-twilio-number" type="tel" value={twilioTargetNumber} onChange={(event) => setTwilioTargetNumber(event.target.value)} className="h-11 rounded-none sm:max-w-xs" />
+                <Button type="button" variant="outline" disabled={connectingTwilioNumber} onClick={() => void useTwilioNumberForOutbound()} className="rounded-none uppercase tracking-widest">
+                  {connectingTwilioNumber ? "Conectando…" : "Usar para llamadas salientes"}
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">Busca exactamente ese número como línea Twilio de Vapi y actualiza solo el ID de llamadas salientes. Las llamadas entrantes y SMS no cambian; el límite diario de Vapi sigue igual.</p>
             </div>
           )}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 border-t border-border pt-5">
-            <div>
-              <p className="text-sm font-semibold">
-                {status?.twilio.enabled ? "La automatización puede enviar SMS." : "Las campañas se guardan, pero no envían SMS todavía."}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Configura el webhook de mensajes entrantes en Twilio a <code>/api/twilio/incoming</code> y el de estados a <code>/api/twilio/status</code> para procesar STOP y entregas.
-              </p>
-            </div>
-            <label className="flex items-center gap-3 cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={(edits.twilio_enabled ?? (status?.twilio.enabled ? "true" : "false")) === "true"}
-                onChange={(event) => setEdit("twilio_enabled", event.target.checked ? "true" : "false")}
-                className="h-5 w-5 accent-primary"
-              />
-              <span className="text-xs uppercase tracking-widest font-bold">Activar envíos</span>
-            </label>
-          </div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => saveSection([
-                "twilio_enabled", "twilio_direct_api", "twilio_from_number",
-                "twilio_account_sid", "twilio_api_key_sid", "twilio_api_key_secret", "twilio_auth_token",
-              ], "twilio")}
-              disabled={saving === "twilio"}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
-            >
-              {saving === "twilio" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Guardar configuración de Twilio
-            </button>
-            <div className="flex items-center gap-2">
-              <input
-                value={twilioTestPhone}
-                onChange={(event) => setTwilioTestPhone(event.target.value)}
-                placeholder="+1 863 612 7558"
-                className="h-10 w-48 px-3 bg-secondary border border-border text-sm"
-              />
-              <button
-                type="button"
-                onClick={testTwilioConnection}
-                disabled={!twilioTestPhone || twilioTesting || !status?.twilio.configured}
-                className="h-10 flex items-center gap-2 px-4 border border-border text-xs font-bold uppercase tracking-wider hover:bg-secondary disabled:opacity-40"
-              >
-                {twilioTesting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />}
-                Probar SMS
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── AI PROVIDERS ─────────────────────────────────────────────────── */}
-      <section>
-        <div className="flex items-center gap-2 mb-5">
-          <Cpu className="w-5 h-5 text-primary" />
-          <h2 className="text-lg font-semibold">Inteligencia Artificial</h2>
-        </div>
-        <p className="text-sm text-muted-foreground mb-6">
-          Selecciona el proveedor activo. Solo necesitas configurar la llave del que vayas a usar.
-          El sistema usa el proveedor activo para generar contenido SEO, alt-texts, y más.
-        </p>
-
-        {/* Active provider selector */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-8">
-          {AI_PROVIDERS.map((p) => {
-            const isActive = activeProvider === p.id;
-            const isConfigured = status?.providers[p.id]?.configured;
-            return (
-              <button
-                key={p.id}
-                onClick={() => setEdit("ai_provider_active", p.id)}
-                className={`relative text-left p-4 rounded-sm border bg-gradient-to-br transition-all ${p.color} ${
-                  isActive
-                    ? "ring-2 ring-primary ring-offset-1 ring-offset-background"
-                    : "opacity-70 hover:opacity-100"
-                }`}
-              >
-                <div className="flex items-start justify-between mb-2">
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.badge}`}>
-                    {p.id.toUpperCase()}
-                  </span>
-                  {isConfigured ? (
-                    <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0" />
-                  ) : (
-                    <XCircle className="w-4 h-4 text-muted-foreground shrink-0" />
-                  )}
-                </div>
-                <p className="font-semibold text-sm mt-2">{p.name}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{p.description}</p>
-                {isActive && (
-                  <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary animate-pulse" />
-                )}
-              </button>
-            );
-          })}
         </div>
 
-        {/* Per-provider key + model */}
-        <div className="space-y-4">
-          {AI_PROVIDERS.map((p) => {
-            const isActive = activeProvider === p.id;
-            return (
-              <div
-                key={p.id}
-                className={`rounded-sm border border-border bg-card p-5 transition-opacity ${
-                  isActive ? "opacity-100" : "opacity-50"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.badge}`}>
-                      {p.name}
-                    </span>
-                    {isActive && (
-                      <span className="text-xs text-primary font-medium">— ACTIVO</span>
-                    )}
-                  </div>
-                  <a
-                    href={p.docsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-muted-foreground hover:text-primary transition-colors underline underline-offset-2"
-                  >
-                    Obtener llave →
-                  </a>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-                      API Key
-                      {settings[p.keyField]?.isSet && (
-                        <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurada</span>
-                      )}
-                    </label>
-                    <SecretInput
-                      value={getDisplayValue(p.keyField)}
-                      onChange={(v) => setEdit(p.keyField, v)}
-                      placeholder={
-                        settings[p.keyField]?.isSet
-                          ? "••••••••••••  (dejar vacío para no cambiar)"
-                          : "Pega tu API key aquí…"
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-                      Modelo por defecto
-                    </label>
-                    <select
-                      value={getDisplayValue(p.modelField) || settings[p.modelField]?.value || p.defaultModel}
-                      onChange={(e) => setEdit(p.modelField, e.target.value)}
-                      className="w-full bg-secondary border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
-                    >
-                      {p.models.map((m) => (
-                        <option key={m} value={m}>{m}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="flex justify-end mt-4">
-          <button
-            onClick={() =>
-              saveSection(
-                [
-                  "ai_provider_active",
-                  ...AI_PROVIDERS.flatMap((p) => [p.keyField, p.modelField]),
-                ],
-                "ai",
-              )
-            }
-            disabled={saving === "ai"}
-            className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50 transition-colors"
-          >
-            {saving === "ai" ? (
-              <RefreshCw className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            Guardar configuración de IA
-          </button>
-        </div>
-      </section>
-
-      <div className="border-t border-border" />
-
-      {/* ── COMPLETED PROJECT MAP ─────────────────────────────────────────── */}
-      <section>
-        <div className="flex items-center gap-2 mb-5">
-          <Map className="w-5 h-5 text-primary" />
-          <div>
-            <h2 className="text-lg font-semibold">Mapa de trabajos finalizados</h2>
-            <p className="text-xs text-muted-foreground">Mapa propio del sitio para mostrar instalaciones completadas.</p>
-          </div>
-        </div>
-        <div className="rounded-sm border border-border bg-card p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="flex items-center gap-3 border border-border p-4 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={(edits.maps_enabled ?? (settings.maps_enabled?.value === "true" ? "true" : "false")) === "true"}
-                onChange={(event) => setEdit("maps_enabled", event.target.checked ? "true" : "false")}
-                className="h-5 w-5 accent-primary"
-              />
-              <span>
-                <span className="block text-sm font-semibold">Activar mapa público</span>
-                <span className="block text-xs text-muted-foreground mt-1">Permite mostrar trabajos publicados fuera del panel.</span>
-              </span>
-            </label>
-            <label className="flex items-center gap-3 border border-border p-4 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={(edits.maps_widget_enabled ?? (settings.maps_widget_enabled?.value === "true" ? "true" : "false")) === "true"}
-                onChange={(event) => setEdit("maps_widget_enabled", event.target.checked ? "true" : "false")}
-                className="h-5 w-5 accent-primary"
-              />
-              <span>
-                <span className="block text-sm font-semibold">Widget en Home</span>
-                <span className="block text-xs text-muted-foreground mt-1">Inserta el mapa después de los trabajos recientes.</span>
-              </span>
-            </label>
-          </div>
-           <div className="border border-primary/20 bg-primary/5 p-4">
-             <p className="text-sm font-semibold">Leaflet + OpenStreetMap activo</p>
-             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-               El mapa propio usa OpenStreetMap y no necesita una clave de Google Maps. Los botones de cada trabajo todavía pueden abrir Google Maps mediante una dirección pública aproximada.
-             </p>
-           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <p className="text-xs text-muted-foreground">
-               Configura direcciones, privacidad, imágenes y enlaces desde <strong className="text-foreground">Mapa de trabajos</strong> en el menú lateral.
+        <div className="mt-5 grid gap-2 border border-border bg-background p-4 text-sm sm:grid-cols-2">
+          {[
+            ["Clave privada Vapi en Secrets", status?.voiceAssistant.vapiApiKeyConfigured],
+            ["Secreto del webhook en Secrets", status?.voiceAssistant.webhookSecretConfigured],
+            ["Transcripción de texto configurada", status?.voiceAssistant.transcriptStorageConfirmed],
+            ["Assistant ID configurado", status?.voiceAssistant.assistantConfigured],
+            ["Phone Number ID configurado", status?.voiceAssistant.phoneNumberConfigured],
+            ["Phone Number ID saliente configurado", status?.voiceAssistant.outboundPhoneNumberConfigured],
+            ["Número humano de transferencia", status?.voiceAssistant.transferNumberConfigured],
+          ].map(([label, configured]) => (
+            <p key={String(label)} className="flex items-center gap-2 text-muted-foreground">
+              {configured
+                ? <CheckCircle2 className="h-4 w-4 text-primary" />
+                : <ShieldCheck className="h-4 w-4" />}
+              <span>{label}: <strong className="font-semibold text-foreground">{configured ? "listo" : "pendiente"}</strong></span>
             </p>
-            <button
-               onClick={() => saveSection(["maps_enabled", "maps_widget_enabled"], "maps")}
-              disabled={saving === "maps"}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
-            >
-              {saving === "maps" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Guardar mapa
-            </button>
-          </div>
+          ))}
         </div>
+
+        <div className="mt-5 space-y-2 border border-border bg-background p-4 text-sm text-muted-foreground">
+          <p><strong className="text-foreground">Webhook público (después de publicar esta versión):</strong> <code className="font-mono">https://irontransformation.com/api/voice/vapi/webhook</code>. Crea en Vapi una credencial Bearer personalizada con el mismo valor de <code className="font-mono">VAPI_WEBHOOK_SECRET</code> y asígnala tanto al servidor del asistente como al del número telefónico. No guardes ese valor en estos ajustes ni lo compartas por chat.</p>
+          <p>En el servidor del asistente configura <code className="font-mono">tool-calls</code>, <code className="font-mono">status-update</code> y <code className="font-mono">end-of-call-report</code>, junto con las herramientas <code className="font-mono">captureLead</code>, <code className="font-mono">getAvailableSlots</code>, <code className="font-mono">bookVisit</code>, <code className="font-mono">requestHumanHandoff</code> y <code className="font-mono">optOutAutomatedCalls</code>.</p>
+          <p><code className="font-mono">assistant-request</code> se configura en el servidor del número telefónico, no como evento del asistente. Deja el número sin un asistente asignado directamente y configura ahí el webhook y la credencial para que Laura solo sea seleccionada cuando la entrada esté activada.</p>
+          <p>Configura en Vapi <code className="font-mono">recordingEnabled: false</code>, <code className="font-mono">loggingEnabled: false</code> y <code className="font-mono">pcapEnabled: false</code>, pero mantén <code className="font-mono">transcriptPlan.enabled: true</code>. Esta app guarda la transcripción de texto, duración, resumen, resultado y cita; nunca guarda audio ni enlaces a grabaciones. Los SMS de clientes siguen fuera de este flujo.</p>
+          <p><strong className="text-foreground">First Message para llamadas entrantes:</strong> <code className="font-mono">Hi, this is Mía from Iron Transformation. This call may be transcribed. If we get disconnected before I can capture your project details, may I call you back once in about 30 minutes? Please say yes or no.</code> El callback automático solo se programa si esa pregunta aparece en la transcripción, la respuesta inmediata es un sí explícito y no se capturó información del proyecto. Un “no”, silencio o respuesta ambigua deja la llamada para seguimiento manual.</p>
+          <p><strong className="text-foreground">First Message para seguimiento de cotizaciones:</strong> <code className="font-mono">Hi, this is Mía, Iron Transformation&apos;s automated assistant. I&apos;m calling about the quote request you just sent. Is now a good time for a few quick questions about your project?</code> La app sobrescribe el saludo solo para estas llamadas salientes; el saludo entrante de arriba no cambia. La llamada se programa cinco minutos después del envío, se limita a un intento y espera al horario de oficina si la solicitud llega fuera de horario. En las instrucciones del asistente, dile que use el tipo de proyecto, la ciudad y las notas ya capturadas; confirme solo los datos que falten, como alcance y plazo; guarde la información nueva con <code className="font-mono">captureLead</code>; no invente precios ni prometa disponibilidad. Si la persona no puede hablar, debe cerrar con amabilidad y dejar seguimiento manual, sin programar otra llamada automática.</p>
+          <p><strong className="text-foreground">Mensaje de devolución:</strong> <code className="font-mono">Hi! This is Mía from Iron Transformation. We got your call a little while ago, but we weren&apos;t able to take your information. How can I help you today?</code> Se intenta una sola llamada; sale después de 30 minutos dentro del horario de Laura. Si se revoca el permiso antes de marcar, la cola se cancela.</p>
+        </div>
+
+        <Button
+          onClick={() => save([
+            "voice_assistant_enabled",
+            "voice_inbound_enabled",
+            "voice_outbound_enabled",
+            "voice_transcription_storage_confirmed",
+            "voice_vapi_assistant_id",
+            "voice_vapi_phone_number_id",
+            "voice_transfer_number",
+          ])}
+          disabled={saving}
+          className="mt-5 rounded-none uppercase tracking-widest"
+        >
+          <Save className="mr-2 h-4 w-4" />Guardar configuración telefónica
+        </Button>
       </section>
 
-      <div className="border-t border-border" />
-
-      {/* ── SOCIAL / META ─────────────────────────────────────────────────── */}
-      <section>
-        <div className="flex items-center gap-2 mb-5">
-          <Share2 className="w-5 h-5 text-primary" />
-          <h2 className="text-lg font-semibold">Redes Sociales — Meta</h2>
-        </div>
-
-        {/* Meta / Facebook */}
-        <div className="rounded-sm border border-border bg-card p-6 mb-4">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="w-8 h-8 rounded bg-[#1877F2] flex items-center justify-center">
-              <Globe className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm">Meta / Facebook</p>
-              <p className="text-xs text-muted-foreground">Conecta tu página y pixel de seguimiento</p>
-            </div>
-            {status?.social.meta.configured && (
-              <span className="ml-auto flex items-center gap-1 text-xs text-green-400">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Conectado
-              </span>
-            )}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              { key: "meta_app_id",            label: "App ID",            secret: false, placeholder: "123456789012345" },
-              { key: "meta_app_secret",         label: "App Secret",        secret: true,  placeholder: "••••••••••••••••" },
-              { key: "meta_page_access_token",  label: "Page Access Token", secret: true,  placeholder: "EAAxxxxxxxx…" },
-              { key: "meta_pixel_id",           label: "Pixel ID",          secret: false, placeholder: "987654321098765" },
-            ].map((f) => (
-              <div key={f.key}>
-                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  {f.label}
-                  {settings[f.key]?.isSet && (
-                    <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurado</span>
-                  )}
-                </label>
-                {f.secret ? (
-                  <SecretInput
-                    value={getDisplayValue(f.key)}
-                    onChange={(v) => setEdit(f.key, v)}
-                    placeholder={settings[f.key]?.isSet ? "dejar vacío = sin cambios" : f.placeholder}
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    value={getDisplayValue(f.key) || settings[f.key]?.value || ""}
-                    onChange={(e) => setEdit(f.key, e.target.value)}
-                    placeholder={f.placeholder}
-                    className="w-full bg-secondary border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground mt-4">
-            Obtén tus credenciales en{" "}
-            <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
-              developers.facebook.com/apps
-            </a>
-          </p>
-        </div>
-
-        {/* Instagram */}
-        <div className="rounded-sm border border-border bg-card p-6 mb-4">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="w-8 h-8 rounded bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#FCAF45] flex items-center justify-center">
-              <Instagram className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm">Instagram</p>
-              <p className="text-xs text-muted-foreground">Business Graph API</p>
-            </div>
-            {status?.social.instagram.configured && (
-              <span className="ml-auto flex items-center gap-1 text-xs text-green-400">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Conectado
-              </span>
-            )}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              { key: "instagram_access_token",  label: "Access Token",         secret: true,  placeholder: "IGQxxx…" },
-              { key: "instagram_business_id",   label: "Business Account ID",  secret: false, placeholder: "17841400000000000" },
-            ].map((f) => (
-              <div key={f.key}>
-                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  {f.label}
-                  {settings[f.key]?.isSet && (
-                    <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurado</span>
-                  )}
-                </label>
-                {f.secret ? (
-                  <SecretInput
-                    value={getDisplayValue(f.key)}
-                    onChange={(v) => setEdit(f.key, v)}
-                    placeholder={settings[f.key]?.isSet ? "dejar vacío = sin cambios" : f.placeholder}
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    value={getDisplayValue(f.key) || settings[f.key]?.value || ""}
-                    onChange={(e) => setEdit(f.key, e.target.value)}
-                    placeholder={f.placeholder}
-                    className="w-full bg-secondary border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* WhatsApp */}
-        <div className="rounded-sm border border-border bg-card p-6 mb-6">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="w-8 h-8 rounded bg-[#25D366] flex items-center justify-center">
-              <MessageSquare className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm">WhatsApp Business API</p>
-              <p className="text-xs text-muted-foreground">Mensajes automáticos y notificaciones</p>
-            </div>
-            {status?.social.whatsapp.configured && (
-              <span className="ml-auto flex items-center gap-1 text-xs text-green-400">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Conectado
-              </span>
-            )}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              { key: "whatsapp_phone_number_id", label: "Phone Number ID", secret: false, placeholder: "123456789012345" },
-              { key: "whatsapp_access_token",    label: "Access Token",    secret: true,  placeholder: "EAAxxxxxxxx…" },
-            ].map((f) => (
-              <div key={f.key}>
-                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  {f.label}
-                  {settings[f.key]?.isSet && (
-                    <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurado</span>
-                  )}
-                </label>
-                {f.secret ? (
-                  <SecretInput
-                    value={getDisplayValue(f.key)}
-                    onChange={(v) => setEdit(f.key, v)}
-                    placeholder={settings[f.key]?.isSet ? "dejar vacío = sin cambios" : f.placeholder}
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    value={getDisplayValue(f.key) || settings[f.key]?.value || ""}
-                    onChange={(e) => setEdit(f.key, e.target.value)}
-                    placeholder={f.placeholder}
-                    className="w-full bg-secondary border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground mt-4">
-            Configura en{" "}
-            <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
-              Meta for Developers → WhatsApp → API Setup
-            </a>
-          </p>
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            onClick={() =>
-              saveSection(
-                [
-                  "meta_app_id", "meta_app_secret", "meta_page_access_token", "meta_pixel_id",
-                  "instagram_access_token", "instagram_business_id",
-                  "whatsapp_phone_number_id", "whatsapp_access_token",
-                ],
-                "social",
-              )
-            }
-            disabled={saving === "social"}
-            className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50 transition-colors"
-          >
-            {saving === "social" ? (
-              <RefreshCw className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            Guardar redes sociales
-          </button>
-        </div>
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center gap-3"><Map className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Mapas</h2><p className="text-xs text-muted-foreground">Controla la visibilidad del mapa de instalaciones completadas.</p></div></div>
+        <div className="grid gap-4 md:grid-cols-2">{field("maps_enabled")} {field("maps_widget_enabled")}</div>
+        <Button onClick={() => save(["maps_enabled", "maps_widget_enabled"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar mapas</Button>
       </section>
 
-      <div className="border-t border-border" />
-
-      {/* ── PAYMENTS / SHIPPING ───────────────────────────────────────────── */}
-      <section>
-        <div className="flex items-center gap-2 mb-5">
-          <Truck className="w-5 h-5 text-primary" />
-          <h2 className="text-lg font-semibold">Pagos y envíos</h2>
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center gap-3"><Map className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Área de cotizaciones</h2><p className="text-xs text-muted-foreground">La zona local se determina por un radio de 40 millas en línea recta desde el ZIP del taller. Estos ZIP pueden servir como lista editable de inclusión.</p></div></div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="space-y-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            ZIP locales
+            <textarea value={valueFor("quote_local_zip_codes")} onChange={(event) => setValue("quote_local_zip_codes", event.target.value)} placeholder="33755, 33756, 33764" rows={4} className="mt-2 w-full resize-y rounded-none border border-border bg-background px-3 py-3 text-sm font-normal tracking-normal outline-none focus:border-primary" />
+            <span className="block text-[10px] font-normal normal-case tracking-normal text-muted-foreground">Separados por coma, espacio o salto de línea. El radio de 40 millas sigue siendo la regla principal.</span>
+          </label>
         </div>
-        <div className="rounded-sm border border-border bg-card p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-              Fulfillment
-              <select
-                value={edits.shipping_mode ?? shippingConfig?.mode ?? "manual"}
-                onChange={(event) => setEdit("shipping_mode", event.target.value)}
-                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
-              >
-                <option value="manual">Manual — confirm and ship from Admin</option>
-                <option value="automatic">Automatic — calculate rates with provider</option>
-              </select>
-            </label>
-            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-              Provider
-              <select
-                value={edits.shipping_provider ?? shippingConfig?.provider ?? "manual"}
-                onChange={(event) => setEdit("shipping_provider", event.target.value)}
-                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
-              >
-                <option value="manual">Manual</option>
-                <option value="shippo">Shippo</option>
-              </select>
-            </label>
-          </div>
-          <div className="flex flex-wrap gap-3 text-xs">
-            <span className={`px-3 py-1 border ${shippingConfig?.providerConfigured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
-              {shippingConfig?.providerConfigured ? "Shippo key configured" : "Shippo key not configured"}
-            </span>
-            <span className={`px-3 py-1 border ${shippingConfig?.originConfigured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
-              {shippingConfig?.originConfigured ? "Origin address configured" : "Origin address incomplete"}
-            </span>
-          </div>
-          <div>
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-              Shippo API key
-              {shippingConfig?.providerConfigured && <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configured</span>}
-            </label>
-            <SecretInput
-              value={getDisplayValue("shipping_api_key")}
-              onChange={(value) => setEdit("shipping_api_key", value)}
-              placeholder={shippingConfig?.providerConfigured ? "leave empty to keep current key" : "ShippoToken…"}
-            />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              ["shipping_origin_name", "Origin name", shippingConfig?.origin?.name ?? "Iron Transformation"],
-              ["shipping_origin_address", "Origin street", shippingConfig?.origin?.street1 ?? ""],
-              ["shipping_origin_city", "Origin city", shippingConfig?.origin?.city ?? ""],
-              ["shipping_origin_state", "Origin state", shippingConfig?.origin?.state ?? "FL"],
-              ["shipping_origin_zip", "Origin ZIP", shippingConfig?.origin?.zip ?? ""],
-            ].map(([key, label, fallback]) => (
-              <label key={key} className="space-y-2 text-xs uppercase tracking-widest font-bold">
-                {label}
-                <input
-                  value={edits[key] ?? fallback}
-                  onChange={(event) => setEdit(key, event.target.value)}
-                  className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
-                />
-              </label>
-            ))}
-          </div>
-          <div className="flex justify-end">
-            <button onClick={saveShipping} disabled={saving === "shipping"} className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50">
-              {saving === "shipping" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Guardar pagos y envíos
-            </button>
-          </div>
-        </div>
+        <Button onClick={() => save(["quote_local_zip_codes"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar área</Button>
       </section>
 
-      {/* ── INFO BOX ─────────────────────────────────────────────────────── */}
-      <div className="rounded-sm border border-border bg-card/50 p-5">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-          Seguridad
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Las API keys se almacenan cifradas en la base de datos del servidor y nunca se
-          exponen en el frontend. Solo se muestran enmascaradas (••••) en esta pantalla.
-          El proveedor de IA activo se usa automáticamente en todo el sistema.
-        </p>
-      </div>
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center gap-3"><Map className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Dirección del taller</h2><p className="text-xs text-muted-foreground">Se usa como origen para el radio local y para calcular el recorrido por carretera. Completa el ZIP antes de publicar el flujo.</p></div></div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {field("shipping_origin_name", "Iron Transformation")}
+          {field("shipping_origin_address", "4477 122nd Ave N")}
+          {field("shipping_origin_city", "Clearwater")}
+          {field("shipping_origin_state", "FL")}
+          {field("shipping_origin_zip", "33762")}
+        </div>
+        <Button onClick={() => save(["shipping_origin_name", "shipping_origin_address", "shipping_origin_city", "shipping_origin_state", "shipping_origin_zip"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar taller</Button>
+      </section>
     </div>
   );
 }

@@ -1,23 +1,53 @@
 import { useEffect } from "react";
+import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 
 interface SEOOptions {
   title?: string;
   description?: string;
   canonical?: string;
+  image?: string;
   noindex?: boolean;
   /** Optional explicit catalog slug. Defaults to the current browser route. */
   seoSlug?: string;
+  /** Keyword language used by localized service and city pages. */
+  language?: "en" | "es";
+  /** Coming-soon products remain discoverable, but must not advertise an Offer. */
+  isUpcoming?: boolean;
+}
+
+function stripProductOffers(markup: string): string {
+  try {
+    const parsed: unknown = JSON.parse(markup);
+    const strip = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(strip);
+      if (!value || typeof value !== "object") return value;
+      const next = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, strip(child)]));
+      if (next["@type"] === "Product") delete next.offers;
+      return next;
+    };
+    const sanitized = JSON.stringify(strip(parsed));
+    return sanitized ?? markup;
+  } catch {
+    return markup;
+  }
 }
 
 /**
  * Sets page-specific <title> and <meta name="description"> on mount.
  * Restores the default on unmount so navigating back to home is clean.
  */
-export function useSEO({ title, description, canonical, noindex = false, seoSlug }: SEOOptions) {
+export function useSEO({ title, description, canonical, image, noindex = false, seoSlug, language, isUpcoming = false }: SEOOptions) {
+  const publicSiteUrl = "https://irontransformation.com";
+  const absoluteAssetUrl = (value: string) => {
+    if (/^(?:https?:|data:)/i.test(value)) return value;
+    if (value.startsWith("objects/")) return `${publicSiteUrl}/api/storage/${value}`;
+    if (value.startsWith("images/")) return `${publicSiteUrl}/${value}`;
+    return `${publicSiteUrl}/${value.replace(/^\/+/, "")}`;
+  };
   const defaultTitle =
     "Iron Transformation | Custom Iron Railings, Gates & Doors – Clearwater, FL";
   const defaultDesc =
-    "Clearwater-based custom iron fabrication serving all of Florida. Hand-forged railings, security gates, iron entry doors, fences & ornamental metalwork. Free estimates.";
+    `Clearwater-based custom iron fabrication. ${SERVICE_AREA_SUMMARY_EN} CNC-cut and hand-finished railings, security gates, iron entry doors, fences and architectural metalwork. Free estimates.`;
 
   useEffect(() => {
     const fallbackFullTitle = title
@@ -81,6 +111,16 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
     }
     ogUrl.content = canonical ?? window.location.href;
 
+    if (image) {
+      let ogImage = document.querySelector<HTMLMetaElement>('meta[property="og:image"]');
+      if (!ogImage) {
+        ogImage = document.createElement("meta");
+        ogImage.setAttribute("property", "og:image");
+        document.head.appendChild(ogImage);
+      }
+      ogImage.content = absoluteAssetUrl(image);
+    }
+
     // Canonical
     let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) {
@@ -109,7 +149,18 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
         : pathname.startsWith("review/") ? "review/:token"
         : pathname);
     let cancelled = false;
-    fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/seo/page-metadata?slug=${encodeURIComponent(inferredSlug)}`)
+    let managedSchema: HTMLScriptElement | null = document.querySelector<HTMLScriptElement>(
+      'script[data-seo-schema="managed"]',
+    );
+    if (isUpcoming && managedSchema?.textContent) {
+      managedSchema.textContent = stripProductOffers(managedSchema.textContent);
+    }
+    const sharedImage = new URLSearchParams(window.location.search).get("share-image");
+    const metadataUrl = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/seo/page-metadata`, window.location.origin);
+    metadataUrl.searchParams.set("slug", inferredSlug);
+    if (language) metadataUrl.searchParams.set("language", language);
+    if (sharedImage) metadataUrl.searchParams.set("share-image", sharedImage);
+    fetch(metadataUrl.toString())
       .then((response) => (response.ok ? response.json() : null))
       .then((metadata: {
         metaTitle?: string | null;
@@ -117,6 +168,7 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
         ogTitle?: string | null;
         ogDescription?: string | null;
         ogImage?: string | null;
+         ogUrl?: string | null;
         keywords?: string | null;
         canonical?: string | null;
         robotsDirective?: string | null;
@@ -153,7 +205,9 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
             document.head.appendChild(canonicalLink);
           }
           canonicalLink.href = metadata.canonical;
-          if (ogUrl) ogUrl.content = metadata.canonical;
+           if (ogUrl) ogUrl.content = metadata.ogUrl || metadata.canonical;
+         } else if (metadata.ogUrl && ogUrl) {
+           ogUrl.content = metadata.ogUrl;
         }
         if (metadata.robotsDirective) {
           let managedRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
@@ -165,14 +219,19 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
           managedRobots.content = metadata.robotsDirective;
         }
         if (metadata.schemaMarkup) {
-          let schema = document.querySelector<HTMLScriptElement>('script[data-seo-schema="managed"]');
+          let schema = managedSchema;
           if (!schema) {
             schema = document.createElement("script");
             schema.type = "application/ld+json";
             schema.dataset.seoSchema = "managed";
             document.head.appendChild(schema);
+            managedSchema = schema;
           }
-          schema.textContent = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+           const cleanMarkup = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+           schema.textContent = isUpcoming ? stripProductOffers(cleanMarkup) : cleanMarkup;
+        } else {
+          managedSchema?.remove();
+          managedSchema = null;
         }
       })
       .catch(() => {
@@ -181,9 +240,10 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
 
     return () => {
       cancelled = true;
+      managedSchema?.remove();
       document.title = defaultTitle;
       if (metaDesc) metaDesc.content = defaultDesc;
       if (metaRobots && noindex) metaRobots.content = "index, follow";
     };
-  }, [title, description, canonical, noindex, seoSlug]);
+  }, [title, description, canonical, noindex, seoSlug, language, isUpcoming]);
 }

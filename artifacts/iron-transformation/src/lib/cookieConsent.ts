@@ -1,6 +1,9 @@
 export type CookieConsent = "accepted" | "rejected";
 
-const CONSENT_COOKIE = "it_cookie_consent";
+// Session replay is a new, material analytics feature, so a prior "accepted"
+// choice is not carried forward. A previous rejection remains in effect.
+const CONSENT_COOKIE = "it_cookie_consent_v2";
+const LEGACY_CONSENT_COOKIE = "it_cookie_consent";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
 function readCookie(name: string): string | null {
@@ -15,7 +18,8 @@ function readCookie(name: string): string | null {
 
 export function getCookieConsent(): CookieConsent | null {
   const value = readCookie(CONSENT_COOKIE);
-  return value === "accepted" || value === "rejected" ? value : null;
+  if (value === "accepted" || value === "rejected") return value;
+  return readCookie(LEGACY_CONSENT_COOKIE) === "rejected" ? "rejected" : null;
 }
 
 export function setCookieConsent(consent: CookieConsent): void {

@@ -10,6 +10,31 @@ export type AuthTokenGetter = () => Promise<string | null> | string | null;
 
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
+const QUOTE_ATTRIBUTION_STORAGE_KEY = "iron.quote-attribution.v1";
+const ATTRIBUTION_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "gbraid", "wbraid"] as const;
+
+function getQuoteAttribution(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const current = new URLSearchParams(window.location.search);
+    const fromUrl = Object.fromEntries(
+      ATTRIBUTION_KEYS.flatMap((key) => {
+        const value = current.get(key)?.trim();
+        return value ? [[key, value.slice(0, 500)]] : [];
+      }),
+    );
+    if (Object.keys(fromUrl).length) {
+      window.sessionStorage.setItem(QUOTE_ATTRIBUTION_STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), values: fromUrl }));
+    }
+    const saved = JSON.parse(window.sessionStorage.getItem(QUOTE_ATTRIBUTION_STORAGE_KEY) || "null") as
+      | { savedAt?: number; values?: Record<string, string> }
+      | null;
+    if (!saved?.savedAt || Date.now() - saved.savedAt > 90 * 24 * 60 * 60 * 1000) return {};
+    return saved.values ?? {};
+  } catch {
+    return {};
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Module-level configuration
@@ -76,6 +101,38 @@ function resolveUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") return input;
   if (isUrl(input)) return input.toString();
   return input.url;
+}
+
+function rewritePublicPortfolioPath(input: RequestInfo | URL, method: string): RequestInfo | URL {
+  if (method !== "GET") return input;
+  const current = resolveUrl(input);
+  const pathOnly = current.split("?", 1)[0];
+  const publicPath = pathOnly === "/api/portfolio"
+    ? "/data/portfolio"
+    : pathOnly === "/api/portfolio/collections"
+      ? "/data/portfolio/collections"
+      : pathOnly === "/api/portfolio/map"
+        ? "/data/portfolio/map"
+        : (() => {
+            const suffix = pathOnly.startsWith("/api/portfolio/")
+              ? pathOnly.slice("/api/portfolio/".length)
+              : "";
+            // Public project routes are a single slug segment. Admin routes
+            // such as collections/admin, map/admin, and address-suggestions
+            // must remain on /api and keep their session cookie.
+            return suffix && !suffix.includes("/") && !["admin", "address-suggestions"].includes(suffix)
+              ? `/data/portfolio/${suffix}`
+              : null;
+          })();
+  if (!publicPath) return input;
+  const rewritten = `${publicPath}${current.slice(pathOnly.length)}`;
+  if (typeof input === "string") return rewritten;
+  if (isUrl(input)) {
+    const next = new URL(input.toString());
+    next.pathname = publicPath;
+    return next;
+  }
+  return new Request(rewritten, input as Request);
 }
 
 function mergeHeaders(...sources: Array<HeadersInit | undefined>): Headers {
@@ -330,12 +387,21 @@ export async function customFetch<T = unknown>(
   const { responseType = "auto", headers: headersInit, ...init } = options;
 
   const method = resolveMethod(input, init.method);
+  input = rewritePublicPortfolioPath(input, method);
 
   if (init.body != null && (method === "GET" || method === "HEAD")) {
     throw new TypeError(`customFetch: ${method} requests cannot have a body.`);
   }
 
   const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
+  const requestPath = resolveUrl(input).split("?", 1)[0];
+  if (method === "POST" && requestPath.endsWith("/api/quotes")) {
+    const attribution = getQuoteAttribution();
+    for (const key of ATTRIBUTION_KEYS) {
+      const value = attribution[key];
+      if (value) headers.set(`x-${key.replaceAll("_", "-")}`, value);
+    }
+  }
 
   if (
     typeof init.body === "string" &&

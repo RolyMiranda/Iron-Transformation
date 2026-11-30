@@ -1,292 +1,152 @@
-import { Router, type IRouter, type Request, type Response } from "express";
-import { and, eq, inArray, or } from "drizzle-orm";
-import { db, ordersTable, reviewRequestsTable, reviewSettingsTable } from "@workspace/db";
+import { Router, type IRouter } from "express";
+import { eq } from "drizzle-orm";
+import { db, googleBusinessReviewsTable, ordersTable, reviewRequestsTable, reviewSettingsTable } from "@workspace/db";
 import { randomBytes } from "crypto";
+import rateLimit from "express-rate-limit";
 import { adminAuth } from "../middleware/adminAuth";
-import {
-  DEFAULT_INITIAL_REVIEW_SMS,
-  DEFAULT_REMINDER_REVIEW_SMS,
-  getReviewUrl,
-  renderSmsTemplate,
-  sendSms,
-  isTwilioEnabled,
-  normalizePhone,
-  getPublicSiteUrl,
-  getTwilioAuthToken,
-  validateTwilioSignature,
-} from "../lib/twilioSms";
 
 const router: IRouter = Router();
+const publicReviewLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many review submissions. Please try again shortly." },
+});
 
-// ── Admin: send a review request ──────────────────────────────────────────
+function getReviewUrl(token: string) {
+  const siteUrl = process.env.REPLIT_DEV_DOMAIN
+    ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+    : "https://irontransformation.com";
+  return `${siteUrl}/review/${encodeURIComponent(token)}`;
+}
+
+function addDays(date: Date, days: number) {
+  return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
+}
+
+router.post("/review-requests/manual", adminAuth, async (req, res): Promise<void> => {
+  const customerName = typeof req.body?.customerName === "string" ? req.body.customerName.trim() : "";
+  const customerPhone = typeof req.body?.customerPhone === "string" ? req.body.customerPhone.trim() : null;
+  const customerEmail = typeof req.body?.customerEmail === "string" ? req.body.customerEmail.trim() : null;
+  const completedAt = typeof req.body?.completedAt === "string" ? new Date(req.body.completedAt) : new Date();
+  if (!customerName || customerName.length > 120 || Number.isNaN(completedAt.getTime())) {
+    res.status(400).json({ error: "Customer name and a valid completion date are required." });
+    return;
+  }
+  const [request] = await db.insert(reviewRequestsTable).values({
+    token: randomBytes(32).toString("hex"),
+    customerName,
+    customerEmail: customerEmail || null,
+    customerPhone: customerPhone || null,
+    orderId: null,
+    orderType: "project",
+    campaignSource: "manual",
+    projectType: "completed installation",
+    completedAt,
+    sendAfterAt: new Date(),
+    tokenExpiresAt: addDays(new Date(), 30),
+  }).returning();
+  res.status(201).json({ ...request, reviewUrl: getReviewUrl(request.token) });
+});
+
 
 router.post("/review-requests", adminAuth, async (req, res): Promise<void> => {
-  const { orderId, customerName, customerEmail, customerPhone } = req.body;
-  if (!orderId || !customerName || !customerEmail) {
-    res.status(400).json({ error: "Missing required fields" });
+  const orderId = Number(req.body?.orderId);
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    res.status(400).json({ error: "A valid orderId is required." });
     return;
   }
-  const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, Number(orderId))).limit(1);
-  if (!order) { res.status(404).json({ error: "Order not found" }); return; }
-  const existing = await db.select().from(reviewRequestsTable)
+  const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, orderId)).limit(1);
+  if (!order) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+  const [existing] = await db.select().from(reviewRequestsTable)
     .where(eq(reviewRequestsTable.orderId, order.id)).limit(1);
-  if (existing[0]) {
-    res.json({ ...existing[0], reviewUrl: getReviewUrl(existing[0].token), alreadyExists: true });
+  if (existing) {
+    res.json({ ...existing, reviewUrl: getReviewUrl(existing.token), alreadyExists: true });
     return;
   }
-  const [request] = await db
-    .insert(reviewRequestsTable)
-    .values({
-      token: randomBytes(32).toString("hex"),
-      orderId: order.id,
-      customerName: order.customerName,
-      customerEmail: order.customerEmail,
-      customerPhone: order.customerPhone,
-      orderType: order.orderType === "shop" ? "shop" : "project",
-      projectType: order.items[0]?.name || (order.orderType === "shop" ? "product" : "custom project"),
-      sendAfterAt: new Date(),
-      tokenExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-    })
-    .returning();
-  const reviewUrl = getReviewUrl(request.token);
-  let sms: Awaited<ReturnType<typeof sendSms>> | null = null;
-
-  const [settings] = await db.select().from(reviewSettingsTable);
-  if (customerPhone && await isTwilioEnabled() && settings?.googleReviewUrl?.trim()) {
-    const body = renderSmsTemplate(
-      settings?.initialSmsTemplate || DEFAULT_INITIAL_REVIEW_SMS,
-        { name: customerName.split(/\s+/)[0], link: reviewUrl, projectType: request.projectType ?? "project" },
-    );
-    sms = await sendSms(customerPhone, body);
-    if (sms.ok) {
-      await db.update(reviewRequestsTable).set({
-        status: "sent",
-        smsSentAt: new Date(),
-        smsMessageSid: sms.messageSid,
-        initialSmsMessageSid: sms.messageSid,
-        initialSmsDeliveryStatus: "queued",
-        smsDeliveryStatus: "queued",
-        smsLastAttemptAt: new Date(),
-        smsAttemptCount: 1,
-        smsError: null,
-      }).where(eq(reviewRequestsTable.id, request.id));
-    } else {
-      await db.update(reviewRequestsTable).set({ smsError: sms.error }).where(eq(reviewRequestsTable.id, request.id));
-    }
-  }
-
-  res.status(201).json({
-    ...request,
-    status: sms?.ok ? "sent" : request.status,
-    reviewUrl,
-    sms,
-  });
+  const [request] = await db.insert(reviewRequestsTable).values({
+    token: randomBytes(32).toString("hex"),
+    orderId: order.id,
+    customerName: order.customerName,
+    customerEmail: order.customerEmail,
+    customerPhone: order.customerPhone,
+    orderType: order.orderType === "shop" ? "shop" : "project",
+    projectType: order.items[0]?.name || (order.orderType === "shop" ? "product" : "custom project"),
+    sendAfterAt: new Date(),
+    tokenExpiresAt: addDays(new Date(), 30),
+  }).returning();
+  res.status(201).json({ ...request, reviewUrl: getReviewUrl(request.token) });
 });
-
-// ── Admin: list all review requests ──────────────────────────────────────
 
 router.get("/review-requests", adminAuth, async (_req, res): Promise<void> => {
-  const requests = await db
-    .select()
-    .from(reviewRequestsTable)
-    .orderBy(reviewRequestsTable.createdAt);
-  // Derive `optOut` from status as a convenience boolean.
-  const payload = requests.map(r => ({
-    ...r,
-    optOut: r.status === "opted_out",
-    reviewUrl: getReviewUrl(r.token),
-  }));
-  res.json(payload);
+  const requests = await db.select().from(reviewRequestsTable).orderBy(reviewRequestsTable.createdAt);
+  res.json(requests.map((request) => ({
+    ...request,
+    optOut: request.status === "opted_out",
+    reviewUrl: getReviewUrl(request.token),
+  })));
 });
 
-// ── Admin: send or resend a review SMS ─────────────────────────────────────
-
-router.post("/review-requests/:id/send-sms", adminAuth, async (req, res): Promise<void> => {
-  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const id = parseInt(raw, 10);
-  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
-
-  const [request] = await db.select().from(reviewRequestsTable).where(eq(reviewRequestsTable.id, id));
-  if (!request) { res.status(404).json({ error: "Not found" }); return; }
-  if (request.status === "opted_out") { res.status(409).json({ error: "This contact opted out" }); return; }
-  if (!request.customerPhone) { res.status(400).json({ error: "This review request has no phone number" }); return; }
-  if (!await isTwilioEnabled()) { res.status(409).json({ error: "Twilio SMS is disabled. Configure and enable it in System Connections first." }); return; }
-
-  const [settings] = await db.select().from(reviewSettingsTable);
-  if (!settings?.googleReviewUrl?.trim()) {
-    res.status(409).json({ error: "Configure the direct Google review URL before sending review SMS." });
-    return;
-  }
-
-  const mode = req.body?.mode === "reminder" ? "reminder" : "initial";
-  if (mode === "reminder" && request.reminderSentAt) {
-    res.status(409).json({ error: "The one allowed reminder has already been sent." });
-    return;
-  }
-  const template = mode === "reminder"
-    ? settings?.reminderSmsTemplate || DEFAULT_REMINDER_REVIEW_SMS
-    : settings?.initialSmsTemplate || DEFAULT_INITIAL_REVIEW_SMS;
-  const body = renderSmsTemplate(template, {
-    name: request.customerName.split(/\s+/)[0],
-    link: getReviewUrl(request.token),
-    projectType: request.projectType ?? "project",
-  });
-  const sms = await sendSms(request.customerPhone, body);
-
-  if (sms.ok) {
-    const status = mode === "reminder" ? "reminder_sent" : "sent";
-    const [updated] = await db.update(reviewRequestsTable).set({
-      status,
-      smsSentAt: new Date(),
-      smsMessageSid: sms.messageSid,
-      smsDeliveryStatus: "queued",
-      ...(mode === "reminder"
-        ? {
-            reminderSmsMessageSid: sms.messageSid,
-            reminderSmsDeliveryStatus: "queued",
-          }
-        : {
-            initialSmsMessageSid: sms.messageSid,
-            initialSmsDeliveryStatus: "queued",
-          }),
-      ...(mode === "reminder" ? { reminderSentAt: new Date() } : {}),
-      smsLastAttemptAt: new Date(),
-      smsAttemptCount: (request.smsAttemptCount ?? 0) + 1,
-      smsError: null,
-    }).where(eq(reviewRequestsTable.id, id)).returning();
-    res.json({ ...updated, reviewUrl: getReviewUrl(request.token), sms });
-    return;
-  }
-
-  await db.update(reviewRequestsTable).set({ smsError: sms.error }).where(eq(reviewRequestsTable.id, id));
-  res.status(502).json({ error: sms.error, reviewUrl: getReviewUrl(request.token), sms });
-});
-
-// ── Admin: one-off Twilio delivery test ────────────────────────────────────
-
-router.post("/sms/test", adminAuth, async (req, res): Promise<void> => {
-  const to = typeof req.body?.to === "string" ? req.body.to : "";
-  const body = typeof req.body?.body === "string" && req.body.body.trim()
-    ? req.body.body
-    : "Prueba de SMS de Iron Transformation. Twilio está conectado correctamente.";
-  if (!to) { res.status(400).json({ error: "to is required" }); return; }
-  if (!await isTwilioEnabled()) { res.status(409).json({ error: "Twilio SMS is disabled. Enable it in System Connections first." }); return; }
-  const sms = await sendSms(to, body);
-  if (!sms.ok) { res.status(502).json({ error: sms.error, sms }); return; }
-  res.json({ ok: true, sms });
-});
-
-// Allowed manual status transitions managed by admin
-const ALLOWED_STATUSES = new Set([
-  "pending",
-  "sent",
-  "opened",
-  "reminder_sent",
-  "review_received",
-  "opted_out",
-  "submitted",
-]);
-
-// ── Admin: update review request status ───────────────────────────────────
+const ALLOWED_STATUSES = new Set(["pending", "opened", "google_clicked", "review_received", "opted_out", "submitted", "closed"]);
 
 router.patch("/review-requests/:id", adminAuth, async (req, res): Promise<void> => {
-  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const id = parseInt(raw, 10);
-  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
-  // `optOut` field is a UI convenience; the source of truth is `status`.
-  const { status, isPublished } = req.body as { status?: string; optOut?: boolean; isPublished?: boolean };
-  if (!status) { res.status(400).json({ error: "status is required" }); return; }
-  if (!ALLOWED_STATUSES.has(status)) {
-    res.status(400).json({ error: `Invalid status. Allowed: ${[...ALLOWED_STATUSES].join(", ")}` });
+  const id = Number(req.params.id);
+  const { status, isPublished } = req.body as { status?: string; isPublished?: boolean };
+  if (!Number.isInteger(id) || !status || !ALLOWED_STATUSES.has(status)) {
+    res.status(400).json({ error: "A valid review status is required." });
     return;
   }
-
-  const [updated] = await db
-    .update(reviewRequestsTable)
-    .set({
-      status,
-      ...(status === "opted_out" ? { optOutAt: new Date() } : {}),
-      ...(status !== "opted_out" ? { optOutAt: null } : {}),
-      ...(typeof isPublished === "boolean" ? { isPublished } : {}),
-    })
-    .where(eq(reviewRequestsTable.id, id))
-    .returning();
-  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
-  res.json({ ...updated, optOut: updated.status === "opted_out" });
+  const [updated] = await db.update(reviewRequestsTable).set({
+    status,
+    ...(status === "opted_out" ? { optOutAt: new Date() } : {}),
+    ...(status !== "opted_out" ? { optOutAt: null } : {}),
+    ...(typeof isPublished === "boolean" ? { isPublished } : {}),
+  }).where(eq(reviewRequestsTable.id, id)).returning();
+  if (!updated) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.json({ ...updated, optOut: updated.status === "opted_out", reviewUrl: getReviewUrl(updated.token) });
 });
-
-// ── Admin: review stats ───────────────────────────────────────────────────
 
 router.get("/review-requests/stats", adminAuth, async (_req, res): Promise<void> => {
   const requests = await db.select().from(reviewRequestsTable);
-
-  const SENT_STATUSES = ["sent", "opened", "reminder_sent", "review_received"];
-  const OPENED_STATUSES = ["opened", "reminder_sent", "review_received"];
-  const RECEIVED_STATUSES = ["review_received", "submitted"];
-
-  const total = requests.length;
-  const sent = requests.filter(r => SENT_STATUSES.includes(r.status)).length;
-  const received = requests.filter(r => RECEIVED_STATUSES.includes(r.status)).length;
-  const opened = requests.filter(r => OPENED_STATUSES.includes(r.status)).length;
-  const optedOut = requests.filter(r => r.status === "opted_out").length;
-  const googleClicked = requests.filter(r => r.googleClickedAt).length;
-  const siteReviewClicked = requests.filter(r => r.siteReviewClickedAt).length;
-  const delivered = requests.filter(r => ["delivered", "read"].includes(r.smsDeliveryStatus ?? "")).length;
-  const avgDaysValues = requests
-    .filter(r => r.googleClickedAt && r.createdAt)
-    .map(r => (new Date(r.googleClickedAt!).getTime() - new Date(r.createdAt).getTime()) / 86400000);
-  const avgDays = avgDaysValues.length
-    ? avgDaysValues.reduce((sum, value) => sum + value, 0) / avgDaysValues.length
-    : null;
-
-  // Group by month — last 6 months
-  const now = new Date();
-  const byMonth = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-    const label = d.toLocaleDateString("en-US", { month: "short" });
-    const year = d.getFullYear();
-    const month = d.getMonth();
-    const slice = requests.filter(r => {
-      const rd = new Date(r.createdAt);
-      return rd.getFullYear() === year && rd.getMonth() === month;
-    });
-    return {
-      label,
-      requested: slice.length,
-      received: slice.filter(r => RECEIVED_STATUSES.includes(r.status)).length,
-    };
+  const received = requests.filter((request) => ["review_received", "submitted"].includes(request.status)).length;
+  const opened = requests.filter((request) => ["opened", "google_clicked", "review_received", "submitted"].includes(request.status)).length;
+  const googleClicked = requests.filter((request) => request.googleClickedAt).length;
+  res.json({
+    total: requests.length,
+    sent: requests.filter((request) => request.status !== "pending").length,
+    received,
+    opened,
+    optedOut: requests.filter((request) => request.status === "opted_out").length,
+    delivered: 0,
+    googleClicked,
+    siteReviewClicked: requests.filter((request) => request.siteReviewClickedAt).length,
+    avgDays: null,
+    byMonth: [],
+    byType: ["project", "shop"].map((orderType) => {
+      const slice = requests.filter((request) => request.orderType === orderType);
+      return { orderType, total: slice.length, sent: slice.filter((request) => request.status !== "pending").length, googleClicked: slice.filter((request) => request.googleClickedAt).length, siteReviews: slice.filter((request) => ["review_received", "submitted"].includes(request.status)).length };
+    }),
   });
-
-  const byType = ["project", "shop"].map((orderType) => {
-    const slice = requests.filter(r => r.orderType === orderType);
-    return {
-      orderType,
-      total: slice.length,
-      sent: slice.filter(r => SENT_STATUSES.includes(r.status)).length,
-      googleClicked: slice.filter(r => r.googleClickedAt).length,
-      siteReviews: slice.filter(r => RECEIVED_STATUSES.includes(r.status)).length,
-    };
-  });
-  res.json({ total, sent, received, opened, optedOut, delivered, googleClicked, siteReviewClicked, avgDays, byMonth, byType });
 });
 
-// ── Public: customer review submission (token-gated, not admin) ───────────
-
 router.get("/review-requests/token/:token", async (req, res): Promise<void> => {
-  const raw = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
-  const [request] = await db
-    .select({
-      id: reviewRequestsTable.id,
-      customerName: reviewRequestsTable.customerName,
-      orderType: reviewRequestsTable.orderType,
-      projectType: reviewRequestsTable.projectType,
-      status: reviewRequestsTable.status,
-      rating: reviewRequestsTable.rating,
-      reviewText: reviewRequestsTable.reviewText,
-      tokenExpiresAt: reviewRequestsTable.tokenExpiresAt,
-    })
-    .from(reviewRequestsTable)
-    .where(eq(reviewRequestsTable.token, raw));
+  const [request] = await db.select({
+    id: reviewRequestsTable.id,
+    customerName: reviewRequestsTable.customerName,
+    orderType: reviewRequestsTable.orderType,
+    projectType: reviewRequestsTable.projectType,
+    status: reviewRequestsTable.status,
+    rating: reviewRequestsTable.rating,
+    reviewText: reviewRequestsTable.reviewText,
+    tokenExpiresAt: reviewRequestsTable.tokenExpiresAt,
+  }).from(reviewRequestsTable).where(eq(reviewRequestsTable.token, String(req.params.token)));
   if (!request) {
     res.status(404).json({ error: "Review request not found" });
     return;
@@ -298,178 +158,56 @@ router.get("/review-requests/token/:token", async (req, res): Promise<void> => {
   res.json(request);
 });
 
-/** Track that the customer opened the review link (best-effort). */
 router.post("/review-requests/token/:token/open", async (req, res): Promise<void> => {
-  const raw = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
-  const [request] = await db
-    .select({ id: reviewRequestsTable.id, status: reviewRequestsTable.status, tokenExpiresAt: reviewRequestsTable.tokenExpiresAt })
-    .from(reviewRequestsTable)
-    .where(eq(reviewRequestsTable.token, raw));
+  const [request] = await db.select({ id: reviewRequestsTable.id, status: reviewRequestsTable.status, tokenExpiresAt: reviewRequestsTable.tokenExpiresAt })
+    .from(reviewRequestsTable).where(eq(reviewRequestsTable.token, String(req.params.token)));
   if (!request) { res.status(404).json({ error: "Not found" }); return; }
   if (request.tokenExpiresAt && request.tokenExpiresAt <= new Date()) { res.status(410).json({ error: "Expired" }); return; }
-  // Only advance from sent → opened; do not regress a later status.
-  if (request.status === "pending" || request.status === "sent") {
-    await db
-      .update(reviewRequestsTable)
-      .set({ status: "opened", openedAt: new Date() })
-      .where(eq(reviewRequestsTable.id, request.id));
+  if (request.status === "pending") {
+    await db.update(reviewRequestsTable).set({ status: "opened", openedAt: new Date() }).where(eq(reviewRequestsTable.id, request.id));
   }
   res.sendStatus(204);
 });
 
 router.post("/review-requests/token/:token/google-click", async (req, res): Promise<void> => {
-  const raw = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
-  const [request] = await db.select({ id: reviewRequestsTable.id, tokenExpiresAt: reviewRequestsTable.tokenExpiresAt })
-    .from(reviewRequestsTable).where(eq(reviewRequestsTable.token, raw)).limit(1);
+  const [request] = await db.select({ id: reviewRequestsTable.id, status: reviewRequestsTable.status, tokenExpiresAt: reviewRequestsTable.tokenExpiresAt })
+    .from(reviewRequestsTable).where(eq(reviewRequestsTable.token, String(req.params.token))).limit(1);
   if (!request) { res.status(404).json({ error: "Not found" }); return; }
   if (request.tokenExpiresAt && request.tokenExpiresAt <= new Date()) { res.status(410).json({ error: "Expired" }); return; }
-  await db.update(reviewRequestsTable).set({ googleClickedAt: new Date() }).where(eq(reviewRequestsTable.id, request.id));
+  await db.update(reviewRequestsTable).set({
+    googleClickedAt: new Date(),
+    ...(["pending", "opened"].includes(request.status) ? { status: "google_clicked" } : {}),
+  }).where(eq(reviewRequestsTable.id, request.id));
   res.sendStatus(204);
 });
 
 router.post("/review-requests/token/:token/site-review-click", async (req, res): Promise<void> => {
-  const raw = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
-  const [request] = await db.select({ id: reviewRequestsTable.id })
-    .from(reviewRequestsTable).where(eq(reviewRequestsTable.token, raw)).limit(1);
+  const [request] = await db.select({ id: reviewRequestsTable.id }).from(reviewRequestsTable)
+    .where(eq(reviewRequestsTable.token, String(req.params.token))).limit(1);
   if (!request) { res.status(404).json({ error: "Not found" }); return; }
   await db.update(reviewRequestsTable).set({ siteReviewClickedAt: new Date() }).where(eq(reviewRequestsTable.id, request.id));
   res.sendStatus(204);
 });
 
-/**
- * POST /api/review-requests/token/:token/submit
- * Token-gated review submission — only the customer who received the link can
- * call this. Validates the token, ensures the request is not already submitted
- * or opted-out, and records the review.
- */
-router.post("/review-requests/token/:token/submit", async (req, res): Promise<void> => {
-  const raw = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
-  const [request] = await db
-    .select()
-    .from(reviewRequestsTable)
-    .where(eq(reviewRequestsTable.token, raw));
+router.post("/review-requests/token/:token/submit", publicReviewLimiter, async (req, res): Promise<void> => {
+  const [request] = await db.select().from(reviewRequestsTable).where(eq(reviewRequestsTable.token, String(req.params.token)));
   if (!request) { res.status(404).json({ error: "Review request not found" }); return; }
-  if (request.status === "submitted") {
-    res.status(409).json({ error: "Review already submitted" });
-    return;
-  }
-  if (request.status === "opted_out") {
-    res.status(403).json({ error: "This review request has been opted out" });
-    return;
-  }
-  const { rating, reviewText } = req.body as { rating?: unknown; reviewText?: unknown };
+  if (request.status === "submitted") { res.status(409).json({ error: "Review already submitted" }); return; }
+  if (request.status === "opted_out") { res.status(403).json({ error: "This review request has been opted out" }); return; }
+  const { rating, reviewText } = req.body as Record<string, unknown>;
   const ratingNum = Number(rating);
-  if (!rating || isNaN(ratingNum) || ratingNum < 1 || ratingNum > 5) {
-    res.status(400).json({ error: "rating must be an integer between 1 and 5" });
-    return;
-  }
-  if (!reviewText || typeof reviewText !== "string" || reviewText.trim().length === 0) {
-    res.status(400).json({ error: "reviewText is required" });
-    return;
-  }
-  const [updated] = await db
-    .update(reviewRequestsTable)
+  if (!Number.isInteger(ratingNum) || ratingNum < 1 || ratingNum > 5) { res.status(400).json({ error: "rating must be an integer between 1 and 5" }); return; }
+  if (typeof reviewText !== "string" || reviewText.trim().length === 0) { res.status(400).json({ error: "reviewText is required" }); return; }
+  const [updated] = await db.update(reviewRequestsTable)
     .set({ status: "submitted", rating: ratingNum, reviewText: reviewText.trim() })
-    .where(eq(reviewRequestsTable.id, request.id))
-    .returning();
+    .where(eq(reviewRequestsTable.id, request.id)).returning();
   res.json(updated);
 });
-
-// Twilio webhook: process STOP/UNSTOP replies without exposing customer data.
-async function requireTwilioWebhookSignature(req: Request, res: Response): Promise<boolean> {
-  const authToken = await getTwilioAuthToken();
-  const signature = typeof req.headers["x-twilio-signature"] === "string"
-    ? req.headers["x-twilio-signature"]
-    : undefined;
-  const valid = validateTwilioSignature(
-    `${getPublicSiteUrl()}${req.originalUrl.split("?")[0]}`,
-    req.body as Record<string, unknown>,
-    signature,
-    authToken,
-  );
-  if (!valid) {
-    res.status(403).send("Invalid Twilio signature");
-    return false;
-  }
-  return true;
-}
-
-router.post("/twilio/incoming", async (req, res): Promise<void> => {
-  if (!await requireTwilioWebhookSignature(req, res)) return;
-  const from = typeof req.body?.From === "string" ? req.body.From.trim() : "";
-  const body = typeof req.body?.Body === "string" ? req.body.Body.trim().toUpperCase() : "";
-  if (from && ["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(body)) {
-    const normalizedFrom = normalizePhone(from);
-    const activeRequests = await db
-      .select({ id: reviewRequestsTable.id, customerPhone: reviewRequestsTable.customerPhone })
-      .from(reviewRequestsTable)
-      .where(inArray(reviewRequestsTable.status, ["pending", "sent", "opened", "reminder_sent"]));
-    const matchingIds = activeRequests
-      .filter((request) => request.customerPhone && normalizePhone(request.customerPhone) === normalizedFrom)
-      .map((request) => request.id);
-    if (matchingIds.length > 0) {
-      await db.update(reviewRequestsTable).set({
-        status: "opted_out",
-        optOutAt: new Date(),
-      }).where(inArray(reviewRequestsTable.id, matchingIds));
-    }
-  }
-  res.type("text/xml").send("<Response></Response>");
-});
-
-// Twilio status callback: MessageSid, MessageStatus and ErrorMessage.
-router.post("/twilio/status", async (req, res): Promise<void> => {
-  if (!await requireTwilioWebhookSignature(req, res)) return;
-  const sid = typeof req.body?.MessageSid === "string" ? req.body.MessageSid : "";
-  const status = typeof req.body?.MessageStatus === "string" ? req.body.MessageStatus : null;
-  const error = typeof req.body?.ErrorMessage === "string" ? req.body.ErrorMessage : null;
-  if (sid) {
-    const [request] = await db
-      .select({
-        id: reviewRequestsTable.id,
-        smsMessageSid: reviewRequestsTable.smsMessageSid,
-        initialSmsMessageSid: reviewRequestsTable.initialSmsMessageSid,
-        reminderSmsMessageSid: reviewRequestsTable.reminderSmsMessageSid,
-      })
-      .from(reviewRequestsTable)
-      .where(or(
-        eq(reviewRequestsTable.smsMessageSid, sid),
-        eq(reviewRequestsTable.initialSmsMessageSid, sid),
-        eq(reviewRequestsTable.reminderSmsMessageSid, sid),
-      ))
-      .limit(1);
-    if (request) {
-      const isInitial = request.initialSmsMessageSid === sid
-        || (!request.reminderSmsMessageSid && request.smsMessageSid === sid);
-      const isReminder = request.reminderSmsMessageSid === sid;
-      await db.update(reviewRequestsTable).set({
-        ...(isInitial ? {
-          initialSmsDeliveryStatus: status,
-          ...(status === "delivered" ? { initialSmsDeliveredAt: new Date() } : {}),
-        } : {}),
-        ...(isReminder ? {
-          reminderSmsDeliveryStatus: status,
-          ...(status === "delivered" ? { reminderSmsDeliveredAt: new Date() } : {}),
-        } : {}),
-        ...(request.smsMessageSid === sid ? {
-          smsDeliveryStatus: status,
-          ...(status === "delivered" ? { smsDeliveredAt: new Date() } : {}),
-        } : {}),
-        ...(error ? { smsError: error } : {}),
-      }).where(eq(reviewRequestsTable.id, request.id));
-    }
-  }
-  res.sendStatus(204);
-});
-
-// ── Public: review settings (needed by the customer review page) ──────────
 
 router.get("/review-settings", async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(reviewSettingsTable);
   res.json(settings ?? {
     googleReviewUrl: null,
-    initialSmsTemplate: DEFAULT_INITIAL_REVIEW_SMS,
-    reminderSmsTemplate: DEFAULT_REMINDER_REVIEW_SMS,
     guidePhrases: {},
     moduleEnabled: true,
     facebookUrl: null,
@@ -482,46 +220,35 @@ router.get("/review-settings", async (_req, res): Promise<void> => {
   });
 });
 
-// Public testimonials shown on the marketing site. Only approved submitted reviews are exposed.
 router.get("/testimonials", async (_req, res): Promise<void> => {
-  const reviews = await db
+  const reviews = await db.select().from(reviewRequestsTable).where(eq(reviewRequestsTable.isPublished, true)).orderBy(reviewRequestsTable.createdAt);
+  const internal = reviews
+    .filter((review) => review.status === "submitted" && review.rating && review.reviewText)
+    .map((review) => ({ ...review, source: "site" }));
+  const googleReviews = await db
     .select()
-    .from(reviewRequestsTable)
-    .where(eq(reviewRequestsTable.isPublished, true))
-    .orderBy(reviewRequestsTable.createdAt);
-  res.json(reviews.filter((review) => review.status === "submitted" && review.rating && review.reviewText));
+    .from(googleBusinessReviewsTable)
+    .where(eq(googleBusinessReviewsTable.moderationStatus, "approved"))
+    .orderBy(googleBusinessReviewsTable.reviewUpdatedAt);
+  res.json([
+    ...internal,
+    ...googleReviews.map((review) => ({
+      id: -review.id,
+      customerName: review.reviewerName || "Google customer",
+      rating: review.starRating,
+      reviewText: review.comment,
+      isPublished: true,
+      source: "google",
+    })),
+  ]);
 });
 
-// ── Admin: update review settings ─────────────────────────────────────────
-
 router.patch("/review-settings", adminAuth, async (req, res): Promise<void> => {
-  const body = req.body as Record<string, unknown>;
-  const allowedKeys = new Set([
-    "googleReviewUrl", "initialSmsTemplate", "reminderSmsTemplate", "guidePhrases",
-    "moduleEnabled", "platformOrder", "facebookUrl", "yelpUrl",
-    "projectDelayHours", "shopDelayDays", "reminderDelayDays", "tokenLifetimeDays",
-  ]);
-  const cleanBody: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(body)) {
-    if (allowedKeys.has(key)) cleanBody[key] = value;
-  }
-  for (const key of ["projectDelayHours", "shopDelayDays", "reminderDelayDays", "tokenLifetimeDays"]) {
-    if (key in cleanBody) {
-      const value = Number(cleanBody[key]);
-      if (!Number.isInteger(value) || value < 0 || value > 365) {
-        res.status(400).json({ error: `${key} must be a valid whole number` });
-        return;
-      }
-      cleanBody[key] = value;
-    }
-  }
+  const allowedKeys = new Set(["googleReviewUrl", "guidePhrases", "moduleEnabled", "platformOrder", "facebookUrl", "yelpUrl", "projectDelayHours", "shopDelayDays", "reminderDelayDays", "tokenLifetimeDays"]);
+  const cleanBody = Object.fromEntries(Object.entries(req.body as Record<string, unknown>).filter(([key]) => allowedKeys.has(key)));
   const [existing] = await db.select().from(reviewSettingsTable);
   if (existing) {
-    const [updated] = await db
-      .update(reviewSettingsTable)
-      .set(cleanBody)
-      .where(eq(reviewSettingsTable.id, existing.id))
-      .returning();
+    const [updated] = await db.update(reviewSettingsTable).set(cleanBody).where(eq(reviewSettingsTable.id, existing.id)).returning();
     res.json(updated);
   } else {
     const [created] = await db.insert(reviewSettingsTable).values(cleanBody).returning();

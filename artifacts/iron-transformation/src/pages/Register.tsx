@@ -37,7 +37,7 @@ export default function Register() {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 py-20">
       <div className="w-full max-w-md">
         <div className="text-center mb-12">
-          <img src={logoPath} alt="Iron Transformation" className="h-16 w-auto object-contain mx-auto mb-8 opacity-90" />
+          <img src={logoPath} alt="Iron Transformation logo" width={1913} height={896} decoding="async" className="h-16 w-auto object-contain mx-auto mb-8 opacity-90" />
           <h1 className="text-4xl font-display font-bold uppercase tracking-tight mb-3">Create Account</h1>
           <p className="text-muted-foreground">Track your projects and orders in one place.</p>
         </div>

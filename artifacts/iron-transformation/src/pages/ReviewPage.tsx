@@ -92,7 +92,7 @@ export default function ReviewPage() {
       const response = await fetch(`${BASE}/api/review-requests/token/${token}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating, reviewText: reviewText.trim() }),
+          body: JSON.stringify({ rating, reviewText: reviewText.trim() }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Unable to submit review");
@@ -109,7 +109,7 @@ export default function ReviewPage() {
     <div className="min-h-screen bg-background">
       {/* Top bar */}
       <div className="h-16 border-b border-border flex items-center px-8">
-        <img src="/logo.png" alt="Iron Transformation" className="h-8 w-auto object-contain" />
+        <img src="/logo.png" alt="Iron Transformation logo" width={1913} height={896} decoding="async" className="h-8 w-auto object-contain" />
       </div>
 
       <div className="max-w-2xl mx-auto px-6 pt-16 pb-24">
@@ -130,6 +130,10 @@ export default function ReviewPage() {
             <img
               src={request.projectPhotoUrl}
               alt="Your completed project"
+              width={1200}
+              height={675}
+              loading="lazy"
+              decoding="async"
               className="w-full aspect-video object-cover"
             />
             <div className="px-4 py-2 bg-card text-xs text-muted-foreground border-t border-border">

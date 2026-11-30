@@ -1,10 +1,12 @@
 import { Router, type IRouter } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { db, customersTable, ordersTable, productsTable, systemSettingsTable } from "@workspace/db";
-import { getUncachableStripeClient } from "../lib/stripeClient";
+import { db, ordersTable, productsTable } from "@workspace/db";
+import { createOrderNumber } from "../lib/orderNumber";
 import { getShippingRate } from "../lib/shipping";
 import { isShopEnabled } from "../lib/shopStatus";
+import { notifyAdmin } from "../lib/adminNotifications";
+import { expirePickupOrders, getPickupWindow, isPickupOrderExpired } from "../lib/pickupOrders";
 
 const router: IRouter = Router();
 
@@ -39,97 +41,21 @@ const CheckoutBody = z.object({
   customerName: z.string().trim().min(2).max(160),
   customerEmail: z.string().trim().email().max(254),
   customerPhone: z.string().trim().min(7).max(40),
-  address: z.string().trim().min(3).max(240),
-  city: z.string().trim().min(2).max(100),
-  state: z.string().trim().min(2).max(30).transform(normalizeState),
-  zip: z.string().trim().min(5).max(12),
+  address: z.string().trim().max(240).optional().nullable().default(""),
+  city: z.string().trim().max(100).optional().nullable().default(""),
+  state: z.string().trim().max(30).optional().nullable().default("").transform((value) => value ? normalizeState(value) : ""),
+  zip: z.string().trim().max(12).optional().nullable().default(""),
   notes: z.string().trim().max(2000).optional(),
   items: z.array(CheckoutItem).min(1).max(50),
   shippingRateId: z.string().trim().max(160).optional().nullable(),
 });
 
-const ConfirmBody = z.object({
-  paymentIntentId: z.string().regex(/^pi_[A-Za-z0-9_]+$/),
-});
-
 const money = (value: number) => Math.round(value * 100) / 100;
 
-async function isStripeCheckoutEnabled(): Promise<boolean> {
-  const [setting] = await db
-    .select({ value: systemSettingsTable.value })
-    .from(systemSettingsTable)
-    .where(eq(systemSettingsTable.key, "stripe_enabled"))
-    .limit(1);
-  return setting?.value === "true";
-}
-
-async function isPublicCheckoutEnabled(): Promise<boolean> {
-  return (await isShopEnabled()) && (await isStripeCheckoutEnabled());
-}
-
-async function createOrUpdateStripeCustomer(
-  stripe: Awaited<ReturnType<typeof getUncachableStripeClient>>,
-  input: z.infer<typeof CheckoutBody>,
-) {
-  const existing = await db
-    .select()
-    .from(customersTable)
-    .where(eq(customersTable.email, input.customerEmail.toLowerCase()))
-    .limit(1);
-
-  let stripeCustomerId = existing[0]?.stripeCustomerId ?? null;
-  if (!stripeCustomerId) {
-    const found = await stripe.customers.list({ email: input.customerEmail.toLowerCase(), limit: 1 });
-    stripeCustomerId = found.data[0]?.id ?? null;
-  }
-
-  const address = {
-    line1: input.address,
-    city: input.city,
-    state: input.state,
-    postal_code: input.zip,
-    country: "US",
-  };
-
-  if (stripeCustomerId) {
-    await stripe.customers.update(stripeCustomerId, {
-      name: input.customerName,
-      phone: input.customerPhone,
-      address,
-      shipping: { name: input.customerName, address },
-    });
-  } else {
-    const customer = await stripe.customers.create({
-      email: input.customerEmail.toLowerCase(),
-      name: input.customerName,
-      phone: input.customerPhone,
-      address,
-      shipping: { name: input.customerName, address },
-    });
-    stripeCustomerId = customer.id;
-  }
-
-  const customerValues = {
-    name: input.customerName,
-    email: input.customerEmail.toLowerCase(),
-    phone: input.customerPhone,
-    address: input.address,
-    city: input.city,
-    state: input.state,
-    zip: input.zip,
-    isLead: false,
-    source: "shop-checkout",
-    stripeCustomerId,
-    updatedAt: new Date(),
-  };
-
-  if (existing[0]) {
-    await db.update(customersTable).set(customerValues).where(eq(customersTable.id, existing[0].id));
-  } else {
-    await db.insert(customersTable).values(customerValues);
-  }
-  return stripeCustomerId;
-}
+const pickupExpiryInterval = setInterval(() => {
+  void expirePickupOrders().catch((error) => console.error("Unable to expire pickup orders", error));
+}, 5 * 60 * 1000);
+pickupExpiryInterval.unref?.();
 
 async function resolveCheckout(
   input: z.infer<typeof CheckoutBody>,
@@ -138,10 +64,22 @@ async function resolveCheckout(
   const products = await db
     .select()
     .from(productsTable)
-    .where(and(inArray(productsTable.id, ids), eq(productsTable.isActive, true), eq(productsTable.isShopItem, true)));
+    .where(and(
+      inArray(productsTable.id, ids),
+      eq(productsTable.isActive, true),
+      eq(productsTable.isShopItem, true),
+      eq(productsTable.isUpcoming, false),
+    ));
   const byId = new Map(products.map((product) => [product.id, product]));
   if (products.length !== new Set(ids).size) {
     throw new Error("One or more Shop products are unavailable");
+  }
+  const pickupOnly = products.every((product) => product.pickupOnly);
+  if (products.some((product) => product.pickupOnly !== pickupOnly)) {
+    throw new Error("Pickup and shipping items must be purchased separately");
+  }
+  if (!pickupOnly && (!input.address || !input.city || !input.state || !input.zip)) {
+    throw new Error("A delivery address is required for shipped items");
   }
 
   const items = input.items.map((item) => {
@@ -158,12 +96,12 @@ async function resolveCheckout(
   });
 
   const subtotal = money(items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0));
-  const tax = money(subtotal * 0.07);
+  const tax = pickupOnly ? 0 : money(subtotal * 0.07);
   let shipping = 0;
   let shippingRateId: string | null = null;
   let shippingCarrier: string | null = null;
   let shippingService: string | null = null;
-  if (input.shippingRateId) {
+  if (!pickupOnly && input.shippingRateId) {
     const rate = await getShippingRate(input.shippingRateId);
     shippingRateId = input.shippingRateId;
     shipping = money(rate.amount);
@@ -171,30 +109,16 @@ async function resolveCheckout(
     shippingService = rate.service;
   }
   const total = money(subtotal + tax + shipping);
-  return { items, subtotal, tax, shipping, shippingRateId, total, shippingCarrier, shippingService };
+  return { items, subtotal, tax, shipping, shippingRateId, total, shippingCarrier, shippingService, pickupOnly };
 }
 
 router.get("/payments/config", async (_req, res): Promise<void> => {
-  if (!(await isPublicCheckoutEnabled())) {
-    res.json({ publishableKey: null, configured: false, enabled: false });
-    return;
-  }
-  try {
-    const credentials = await import("../lib/stripeClient").then((module) => module.getStripeCredentialsForServer());
-    const configured = Boolean(credentials.secretKey && credentials.publishableKey);
-    res.json({
-      publishableKey: credentials.publishableKey ?? null,
-      configured,
-      enabled: configured,
-    });
-  } catch {
-    res.json({ publishableKey: null, configured: false, enabled: false });
-  }
+  res.json({ publishableKey: null, configured: false, enabled: false, shopEnabled: await isShopEnabled() });
 });
 
 router.post("/payments/create-intent", async (req, res): Promise<void> => {
-  if (!(await isPublicCheckoutEnabled())) {
-    res.status(503).json({ error: "Online payments are not available right now." });
+  if (!(await isShopEnabled())) {
+    res.status(503).json({ error: "The shop is not available right now." });
     return;
   }
   const parsed = CheckoutBody.safeParse(req.body);
@@ -204,49 +128,43 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
   }
   const input = { ...parsed.data, customerEmail: parsed.data.customerEmail.toLowerCase() };
 
+  let pickupRequest = false;
   try {
+    await expirePickupOrders();
     const [existingOrder] = await db
       .select()
       .from(ordersTable)
       .where(eq(ordersTable.checkoutReference, input.checkoutReference))
       .limit(1);
-    if (existingOrder?.stripePaymentIntentId) {
-      const stripe = await getUncachableStripeClient();
-      const intent = await stripe.paymentIntents.retrieve(existingOrder.stripePaymentIntentId);
-      res.json({ orderId: existingOrder.id, clientSecret: intent.client_secret, total: existingOrder.total, reused: true });
+    if (existingOrder?.fulfillmentMethod === "pickup") {
+      if (isPickupOrderExpired(existingOrder)) {
+        res.status(410).json({ error: "PICKUP_EXPIRED" });
+        return;
+      }
+      res.json({
+        orderId: existingOrder.id,
+        orderNumber: existingOrder.orderNumber,
+        clientSecret: null,
+        total: existingOrder.total,
+        pickupReadyAt: existingOrder.pickupReadyAt?.toISOString() ?? null,
+        pickupExpiresAt: existingOrder.pickupExpiresAt?.toISOString() ?? null,
+        pickupOnly: true,
+        requiresPayment: false,
+        reused: true,
+      });
       return;
     }
 
     const resolved = await resolveCheckout(input);
-    const stripe = await getUncachableStripeClient();
-    const stripeCustomerId = await createOrUpdateStripeCustomer(stripe, input);
-    const intent = await stripe.paymentIntents.create(
-      {
-        amount: Math.round(resolved.total * 100),
-        currency: "usd",
-        customer: stripeCustomerId,
-         payment_method_types: ["card"],
-        description: `Iron Transformation Shop order for ${input.customerName}`,
-        metadata: {
-          checkoutReference: input.checkoutReference,
-          customerEmail: input.customerEmail,
-          orderType: "shop",
-        },
-        shipping: {
-          name: input.customerName,
-          address: {
-            line1: input.address,
-            city: input.city,
-            state: input.state,
-            postal_code: input.zip,
-            country: "US",
-          },
-        },
-      },
-      { idempotencyKey: `iron-checkout-${input.checkoutReference}` },
-    );
+    pickupRequest = resolved.pickupOnly;
+    if (!resolved.pickupOnly) {
+      res.status(503).json({ error: "Online card payment is unavailable. Please contact us to arrange your shipped order." });
+      return;
+    }
+    const pickupWindow = resolved.pickupOnly ? getPickupWindow() : { pickupReadyAt: null, pickupExpiresAt: null };
 
     const [order] = await db.insert(ordersTable).values({
+      orderNumber: createOrderNumber(),
       checkoutReference: input.checkoutReference,
       customerName: input.customerName,
       customerEmail: input.customerEmail,
@@ -260,66 +178,55 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
       subtotal: resolved.subtotal,
       tax: resolved.tax,
       balanceDue: resolved.total,
-      status: "pending-payment",
-      paymentStatus: "requires_payment",
-      stripePaymentIntentId: intent.id,
+      status: resolved.pickupOnly ? "pending-pickup" : "pending-payment",
+      paymentStatus: resolved.pickupOnly ? "pay_at_pickup" : "requires_payment",
+      stripePaymentIntentId: null,
       orderType: "shop",
+      fulfillmentMethod: resolved.pickupOnly ? "pickup" : "shipping",
       items: resolved.items,
-      shippingStatus: "pending",
+      shippingStatus: resolved.pickupOnly ? "not_applicable" : "pending",
+      pickupReadyAt: pickupWindow.pickupReadyAt,
+      pickupExpiresAt: pickupWindow.pickupExpiresAt,
       shippingRateId: resolved.shippingRateId,
       shippingCarrier: resolved.shippingCarrier,
-      shippingNotes: resolved.shippingService ? `Selected service: ${resolved.shippingService}` : "Shipping rate will be confirmed before fulfillment.",
+      shippingNotes: resolved.pickupOnly
+        ? "Customer will collect this order at the Iron Transformation workshop."
+        : resolved.shippingService
+          ? `Selected service: ${resolved.shippingService}`
+          : "Shipping rate will be confirmed before fulfillment.",
     }).returning();
 
-    await stripe.paymentIntents.update(intent.id, { metadata: { ...intent.metadata, orderId: String(order.id) } });
-    res.status(201).json({ orderId: order.id, clientSecret: intent.client_secret, total: resolved.total });
+    if (resolved.pickupOnly) {
+      await notifyAdmin({
+        type: "pickup_order_created",
+        title: "Nueva solicitud de recogida",
+        body: `${order.customerName} solicitó ${resolved.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}. Pago pendiente en el taller.`,
+        severity: "info",
+        href: "/admin/orders",
+        entityType: "order",
+        entityId: order.id,
+        metadata: { orderId: order.id, total: order.total, fulfillmentMethod: "pickup" },
+        dedupeKey: `order:${order.id}:pickup-created`,
+      });
+    }
+    res.status(201).json({
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      clientSecret: null,
+      total: resolved.total,
+      createdAt: order.createdAt.toISOString(),
+      pickupReadyAt: order.pickupReadyAt?.toISOString() ?? null,
+      pickupExpiresAt: order.pickupExpiresAt?.toISOString() ?? null,
+      pickupOnly: resolved.pickupOnly,
+      requiresPayment: false,
+    });
   } catch (error) {
     console.error("Unable to start checkout", error);
-    res.status(400).json({ error: "Online payment is temporarily unavailable. Please contact us." });
-  }
-});
-
-router.post("/payments/confirm/:orderId", async (req, res): Promise<void> => {
-  if (!(await isPublicCheckoutEnabled())) {
-    res.status(503).json({ error: "Online payments are not available right now." });
-    return;
-  }
-  const orderId = Number(req.params.orderId);
-  const parsed = ConfirmBody.safeParse(req.body);
-  if (!Number.isInteger(orderId) || !parsed.success) {
-    res.status(400).json({ error: "Invalid payment confirmation" });
-    return;
-  }
-
-  try {
-    const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, orderId)).limit(1);
-    if (!order || order.orderType !== "shop") {
-      res.status(404).json({ error: "Order not found" });
-      return;
-    }
-    if (order.stripePaymentIntentId !== parsed.data.paymentIntentId) {
-      res.status(400).json({ error: "Payment does not match this order" });
-      return;
-    }
-    const stripe = await getUncachableStripeClient();
-    const intent = await stripe.paymentIntents.retrieve(parsed.data.paymentIntentId);
-    if (intent.amount !== Math.round(order.total * 100) || intent.currency !== "usd") {
-      res.status(400).json({ error: "Payment amount does not match this order" });
-      return;
-    }
-    if (intent.status !== "succeeded") {
-      res.status(409).json({ error: `Payment is not complete: ${intent.status}` });
-      return;
-    }
-    const [updated] = await db.update(ordersTable).set({
-      status: "paid",
-      paymentStatus: "paid",
-      balanceDue: 0,
-    }).where(eq(ordersTable.id, order.id)).returning();
-    res.json({ ok: true, order: updated });
-  } catch (error) {
-    console.error("Unable to confirm payment", error);
-    res.status(400).json({ error: "We could not confirm the payment. Please contact us." });
+    res.status(400).json({
+      error: pickupRequest
+        ? "No se pudo registrar la solicitud de recogida. Por favor, inténtalo de nuevo."
+        : "Online payment is temporarily unavailable. Please contact us.",
+    });
   }
 });
 

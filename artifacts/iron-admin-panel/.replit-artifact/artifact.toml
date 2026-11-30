@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/iron-admin-panel/"
+title = "Iron Transformation Admin Panel"
+description = "A standalone functional admin workspace for Iron Transformation with section-based navigation, destination hubs, notification management, and responsive warm-industrial visual language."
+version = "1.0.0"
+id = "artifacts/iron-admin-panel"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/iron-admin-panel/" ]
+localPort = 24603
+
+[services.development]
+run = "pnpm --filter @workspace/iron-admin-panel run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/iron-admin-panel", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/iron-admin-panel/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24603"
+BASE_PATH = "/iron-admin-panel/"

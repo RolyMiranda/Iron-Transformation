@@ -4,6 +4,9 @@
   "files": [],
   "references": [
     {
+      "path": "./lib/showroom-animations"
+    },
+    {
       "path": "./lib/db"
     },
     {
@@ -14,6 +17,12 @@
     },
     {
       "path": "./lib/object-storage-web"
+    },
+    {
+      "path": "./lib/service-area"
+    },
+    {
+      "path": "./lib/integrations-gemini-ai"
     }
   ]
 }

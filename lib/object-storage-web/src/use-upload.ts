@@ -10,6 +10,7 @@ interface UploadMetadata {
 interface UploadResponse {
   uploadURL: string;
   objectPath: string;
+  uploadToken: string;
   metadata: UploadMetadata;
 }
 
@@ -83,6 +84,24 @@ export function useUpload(options: UseUploadOptions = {}) {
     [],
   );
 
+  const confirmUpload = useCallback(
+    async (upload: UploadResponse): Promise<void> => {
+      const response = await fetch(`${basePath}/uploads/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          uploadToken: upload.uploadToken,
+          objectPath: upload.objectPath,
+        }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'The uploaded file could not be verified');
+      }
+    },
+    [basePath],
+  );
+
   const uploadToPresignedUrl = useCallback(
     async (file: File, uploadURL: string): Promise<void> => {
       const response = await fetch(uploadURL, {
@@ -113,6 +132,7 @@ export function useUpload(options: UseUploadOptions = {}) {
         setProgress(30);
         await uploadToPresignedUrl(file, uploadResponse.uploadURL);
 
+        await confirmUpload(uploadResponse);
         setProgress(100);
         options.onSuccess?.(uploadResponse);
         return uploadResponse;
@@ -125,7 +145,7 @@ export function useUpload(options: UseUploadOptions = {}) {
         setIsUploading(false);
       }
     },
-    [requestUploadUrl, uploadToPresignedUrl, options],
+    [requestUploadUrl, uploadToPresignedUrl, confirmUpload, options],
   );
 
   const getUploadParameters = useCallback(
@@ -152,11 +172,14 @@ export function useUpload(options: UseUploadOptions = {}) {
         throw new Error('Failed to get upload URL');
       }
 
-      const data = await response.json();
+      const data = await response.json() as UploadResponse;
       return {
         method: 'PUT',
         url: data.uploadURL,
-        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-Upload-Token': data.uploadToken,
+        },
       };
     },
     [],

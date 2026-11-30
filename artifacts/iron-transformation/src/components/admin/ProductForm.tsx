@@ -8,8 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, X } from "lucide-react";
-import { useCreateProduct, useUpdateProduct, type ProductInput } from "@workspace/api-client-react";
+import { Plus, X, Sparkles } from "lucide-react";
+import { generateProductDescriptionRequest, useCreateProduct, useUpdateProduct, type ProductInput } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@workspace/api-client-react";
 import { ImageUploadButton } from "./ImageUploadButton";
@@ -25,7 +25,35 @@ const STYLES = ["Modern", "Industrial", "Traditional", "Ornamental", "Rustic", "
 const MATERIALS = ["Wrought Iron", "Steel", "Aluminum", "Mixed Metal", "Cast Iron"];
 const FINISHES = ["Matte Black", "Powder Coat", "Rust Patina", "Galvanized", "Painted", "Brushed Steel"];
 
-const EMPTY: ProductInput = {
+const PRODUCT_OPTION_LABELS: Record<string, string> = {
+  Gates: "Portones",
+  Railings: "Barandales",
+  Furniture: "Muebles",
+  Decorative: "Decorativo",
+  Fencing: "Cercas",
+  Custom: "Personalizado",
+  Modern: "Moderno",
+  Industrial: "Industrial",
+  Traditional: "Tradicional",
+  Ornamental: "Ornamental",
+  Rustic: "Rústico",
+  Minimalist: "Minimalista",
+  "Wrought Iron": "Hierro forjado",
+  Steel: "Acero",
+  Aluminum: "Aluminio",
+  "Mixed Metal": "Metal mixto",
+  "Cast Iron": "Hierro fundido",
+  "Matte Black": "Negro mate",
+  "Powder Coat": "Pintura electrostática",
+  "Rust Patina": "Pátina de óxido",
+  Galvanized: "Galvanizado",
+  Painted: "Pintado",
+  "Brushed Steel": "Acero cepillado",
+};
+
+type ProductFormState = ProductInput & { sku: string };
+
+const EMPTY: ProductFormState = {
   name: "",
   category: "",
   style: "",
@@ -40,12 +68,27 @@ const EMPTY: ProductInput = {
   isActive: true,
   isFeatured: false,
   isShopItem: false,
+  isUpcoming: false,
+  pickupOnly: false,
+  inventoryQuantity: null,
   shippingPackageType: "",
   shippingWeightOz: null,
   shippingLengthIn: null,
   shippingWidthIn: null,
   shippingHeightIn: null,
   shippingNotes: "",
+  sku: "",
+  brand: "Iron Transformation",
+  gtin: "",
+  mpn: "",
+  identifierExists: false,
+  condition: "new",
+  availability: "in_stock",
+  googleProductCategory: "",
+  productType: "",
+  merchantShippingLabel: "",
+  descriptionEn: "",
+  descriptionEs: "",
 };
 
 export default function ProductForm({ open, onClose, product }: ProductFormProps) {
@@ -53,8 +96,8 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
 
-  const [form, setForm] = useState<ProductInput>(EMPTY);
-  const [errors, setErrors] = useState<Partial<Record<keyof ProductInput, string>>>({});
+  const [form, setForm] = useState<ProductFormState>(EMPTY);
+  const [errors, setErrors] = useState<Partial<Record<keyof ProductFormState, string>>>({});
 
   useEffect(() => {
     if (product) {
@@ -73,12 +116,27 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
         isActive: product.isActive,
         isFeatured: product.isFeatured,
         isShopItem: product.isShopItem,
+         isUpcoming: product.isUpcoming,
+        pickupOnly: product.pickupOnly,
+        inventoryQuantity: product.inventoryQuantity ?? null,
         shippingPackageType: product.shippingPackageType ?? "",
         shippingWeightOz: product.shippingWeightOz ?? null,
         shippingLengthIn: product.shippingLengthIn ?? null,
         shippingWidthIn: product.shippingWidthIn ?? null,
         shippingHeightIn: product.shippingHeightIn ?? null,
         shippingNotes: product.shippingNotes ?? "",
+        sku: product.sku ?? "",
+        brand: product.brand ?? "",
+        gtin: product.gtin ?? "",
+        mpn: product.mpn ?? "",
+        identifierExists: product.identifierExists,
+        condition: product.condition ?? "new",
+        availability: product.availability ?? "in_stock",
+        googleProductCategory: product.googleProductCategory ?? "",
+        productType: product.productType ?? "",
+        merchantShippingLabel: product.merchantShippingLabel ?? "",
+        descriptionEn: product.descriptionEn ?? "",
+        descriptionEs: product.descriptionEs ?? "",
       });
     } else {
       setForm(EMPTY);
@@ -88,25 +146,47 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
 
   const validate = (): boolean => {
     const e: typeof errors = {};
-    if (!form.name.trim()) e.name = "Name is required";
-    if (!form.category) e.category = "Category is required";
-    if (!form.style) e.style = "Style is required";
-    if (!form.material) e.material = "Material is required";
-    if (!form.finish) e.finish = "Finish is required";
+    if (!form.name.trim()) e.name = "El nombre es obligatorio";
+    if (!form.category) e.category = "La categoría es obligatoria";
+    if (!form.style) e.style = "El estilo es obligatorio";
+    const isSaleProduct = form.isShopItem && !form.isUpcoming;
+    if (isSaleProduct && !form.material) e.material = "El material es obligatorio";
+    if (isSaleProduct && !form.finish) e.finish = "El acabado es obligatorio";
+    if (isSaleProduct) {
+      if (!form.brand?.trim()) e.brand = "Marca requerida para artículos de tienda";
+      if (form.price == null || !Number.isFinite(form.price) || form.price <= 0) e.price = "Indica un precio válido para artículos de tienda";
+      if (!(form.imageUrls ?? []).some(Boolean)) e.imageUrls = "Se requiere al menos una imagen";
+      if (!form.descriptionEn?.trim()) e.descriptionEn = "Descripción en inglés requerida para artículos de tienda";
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
   const handleSave = () => {
     if (!validate()) return;
+    const productFields = { ...form };
+    Reflect.deleteProperty(productFields, "sku");
     const payload: ProductInput = {
-      ...form,
+      ...productFields,
       imageUrls: (form.imageUrls ?? []).filter(Boolean),
+      isShopItem: form.isShopItem || form.isUpcoming,
+      price: form.isUpcoming ? null : form.price,
+      pricePerFt: form.isUpcoming ? null : form.pricePerFt,
+      inventoryQuantity: form.isUpcoming ? 0 : form.inventoryQuantity,
+      pickupOnly: form.isUpcoming ? false : form.pickupOnly,
       description: form.description || null,
       specs: form.specs || null,
+      brand: form.brand || null,
+      gtin: form.gtin || null,
+      mpn: form.mpn || null,
+      googleProductCategory: form.googleProductCategory || null,
+      productType: form.productType || null,
+      merchantShippingLabel: form.merchantShippingLabel || null,
+      descriptionEn: form.descriptionEn || null,
+      descriptionEs: form.descriptionEs || null,
     };
     const onSuccess = () => {
-      toast({ title: product ? "Product updated" : "Product created", description: form.name });
+      toast({ title: product ? "Producto actualizado" : "Producto creado", description: form.name });
       onClose();
     };
     const onError = (err: Error) => {
@@ -128,27 +208,61 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
   const removeImg = (i: number) =>
     setForm(f => ({ ...f, imageUrls: (f.imageUrls ?? []).filter((_, idx) => idx !== i) }));
 
+  const generateDescription = async (language: "en" | "es") => {
+    if (!product) {
+      toast({ title: "Guarda primero la pieza", description: "La IA necesita una pieza guardada para generar el texto.", variant: "destructive" });
+      return;
+    }
+    try {
+      const result = await generateProductDescriptionRequest(product.id, language);
+      setForm(f => ({ ...f, [language === "en" ? "descriptionEn" : "descriptionEs"]: result.text }));
+      toast({ title: "Descripción generada", description: language === "en" ? "Inglés listo para revisar." : "Español listo para revisar." });
+    } catch (error) {
+      toast({ title: "No se pudo generar", description: error instanceof Error ? error.message : "Revisa la configuración de IA.", variant: "destructive" });
+    }
+  };
+
   const isPending = createProduct.isPending || updateProduct.isPending;
+  const storeMode = form.isUpcoming ? "upcoming" : form.isShopItem ? "sale" : "catalog";
+  const setStoreMode = (mode: string) => {
+    setForm(current => {
+      if (mode === "upcoming") {
+        return {
+          ...current,
+          isShopItem: true,
+          isUpcoming: true,
+          price: null,
+          pricePerFt: null,
+          inventoryQuantity: null,
+          pickupOnly: false,
+        };
+      }
+      if (mode === "sale") {
+        return { ...current, isShopItem: true, isUpcoming: false };
+      }
+      return { ...current, isShopItem: false, isUpcoming: false };
+    });
+  };
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto rounded-none border-l border-border bg-background">
         <SheetHeader className="border-b border-border pb-4 mb-6">
           <SheetTitle className="font-display font-bold uppercase tracking-tight text-xl">
-            {product ? "Edit Product" : "Add Product"}
+             {product ? "Editar producto" : "Agregar producto"}
           </SheetTitle>
         </SheetHeader>
 
         <div className="space-y-6 px-1">
           {/* Name */}
           <div className="space-y-2">
-            <Label htmlFor="name" className="uppercase tracking-widest text-xs font-bold">Name *</Label>
+            <Label htmlFor="name" className="uppercase tracking-widest text-xs font-bold">Nombre *</Label>
             <Input
               id="name"
               value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
               className="rounded-none border-border"
-              placeholder="e.g. Custom Steel Gate"
+               placeholder="Ej.: portón de acero personalizado"
             />
             {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
           </div>
@@ -156,53 +270,66 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
           {/* Category / Style */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Category *</Label>
+              <Label className="uppercase tracking-widest text-xs font-bold">Categoría *</Label>
               <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
                 <SelectTrigger className="rounded-none border-border">
-                  <SelectValue placeholder="Select category" />
+                  <SelectValue placeholder="Selecciona una categoría" />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  {CATEGORIES.map(c => <SelectItem key={c} value={c}>{PRODUCT_OPTION_LABELS[c] ?? c}</SelectItem>)}
                 </SelectContent>
               </Select>
               {errors.category && <p className="text-xs text-destructive">{errors.category}</p>}
             </div>
             <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Style *</Label>
+              <Label className="uppercase tracking-widest text-xs font-bold">Estilo *</Label>
               <Select value={form.style} onValueChange={v => setForm(f => ({ ...f, style: v }))}>
                 <SelectTrigger className="rounded-none border-border">
-                  <SelectValue placeholder="Select style" />
+                  <SelectValue placeholder="Selecciona un estilo" />
                 </SelectTrigger>
                 <SelectContent>
-                  {STYLES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {STYLES.map(s => <SelectItem key={s} value={s}>{PRODUCT_OPTION_LABELS[s] ?? s}</SelectItem>)}
                 </SelectContent>
               </Select>
               {errors.style && <p className="text-xs text-destructive">{errors.style}</p>}
             </div>
+             {!form.isUpcoming && <div className="space-y-2">
+              <Label className="uppercase tracking-widest text-xs font-bold">Cantidad disponible</Label>
+              <Input
+                type="number"
+                min="0"
+                step="1"
+                value={form.inventoryQuantity ?? ""}
+                onChange={e => setForm(f => ({ ...f, inventoryQuantity: e.target.value ? parseInt(e.target.value, 10) : null }))}
+                className="rounded-none border-border"
+                placeholder="Déjalo vacío si no se controla por unidades"
+              />
+              <p className="text-[11px] text-muted-foreground">El borrador puede quedarse vacío hasta contar las piezas terminadas.</p>
+            </div>}
           </div>
 
           {/* Material / Finish */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Material *</Label>
+               <Label className="uppercase tracking-widest text-xs font-bold">Material{!form.isUpcoming ? " *" : ""}</Label>
               <Select value={form.material} onValueChange={v => setForm(f => ({ ...f, material: v }))}>
                 <SelectTrigger className="rounded-none border-border">
-                  <SelectValue placeholder="Select material" />
+                  <SelectValue placeholder="Selecciona un material" />
                 </SelectTrigger>
                 <SelectContent>
-                  {MATERIALS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                  {MATERIALS.map(m => <SelectItem key={m} value={m}>{PRODUCT_OPTION_LABELS[m] ?? m}</SelectItem>)}
                 </SelectContent>
               </Select>
               {errors.material && <p className="text-xs text-destructive">{errors.material}</p>}
             </div>
             <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Finish *</Label>
+               <Label className="uppercase tracking-widest text-xs font-bold">Acabado{!form.isUpcoming ? " *" : ""}</Label>
               <Select value={form.finish} onValueChange={v => setForm(f => ({ ...f, finish: v }))}>
                 <SelectTrigger className="rounded-none border-border">
-                  <SelectValue placeholder="Select finish" />
+                  <SelectValue placeholder="Selecciona un acabado" />
                 </SelectTrigger>
                 <SelectContent>
-                  {FINISHES.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                  {FINISHES.map(f => <SelectItem key={f} value={f}>{PRODUCT_OPTION_LABELS[f] ?? f}</SelectItem>)}
                 </SelectContent>
               </Select>
               {errors.finish && <p className="text-xs text-destructive">{errors.finish}</p>}
@@ -211,53 +338,111 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
 
           {/* Description */}
           <div className="space-y-2">
-            <Label className="uppercase tracking-widest text-xs font-bold">Description</Label>
+            <Label className="uppercase tracking-widest text-xs font-bold">Descripción</Label>
             <Textarea
               value={form.description ?? ""}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               className="rounded-none border-border min-h-[100px]"
-              placeholder="Describe the product..."
+               placeholder="Describe el producto..."
             />
           </div>
 
-          {/* Pricing */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Fixed Price ($)</Label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.price ?? ""}
-                onChange={e => setForm(f => ({ ...f, price: e.target.value ? parseFloat(e.target.value) : null }))}
-                className="rounded-none border-border"
-                placeholder="Leave blank for quote"
-              />
+           <div className="space-y-4 border border-primary/30 bg-primary/5 p-4">
+            <p className="text-xs uppercase tracking-widest font-bold text-primary">Google Merchant Center</p>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="uppercase tracking-widest text-xs font-bold">SKU de catálogo · automático</Label>
+                <Input
+                  value={form.sku}
+                  readOnly
+                  placeholder="Se asignará al guardar"
+                  className="rounded-none border-border"
+                  data-testid="input-product-generated-sku"
+                />
+                <p className="text-xs text-muted-foreground">El sistema asigna el siguiente código disponible; no se modifica el SKU aquí.</p>
+              </div>
+              {([
+                ["brand", "Marca *", "Iron Transformation"],
+                ["gtin", "GTIN", "No inventes códigos"],
+                ["mpn", "MPN", "Número de fabricante"],
+                ["googleProductCategory", "Categoría Google", "Ej.: Home & Garden"],
+                ["productType", "Tipo de producto", "Ej.: Decorative ironwork"],
+                ["merchantShippingLabel", "Etiqueta de envío", "Opcional"],
+              ] as const).map(([key, label, placeholder]) => (
+                <div className="space-y-2" key={key}>
+                  <Label className="uppercase tracking-widest text-xs font-bold">{label}</Label>
+                  <Input value={(form[key] as string) ?? ""} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} placeholder={placeholder} className="rounded-none border-border" />
+                  {errors[key] && <p className="text-xs text-destructive">{errors[key]}</p>}
+                </div>
+              ))}
             </div>
-            <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Price per Ft ($)</Label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.pricePerFt ?? ""}
-                onChange={e => setForm(f => ({ ...f, pricePerFt: e.target.value ? parseFloat(e.target.value) : null }))}
-                className="rounded-none border-border"
-                placeholder="e.g. 45"
-              />
+            <div className="grid grid-cols-2 gap-4">
+              {([
+                ["condition", "Condición", ["new", "refurbished", "used"]],
+                ["availability", "Disponibilidad", ["in_stock", "out_of_stock", "preorder"]],
+              ] as const).map(([key, label, options]) => (
+                <div className="space-y-2" key={key}><Label className="uppercase tracking-widest text-xs font-bold">{label}</Label>
+                  <Select value={form[key] as string} onValueChange={v => setForm(f => ({ ...f, [key]: v }))}><SelectTrigger className="rounded-none border-border"><SelectValue /></SelectTrigger><SelectContent>{options.map(v => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select>
+                </div>
+              ))}
             </div>
+            <div className="flex items-center gap-3"><Checkbox checked={!!form.identifierExists} onCheckedChange={v => setForm(f => ({ ...f, identifierExists: !!v }))} /><Label>identifier_exists (el producto tiene GTIN/MPN)</Label></div>
+             {form.isShopItem && !form.isUpcoming && <p className="text-xs text-muted-foreground">Estado: {[
+              !form.brand?.trim() && "marca",
+              form.price == null && "precio",
+              !(form.imageUrls ?? []).some(Boolean) && "imagen",
+              !form.descriptionEn?.trim() && "descripción inglesa",
+            ].filter(Boolean).length ? `Faltan ${[
+              !form.brand?.trim() && "marca", form.price == null && "precio",
+              !(form.imageUrls ?? []).some(Boolean) && "imagen", !form.descriptionEn?.trim() && "descripción inglesa",
+            ].filter(Boolean).join(", ")}.` : "Campos base completos; los identificadores GTIN/MPN siguen siendo opcionales."}</p>}
           </div>
+
+           <div className="grid grid-cols-2 gap-4">
+             <div className="space-y-2"><Label>Descripción en inglés{form.isUpcoming ? "" : " *"}</Label><Textarea value={form.descriptionEn ?? ""} onChange={e => setForm(f => ({ ...f, descriptionEn: e.target.value }))} /></div>
+            <div className="space-y-2"><Label>Descripción en español</Label><Textarea value={form.descriptionEs ?? ""} onChange={e => setForm(f => ({ ...f, descriptionEs: e.target.value }))} /></div>
+          </div>
+
+          {/* Pricing */}
+           {!form.isUpcoming && (
+             <div className="grid grid-cols-2 gap-4">
+               <div className="space-y-2">
+                 <Label className="uppercase tracking-widest text-xs font-bold">Precio fijo ($)</Label>
+                 <Input
+                   type="number"
+                   min="0"
+                   step="0.01"
+                   value={form.price ?? ""}
+                   onChange={e => setForm(f => ({ ...f, price: e.target.value ? parseFloat(e.target.value) : null }))}
+                   className="rounded-none border-border"
+                   placeholder="Déjalo en blanco para cotización"
+                 />
+               </div>
+               <div className="space-y-2">
+                 <Label className="uppercase tracking-widest text-xs font-bold">Precio por pie ($)</Label>
+                 <Input
+                   type="number"
+                   min="0"
+                   step="0.01"
+                   value={form.pricePerFt ?? ""}
+                   onChange={e => setForm(f => ({ ...f, pricePerFt: e.target.value ? parseFloat(e.target.value) : null }))}
+                   className="rounded-none border-border"
+                   placeholder="Ej.: 45"
+                 />
+               </div>
+            </div>
+           )}
 
           {/* Image URLs */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <Label className="uppercase tracking-widest text-xs font-bold">Images</Label>
+               <Label className="uppercase tracking-widest text-xs font-bold">Imágenes</Label>
               <button
                 type="button"
                 onClick={addImg}
                 className="flex items-center gap-1 text-xs text-primary uppercase tracking-widest font-bold hover:underline"
               >
-                <Plus className="w-3 h-3" /> Add URL
+                 <Plus className="w-3 h-3" /> Agregar URL
               </button>
             </div>
             {(form.imageUrls ?? [""]).map((url, i) => (
@@ -267,7 +452,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
                   value={url}
                   onChange={e => setImg(i, e.target.value)}
                   className="rounded-none border-border flex-1"
-                  placeholder="https://... or upload above"
+                   placeholder="https://... o sube arriba"
                 />
                 {(form.imageUrls ?? []).length > 1 && (
                   <button type="button" onClick={() => removeImg(i)} className="p-2 text-muted-foreground hover:text-destructive">
@@ -280,49 +465,67 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
 
           {/* Specs */}
           <div className="space-y-2">
-            <Label className="uppercase tracking-widest text-xs font-bold">Specs / Tech Details</Label>
+            <Label className="uppercase tracking-widest text-xs font-bold">Especificaciones / detalles técnicos</Label>
             <Textarea
               value={form.specs ?? ""}
               onChange={e => setForm(f => ({ ...f, specs: e.target.value }))}
               className="rounded-none border-border"
-              placeholder="Dimensions, gauge, load rating..."
+               placeholder="Dimensiones, calibre, capacidad de carga..."
             />
           </div>
 
+          {/* AI descriptions */}
+          <div className="space-y-3 border border-border p-4">
+            <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest">Descripción comercial</p><p className="mt-1 text-[11px] text-muted-foreground">La IA usa los datos técnicos guardados; revisa el resultado antes de publicar.</p></div><Sparkles className="h-4 w-4 text-primary" /></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2"><div className="flex items-center justify-between"><Label className="text-xs">English</Label><Button type="button" variant="outline" onClick={() => generateDescription("en")} className="h-7 rounded-none px-2 text-[10px] uppercase tracking-widest">Generar EN</Button></div><Textarea value={form.descriptionEn ?? ""} onChange={e => setForm(f => ({ ...f, descriptionEn: e.target.value }))} className="rounded-none border-border" /></div>
+              <div className="space-y-2"><div className="flex items-center justify-between"><Label className="text-xs">Español</Label><Button type="button" variant="outline" onClick={() => generateDescription("es")} className="h-7 rounded-none px-2 text-[10px] uppercase tracking-widest">Generar ES</Button></div><Textarea value={form.descriptionEs ?? ""} onChange={e => setForm(f => ({ ...f, descriptionEs: e.target.value }))} className="rounded-none border-border" /></div>
+            </div>
+          </div>
+
           {/* Shop logistics */}
-          {form.isShopItem && (
+           {form.isShopItem && !form.isUpcoming && form.pickupOnly && (
+            <div className="border border-primary/30 bg-primary/5 p-4">
+              <p className="text-xs uppercase tracking-widest font-bold text-primary">Recogida en taller</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Este artículo no pedirá dirección de entrega ni calculará envío. El cliente pagará online y coordinará la recogida.
+              </p>
+            </div>
+          )}
+
+           {form.isShopItem && !form.isUpcoming && !form.pickupOnly && (
             <div className="space-y-4 border border-primary/30 bg-primary/5 p-4">
               <div>
-                <p className="text-xs uppercase tracking-widest font-bold text-primary">Shipping & Packaging</p>
+                 <p className="text-xs uppercase tracking-widest font-bold text-primary">Envío y embalaje</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Defaults used by the team when preparing this store item for shipment.
+                   Valores predeterminados que usa el equipo al preparar este producto para envío.
                 </p>
               </div>
               <div className="space-y-2">
-                <Label className="uppercase tracking-widest text-xs font-bold">Package type</Label>
+                 <Label className="uppercase tracking-widest text-xs font-bold">Tipo de paquete</Label>
                 <Select
                   value={form.shippingPackageType || "none"}
                   onValueChange={v => setForm(f => ({ ...f, shippingPackageType: v === "none" ? "" : v }))}
                 >
                   <SelectTrigger className="rounded-none border-border">
-                    <SelectValue placeholder="Select package type" />
+                     <SelectValue placeholder="Selecciona el tipo de paquete" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Not specified</SelectItem>
-                    <SelectItem value="mailer">Padded mailer</SelectItem>
-                    <SelectItem value="small-box">Small box</SelectItem>
-                    <SelectItem value="medium-box">Medium box</SelectItem>
-                    <SelectItem value="large-box">Large box</SelectItem>
-                    <SelectItem value="custom-box">Custom box / crate</SelectItem>
+                     <SelectItem value="none">No especificado</SelectItem>
+                     <SelectItem value="mailer">Sobre acolchado</SelectItem>
+                     <SelectItem value="small-box">Caja pequeña</SelectItem>
+                     <SelectItem value="medium-box">Caja mediana</SelectItem>
+                     <SelectItem value="large-box">Caja grande</SelectItem>
+                     <SelectItem value="custom-box">Caja / cajón personalizado</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 {([
-                  ["shippingWeightOz", "Packed weight (oz)", "e.g. 40"],
-                  ["shippingLengthIn", "Length (in)", "e.g. 12"],
-                  ["shippingWidthIn", "Width (in)", "e.g. 8"],
-                  ["shippingHeightIn", "Height (in)", "e.g. 6"],
+                   ["shippingWeightOz", "Peso embalado (oz)", "Ej.: 40"],
+                   ["shippingLengthIn", "Largo (in)", "Ej.: 12"],
+                   ["shippingWidthIn", "Ancho (in)", "Ej.: 8"],
+                   ["shippingHeightIn", "Alto (in)", "Ej.: 6"],
                 ] as const).map(([key, label, placeholder]) => (
                   <div className="space-y-2" key={key}>
                     <Label className="uppercase tracking-widest text-xs font-bold">{label}</Label>
@@ -339,44 +542,62 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
                 ))}
               </div>
               <div className="space-y-2">
-                <Label className="uppercase tracking-widest text-xs font-bold">Packing notes</Label>
+                 <Label className="uppercase tracking-widest text-xs font-bold">Notas de embalaje</Label>
                 <Textarea
                   value={form.shippingNotes ?? ""}
                   onChange={e => setForm(f => ({ ...f, shippingNotes: e.target.value }))}
                   className="rounded-none border-border"
-                  placeholder="Fragile, hardware included, protect corners..."
+                   placeholder="Frágil, incluye herrajes, proteger esquinas..."
                 />
               </div>
             </div>
           )}
 
           {/* Flags */}
-          <div className="space-y-3 border border-border p-4">
-            <p className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-2">Visibility & Flags</p>
-            {[
-              { key: "isActive" as const, label: "Active (visible on site)" },
-              { key: "isFeatured" as const, label: "Featured on homepage" },
-              { key: "isShopItem" as const, label: "Shop item (can be added to cart)" },
-              { key: "isCustom" as const, label: "Custom / quote-only" },
-            ].map(({ key, label }) => (
-              <div key={key} className="flex items-center gap-3">
-                <Checkbox
-                  id={key}
-                  checked={!!form[key]}
-                  onCheckedChange={v => setForm(f => ({ ...f, [key]: !!v }))}
-                />
-                <Label htmlFor={key} className="text-sm cursor-pointer">{label}</Label>
+           <div className="space-y-4 border border-border p-4">
+              <p className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-2">Visibilidad e indicadores</p>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Modo de tienda</Label>
+                <Select value={storeMode} onValueChange={setStoreMode}>
+                  <SelectTrigger className="rounded-none border-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="catalog">No publicar en tienda</SelectItem>
+                    <SelectItem value="sale">Para la venta / For sale</SelectItem>
+                    <SelectItem value="upcoming">Próximamente / Coming soon</SelectItem>
+                  </SelectContent>
+                </Select>
+                {form.isUpcoming && (
+                  <p className="text-xs text-muted-foreground">
+                    Se mostrará en la tienda como Próximamente / Coming soon, sin precio, inventario ni compra.
+                  </p>
+                )}
               </div>
-            ))}
+             {[
+                { key: "isActive" as const, label: "Publicado (visible en el sitio)" },
+                { key: "isFeatured" as const, label: "Destacado en la página principal" },
+                { key: "pickupOnly" as const, label: "Solo recogida en el taller (sin envío)" },
+                { key: "isCustom" as const, label: "Personalizado / solo cotización" },
+             ].map(({ key, label }) => (
+               <div key={key} className={`flex items-center gap-3 ${key === "pickupOnly" && (form.isUpcoming || !form.isShopItem) ? "hidden" : ""}`}>
+                 <Checkbox
+                   id={key}
+                   checked={!!form[key]}
+                   onCheckedChange={v => setForm(f => ({ ...f, [key]: !!v }))}
+                 />
+                 <Label htmlFor={key} className="text-sm cursor-pointer">{label}</Label>
+               </div>
+             ))}
           </div>
         </div>
 
         <SheetFooter className="mt-8 border-t border-border pt-4 gap-3">
           <Button variant="outline" onClick={onClose} className="rounded-none uppercase tracking-widest text-xs" disabled={isPending}>
-            Cancel
+             Cancelar
           </Button>
           <Button onClick={handleSave} disabled={isPending} className="rounded-none uppercase tracking-widest text-xs font-bold">
-            {isPending ? "Saving..." : product ? "Save Changes" : "Create Product"}
+             {isPending ? "Guardando..." : product ? "Guardar cambios" : "Crear producto"}
           </Button>
         </SheetFooter>
       </SheetContent>

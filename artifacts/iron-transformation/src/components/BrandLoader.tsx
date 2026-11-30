@@ -1,29 +1,32 @@
 import { useEffect, useState } from "react";
-
-const logoPath = "/logo.png";
+import { resolveBrandAssetUrl, useBrandSettings } from "@/context/BrandSettingsContext";
 
 export default function BrandLoader() {
+  const brand = useBrandSettings();
   const [visible, setVisible] = useState(true);
   const [exiting, setExiting] = useState(false);
+  const isAppointmentRoute = typeof window !== "undefined"
+    && (window.location.pathname === "/book" || window.location.pathname.startsWith("/schedule/"));
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const exitTimer = window.setTimeout(() => setExiting(true), reducedMotion ? 250 : 850);
-    const hideTimer = window.setTimeout(() => setVisible(false), reducedMotion ? 400 : 1250);
+    const exitTimer = window.setTimeout(() => setExiting(true), reducedMotion ? 50 : 450);
+    const hideTimer = window.setTimeout(() => setVisible(false), reducedMotion ? 100 : 700);
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(hideTimer);
     };
   }, []);
 
+  if (isAppointmentRoute) return null;
   if (!visible) return null;
 
   return (
     <div
-      className={`brand-loader fixed inset-0 z-[100] flex items-center justify-center bg-[#faf7f2] ${
+      className={`brand-loader pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-[#faf7f2] ${
         exiting ? "brand-loader--exit" : ""
       }`}
-      aria-label="Loading Iron Transformation"
+      aria-label={`Loading ${brand.siteName}`}
       role="status"
     >
       <div className="brand-loader__grid absolute inset-0 opacity-30" aria-hidden="true" />
@@ -32,7 +35,7 @@ export default function BrandLoader() {
         <div className="brand-loader__bracket absolute -inset-5 border border-primary/25" aria-hidden="true" />
         <div className="brand-loader__bracket brand-loader__bracket--inner absolute -inset-2 border border-primary/45" aria-hidden="true" />
         <div className="relative px-5 py-3">
-          <img src={logoPath} alt="Iron Transformation" className="h-16 w-auto object-contain sm:h-20" />
+          <img src={resolveBrandAssetUrl(brand.publicLogoUrl)} alt={brand.siteName} className="h-16 w-auto object-contain sm:h-20" />
         </div>
         <div className="mt-9 w-full">
           <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.28em] text-primary">

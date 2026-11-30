@@ -1,12 +1,14 @@
-import { pgTable, text, serial, timestamp, real, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, real, jsonb, uniqueIndex, integer } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const ordersTable = pgTable("orders", {
   id: serial("id").primaryKey(),
+  orderNumber: text("order_number").notNull(),
+  quoteId: integer("quote_id"),
   customerName: text("customer_name").notNull(),
-  customerEmail: text("customer_email").notNull(),
+  customerEmail: text("customer_email"),
   customerPhone: text("customer_phone"),
   address: text("address"),
   city: text("city"),
@@ -22,6 +24,7 @@ export const ordersTable = pgTable("orders", {
   paymentStatus: text("payment_status").notNull().default("pending"),
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   orderType: text("order_type").notNull().default("project"),
+  fulfillmentMethod: text("fulfillment_method").notNull().default("shipping"),
   items: jsonb("items").$type<Array<{
     productId?: number;
     name: string;
@@ -43,6 +46,9 @@ export const ordersTable = pgTable("orders", {
   shippingNotes: text("shipping_notes"),
   shippedAt: timestamp("shipped_at", { withTimezone: true }),
   deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  pickupReadyAt: timestamp("pickup_ready_at", { withTimezone: true }),
+  pickupExpiresAt: timestamp("pickup_expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => ({
@@ -52,6 +58,10 @@ export const ordersTable = pgTable("orders", {
   stripePaymentIntentUnique: uniqueIndex("orders_stripe_payment_intent_id_unique")
     .on(table.stripePaymentIntentId)
     .where(sql`${table.stripePaymentIntentId} IS NOT NULL`),
+  orderNumberUnique: uniqueIndex("orders_order_number_unique").on(table.orderNumber),
+  quoteIdUnique: uniqueIndex("orders_quote_id_unique")
+    .on(table.quoteId)
+    .where(sql`${table.quoteId} IS NOT NULL`),
 }));
 
 export const insertOrderSchema = createInsertSchema(ordersTable).omit({ id: true, createdAt: true, updatedAt: true });

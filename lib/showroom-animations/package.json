@@ -1,0 +1,9 @@
+{
+  "name": "@workspace/showroom-animations",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "node --experimental-strip-types --test tests/*.test.ts" },
+  "dependencies": { "zod": "catalog:" }
+}

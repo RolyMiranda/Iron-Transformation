@@ -7,6 +7,7 @@ export const heroSlidesTable = pgTable("hero_slides", {
   sloganEn: text("slogan_en").notNull(),
   sloganEs: text("slogan_es").notNull(),
   imageUrl: text("image_url").notNull(),
+  mediaType: text("media_type").notNull().default("image"),
   sortOrder: integer("sort_order").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

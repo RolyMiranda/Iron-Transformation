@@ -1,6 +1,150 @@
-@import 'tailwindcss';
-@import 'tw-animate-css';
-@plugin "@tailwindcss/typography";
+@import "@workspace/iron-transformation-design-system/styles.css";
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/home-instrument-serif-regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/home-instrument-serif-italic.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/home-plus-jakarta-regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/home-plus-jakarta-medium.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/home-plus-jakarta-semibold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/home-plus-jakarta-bold.ttf") format("truetype");
+}
+
+main.public-layout-main {
+  padding-top: 7rem;
+}
+
+main.public-layout-main:has(> .page-transition > :is(
+  [class~="pt-16"],
+  [class~="py-16"],
+  main > :is(section, header)[class~="pt-16"],
+  main > :is(section, header)[class~="py-16"]
+)) {
+  padding-top: 3rem;
+}
+
+main.public-layout-main:has(> .page-transition > :is(
+  [class~="pt-20"],
+  [class~="py-20"],
+  main > :is(section, header)[class~="pt-20"],
+  main > :is(section, header)[class~="py-20"]
+)) {
+  padding-top: 2rem;
+}
+
+main.public-layout-main:has(> .page-transition > :is(
+  [class~="pt-24"],
+  [class~="py-24"],
+  main > :is(section, header)[class~="pt-24"],
+  main > :is(section, header)[class~="py-24"]
+)) {
+  padding-top: 1rem;
+}
+
+main.public-layout-main:has(> .page-transition > :is(
+  [class~="pt-28"],
+  [class~="py-28"],
+  [class~="pt-32"],
+  [class~="py-32"],
+  [class~="pt-36"],
+  [class~="py-36"],
+  [class~="pt-40"],
+  [class~="py-40"],
+  [class~="pt-44"],
+  [class~="py-44"],
+  main > :is(section, header)[class~="pt-28"],
+  main > :is(section, header)[class~="py-28"],
+  main > :is(section, header)[class~="pt-32"],
+  main > :is(section, header)[class~="py-32"],
+  main > :is(section, header)[class~="pt-36"],
+  main > :is(section, header)[class~="py-36"],
+  main > :is(section, header)[class~="pt-40"],
+  main > :is(section, header)[class~="py-40"],
+  main > :is(section, header)[class~="pt-44"],
+  main > :is(section, header)[class~="py-44"]
+)) {
+  padding-top: 0;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+
+/* Portfolio editor surfaces: a quiet, high-contrast workspace inside the
+   warm public brand palette. */
+.portfolio-editor-scroll {
+  scrollbar-color: hsl(32 8% 55% / .45) transparent;
+  scrollbar-width: thin;
+}
+
+.portfolio-editor-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.portfolio-editor-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.portfolio-editor-scroll::-webkit-scrollbar-thumb {
+  background: hsl(32 8% 55% / .45);
+}
+
+.portfolio-preview-frame {
+  background:
+    linear-gradient(135deg, hsl(39 44% 96%) 0%, hsl(37 36% 93%) 52%, hsl(37 30% 88%) 100%);
+}
+
+.portfolio-image-tile {
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.portfolio-image-tile:hover {
+  transform: translateY(-2px);
+}
 
 .iron-map-marker {
   background: transparent;
@@ -49,6 +193,67 @@
   text-decoration: underline;
 }
 
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .pickup-ticket,
+  .pickup-ticket * {
+    visibility: visible !important;
+  }
+
+  .pickup-ticket {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-shadow: none !important;
+  }
+
+  .pickup-ticket .no-print {
+    display: none !important;
+  }
+
+  #quote-report-print,
+  #quote-report-print * {
+    visibility: visible !important;
+  }
+
+  #quote-report-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  #quote-report-controls {
+    display: none !important;
+  }
+
+  .quote-report-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: collapse !important;
+  }
+
+  .quote-report-table thead {
+    display: table-header-group;
+  }
+
+  .quote-report-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -88,6 +293,7 @@
 
   --font-sans: var(--app-font-sans);
   --font-display: var(--app-font-display);
+  --font-mono: var(--app-font-mono);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -164,13 +370,246 @@
   --ring: 40 46% 58%;
 
   /* ── Typography ───────────────────────────────────────────────────────── */
-  /* Body: Inter — máxima legibilidad */
-  --app-font-sans: 'Inter', sans-serif;
-  /* Display / headings: Playfair Display — herencia, artesanía, permanencia */
-  --app-font-display: 'Playfair Display', Georgia, serif;
+  /* Body: Plus Jakarta Sans — clear, warm, architectural */
+  --app-font-sans: 'Plus Jakarta Sans', sans-serif;
+  /* Display: Instrument Serif — editorial, tactile, unmistakable */
+  --app-font-display: 'Instrument Serif', Georgia, serif;
+  /* Technical: Space Mono — operational metadata and counts */
+  --app-font-mono: 'Space Mono', Menlo, monospace;
 
   /* Sharp corners — editorial, premium */
   --radius: 0;
+}
+
+/* Public brand layer: gates are the studio's signature, not another tile. */
+.gate-signature {
+  position: relative;
+  isolation: isolate;
+}
+
+.gate-signature::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(115deg, hsl(40 46% 58% / .16), transparent 42%);
+  content: "";
+  pointer-events: none;
+}
+
+.gate-signature__line {
+  transform-origin: left;
+  transition: transform 360ms cubic-bezier(.2,.75,.25,1);
+}
+
+.gate-signature:hover .gate-signature__line {
+  transform: scaleX(1.2);
+}
+
+.public-nav-gate {
+  box-shadow: inset 0 -2px 0 hsl(var(--primary));
+}
+
+.image-lift {
+  transition: transform 700ms cubic-bezier(.2,.75,.25,1);
+}
+
+.image-lift:hover {
+  transform: scale(1.025);
+}
+
+/* ── Admin workspace contrast ────────────────────────────────────────────────
+   Same warm iron palette, with stronger surface separation so operational
+   controls remain legible on long sessions and small screens. */
+.admin-shell {
+  --background: 38 24% 89%;
+  --foreground: 40 6% 14%;
+  --border: 36 25% 70%;
+  --card: 39 44% 96%;
+  --card-foreground: 40 6% 14%;
+  --card-border: 36 25% 70%;
+  --popover: 39 44% 96%;
+  --popover-foreground: 40 6% 14%;
+  --popover-border: 36 25% 70%;
+  --primary: 38 57% 50%;
+  --primary-foreground: 40 6% 10%;
+  --secondary: 37 34% 82%;
+  --secondary-foreground: 40 6% 14%;
+  --muted: 37 28% 84%;
+  --muted-foreground: 32 13% 32%;
+  --accent: 38 60% 72%;
+  --accent-foreground: 40 6% 14%;
+  --input: 36 25% 70%;
+  --ring: 38 57% 50%;
+}
+
+.admin-shell {
+  background-color: hsl(var(--sidebar));
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / .42);
+}
+
+.admin-shell-topbar {
+  background-color: hsl(var(--sidebar));
+  border-bottom: 0;
+}
+
+.admin-shell-topbar-inner {
+  position: relative;
+  width: calc(100% - 1rem);
+  border: 1px solid hsl(var(--border));
+  border-top: 0;
+  border-radius: 0 0 1.5rem 1.5rem;
+  background-color: hsl(var(--card));
+  box-shadow: 0 0 0 1px hsl(var(--primary) / .16);
+}
+
+.admin-shell-crumbbar {
+  inset-inline: 1rem;
+  border: 1px solid hsl(var(--border));
+  border-top: 0;
+  border-radius: 0 0 1.25rem 1.25rem;
+  background-color: hsl(var(--card) / .96);
+}
+
+.admin-shell-workspace {
+  margin: 0 .5rem .75rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.5rem;
+  background-color: hsl(var(--background));
+  box-shadow: 0 1rem 2.5rem hsl(var(--sidebar) / .12);
+}
+
+.admin-shell-frame {
+  padding: .5rem;
+  border-radius: 1.75rem;
+  background-color: hsl(var(--card) / .56);
+}
+
+.admin-shell-pill-nav {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.25rem;
+  background-color: hsl(var(--card));
+}
+
+.admin-shell-pill-nav::before {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 1.5rem;
+  left: 1.5rem;
+  height: 1px;
+  background-color: hsl(var(--border));
+  content: "";
+  pointer-events: none;
+}
+
+.admin-shell-pill-nav a {
+  position: relative;
+  z-index: 1;
+  border-radius: 9999px;
+  background-color: hsl(var(--card));
+}
+
+.admin-shell-pill-nav a[aria-current="page"] {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.admin-route-surface {
+  margin-top: .5rem;
+  border: 1px solid hsl(var(--border) / .72);
+  border-radius: 1.5rem;
+  background-color: hsl(var(--card) / .72);
+}
+
+@media (min-width: 640px) {
+  .admin-shell-topbar-inner {
+    width: calc(100% - 2rem);
+    border-radius: 0 0 1.75rem 1.75rem;
+  }
+
+  .admin-shell-workspace {
+    margin: 0 1rem 1rem;
+    border-radius: 2.25rem;
+  }
+
+  .admin-shell-frame {
+    padding: .75rem;
+    border-radius: 2rem;
+  }
+
+  .admin-shell-pill-nav {
+    border-radius: 1.5rem;
+  }
+
+  .admin-route-surface {
+    margin-top: .75rem;
+    border-radius: 1.75rem;
+  }
+}
+
+.admin-shell input,
+.admin-shell textarea,
+.admin-shell select {
+  color-scheme: light;
+}
+
+.admin-dashboard > section:first-child {
+  border-color: hsl(36 25% 70% / .55);
+  background: hsl(39 44% 96% / .62);
+}
+
+.admin-dashboard > section:first-child h1 {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 500;
+  letter-spacing: -.07em;
+  line-height: .98;
+  text-transform: none;
+}
+
+.admin-dashboard [data-testid="card-next-action"] {
+  border-color: hsl(12 44% 55% / .34);
+  background: hsl(20 68% 93% / .9);
+}
+
+.admin-dashboard [data-testid="card-next-action"] h2 {
+  font-size: 1.4rem;
+  font-weight: 500;
+  letter-spacing: -.05em;
+}
+
+.admin-dashboard [data-testid^="card-dashboard-stat-"] {
+  border-top: 2px solid hsl(40 6% 14%);
+  border-bottom: 0;
+  background: hsl(39 44% 96% / .6);
+}
+
+.admin-dashboard [data-testid^="card-dashboard-stat-"]:nth-child(2) {
+  border-top-color: hsl(40 46% 58%);
+}
+
+.admin-dashboard [data-testid^="card-dashboard-stat-"]:nth-child(3) {
+  border-top-color: hsl(12 44% 55%);
+}
+
+.admin-dashboard [data-testid^="card-dashboard-stat-"]:nth-child(4) {
+  border-top-color: hsl(75 12% 40%);
+}
+
+/* The display face is expressive on the public site, but too decorative for
+   dense admin navigation and operational cards. Keep the admin workspace
+   consistently readable with the sans-serif UI face. */
+.admin-shell h1,
+.admin-shell h2,
+.admin-shell h3,
+.admin-shell h4,
+.admin-shell h5,
+.admin-shell h6,
+.admin-shell .font-display {
+  font-family: var(--app-font-sans);
+  font-feature-settings: "kern" 1, "liga" 1;
+  letter-spacing: -0.025em;
 }
 
 /* ── Dark variant (admin sidebar & any dark sections) ──────────────────────── */
@@ -323,7 +762,44 @@
 
 .page-transition {
   position: relative;
-  animation: page-enter 520ms cubic-bezier(.2,.75,.25,1) both;
+  animation: page-enter 440ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.admin-route-transition {
+  position: relative;
+}
+
+/* Operational pages are visible at first paint. Only state changes transition. */
+.admin-shell .admin-route-transition,
+.admin-shell [data-reveal] {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+.ops-hover { transition: background-color 150ms, border-color 150ms, color 150ms; }
+.ops-bar { transform-origin: left; transition: transform 300ms, width 300ms; }
+.ops-drawer[data-state="open"] { animation-duration: 220ms !important; }
+.ops-drawer[data-state="closed"] { animation-duration: 180ms !important; }
+.ops-dialog { animation-duration: 180ms !important; }
+.ops-dialog[data-state="open"] { --tw-enter-scale: .98; }
+.ops-dialog[data-state="closed"] { --tw-exit-scale: .98; }
+.ops-inbox-row { transition: opacity 200ms, max-height 200ms, padding 200ms; }
+.ops-toast { animation-duration: 200ms !important; }
+.ops-fresh { animation: ops-highlight 1500ms ease-out; }
+.ops-counter { animation: ops-highlight 400ms ease-out; }
+[data-testid="operations-quotes"] td [id^="quote-stage-help"],
+[data-testid="operations-quotes"] td [id^="quote-stage-help"] + p { display: none; }
+@media (min-width: 1280px) {
+  [data-testid="week-visits"] { grid-template-columns: repeat(7,minmax(0,1fr)); }
+  [data-testid="workshop-board"] { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@keyframes ops-highlight { from { background-color: hsl(var(--primary) / .25); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *, .ops-drawer, .ops-dialog, .ops-toast, [data-radix-popper-content-wrapper] * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .page-transition__line {
@@ -337,12 +813,518 @@
   transform: scaleX(0);
   transform-origin: left;
   background: hsl(var(--primary));
-  box-shadow: 0 0 14px hsl(var(--primary) / .75);
-  animation: route-line 520ms cubic-bezier(.2,.75,.25,1) both;
+  box-shadow: 0 0 12px hsl(var(--primary) / .75);
+  animation: route-line 460ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.page-transition__line::before,
+.page-transition__line::after {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.page-transition__line::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  box-shadow:
+    0 0 4px hsl(var(--primary)),
+    0 0 12px hsl(var(--primary) / .9),
+    0 0 22px hsl(var(--primary) / .65);
+  transform: translate(50%, -50%);
+}
+
+.page-transition__line::after {
+  width: 30px;
+  height: 24px;
+  background:
+    linear-gradient(74deg, transparent 43%, hsl(var(--primary)) 48%, transparent 53%),
+    linear-gradient(108deg, transparent 44%, hsl(var(--primary) / .85) 49%, transparent 54%),
+    radial-gradient(circle, hsl(var(--primary) / .9) 0 1px, transparent 2px);
+  opacity: 0;
+  transform: translate(50%, -50%) scale(.45);
+  animation: weld-sparks 360ms steps(2, end) 90ms both;
 }
 
 .cookie-consent {
   animation: cookie-rise-mobile 520ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+/* Compact operational workspace. Keep the desktop chrome and page layouts
+   intact; on phones, let the admin content use the full viewport width. */
+@media (max-width: 639px) {
+  .admin-shell {
+    overflow-x: clip;
+    box-shadow: none;
+  }
+
+  .admin-shell-topbar-inner {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid hsl(var(--border));
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .admin-shell-workspace {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: hsl(var(--background));
+    box-shadow: none;
+  }
+
+  .admin-shell-frame {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .admin-route-surface {
+    margin-top: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .admin-shell-workspace {
+    padding-bottom: calc(10.5rem + env(safe-area-inset-bottom));
+  }
+
+  .admin-route-transition,
+  .admin-route-transition > *,
+  .admin-route-transition section,
+  .admin-route-transition article {
+    min-width: 0;
+  }
+
+  .admin-route-transition h1 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-route-transition header:has(h1) {
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+  }
+
+  .admin-route-transition header:has(h1) p {
+    line-height: 1.5;
+  }
+
+  .admin-route-transition .space-y-8 > :not([hidden]):not(:last-child) {
+    margin-block-start: 0;
+    margin-block-end: 1.5rem;
+  }
+
+  .admin-route-transition > .space-y-10 > :not([hidden]):not(:last-child) {
+    margin-block-start: 0;
+    margin-block-end: 1.5rem;
+  }
+
+  .admin-route-transition > .space-y-6 > :not([hidden]):not(:last-child) {
+    margin-block-start: 0;
+    margin-block-end: 1.25rem;
+  }
+
+  .admin-route-transition input,
+  .admin-route-transition select,
+  .admin-route-transition textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .admin-route-transition [role="tablist"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .admin-route-transition .overflow-x-auto {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Dense operational records remain tables, but scroll as a contained rail
+     instead of compressing columns until the labels become unreadable. */
+  .admin-shell-workspace[data-admin-path="/admin/customers"] table,
+  .admin-shell-workspace[data-admin-path="/admin/orders"] table,
+  .admin-shell-workspace[data-admin-path="/admin/reviews"] table,
+  .admin-shell-workspace[data-admin-path="/admin/redirects"] table,
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] table,
+  .admin-shell-workspace[data-admin-path="/admin/google-ads"] table,
+  .admin-shell-workspace[data-admin-path="/admin/portfolio"] table,
+  .admin-shell-workspace[data-admin-path="/admin/projects"] table,
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] table,
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] table {
+    min-width: 38rem;
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/orders"],
+    [data-admin-path="/admin/reviews"],
+    [data-admin-path="/admin/redirects"],
+    [data-admin-path="/admin/analytics"],
+    [data-admin-path="/admin/google-ads"],
+    [data-admin-path="/admin/portfolio"],
+    [data-admin-path="/admin/projects"],
+    [data-admin-path="/admin/quotes"],
+    [data-admin-path="/admin/email-marketing"]
+  ) .admin-route-transition div:has(> table) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] th,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] td,
+  .admin-shell-workspace[data-admin-path="/admin/orders"] th,
+  .admin-shell-workspace[data-admin-path="/admin/orders"] td,
+  .admin-shell-workspace[data-admin-path="/admin/reviews"] th,
+  .admin-shell-workspace[data-admin-path="/admin/reviews"] td,
+  .admin-shell-workspace[data-admin-path="/admin/redirects"] th,
+  .admin-shell-workspace[data-admin-path="/admin/redirects"] td,
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] th,
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] td,
+  .admin-shell-workspace[data-admin-path="/admin/google-ads"] th,
+  .admin-shell-workspace[data-admin-path="/admin/google-ads"] td,
+  .admin-shell-workspace[data-admin-path="/admin/portfolio"] th,
+  .admin-shell-workspace[data-admin-path="/admin/portfolio"] td,
+  .admin-shell-workspace[data-admin-path="/admin/projects"] th,
+  .admin-shell-workspace[data-admin-path="/admin/projects"] td,
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] th,
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] td,
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] th,
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] td {
+    padding-inline: 0.75rem;
+  }
+
+  .admin-dashboard.space-y-6 > :not([hidden]):not(:last-child) {
+    margin-block-start: 0;
+    margin-block-end: 1.25rem;
+  }
+
+  /* Group navigation and the repeated catalog/content tiles into two-up
+     workspaces, while keeping larger prose editors and action forms stacked. */
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/negocio"],
+    [data-admin-path="/admin/contenido"],
+    [data-admin-path="/admin/sistema"]
+  ) [class~="sm:grid-cols-2"],
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/negocio"],
+    [data-admin-path="/admin/contenido"],
+    [data-admin-path="/admin/sistema"]
+  ) [class~="sm:grid-cols-3"],
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/door-catalog"],
+    [data-admin-path="/admin/fence-catalog"],
+    [data-admin-path="/admin/gate-catalog"],
+    [data-admin-path="/admin/stair-railing-catalog"],
+    [data-admin-path="/admin/home-gallery"],
+    [data-admin-path="/admin/marketing-posts"],
+    [data-admin-path="/admin/reels"],
+    [data-admin-path="/admin/technical-sheets"]
+  ) [class~="sm:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/negocio"],
+    [data-admin-path="/admin/contenido"],
+    [data-admin-path="/admin/sistema"]
+  ) [class~="sm:grid-cols-2"],
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/door-catalog"],
+    [data-admin-path="/admin/fence-catalog"],
+    [data-admin-path="/admin/gate-catalog"],
+    [data-admin-path="/admin/stair-railing-catalog"],
+    [data-admin-path="/admin/home-gallery"],
+    [data-admin-path="/admin/marketing-posts"],
+    [data-admin-path="/admin/reels"]
+  ) [class~="sm:grid-cols-2"] {
+    gap: 0.625rem;
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/negocio"],
+    [data-admin-path="/admin/contenido"],
+    [data-admin-path="/admin/sistema"]
+  ) a[class*="min-h-[190px]"] {
+    min-height: 10rem;
+    padding: 1rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/door-catalog"] [class~="lg:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/appointments"],
+    [data-admin-path="/admin/analytics"],
+    [data-admin-path="/admin/api-configuration"],
+    [data-admin-path="/admin/backups"],
+    [data-admin-path="/admin/brand-configurator"],
+    [data-admin-path="/admin/connections"],
+    [data-admin-path="/admin/direct-workers"],
+    [data-admin-path="/admin/door-catalog"],
+    [data-admin-path="/admin/email-marketing"],
+    [data-admin-path="/admin/fence-catalog"],
+    [data-admin-path="/admin/gate-catalog"],
+    [data-admin-path="/admin/google-ads"],
+    [data-admin-path="/admin/home-gallery"],
+    [data-admin-path="/admin/marketing-posts"],
+    [data-admin-path="/admin/projects"],
+    [data-admin-path="/admin/quotes"],
+    [data-admin-path="/admin/reels"],
+    [data-admin-path="/admin/reviews"],
+    [data-admin-path="/admin/redirects"],
+    [data-admin-path="/admin/stair-railing-catalog"],
+    [data-admin-path="/admin/technical-sheets"],
+    [data-admin-path="/admin/users"]
+  ) [class~="sm:grid-cols-2"],
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/api-configuration"],
+    [data-admin-path="/admin/connections"],
+    [data-admin-path="/admin/direct-workers"],
+    [data-admin-path="/admin/email-marketing"],
+    [data-admin-path="/admin/google-ads"],
+    [data-admin-path="/admin/hero"],
+    [data-admin-path="/admin/maintenance"],
+    [data-admin-path="/admin/projects"],
+    [data-admin-path="/admin/redirects"],
+    [data-admin-path="/admin/social"],
+    [data-admin-path="/admin/technical-sheets"],
+    [data-admin-path="/admin/users"]
+  ) [class~="md:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/connections"],
+    [data-admin-path="/admin/social"]
+  ) [class~="md:grid-cols-3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/production-colors"] [data-testid^="row-quote-finish-"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 0.75rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/production-colors"] [data-testid^="row-quote-finish-"] > label:nth-child(3) {
+    grid-column: 1;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/production-colors"] [data-testid^="row-quote-finish-"] > label:nth-child(4) {
+    grid-column: 2;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/production-colors"] [data-testid^="row-quote-finish-"] > button {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  /* Small operational totals read as paired metrics rather than a long strip. */
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] [class~="grid-cols-1"][class~="sm:grid-cols-2"],
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] [class~="md:grid-cols-3"],
+  .admin-shell-workspace[data-admin-path="/admin/completed-projects"] [class~="grid-cols-2"],
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] [class~="grid-cols-1"][class~="sm:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] [class~="grid-cols-1"][class~="sm:grid-cols-2"],
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] [class~="md:grid-cols-3"],
+  .admin-shell-workspace[data-admin-path="/admin/completed-projects"] [class~="grid-cols-2"],
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] [class~="grid-cols-1"][class~="sm:grid-cols-2"] {
+    gap: 0.625rem;
+  }
+
+  /* Customer rows become compact, labeled records on phones; keep all five
+     fields and action controls available without a sideways table. */
+  .admin-shell-workspace[data-admin-path="/admin/customers"] table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] thead,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody {
+    display: block;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 0.75rem;
+    margin: 0.625rem;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    padding: 0.75rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td {
+    display: block;
+    min-width: 0;
+    border: 0;
+    padding: 0.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(1),
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(2),
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(1)::before,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(2)::before,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(3)::before,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(4)::before {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(1)::before { content: "Cliente"; }
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(2)::before { content: "Contacto"; }
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(3)::before { content: "Etapa"; }
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(4)::before { content: "Origen"; }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(5) > div {
+    justify-content: flex-start;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr:not([data-testid]) td {
+    display: block;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr:not([data-testid]) {
+    display: block;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/seo"] [class~="grid-cols-[220px_1fr]"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/seo"] nav.divide-y {
+    max-height: 12rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/seo"] > .admin-route-transition > div > div.flex.gap-1 {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    white-space: nowrap;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/hiring"] .admin-route-transition > [class~="h-[calc(100vh-140px)]"] {
+    height: auto;
+    min-height: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/hiring"] .admin-route-transition > [class~="h-[calc(100vh-140px)]"] > div:first-child {
+    max-height: 23rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/hiring"] .admin-route-transition > [class~="h-[calc(100vh-140px)]"] > div:last-child {
+    min-height: 24rem;
+    flex: none;
+    overflow: visible;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/direct-workers"] .admin-route-transition > div.space-y-6 > [class~="min-h-[650px]"] {
+    min-height: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/direct-workers"] .admin-route-transition > div.space-y-6 > [class~="min-h-[650px]"] > aside {
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/laura"] .admin-route-transition [class~="min-h-[520px]"] {
+    min-height: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/laura"] .admin-route-transition [class~="min-h-[520px]"] > :first-child {
+    max-height: 17rem;
+    overflow-y: auto;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/technical-sheets"] .admin-route-transition form [class~="md:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/hero"] .admin-route-transition [class~="md:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/projects"] .admin-route-transition [class~="lg:grid-cols-4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/client-uploads"] .admin-route-transition > .space-y-8 > div.bg-card,
+  .admin-shell-workspace[data-admin-path="/admin/client-uploads"] .admin-route-transition > .space-y-8 > div.border {
+    padding: 1rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/backups"] .admin-route-transition section {
+    padding: 1rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/install"] .admin-route-transition section {
+    min-width: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/brand-configurator"] .admin-route-transition [class~="lg:grid-cols-2"] {
+    gap: 1rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/appointments"] .admin-route-transition [data-testid^="card-appointment-"] {
+    padding: 0.875rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/appointments"] .admin-route-transition [data-testid^="card-appointment-"] > div {
+    min-width: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/site-content"] .admin-route-transition [class~="sm:grid-cols-3"],
+  .admin-shell-workspace[data-admin-path="/admin/marketing-posts"] .admin-route-transition [class~="sm:grid-cols-3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/site-content"] .admin-route-transition [class~="sm:grid-cols-3"],
+  .admin-shell-workspace[data-admin-path="/admin/marketing-posts"] .admin-route-transition [class~="sm:grid-cols-3"] {
+    gap: 0.625rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/social"] .admin-route-transition [class~="grid-cols-1"][class~="md:grid-cols-3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
 }
 
 @media (min-width: 640px) {
@@ -373,8 +1355,13 @@
 }
 
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes admin-route-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes route-line {
@@ -383,9 +1370,16 @@
   100% { transform: scaleX(1); opacity: 0; }
 }
 
+@keyframes weld-sparks {
+  0% { opacity: 0; transform: translate(50%, -50%) scale(.35) rotate(0deg); }
+  25% { opacity: 1; transform: translate(50%, -50%) scale(1) rotate(-16deg); }
+  65% { opacity: .7; transform: translate(50%, -50%) scale(.75) rotate(19deg); }
+  100% { opacity: 0; transform: translate(50%, -50%) scale(.2) rotate(0deg); }
+}
+
 @keyframes cookie-rise {
-  from { opacity: 0; transform: translate(-50%, 18px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes cookie-rise-mobile {
@@ -397,6 +1391,7 @@
   .brand-loader,
   .cookie-consent,
   .page-transition,
+  .admin-route-transition,
   .brand-loader__beam,
   .brand-loader__bracket,
   .brand-loader__progress,
@@ -406,6 +1401,15 @@
     transition: none !important;
   }
 
+  .gate-signature__line,
+  .image-lift {
+    transition: none !important;
+  }
+
+  .image-lift:hover {
+    transform: none;
+  }
+
   .brand-loader__progress {
     width: 100%;
   }
@@ -413,5 +1417,34 @@
   .page-transition {
     opacity: 1;
     transform: none;
+  }
+
+  .page-transition__line::after {
+    animation: none !important;
+  }
+}
+
+/* Keep the assistant available again as soon as the product catalog closes. */
+body[data-showroom-catalog-open] [data-mia-floating] { visibility: hidden; pointer-events: none; }
+[data-testid="panel-showroom-catalog"] .parts-compact { border: 0; background: hsl(var(--background)); }
+[data-testid="panel-showroom-catalog"] .parts-original { padding: 0; object-fit: contain; }
+
+@media print {
+  .wholesale-print-sheet,
+  .wholesale-print-sheet * {
+    visibility: visible !important;
+  }
+
+  .wholesale-print-sheet {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .wholesale-print-sheet .no-print {
+    display: none !important;
   }
 }

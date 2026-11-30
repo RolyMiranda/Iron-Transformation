@@ -1,132 +1,209 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
-import { ArrowRight, MapPin, MessageSquare, Phone, Star } from "lucide-react";
-import { useListPortfolio } from "@workspace/api-client-react";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Layers3,
+  MapPin,
+  Phone,
+  Ruler,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from "lucide-react";
+import { useGetSiteContentPage, useListPublishedMapProjects } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
-import { ImagePreview } from "@/components/ImagePreview";
-import { projectPath } from "@/lib/seoPaths";
+import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
+import NotFound from "@/pages/not-found";
+import { ACTIVE_SERVICE_CITY_SLUGS } from "@workspace/service-area";
+import {
+  ACTIVE_CITY_DATA,
+  DEFAULT_CITY_DATA,
+  type CityLandingData,
+  type CityLandingVariant,
+} from "@/lib/cityLandingData";
+import { siteText } from "@/lib/siteContent";
+import { portfolioGalleryImages } from "@/lib/portfolioImages";
+import {
+  CITY_SERVICE_IMAGE_FALLBACKS,
+  isProjectLocalToCity,
+  resolveCityPageGallery,
+  siteImage,
+  type CityGalleryImage,
+} from "@/lib/cityPageImages";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
-const CITY_DATA: Record<string, { name: string; county: string; intro: string }> = {
-  clearwater: {
-    name: "Clearwater",
-    county: "Pinellas County",
-    intro: "Iron Transformation is based in Clearwater — delivering durable, custom metalwork for homes, coastal properties, and local businesses across Pinellas County.",
+const SERVICE_CARDS = [
+  {
+    number: "01",
+    title: "Custom Iron Gates",
+    titleEs: "Portones de Hierro a Medida",
+    detail: "Driveway, pedestrian, and garden entrances",
+    detailEs: "Entradas vehiculares, peatonales y de jardín",
+    href: "/gates",
+    collection: "gates",
+    fallback: CITY_SERVICE_IMAGE_FALLBACKS[0].fallback,
   },
-  tampa: {
-    name: "Tampa",
-    county: "Hillsborough County",
-    intro: "Custom ironwork designed, fabricated, and installed for Tampa homes, businesses, and commercial properties.",
+  {
+    number: "02",
+    title: "Custom Iron Railings",
+    titleEs: "Barandas de Hierro a Medida",
+    detail: "Hand-finished stairs, balconies, and porches",
+    detailEs: "Escaleras, balcones y porches trabajados a mano",
+    href: "/railings",
+    collection: "railings",
+    fallback: CITY_SERVICE_IMAGE_FALLBACKS[1].fallback,
   },
-  "st-petersburg": {
-    name: "St. Petersburg",
-    county: "Pinellas County",
-    intro: "Handcrafted gates, railings, iron doors, and architectural metalwork for St. Petersburg properties.",
+  {
+    number: "03",
+    title: "Custom Iron Entry Doors",
+    titleEs: "Puertas de Entrada de Hierro",
+    detail: "Statement doors designed around the opening",
+    detailEs: "Puertas protagonistas diseñadas para tu abertura",
+    href: "/iron-doors",
+    collection: "iron-doors",
+    fallback: CITY_SERVICE_IMAGE_FALLBACKS[2].fallback,
   },
-  orlando: {
-    name: "Orlando",
-    county: "Orange County",
-    intro: "Custom iron railings, gates, doors, and fences fabricated and installed for Orlando homes and commercial properties.",
+  {
+    number: "04",
+    title: "Custom Iron Fencing",
+    titleEs: "Cercas de Hierro a Medida",
+    detail: "Perimeter systems with architectural rhythm",
+    detailEs: "Sistemas perimetrales con ritmo arquitectónico",
+    href: "/fencing",
+    collection: "fencing",
+    fallback: CITY_SERVICE_IMAGE_FALLBACKS[3].fallback,
   },
-  jacksonville: {
-    name: "Jacksonville",
-    county: "Duval County",
-    intro: "Premium custom iron fabrication serving Jacksonville homeowners, builders, and commercial clients across Northeast Florida.",
+  {
+    number: "05",
+    title: "Custom Stair Railings & Ironwork",
+    titleEs: "Barandas y Hierro para Escaleras",
+    detail: "Measured handrails and architectural detail",
+    detailEs: "Barandas medidas y detalles arquitectónicos",
+    href: "/stairs",
+    collection: "stairs",
+    fallback: CITY_SERVICE_IMAGE_FALLBACKS[4].fallback,
   },
-  miami: {
-    name: "Miami",
-    county: "Miami-Dade County",
-    intro: "Handcrafted iron gates, railings, entry doors, and ornamental metalwork built for Miami residences and commercial properties.",
+];
+
+const VARIANT_STYLES: Record<
+  CityLandingVariant,
+  {
+    background: string;
+    ink: string;
+    muted: string;
+    line: string;
+    accent: string;
+    soft: string;
+    dark: boolean;
+  }
+> = {
+  coastal: {
+    background: "#e9efeb",
+    ink: "#183c40",
+    muted: "#607477",
+    line: "#c7d6d2",
+    accent: "#c8794c",
+    soft: "#d9e5df",
+    dark: false,
   },
-  "fort-lauderdale": {
-    name: "Fort Lauderdale",
-    county: "Broward County",
-    intro: "Custom ironwork — gates, railings, iron doors, and fences — fabricated and installed throughout Fort Lauderdale.",
+  urban: {
+    background: "#292a26",
+    ink: "#f4eee3",
+    muted: "#b8b3a8",
+    line: "#4d4d46",
+    accent: "#dc8b4e",
+    soft: "#353630",
+    dark: true,
   },
-  naples: {
-    name: "Naples",
-    county: "Collier County",
-    intro: "Architectural iron fabrication for Naples luxury homes, estates, and commercial developments across Collier County.",
+  estate: {
+    background: "#efe9dd",
+    ink: "#302b25",
+    muted: "#777066",
+    line: "#d5c9b7",
+    accent: "#a97840",
+    soft: "#e5dccd",
+    dark: false,
   },
-  "fort-myers": {
-    name: "Fort Myers",
-    county: "Lee County",
-    intro: "Custom gates, railings, iron doors, and fences built for Fort Myers homeowners and businesses.",
+  heritage: {
+    background: "#f1e9dc",
+    ink: "#392d28",
+    muted: "#806f65",
+    line: "#d7c8b8",
+    accent: "#a6553e",
+    soft: "#e8dbcb",
+    dark: false,
   },
-  sarasota: {
-    name: "Sarasota",
-    county: "Sarasota County",
-    intro: "Architectural ironwork with a lasting finish for Sarasota residences, renovations, and commercial projects.",
-  },
-  lakeland: {
-    name: "Lakeland",
-    county: "Polk County",
-    intro: "Local craftsmanship for custom Lakeland gates, railings, doors, fences, and ornamental metalwork.",
-  },
-  gainesville: {
-    name: "Gainesville",
-    county: "Alachua County",
-    intro: "Custom iron fabrication and professional installation for Gainesville homes, businesses, and university-area properties.",
-  },
-  ocala: {
-    name: "Ocala",
-    county: "Marion County",
-    intro: "Made-to-measure iron gates, railings, fences, and entry doors for Ocala horse farms, estates, and commercial properties.",
-  },
-  "daytona-beach": {
-    name: "Daytona Beach",
-    county: "Volusia County",
-    intro: "Durable custom ironwork for Daytona Beach coastal homes, commercial properties, and beachside developments.",
-  },
-  brandon: {
-    name: "Brandon",
-    county: "Hillsborough County",
-    intro: "Made-to-measure gates, fences, railings, and iron doors fabricated for Brandon homeowners and builders.",
-  },
-  "wesley-chapel": {
-    name: "Wesley Chapel",
-    county: "Pasco County",
-    intro: "Premium custom iron fabrication and professional installation for Wesley Chapel homes and businesses.",
-  },
-  "new-port-richey": {
-    name: "New Port Richey",
-    county: "Pasco County",
-    intro: "Custom gates, railings, fences, and iron doors made for New Port Richey homes and businesses.",
-  },
-  riverview: {
-    name: "Riverview",
-    county: "Hillsborough County",
-    intro: "Beautiful, durable ironwork designed and installed for Riverview homes and commercial properties.",
-  },
-  lutz: {
-    name: "Lutz",
-    county: "Hillsborough County",
-    intro: "Custom architectural metalwork and professional installation for Lutz homeowners and builders.",
-  },
-  "land-o-lakes": {
-    name: "Land O Lakes",
-    county: "Pasco County",
-    intro: "Made-to-measure iron gates, railings, doors, and fences for Land O Lakes properties.",
-  },
-  "sun-city-center": {
-    name: "Sun City Center",
-    county: "Hillsborough County",
-    intro: "Local custom iron fabrication for Sun City Center homes, entrances, railings, and security gates.",
+  modern: {
+    background: "#e8e7e1",
+    ink: "#202a2a",
+    muted: "#647070",
+    line: "#c9d0cd",
+    accent: "#b96543",
+    soft: "#d9dfdc",
+    dark: false,
   },
 };
 
-export default function CityServicePage() {
+function copyFor(city: CityLandingData, isSpanish: boolean) {
+  return {
+    intro: isSpanish ? city.introEs : city.intro,
+    headline: isSpanish ? city.headlineEs : city.headline,
+    accent: isSpanish ? city.accentEs : city.accent,
+    context: isSpanish ? city.contextEs : city.context,
+    localLabel: isSpanish ? `Trabajo instalado en ${city.name}` : `Installed work in ${city.name}`,
+    galleryLabel: isSpanish ? "Galería del estudio" : "Studio gallery",
+    galleryFallback: isSpanish
+      ? `Todavía no hay proyectos completados y publicados en el mapa con etiqueta de ${city.name}. Estas imágenes son referencias del estudio, no instalaciones locales.`
+      : `There are not yet completed, map-published projects tagged to ${city.name}. These images are studio references, not local installations.`,
+  };
+}
+
+function CityServicePage() {
   const { city: citySlug = "tampa" } = useParams<{ city: string }>();
-  const city = CITY_DATA[citySlug.toLowerCase()];
-  const cityName = city?.name ?? citySlug.replace(/-/g, " ");
-  const { data: projects, isLoading } = useListPortfolio({ city: city?.name });
+  const normalizedCitySlug = citySlug.toLowerCase();
+  const isActiveCityPage = ACTIVE_SERVICE_CITY_SLUGS.has(normalizedCitySlug);
+  const baseCity = ACTIVE_CITY_DATA[normalizedCitySlug] ?? DEFAULT_CITY_DATA;
+  const { i18n } = useTranslation();
+  // Local landing galleries use the same public source of truth as the map:
+  // completed, explicitly published, and geocoded projects only.
+  const { data: portfolio = [], isLoading } = useListPublishedMapProjects();
+  const { data: savedPage } = useGetSiteContentPage(citySlug.toLowerCase());
   const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
+  const isSpanish = i18n.language?.startsWith("es") ?? false;
+  const language = isSpanish ? "es" : "en";
+  const savedContent = (savedPage?.page?.content ?? {}) as Record<string, unknown>;
+  const isConfigured = savedPage?.configured === true;
+  const city = useMemo<CityLandingData>(
+    () => ({
+      ...baseCity,
+      name: siteText(savedContent, "cityName", language, baseCity.name),
+      county: siteText(savedContent, "county", language, baseCity.county),
+      intro: siteText(savedContent, "intro", language, baseCity.intro),
+      introEs: siteText(savedContent, "intro", "es", baseCity.introEs),
+      headline: siteText(savedContent, "headline", language, baseCity.headline),
+      headlineEs: siteText(savedContent, "headline", "es", baseCity.headlineEs),
+      accent: siteText(savedContent, "accent", language, baseCity.accent),
+      accentEs: siteText(savedContent, "accent", "es", baseCity.accentEs),
+      context: siteText(savedContent, "context", language, baseCity.context),
+      contextEs: siteText(savedContent, "context", "es", baseCity.contextEs),
+      variant: (typeof savedContent.variant === "string" && savedContent.variant in VARIANT_STYLES
+        ? savedContent.variant
+        : baseCity.variant) as CityLandingVariant,
+    }),
+    [baseCity, language, savedContent],
+  );
+  const styles = VARIANT_STYLES[city.variant];
+  const copy = copyFor(city, isSpanish);
+  const activeAssignments = savedPage?.assignments?.filter((assignment) => assignment.isActive).sort((a, b) => a.sortOrder - b.sortOrder) ?? [];
 
   useEffect(() => {
     fetch(`${BASE}/api/seo/business-profile`)
-      .then((response) => response.ok ? response.json() : null)
+      .then((response) => (response.ok ? response.json() : null))
       .then((profile) => {
         if (profile?.businessPhone) setBusinessPhone(profile.businessPhone);
       })
@@ -134,168 +211,397 @@ export default function CityServicePage() {
   }, []);
 
   const phoneHref = `tel:${businessPhone.replace(/[^\d+]/g, "")}`;
-  const smsHref = `sms:${businessPhone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(
-    `Hi, I am interested in custom ironwork in ${cityName}. I would like to send photos.`,
-  )}`;
 
-  const handlePhoneClick = () => trackEvent("phone_click", { page_source: `services/${citySlug}`, city: cityName });
-  const handleSmsClick = () => trackEvent("sms_click", { page_source: `services/${citySlug}`, city: cityName });
+  const gallery = useMemo<CityGalleryImage[]>(
+    () => resolveCityPageGallery({
+      portfolio,
+      activeAssignments,
+      isConfigured,
+      cityName: city.name,
+      citySlug,
+      heroImageIndex: city.heroImageIndex,
+      savedContent,
+      language,
+    }),
+    [activeAssignments, city.heroImageIndex, city.name, citySlug, isConfigured, language, portfolio, savedContent],
+  );
+
+  const localProjectCount = useMemo(
+    () => isConfigured
+      ? gallery.filter((image) => image.isLocal).length
+       : portfolio.filter((project) => isProjectLocalToCity(project, city.name)).length,
+    [city.name, gallery, isConfigured, portfolio],
+  );
+  const hasLocalProjects = localProjectCount > 0;
+
+  const serviceCards = useMemo(
+    () => SERVICE_CARDS.map((service) => {
+      const project = portfolio.find(
+        (candidate) => candidate.collectionSlugs?.includes(service.collection) && portfolioGalleryImages(candidate)[0],
+      );
+      return {
+        ...service,
+        image: siteImage(
+          savedContent,
+          `serviceCard:${service.collection}:imageUrl`,
+          portfolioGalleryImages(project)[0] ?? service.fallback,
+        ),
+        featured: service.collection === "gates",
+      };
+    }),
+    [portfolio, savedContent],
+  );
+
+  const handlePhoneClick = () => trackEvent("phone_click", { page_source: `services/${citySlug}`, city: city.name });
 
   useSEO({
-    title: `Custom Ironwork in ${cityName}, FL`,
-    description: `${city?.intro ?? `Custom iron fabrication and installation serving ${cityName}, Florida.`} Get a free on-site estimate from Iron Transformation.`,
+    title: (isSpanish ? savedPage?.page?.seoTitleEs : savedPage?.page?.seoTitleEn) || `Custom Ironwork in ${city.name}, FL — ${city.headline}`,
+    description: (isSpanish ? savedPage?.page?.seoDescriptionEs : savedPage?.page?.seoDescriptionEn) || `${city.intro} ${city.context}`,
     seoSlug: `services/${citySlug}`,
+    language,
   });
 
+  const callLabel = isSpanish ? "Llamar por cotización gratis" : "Call for a free estimate";
+  const quoteLabel = isSpanish ? "Iniciar cotización" : "Start a project";
+  const servicesLabel = isSpanish ? "Lo que hacemos" : "What we make";
+  const gatesLabel = isSpanish ? "Portones · especialidad del estudio" : "Gates · the studio specialty";
+  const processLabel = isSpanish ? "Cómo trabajamos" : "How the studio works";
+  const process = isSpanish
+    ? [
+        ["01", "Visita y medidas", "Revisamos la abertura, el uso diario y el carácter de tu propiedad."],
+        ["02", "Diseño y cotización", "Convertimos la idea en un alcance claro, con materiales y acabado."],
+        ["03", "Fabricación e instalación", "Un mismo equipo lleva la pieza desde el taller hasta tu propiedad."],
+      ]
+    : [
+        ["01", "Visit and measure", "We review the opening, daily use, and character of your property."],
+        ["02", "Design and estimate", "We turn the idea into a clear scope with the right material and finish."],
+        ["03", "Fabricate and install", "One accountable team carries the piece from the shop to your property."],
+      ];
+
+  const heroImage = gallery.find((image) => image.isGate) ?? gallery[0];
+  const heroSecondary = gallery.filter((image) => image.id !== heroImage?.id).slice(0, 4);
+  const isDedicatedLocalSelection = isConfigured && gallery.length > 0 && gallery.every((image) => image.isLocal);
+  const studioSelectionLabel = isSpanish ? "Selección del estudio" : "Studio selection";
+  const heroWorkLabel = isDedicatedLocalSelection ? copy.localLabel : studioSelectionLabel;
+  const galleryLabel = hasLocalProjects
+    ? (isSpanish ? "Trabajo completado publicado en el mapa" : "Map-published completed work")
+    : copy.galleryLabel;
+  const galleryHeading = isDedicatedLocalSelection
+    ? (isSpanish ? `Trabajo para ${city.name}` : `Work for ${city.name}`)
+    : isConfigured
+      ? (isSpanish ? `Selección para ${city.name}` : `Selected work for ${city.name}`)
+      : (isSpanish ? `Inspiración para ${city.name}` : `Studio selection for ${city.name}`);
+  const heroImageAlt = heroImage
+    ? heroImage.alt
+    : "";
+
+  if (!isActiveCityPage) return <NotFound />;
+
   return (
-    <div className="min-h-screen bg-background pt-32 pb-24">
-      <div className="container mx-auto px-6 md:px-12">
-        <div className="max-w-4xl mb-16">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-primary text-xs uppercase tracking-widest font-bold mb-6">
-            <MapPin className="w-4 h-4" /> Florida · {city?.county ?? "Florida"}
-            <span className="text-muted-foreground">Custom ironwork in {cityName}</span>
+    <main
+      className="min-h-screen overflow-hidden pb-16"
+      style={{ background: styles.background, color: styles.ink }}
+      data-testid={`city-landing-${citySlug}`}
+    >
+      <div className="mx-auto max-w-[1480px] px-5 pt-8 sm:px-10 lg:px-16">
+        <Link
+          href="/gates"
+          className="group inline-flex items-center gap-3 border px-4 py-3 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors hover:text-white"
+          style={{ borderColor: styles.accent, color: styles.accent }}
+        >
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: styles.accent }} aria-hidden="true" />
+          {gatesLabel}
+          <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
+      </div>
+      {/* The hero changes composition by city archetype instead of repeating one template. */}
+      {city.variant === "urban" ? (
+        <section className="relative min-h-[calc(100vh-80px)] px-5 pb-10 pt-28 sm:px-10 lg:px-16" data-testid="section-city-hero">
+          <div className="mx-auto grid max-w-[1480px] gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+            <div className="relative z-10 pb-4 lg:pb-16" style={{ color: styles.ink }}>
+              <div className="mb-8 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: styles.accent }}>
+                <span className="h-px w-10" style={{ background: styles.accent }} />
+                {city.county} · Florida
+              </div>
+              <h1 className="max-w-3xl font-semibold uppercase leading-[0.83] tracking-[-0.075em]" style={{ color: styles.ink, fontSize: "clamp(54px, 8vw, 132px)" }}>
+                {city.name}
+                <br />
+                <span style={{ color: styles.accent }}>{isSpanish ? "en hierro." : "in iron."}</span>
+              </h1>
+              <p className="mt-8 max-w-md text-lg leading-relaxed" style={{ color: styles.muted }}>{copy.intro}</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-14 items-center gap-3 px-6 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ background: styles.accent, color: "#fff" }}>
+                  <Phone className="h-4 w-4" /> {callLabel}
+                </a>
+                <Link href={`/quote?city=${encodeURIComponent(city.name)}`} className="inline-flex min-h-14 items-center gap-3 border px-6 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ borderColor: styles.line }}>
+                  {quoteLabel} <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+            <div className="relative grid grid-cols-[1.35fr_0.65fr] gap-2 lg:min-h-[680px]">
+              <div className="relative min-h-[500px] overflow-hidden" style={{ background: styles.soft }}>
+                  {heroImage && <img src={heroImage.src} alt={heroImage.alt} className="h-full w-full object-contain grayscale-[8%]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
+                <div className="absolute bottom-0 left-0 p-5 text-[10px] font-bold uppercase tracking-[0.18em] text-white" style={{ textShadow: "0 1px 12px #000" }}>{heroImage?.title}</div>
+              </div>
+              <div className="grid gap-2">
+                {heroSecondary.slice(0, 3).map((image) => (
+                  <div key={image.id} className="relative min-h-[150px] overflow-hidden" style={{ background: styles.soft }}>
+                     <img src={image.src} alt={image.alt} className="h-full w-full object-contain" width={800} height={1000} loading="lazy" decoding="async" />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-          <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter leading-[0.9] mb-6">
-            Custom Ironwork<br /><span className="text-primary">in {cityName}</span>
-          </h1>
-          <p className="text-xl text-muted-foreground font-light leading-relaxed max-w-2xl">
-            {city?.intro ?? `Iron Transformation serves ${cityName} with custom gates, railings, doors, fences, and architectural metalwork.`}
-          </p>
-          <div className="flex flex-col gap-3 mt-8 sm:flex-row sm:flex-wrap">
-            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex w-full items-center justify-center gap-2 h-14 px-7 bg-primary text-primary-foreground uppercase tracking-widest text-xs font-bold hover:bg-primary/90 transition-colors sm:w-auto" data-testid="link-city-call">
-              <Phone className="w-4 h-4" /> Call for a Free Estimate
-            </a>
-            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex w-full items-center justify-center gap-2 h-14 px-7 border border-border uppercase tracking-widest text-xs font-bold hover:border-primary hover:text-primary transition-colors sm:w-auto" data-testid="link-city-talk-to-studio">
-              Talk to the Studio <Phone className="w-4 h-4" />
-            </a>
+          <div className="mx-auto mt-10 flex max-w-[1480px] items-center justify-between border-t pt-5 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ borderColor: styles.line, color: styles.muted }}>
+            <span>{copy.accent}</span>
+            <ArrowDownRight className="h-5 w-5" style={{ color: styles.accent }} />
           </div>
-          <div className="mt-5 flex flex-col gap-2 border-l-2 border-primary bg-primary/5 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 text-xs uppercase tracking-widest text-muted-foreground">
-            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex items-center gap-2 font-bold text-foreground hover:text-primary" data-testid="link-city-phone-number">
-              <Phone className="w-3.5 h-3.5 text-primary" /> {businessPhone}
-            </a>
-            <span>Free on-site estimate · No commitment</span>
+        </section>
+      ) : city.variant === "heritage" ? (
+        <section className="relative px-5 pb-14 pt-28 sm:px-10 lg:px-16" data-testid="section-city-hero">
+          <div className="mx-auto max-w-[1380px] lg:grid lg:grid-cols-[80px_0.9fr_1.1fr] lg:gap-12">
+            <div className="hidden items-start justify-center border-r pt-2 lg:flex" style={{ borderColor: styles.line }}>
+              <span className="text-[10px] font-bold uppercase tracking-[0.3em]" style={{ color: styles.accent, writingMode: "vertical-rl" }}>{city.name} / {city.county}</span>
+            </div>
+            <div className="flex flex-col justify-center pb-10 lg:pb-16" style={{ color: styles.ink }}>
+              <div className="mb-7 text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: styles.muted }}>Iron Transformation · Florida</div>
+              <h1 className="max-w-2xl font-semibold leading-[0.84] tracking-[-0.07em]" style={{ color: styles.ink, fontFamily: "Georgia, 'Times New Roman', serif", fontSize: "clamp(54px, 7vw, 112px)" }}>
+                {copy.headline}
+                <br />
+                <em style={{ color: styles.accent }}>{city.name}</em>
+              </h1>
+              <p className="mt-8 max-w-lg text-lg leading-relaxed" style={{ color: styles.muted }}>{copy.intro}</p>
+              <div className="mt-8 flex flex-wrap items-center gap-5">
+                <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-14 items-center gap-3 px-7 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ background: styles.ink, color: styles.background }}>
+                  <Phone className="h-4 w-4" /> {callLabel}
+                </a>
+                <Link href="#city-gallery" className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: styles.accent }}>
+                  {isSpanish ? "Ver el trabajo" : "See the work"} <ArrowRight className="ml-2 inline h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+             <div className="relative grid grid-cols-[1.3fr_0.7fr] gap-3">
+               <Link href={heroImage?.href ?? "/portfolio"} className="group relative block min-h-[550px] overflow-hidden border-[10px] border-double" style={{ borderColor: styles.accent, background: styles.soft }}>
+                  {heroImage && <img src={heroImage.src} alt={heroImageAlt} className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.01]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
+                 {heroImage && (
+                   <div className="absolute inset-x-0 bottom-0 p-5 text-white" style={{ background: "linear-gradient(transparent, rgba(20,20,18,.86))" }}>
+                      <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: styles.accent }}>{heroWorkLabel}</div>
+                     <div className="mt-1 text-sm font-semibold uppercase tracking-[0.08em]">{heroImage.title}</div>
+                   </div>
+                 )}
+               </Link>
+              <div className="flex flex-col justify-end gap-3 pb-8">
+                {heroSecondary.slice(0, 2).map((image) => (
+                  <div key={image.id} className="aspect-[3/4] overflow-hidden" style={{ background: styles.soft }}>
+                     <img src={image.src} alt={image.alt} className="h-full w-full object-contain" width={800} height={1000} loading="lazy" decoding="async" />
+                  </div>
+                ))}
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: styles.muted }}>{copy.accent}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className={`relative px-5 pb-14 pt-28 sm:px-10 lg:px-16 ${city.variant === "coastal" ? "lg:pt-32" : ""}`} data-testid="section-city-hero">
+          <div className="mx-auto max-w-[1480px]">
+            <div className={`grid gap-8 ${city.variant === "coastal" ? "lg:grid-cols-[0.72fr_1.28fr] lg:items-center" : "lg:grid-cols-[1fr_1fr] lg:items-end"}`}>
+              <div className="relative z-10 max-w-3xl" style={{ color: styles.ink }}>
+                <div className="mb-8 flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em]" style={{ color: styles.accent }}>
+                  <MapPin className="h-4 w-4" /> {city.name} · {city.county}
+                </div>
+                <h1 className={`${city.variant === "coastal" ? "max-w-xl" : "max-w-2xl"} font-semibold uppercase leading-[0.84] tracking-[-0.075em]`} style={{ color: styles.ink, fontSize: "clamp(55px, 8vw, 126px)" }}>
+                  {city.variant === "coastal" ? (
+                    <>
+                      {isSpanish ? "Herrería" : "Ironwork"}<br />
+                      <span style={{ color: styles.accent }}>{isSpanish ? "junto al mar." : "by the water."}</span>
+                    </>
+                  ) : (
+                    <>
+                      {city.name}<br />
+                      <span style={{ color: styles.accent }}>{isSpanish ? "hecho a medida." : "made to measure."}</span>
+                    </>
+                  )}
+                </h1>
+                <p className="mt-8 max-w-lg text-lg leading-relaxed" style={{ color: styles.muted }}>{copy.intro}</p>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-14 items-center gap-3 px-7 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ background: styles.accent, color: "#fff" }}>
+                    <Phone className="h-4 w-4" /> {callLabel}
+                  </a>
+                  <Link href={`/quote?city=${encodeURIComponent(city.name)}`} className="inline-flex min-h-14 items-center gap-3 border px-7 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ borderColor: styles.line }}>
+                    {quoteLabel} <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+              <div className={`relative ${city.variant === "coastal" ? "lg:pl-10" : "lg:pb-2"}`}>
+                <div className={`grid gap-2 ${city.variant === "coastal" ? "grid-cols-[1.5fr_0.8fr]" : "grid-cols-[1.15fr_0.85fr]"}`}>
+                  <Link href={heroImage?.href ?? "/portfolio"} className="group relative block min-h-[500px] overflow-hidden" style={{ background: styles.soft }}>
+                  {heroImage && <img src={heroImage.src} alt={heroImageAlt} className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.01]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
+                    {heroImage && (
+                      <div className="absolute inset-x-0 bottom-0 p-5 text-white" style={{ background: "linear-gradient(transparent, rgba(20,20,18,.86))" }}>
+                        <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: styles.accent }}>{heroWorkLabel}</div>
+                        <div className="mt-1 text-sm font-semibold uppercase tracking-[0.08em]">{heroImage.title}</div>
+                      </div>
+                    )}
+                  </Link>
+                  <div className="grid gap-2">
+                    {heroSecondary.slice(0, 2).map((image) => (
+                      <div key={image.id} className="min-h-[245px] overflow-hidden" style={{ background: styles.soft }}>
+                        <img src={image.src} alt={image.alt} className="h-full w-full object-cover" width={800} height={1000} loading="lazy" decoding="async" />
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-center p-5 text-center text-[10px] font-bold uppercase tracking-[0.18em]" style={{ background: styles.accent, color: "#fff" }}>
+                      {copy.accent}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-5 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ borderColor: styles.line, color: styles.muted }}>
+              <span>{isSpanish ? "Diseño · Fabricación · Instalación" : "Design · Fabrication · Installation"}</span>
+              <span className="flex items-center gap-2"><Check className="h-4 w-4" style={{ color: styles.accent }} /> {isSpanish ? "Cotización gratis" : "Free quote"}</span>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Unique city statement */}
+      <section className="border-y px-5 py-16 sm:px-10 lg:px-16" style={{ borderColor: styles.line, background: styles.soft }} data-testid="section-city-context">
+        <div className="mx-auto grid max-w-[1200px] gap-8 md:grid-cols-[0.35fr_1fr] md:items-start">
+          <div className="text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: styles.accent }}>
+            {city.name}<br />{city.county}
+          </div>
+          <div>
+            <p className="max-w-4xl text-[clamp(26px,4vw,55px)] leading-[1.02] tracking-[-0.04em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{copy.context}</p>
+            <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: styles.muted }}>
+              <span className="inline-flex items-center gap-2"><Ruler className="h-4 w-4" style={{ color: styles.accent }} /> {isSpanish ? "Medido para tu propiedad" : "Measured for your property"}</span>
+              <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4" style={{ color: styles.accent }} /> {isSpanish ? "Acabado para Florida" : "Finished for Florida"}</span>
+              <span className="inline-flex items-center gap-2"><Layers3 className="h-4 w-4" style={{ color: styles.accent }} /> {isSpanish ? "Un estudio responsable" : "One accountable studio"}</span>
+            </div>
           </div>
         </div>
+      </section>
 
-        <section className="border-y border-border py-12 mb-20">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              ["500+", "Projects completed"],
-              ["4.9", "Average customer rating"],
-              ["100%", "Custom fabricated"],
-            ].map(([value, label]) => (
-              <div key={label} className="flex items-center gap-4">
-                <div className="text-4xl font-display font-bold text-primary">{value}</div>
-                <div className="text-xs uppercase tracking-widest text-muted-foreground">{label}</div>
+      {/* Gallery: local work where available, otherwise transparent studio inspiration. */}
+      <section id="city-gallery" className="scroll-mt-24 px-5 py-20 sm:px-10 lg:px-16" data-testid="section-city-gallery">
+        <div className="mx-auto max-w-[1480px]">
+          <div className="mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div>
+              <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: styles.accent }}>{galleryLabel}</div>
+              <h2 className="text-[clamp(40px,6vw,84px)] font-semibold uppercase leading-[0.86] tracking-[-0.07em]">
+                {galleryHeading}
+              </h2>
+            </div>
+            <div className="max-w-sm text-sm leading-relaxed" style={{ color: styles.muted }}>
+              {isLoading
+                ? (isSpanish ? "Cargando fotografías del estudio…" : "Loading studio photography…")
+                : hasLocalProjects
+                  ? `${localProjectCount} ${isSpanish ? "proyecto(s) etiquetado(s) en esta ciudad." : "project(s) tagged in this city."}`
+                   : isConfigured
+                  ? (isSpanish
+                      ? `Una selección del estudio para mostrar posibilidades de diseño; no representa instalaciones locales de ${city.name}.`
+                      : `A studio selection showing design possibilities; it is not presented as local installation work in ${city.name}.`)
+                     : copy.galleryFallback}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-testid="city-gallery-grid">
+            {gallery.map((image, index) => (
+              <Link
+                key={image.id}
+                href={image.href ?? "/portfolio"}
+                className={`group relative overflow-hidden ${index === 0 ? "col-span-2 row-span-2 aspect-square md:col-span-2 md:aspect-auto" : "aspect-[4/5]"}`}
+                style={{ background: styles.soft }}
+                data-testid={`city-gallery-image-${index}`}
+              >
+                <img
+                  src={image.src}
+                  alt={`${image.alt} in ${city.name}`}
+                   className="h-full w-full object-contain transition duration-700 group-hover:scale-105"
+                  loading={index < 4 ? "eager" : "lazy"}
+                  decoding="async"
+                  width={900}
+                  height={900}
+                />
+                <div className="absolute inset-x-0 bottom-0 translate-y-full p-4 transition-transform duration-300 group-hover:translate-y-0" style={{ background: "linear-gradient(transparent, rgba(20,20,18,.92))" }}>
+                  <div className="pt-6 text-[9px] font-bold uppercase tracking-[0.18em] text-white">{image.title}</div>
+                  <div className="mt-1 text-[9px] uppercase tracking-[0.14em] text-white/60">{image.location ?? image.type}</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Same service family as Home, localized to this city's intent. */}
+      <section className="border-y px-5 py-20 sm:px-10 lg:px-16" style={{ borderColor: styles.line, background: styles.soft }} data-testid="section-city-services">
+        <div className="mx-auto max-w-[1480px]">
+          <div className="mb-10 flex items-end justify-between gap-6">
+            <div>
+              <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: styles.accent }}>{servicesLabel}</div>
+              <h2 className="max-w-3xl text-[clamp(38px,6vw,78px)] font-semibold uppercase leading-[0.86] tracking-[-0.07em]">
+                {isSpanish ? `Piezas para ${city.name}` : `Pieces for ${city.name}`}
+              </h2>
+            </div>
+            <ArrowDownRight className="hidden h-10 w-10 md:block" style={{ color: styles.accent }} />
+          </div>
+           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            {serviceCards.map((service) => (
+              <Link key={service.number} href={service.href} className={`group relative overflow-hidden ${service.featured ? "min-h-[430px] sm:col-span-2 lg:col-span-2" : "min-h-[330px]"}`} style={{ background: styles.ink }} data-testid={`city-service-card-${service.collection}`}>
+                <img src={service.image} alt={`${isSpanish ? service.titleEs : service.title} for ${city.name} properties`} className="absolute inset-0 h-full w-full object-cover opacity-70 grayscale-[28%] transition duration-700 group-hover:scale-105 group-hover:opacity-95 group-hover:grayscale-0" width={800} height={1000} loading="lazy" decoding="async" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-black/10" />
+                <div className="absolute left-4 right-4 top-4 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-white">
+                  <span>{service.number}{service.featured ? ` / ${isSpanish ? "Firma" : "Signature"}` : ""}</span><ArrowUpRight className="h-4 w-4" style={{ color: styles.accent }} />
+                </div>
+                <div className="absolute bottom-5 left-4 right-4 text-white">
+                  <div className={`${service.featured ? "text-[34px] sm:text-[42px]" : "text-[25px]"} font-semibold leading-[0.95] tracking-[-0.04em]`} style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{isSpanish ? service.titleEs : service.title}</div>
+                  <div className="mt-2 text-[10px] leading-relaxed text-white/70">{isSpanish ? service.detailEs : service.detail}</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Process and local CTA */}
+      <section className="px-5 py-20 sm:px-10 lg:px-16" data-testid="section-city-process">
+        <div className="mx-auto grid max-w-[1200px] gap-12 lg:grid-cols-[0.7fr_1.3fr]">
+          <div>
+            <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: styles.accent }}>{processLabel}</div>
+            <h2 className="max-w-md text-[clamp(40px,5vw,72px)] font-semibold uppercase leading-[0.86] tracking-[-0.07em]">
+              {isSpanish ? "Del primer mensaje a la última unión." : "From first message to final weld."}
+            </h2>
+            <p className="mt-6 max-w-sm text-sm leading-relaxed" style={{ color: styles.muted }}>
+              {isSpanish ? "Un proceso claro, con una conversación directa en cada etapa." : "A clear process, with a direct conversation at every stage."}
+            </p>
+          </div>
+          <div className="border-t" style={{ borderColor: styles.line }}>
+            {process.map(([number, title, description]) => (
+              <div key={number} className="grid gap-4 border-b py-7 sm:grid-cols-[70px_0.7fr_1fr] sm:items-start" style={{ borderColor: styles.line }}>
+                <span className="text-3xl italic" style={{ color: styles.accent, fontFamily: "Georgia, serif" }}>{number}</span>
+                <h3 className="text-sm font-bold uppercase tracking-[0.12em]">{title}</h3>
+                <p className="text-sm leading-relaxed" style={{ color: styles.muted }}>{description}</p>
               </div>
             ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="mb-20 border border-primary/30 bg-primary/5 p-6 md:p-8" data-testid="section-city-direct-call">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div>
-              <div className="text-primary text-xs uppercase tracking-widest font-bold mb-3">Talk to the studio</div>
-              <h2 className="text-3xl md:text-4xl font-display font-bold uppercase tracking-tighter">
-                Planning a project in {cityName}?
-              </h2>
-              <p className="mt-3 text-muted-foreground">Call now or text photos of the space and we will point you in the right direction.</p>
-            </div>
-            <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-              <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-14 items-center justify-center gap-2 bg-primary px-6 text-xs font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90" data-testid="link-city-direct-call">
-                <Phone className="h-4 w-4" /> Call {businessPhone}
-              </a>
-              <a href={smsHref} onClick={handleSmsClick} className="inline-flex min-h-14 items-center justify-center gap-2 border border-border px-6 text-xs font-bold uppercase tracking-widest hover:border-primary hover:text-primary" data-testid="link-city-direct-sms">
-                <MessageSquare className="h-4 w-4" /> Text photos
-              </a>
-            </div>
-          </div>
-        </section>
+      <section className="mx-5 flex flex-col gap-8 px-6 py-12 sm:mx-10 sm:px-10 lg:mx-16 lg:flex-row lg:items-center lg:justify-between" style={{ background: styles.accent, color: "#fff" }} data-testid="section-city-final-call">
+        <div>
+          <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">{city.county} · Florida</div>
+          <h2 className="max-w-3xl text-[clamp(34px,5vw,70px)] leading-[0.9] tracking-[-0.06em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+            {isSpanish ? `¿Listo para mejorar tu propiedad en ${city.name}?` : `Ready to improve your ${city.name} property?`}
+          </h2>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-3">
+          <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-14 items-center gap-3 bg-white px-6 text-[10px] font-bold uppercase tracking-[0.17em]" style={{ color: styles.ink }} data-testid="link-city-final-call">
+            <Phone className="h-4 w-4" /> {callLabel}
+          </a>
+        </div>
+      </section>
 
-        <section>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-            <div>
-              <div className="text-primary text-xs uppercase tracking-widest font-bold mb-3">Local craftsmanship</div>
-              <h2 className="text-4xl md:text-5xl font-display font-bold uppercase tracking-tighter">Work in {cityName}</h2>
-            </div>
-            <Link href="/portfolio" className="inline-flex items-center gap-2 text-primary uppercase tracking-widest text-xs font-bold">
-              View all case studies <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          {isLoading ? (
-            <div className="grid md:grid-cols-2 gap-8">
-              {[1, 2].map((item) => <div key={item} className="aspect-[4/3] bg-card border border-border animate-pulse" />)}
-            </div>
-          ) : projects?.length ? (
-            <div className="grid md:grid-cols-2 gap-8">
-              {projects.map((project) => (
-                <Link key={project.id} href={projectPath(project)} className="group block">
-                  <div className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
-                    {project.afterImages?.[0] && (
-                      <ImagePreview
-                        src={project.afterImages[0]}
-                        alt={`${project.title} custom ironwork in ${cityName}`}
-                        className="absolute inset-0 h-full w-full"
-                        imageClassName="group-hover:scale-105 transition-transform duration-700"
-                        onTriggerClick={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                        }}
-                      />
-                    )}
-                    {project.beforeImages?.[0] && (
-                      <span className="absolute bottom-4 left-4 bg-background/90 border border-border px-3 py-1 text-[10px] uppercase tracking-widest font-bold">
-                        Before / After
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex justify-between gap-4 mt-4">
-                    <div>
-                      <h3 className="text-2xl font-display font-bold uppercase group-hover:text-primary transition-colors">{project.title}</h3>
-                      <p className="text-sm text-muted-foreground mt-1">{project.type} · {project.material}</p>
-                    </div>
-                    <ArrowRight className="w-5 h-5 text-primary mt-1 shrink-0" />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="border border-border bg-card p-12 text-center">
-              <Star className="w-8 h-8 text-primary mx-auto mb-4" />
-              <h3 className="font-display font-bold uppercase text-xl">Your {cityName} project could be next</h3>
-              <p className="text-muted-foreground mt-2 mb-6">Tell us what you are building and we will help you plan it.</p>
-              <Link href={`/quote?city=${encodeURIComponent(cityName)}`} className="text-primary uppercase tracking-widest text-xs font-bold">Start your quote <ArrowRight className="inline w-4 h-4 ml-1" /></Link>
-            </div>
-          )}
-        </section>
-
-        <section className="mt-20 border-t border-primary/30 bg-primary px-6 py-14 text-primary-foreground md:px-10" data-testid="section-city-final-call">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-widest text-primary-foreground/70">Your next step</div>
-              <h2 className="mt-3 max-w-2xl text-4xl font-display font-bold uppercase leading-[0.95] tracking-tighter">
-                Ready to transform your {cityName} property?
-              </h2>
-            </div>
-            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 border border-primary-foreground/60 px-7 text-xs font-bold uppercase tracking-widest hover:bg-primary-foreground hover:text-primary" data-testid="link-city-final-call">
-              <Phone className="h-4 w-4" /> Call for a Free Estimate
-            </a>
-          </div>
-        </section>
-      </div>
-
-      <div className="fixed bottom-0 left-0 right-0 z-40 grid min-h-16 grid-cols-3 border-t border-primary-foreground/20 bg-foreground text-[10px] font-bold uppercase tracking-[0.12em] text-background shadow-2xl md:hidden" data-testid="bar-city-mobile-contact">
-        <a href={phoneHref} onClick={handlePhoneClick} className="flex items-center justify-center gap-1.5 border-r border-background/20 px-2 text-center">
-          <Phone className="h-4 w-4 text-primary" /> Call
-        </a>
-        <a href={smsHref} onClick={handleSmsClick} className="flex items-center justify-center gap-1.5 border-r border-background/20 px-2 text-center">
-          <MessageSquare className="h-4 w-4 text-primary" /> Text
-        </a>
-        <Link href={`/quote?city=${encodeURIComponent(cityName)}`} className="flex items-center justify-center gap-1.5 bg-primary px-2 text-center text-primary-foreground">
-          <ArrowRight className="h-4 w-4" /> Quote
-        </Link>
-      </div>
-    </div>
+    </main>
   );
 }
+
+export default CityServicePage;

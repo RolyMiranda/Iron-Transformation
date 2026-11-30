@@ -15,6 +15,7 @@ const SlideBody = z.object({
   sloganEn: z.string().min(1),
   sloganEs: z.string().min(1),
   imageUrl: imageUrlSchema,
+  mediaType: z.enum(["image", "video"]).optional().default("image"),
   sortOrder: z.number().int().optional().default(0),
   isActive: z.boolean().optional().default(true),
 });

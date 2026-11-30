@@ -48,6 +48,10 @@ router.get("/social/public", async (_req, res): Promise<void> => {
     facebookUrl: settings?.facebookEnabled ? settings.facebookUrl ?? null : null,
     instagramUrl: settings?.instagramEnabled ? settings.instagramUrl ?? null : null,
     youtubeUrl: settings?.youtubeEnabled ? settings.youtubeUrl ?? null : null,
+    autoIncludeUrl: settings?.autoIncludeUrl ?? DEFAULTS.autoIncludeUrl,
+    defaultHashtags: settings?.defaultHashtags ?? DEFAULTS.defaultHashtags,
+    defaultCaption: settings?.defaultCaption ?? DEFAULTS.defaultCaption,
+    defaultCta: settings?.defaultCta ?? DEFAULTS.defaultCta,
   });
 });
 
@@ -79,7 +83,7 @@ router.patch("/social/settings", adminAuth, async (req, res): Promise<void> => {
     defaultCaption:
       typeof body.defaultCaption === "string" ? body.defaultCaption.trim() || null : null,
     defaultCta:
-      typeof body.defaultCta === "string" && body.defaultCta.trim()
+      typeof body.defaultCta === "string"
         ? body.defaultCta.trim()
         : DEFAULTS.defaultCta,
   };

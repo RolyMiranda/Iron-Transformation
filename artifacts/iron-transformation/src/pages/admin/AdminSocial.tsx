@@ -45,7 +45,7 @@ async function requestJSON(path: string, options?: RequestInit) {
     headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Request failed");
+  if (!response.ok) throw new Error(data.error || "La solicitud falló");
   return data;
 }
 
@@ -61,7 +61,7 @@ function ConnectionCard({
   onEnabledChange: (value: boolean) => void;
 }) {
   const Icon = network === "facebook" ? Facebook : network === "instagram" ? Instagram : Youtube;
-  const name = network === "facebook" ? "Facebook Page" : network === "instagram" ? "Instagram Business" : "YouTube Channel";
+  const name = network === "facebook" ? "Página de Facebook" : network === "instagram" ? "Instagram Business" : "Canal de YouTube";
 
   return (
     <div className="bg-card border border-border p-6">
@@ -75,27 +75,27 @@ function ConnectionCard({
             <div className="flex items-center gap-2 mt-1 text-xs">
               <span className={`w-2 h-2 rounded-full ${connected ? "bg-green-500" : "bg-muted-foreground"}`} />
               <span className="text-muted-foreground">
-                {connected ? "Connected" : "Not connected"}
+                {connected ? "Conectada" : "No conectada"}
               </span>
             </div>
           </div>
         </div>
-        <Switch checked={enabled} onCheckedChange={onEnabledChange} aria-label={`Enable ${name}`} />
+        <Switch checked={enabled} onCheckedChange={onEnabledChange} aria-label={`Activar ${name}`} />
       </div>
       <p className="text-sm text-muted-foreground mt-5">
         {connected
-          ? "This account can receive project posts from the publishing studio."
-          : "Connect this account later to publish directly from the admin panel."}
+          ? "Esta cuenta puede recibir publicaciones de proyectos desde el estudio de publicación."
+          : "Conecta esta cuenta más tarde para publicar directamente desde el panel de administración."}
       </p>
       <Button
         type="button"
         variant="outline"
         disabled
         className="mt-5 rounded-none uppercase tracking-widest text-[10px] font-bold"
-         title="Public social URL settings are managed below"
+         title="Los ajustes públicos de URL social se gestionan abajo"
       >
         <ExternalLink className="w-3.5 h-3.5" />
-        {connected ? "Manage connection" : "Connect account"}
+        {connected ? "Administrar conexión" : "Conectar cuenta"}
       </Button>
     </div>
   );
@@ -110,7 +110,7 @@ export default function AdminSocial() {
   useEffect(() => {
     requestJSON("/api/social/settings")
       .then((settings) => setForm({ ...EMPTY_SETTINGS, ...settings }))
-      .catch((error) => toast({ title: "Could not load social settings", description: error.message, variant: "destructive" }))
+      .catch((error) => toast({ title: "No se pudieron cargar los ajustes sociales", description: error.message, variant: "destructive" }))
       .finally(() => setLoading(false));
   }, [toast]);
 
@@ -138,45 +138,45 @@ export default function AdminSocial() {
         }),
       });
       setForm({ ...EMPTY_SETTINGS, ...saved });
-      toast({ title: "Social settings saved", description: "Your publishing defaults are ready." });
+      toast({ title: "Ajustes sociales guardados", description: "Tus valores predeterminados de publicación ya están listos." });
     } catch (error) {
-      toast({ title: "Could not save settings", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" });
+      toast({ title: "No se pudieron guardar los ajustes", description: error instanceof Error ? error.message : "Inténtalo de nuevo.", variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
 
   if (loading) {
-    return <div className="py-16 text-center text-muted-foreground">Loading social settings…</div>;
+    return <div className="py-16 text-center text-muted-foreground">Cargando ajustes sociales…</div>;
   }
 
   return (
     <form onSubmit={save} className="space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Social Media</h1>
-           <p className="text-muted-foreground">Configure the public Facebook, Instagram, and YouTube links shown in the footer.</p>
+          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Redes sociales</h1>
+           <p className="text-muted-foreground">Configura los enlaces públicos de Facebook, Instagram y YouTube que aparecen en el pie de página.</p>
         </div>
         <Button type="submit" disabled={saving} className="rounded-none uppercase tracking-widest text-xs font-bold">
           <Save className="w-4 h-4" />
-          {saving ? "Saving…" : "Save settings"}
+          {saving ? "Guardando…" : "Guardar ajustes"}
         </Button>
       </div>
 
       <div className="border border-primary/30 bg-primary/5 p-5 flex gap-3">
         <AlertCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
         <div className="text-sm">
-           <p className="font-bold">Configure your public social links</p>
+            <p className="font-bold">Configura tus enlaces sociales públicos</p>
           <p className="text-muted-foreground mt-1">
-             Add each public URL, enable the networks you want to show, and save. No access tokens are stored in this form.
+              Agrega cada URL pública, activa las redes que quieras mostrar y guarda. En este formulario no se almacenan tokens de acceso.
           </p>
         </div>
       </div>
 
       <section className="space-y-4">
         <div>
-          <h2 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Accounts</h2>
-          <p className="text-sm text-muted-foreground mt-1">Choose which networks should be available for future posts.</p>
+          <h2 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Cuentas</h2>
+          <p className="text-sm text-muted-foreground mt-1">Elige qué redes estarán disponibles para futuras publicaciones.</p>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <ConnectionCard
@@ -204,16 +204,16 @@ export default function AdminSocial() {
         <div className="flex items-center gap-3">
           <Share2 className="w-5 h-5 text-primary" />
           <div>
-            <h2 className="font-bold">Publishing defaults</h2>
-            <p className="text-sm text-muted-foreground">These values will prefill the post composer.</p>
+            <h2 className="font-bold">Valores predeterminados de publicación</h2>
+            <p className="text-sm text-muted-foreground">Se combinan automáticamente con el título, descripción, imagen y enlace propios de cada página o proyecto.</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 border-b border-border pb-6">
           {([
-            ["facebookUrl", "Facebook URL", "https://www.facebook.com/your-page"],
-            ["instagramUrl", "Instagram URL", "https://www.instagram.com/your-account"],
-            ["youtubeUrl", "YouTube URL", "https://www.youtube.com/@your-channel"],
+            ["facebookUrl", "URL de Facebook", "https://www.facebook.com/your-page"],
+            ["instagramUrl", "URL de Instagram", "https://www.instagram.com/your-account"],
+            ["youtubeUrl", "URL de YouTube", "https://www.youtube.com/@your-channel"],
           ] as const).map(([key, label, placeholder]) => (
             <label key={key} className="block space-y-2">
               <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{label}</span>
@@ -229,7 +229,7 @@ export default function AdminSocial() {
         </div>
 
         <label className="block space-y-2">
-          <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Public site URL</span>
+          <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">URL pública del sitio</span>
           <input
             type="url"
             value={form.siteUrl ?? ""}
@@ -237,30 +237,30 @@ export default function AdminSocial() {
             placeholder="https://www.irontransformation.com"
             className="w-full h-11 bg-background border border-border px-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <span className="text-xs text-muted-foreground">Used to build the link that sends visitors to the project page.</span>
+          <span className="text-xs text-muted-foreground">Se usa para generar el enlace que lleva a los visitantes a la página del proyecto.</span>
         </label>
 
         <label className="flex items-center justify-between gap-4 border border-border p-4">
           <span>
-            <span className="block text-sm font-bold">Include project URL automatically</span>
-            <span className="block text-xs text-muted-foreground mt-1">Append the matching portfolio URL to every generated caption.</span>
+            <span className="block text-sm font-bold">Incluir automáticamente la URL del proyecto</span>
+            <span className="block text-xs text-muted-foreground mt-1">Añade la URL del portafolio correspondiente a cada pie de foto generado.</span>
           </span>
           <Switch checked={form.autoIncludeUrl} onCheckedChange={(value) => update("autoIncludeUrl", value)} />
         </label>
 
         <label className="block space-y-2">
-          <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Default caption</span>
+          <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Pie de foto predeterminado</span>
           <textarea
             value={form.defaultCaption ?? ""}
             onChange={(event) => update("defaultCaption", event.target.value)}
-            placeholder="A short description of the craftsmanship, materials, and transformation…"
+            placeholder="Una breve descripción del trabajo, los materiales y la transformación…"
             rows={4}
             className="w-full bg-background border border-border px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </label>
 
         <label className="block space-y-2">
-          <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Default hashtags</span>
+          <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Hashtags predeterminados</span>
           <textarea
             value={form.defaultHashtags ?? ""}
             onChange={(event) => update("defaultHashtags", event.target.value)}
@@ -268,15 +268,15 @@ export default function AdminSocial() {
             rows={2}
             className="w-full bg-background border border-border px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <span className="text-xs text-muted-foreground">Separate hashtags with spaces or commas. The future composer can add relevant suggestions.</span>
+          <span className="text-xs text-muted-foreground">Separa los hashtags con espacios o comas. Si omites el signo #, el sistema lo añade automáticamente.</span>
         </label>
 
         <label className="block space-y-2">
-          <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Default call to action</span>
+          <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Llamado a la acción predeterminado</span>
           <input
             value={form.defaultCta}
             onChange={(event) => update("defaultCta", event.target.value)}
-            placeholder="See the full project"
+            placeholder="Ver el proyecto completo"
             className="w-full h-11 bg-background border border-border px-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </label>
@@ -284,7 +284,7 @@ export default function AdminSocial() {
 
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <CheckCircle2 className="w-4 h-4 text-green-500" />
-        Settings are saved securely on the server and protected by admin login.
+        Los ajustes se guardan de forma segura en el servidor y están protegidos por el inicio de sesión de administrador.
       </div>
     </form>
   );

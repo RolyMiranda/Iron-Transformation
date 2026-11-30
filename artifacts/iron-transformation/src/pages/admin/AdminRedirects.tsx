@@ -36,7 +36,7 @@ export default function AdminRedirects() {
       }).then(async (r) => {
         if (!r.ok) {
           const err = await r.json();
-          throw new Error(err.error ?? "Error creating redirect");
+          throw new Error(err.error ?? "Error al crear el redirect");
         }
         return r.json();
       }),
@@ -80,10 +80,10 @@ export default function AdminRedirects() {
     <div className="space-y-10">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Redirects 301</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Redirecciones 301</h1>
         <p className="text-muted-foreground mt-1 text-sm max-w-2xl">
           Cuando cambies una URL, agrega aquí una redirección para que Google transfiera el
-          posicionamiento a la nueva dirección y los links externos no se rompan.
+          posicionamiento a la nueva dirección y los enlaces externos no se rompan.
         </p>
       </div>
 
@@ -91,21 +91,21 @@ export default function AdminRedirects() {
       <div className="flex gap-3 p-4 rounded-sm border border-border bg-card text-sm">
         <Info className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
         <div className="text-muted-foreground space-y-1">
-          <p><strong className="text-foreground">¿Cuándo usar un redirect 301?</strong> Cuando migras páginas,
+          <p><strong className="text-foreground">¿Cuándo usar una redirección 301?</strong> Cuando migras páginas,
           cambias slugs de productos o portafolio, o mueves secciones completas del sitio.</p>
-          <p>El <strong className="text-foreground">301</strong> es permanente: Google transfiere el ~99% del
-          PageRank a la nueva URL. Un redirect activo tiene efecto inmediato — sin reiniciar el servidor.</p>
+          <p>El <strong className="text-foreground">301</strong> es permanente: Google transfiere casi todo el
+          PageRank a la nueva URL. Una redirección activa tiene efecto inmediato — sin reiniciar el servidor.</p>
         </div>
       </div>
 
       {/* Create form */}
       <div className="rounded-sm border border-border bg-card p-6">
-        <h2 className="font-semibold mb-5">Agregar redirect</h2>
+        <h2 className="font-semibold mb-5">Agregar redirección</h2>
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-                URL origen (de)
+                URL de origen (de)
               </label>
               <input
                 type="text"
@@ -119,7 +119,7 @@ export default function AdminRedirects() {
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-                URL destino (a)
+                URL de destino (a)
               </label>
               <input
                 type="text"
@@ -132,14 +132,14 @@ export default function AdminRedirects() {
             </div>
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-              Nota (opcional)
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
+                Nota opcional
             </label>
             <input
               type="text"
               value={form.note}
               onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
-              placeholder="Ej: Producto renombrado en migración de Feb 2026"
+                placeholder="Ej.: Producto renombrado en migración de feb. 2026"
               className="w-full bg-secondary border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
             />
           </div>
@@ -150,7 +150,7 @@ export default function AdminRedirects() {
               className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               <Plus className="w-4 h-4" />
-              {createMut.isPending ? "Guardando…" : "Agregar redirect"}
+              {createMut.isPending ? "Guardando…" : "Agregar redirección"}
             </button>
           </div>
         </form>
@@ -158,16 +158,16 @@ export default function AdminRedirects() {
 
       {/* Table */}
       <div>
-        <h2 className="font-semibold mb-4">
-          Redirects configurados{" "}
+          <h2 className="font-semibold mb-4">
+            Redirecciones configuradas{" "}
           <span className="text-muted-foreground font-normal">({redirects.length})</span>
         </h2>
 
         {isLoading ? (
-          <p className="text-muted-foreground text-sm">Cargando…</p>
+            <p className="text-muted-foreground text-sm">Cargando…</p>
         ) : redirects.length === 0 ? (
           <div className="rounded-sm border border-dashed border-border p-12 text-center text-muted-foreground text-sm">
-            No hay redirects configurados todavía.
+            No hay redirecciones configuradas todavía.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -178,7 +178,7 @@ export default function AdminRedirects() {
                   <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Origen</th>
                   <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider"></th>
                   <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Destino</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Hits</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Visitas</th>
                   <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Nota</th>
                   <th className="py-3 px-4"></th>
                 </tr>
@@ -190,7 +190,7 @@ export default function AdminRedirects() {
                       <button
                         onClick={() => toggleMut.mutate({ id: r.id, isActive: !r.isActive })}
                         className="text-muted-foreground hover:text-primary transition-colors"
-                        title={r.isActive ? "Desactivar" : "Activar"}
+                          title={r.isActive ? "Desactivar" : "Activar"}
                       >
                         {r.isActive ? (
                           <ToggleRight className="w-5 h-5 text-primary" />
@@ -222,7 +222,7 @@ export default function AdminRedirects() {
                           <button
                             onClick={() => { deleteMut.mutate(r.id); setConfirmDelete(null); }}
                             className="text-xs text-red-500 font-medium hover:underline"
-                          >Confirmar</button>
+                           >Confirmar</button>
                           <button
                             onClick={() => setConfirmDelete(null)}
                             className="text-xs text-muted-foreground hover:underline"

@@ -1,20 +1,36 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useCart } from "@/context/CartContext";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ArrowLeft, Trash2, Plus, Minus, ShoppingCart } from "lucide-react";
+import { ArrowRight, ArrowLeft, Trash2, Plus, Minus, ShoppingCart, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
+import { getManagedImageAlts } from "@/lib/imageAlt";
+import { trackEvent } from "@/lib/analytics";
 
 export default function Cart() {
   useSEO({ title: "Shopping Cart", noindex: true });
-  const { items, removeItem, updateQty, subtotal, clearCart } = useCart();
+  const { items, removeItem, updateQty, clearCart } = useCart();
   const [, setLocation] = useLocation();
   const { t } = useTranslation();
+  const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
+  const purchasableItems = items.filter((item) => !item.isUpcoming);
+  const hasUpcomingItems = purchasableItems.length !== items.length;
+  const visibleSubtotal = purchasableItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-  const tax = subtotal * 0.07;
-  const total = subtotal + tax;
+  const isPickupOnly = purchasableItems.length > 0 && purchasableItems.every((item) => item.pickupOnly === true);
+  const tax = isPickupOnly ? 0 : visibleSubtotal * 0.07;
+  const total = visibleSubtotal + tax;
 
-  if (items.length === 0) {
+  useEffect(() => {
+    if (hasUpcomingItems) {
+      items.filter((item) => item.isUpcoming).forEach((item) => removeItem(item.id));
+    }
+    const imageUrls = [...new Set(purchasableItems.map((item) => item.imageUrl).filter((url): url is string => Boolean(url)))];
+    void getManagedImageAlts(imageUrls).then(setManagedImageAlts);
+  }, [hasUpcomingItems, items, removeItem]);
+
+  if (purchasableItems.length === 0) {
     return (
       <div className="min-h-screen bg-background pt-32 pb-20 flex items-center justify-center">
         <div className="text-center max-w-md px-6">
@@ -53,11 +69,23 @@ export default function Cart() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           {/* Items */}
           <div className="lg:col-span-2 space-y-6">
-            {items.map(item => (
+            {purchasableItems.every((item) => item.pickupOnly === true) && (
+              <div className="border border-primary/30 bg-primary/5 p-5 text-sm text-muted-foreground">
+                <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">{t("cart.pickup_title")}</p>
+                <p>{t("cart.pickup_description")}</p>
+                <div className="mt-4 border-2 border-primary bg-primary/10 p-4 text-foreground">
+                  <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-primary inline-flex items-center gap-2">
+                    <MapPin className="w-4 h-4" /> {t("cart.pickup_address_label")}
+                  </p>
+                  <p className="font-display text-lg font-bold uppercase tracking-wide mt-2">{t("cart.pickup_address")}</p>
+                </div>
+              </div>
+            )}
+            {purchasableItems.map(item => (
               <div key={item.id} className="flex gap-6 bg-card border border-border p-6">
                 {item.imageUrl ? (
                   <div className="w-24 h-24 shrink-0 overflow-hidden bg-secondary border border-border">
-                    <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                    <img src={item.imageUrl} alt={managedImageAlts[item.imageUrl] ?? `${item.name} product`} width={500} height={500} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   </div>
                 ) : (
                   <div className="w-24 h-24 shrink-0 bg-secondary border border-border flex items-center justify-center text-muted-foreground text-xs uppercase tracking-widest">
@@ -98,22 +126,26 @@ export default function Cart() {
               <div className="space-y-4 mb-8">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground uppercase tracking-widest">{t("cart.subtotal")}</span>
-                  <span className="font-bold">${subtotal.toLocaleString()}</span>
+                   <span className="font-bold">${visibleSubtotal.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground uppercase tracking-widest">{t("cart.tax")}</span>
-                  <span className="font-bold">${tax.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground uppercase tracking-widest">{t("cart.shipping")}</span>
-                  <span className="text-muted-foreground text-xs">{t("cart.quoted_sep")}</span>
-                </div>
+                {!isPickupOnly && (
+                  <>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground uppercase tracking-widest">{t("cart.tax")}</span>
+                      <span className="font-bold">${tax.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground uppercase tracking-widest">{t("cart.shipping")}</span>
+                      <span className="text-muted-foreground text-xs">{t("cart.quoted_sep")}</span>
+                    </div>
+                  </>
+                )}
                 <div className="border-t border-border pt-4 flex justify-between">
                   <span className="font-bold uppercase tracking-widest">{t("cart.total_due")}</span>
                   <span className="font-bold text-xl text-primary">${total.toFixed(2)}</span>
                 </div>
               </div>
-              <Button onClick={() => setLocation("/checkout")} className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
+               <Button disabled={hasUpcomingItems} onClick={() => { if (hasUpcomingItems) return; trackEvent("checkout_started", { item_count: purchasableItems.reduce((count, item) => count + item.quantity, 0), placement: "cart_summary" }); setLocation("/checkout"); }} className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
                 {t("cart.checkout")} <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
               <Link href="/shop" className="block mt-4 text-center text-sm text-muted-foreground hover:text-primary transition-colors uppercase tracking-widest">

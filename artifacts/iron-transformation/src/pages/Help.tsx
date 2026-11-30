@@ -2,48 +2,32 @@ import { Link } from "wouter";
 import { ArrowRight, HelpCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
+import { useFaqSchema } from "@/hooks/useFaqSchema";
+import { HELP_ANSWERS, HELP_INTRO } from "@/seo/answerContent";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordion";
+} from "@workspace/iron-transformation-design-system/components/ui/accordion";
 
 export default function Help() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language.startsWith("es") ? "es" : "en";
 
   useSEO({
     title: t("help.title", "Help & Questions"),
-    description: t("help.subtitle", "Clear answers before we visit your property. Custom ironwork FAQs for Clearwater and Tampa Bay."),
+    description: language === "es"
+      ? "Respuestas sobre portones, puertas, barandales, cotizaciones, instalación y zonas de servicio de Iron Transformation en Florida."
+      : "Answers about custom iron gates, doors, railings, estimates, installation, and Iron Transformation's Florida service area.",
     canonical: "https://irontransformation.com/help",
   });
 
-  const faqs = [
-    { q: t("help.faq.q1"), a: t("help.faq.a1") },
-    { q: t("help.faq.q2"), a: t("help.faq.a2") },
-    { q: t("help.faq.q3"), a: t("help.faq.a3") },
-    { q: t("help.faq.q4"), a: t("help.faq.a4") },
-    { q: t("help.faq.q5"), a: t("help.faq.a5") },
-  ];
-
-  // Inject JSON-LD
-  const schema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": faqs.map((faq) => ({
-      "@type": "Question",
-      "name": faq.q,
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": faq.a,
-      },
-    })),
-  };
+  const faqs = HELP_ANSWERS[language];
+  useFaqSchema(faqs, language, "/help");
 
   return (
     <div className="min-h-screen bg-background">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-
       <section className="relative overflow-hidden border-b border-border bg-card pt-36 md:pt-44 pb-16 md:pb-24">
         <div className="container mx-auto px-6 md:px-12">
           <div className="max-w-3xl">
@@ -55,7 +39,7 @@ export default function Help() {
               {t("help.title")}
             </h1>
             <p className="mt-8 max-w-xl text-lg font-light leading-relaxed text-muted-foreground md:text-xl">
-              {t("help.subtitle")}
+              {HELP_INTRO[language]}
             </p>
           </div>
         </div>
@@ -68,10 +52,10 @@ export default function Help() {
               {faqs.map((faq, index) => (
                 <AccordionItem key={index} value={`item-${index}`} className="border-b border-border">
                   <AccordionTrigger className="text-left font-display text-xl md:text-2xl uppercase tracking-wider py-6 md:py-8 hover:text-primary transition-colors hover:no-underline">
-                    {faq.q}
+                    {faq.question}
                   </AccordionTrigger>
                   <AccordionContent className="text-muted-foreground text-lg leading-relaxed pb-8 md:pb-10 font-light">
-                    {faq.a}
+                    {faq.answer}
                   </AccordionContent>
                 </AccordionItem>
               ))}

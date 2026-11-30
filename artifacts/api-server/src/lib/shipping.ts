@@ -1,6 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, productsTable, systemSettingsTable, ordersTable } from "@workspace/db";
-import { ensureReviewRequestForOrder } from "./reviewAutomation";
 
 export type ShippingAddress = {
   name: string;
@@ -85,7 +84,12 @@ async function buildShipment(address: ShippingAddress, lines: ShippingLine[]) {
   const products = await db
     .select()
     .from(productsTable)
-    .where(and(inArray(productsTable.id, ids), eq(productsTable.isShopItem, true), eq(productsTable.isActive, true)));
+    .where(and(
+      inArray(productsTable.id, ids),
+      eq(productsTable.isShopItem, true),
+      eq(productsTable.isActive, true),
+      eq(productsTable.isUpcoming, false),
+    ));
   const byId = new Map(products.map((product) => [product.id, product]));
   if (products.length !== ids.length) throw new Error("One or more Shop products are unavailable");
 
@@ -211,7 +215,6 @@ export async function startTrackingPoller() {
           }).where(eq(ordersTable.id, order.id));
           if (status === "delivered") {
             const [updatedOrder] = await db.select().from(ordersTable).where(eq(ordersTable.id, order.id)).limit(1);
-            if (updatedOrder) await ensureReviewRequestForOrder(updatedOrder);
           }
         }
       }

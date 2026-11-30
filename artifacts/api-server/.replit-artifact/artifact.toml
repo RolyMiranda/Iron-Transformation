@@ -7,7 +7,7 @@ id = "3B4_FFSkEVBkAeYMFRJ2e"
 [[services]]
 localPort = 8080
 name = "API Server"
-paths = ["/api"]
+paths = ["/api", "/data", "/sitemap.xml", "/sitemap-pages.xml", "/sitemap-services.xml", "/sitemap-locations.xml", "/sitemap-portfolio.xml", "/sitemap-products.xml", "/sitemap-legal.xml", "/favicon.ico"]
 
 [services.development]
 run = "pnpm --filter @workspace/api-server run dev"

@@ -1,8 +1,19 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { initializeStripeSync } from "./lib/stripeClient";
 import { startTrackingPoller } from "./lib/shipping";
-import { startReviewAutomationPoller } from "./lib/reviewAutomation";
+import { runStartupMigrations } from "./lib/migrate";
+import { startQuoteCleanupPoller } from "./lib/quoteCleanup";
+import { startMarketingAutomationPoller } from "./lib/marketingAutomation";
+import { startGoogleSheetSyncPoller } from "./lib/googleSheetsSync";
+import { startQuoteAppointmentPoller } from "./lib/quoteAppointments";
+import { startLauraVoiceCallSyncPoller, startLauraVoiceOutboundPoller } from "./lib/lauraVoice";
+import { startQuoteAbandonmentPoller } from "./lib/quoteAbandonmentNotifier";
+import { startTwilioMessagePoller } from "./lib/twilioMessaging";
+import { startGoogleAdsLeadSyncPoller } from "./lib/googleAds";
+import { startQuoteWorkflowAutomation } from "./lib/quoteWorkflowAutomation";
+import { startConstructionRadarPoller } from "./lib/constructionRadar";
+import { startRadarAutomationPoller } from "./lib/radarAutomation";
+import { startWholesaleWorker } from "./lib/wholesaleWorker";
 
 // PORT defaults to 3000 so the server starts on any host without extra config.
 // Override with the PORT environment variable (recommended for production).
@@ -16,36 +27,49 @@ if (Number.isNaN(port) || port <= 0) {
 function startBackgroundServices() {
   void (async () => {
     try {
-      await initializeStripeSync();
-      logger.info("Stripe synchronization initialized");
-    } catch (error) {
-      // Third-party/database synchronization must not prevent the HTTP
-      // service from becoming ready for the publishing health probe.
-      logger.error({ err: error }, "Stripe initialization failed; continuing without startup sync");
-    }
-
-    try {
       await startTrackingPoller();
     } catch (error) {
       logger.error({ err: error }, "Shipping tracking poller failed to start");
     }
 
-    startReviewAutomationPoller();
+    startQuoteCleanupPoller();
+    startMarketingAutomationPoller();
+    startConstructionRadarPoller();
+    startRadarAutomationPoller();
+    startWholesaleWorker();
+    startGoogleSheetSyncPoller();
+    startGoogleAdsLeadSyncPoller();
+    startQuoteAppointmentPoller();
+    startLauraVoiceOutboundPoller();
+    startLauraVoiceCallSyncPoller();
+    startQuoteAbandonmentPoller();
+    startQuoteWorkflowAutomation();
+    await startTwilioMessagePoller();
   })();
 }
 
-const server = app.listen(port, (err) => {
-  if (err) {
-    logger.error({ err }, "Error listening on port");
-    process.exit(1);
-  }
-  logger.info({ port }, "Server listening");
-  startBackgroundServices();
-});
+// Run idempotent startup migrations before accepting traffic so that
+// existing production databases receive any new schema columns.
+runStartupMigrations()
+  .then(() => {
+    const server = app.listen(port, (err) => {
+      if (err) {
+        logger.error({ err }, "Error listening on port");
+        process.exit(1);
+      }
+      logger.info({ port }, "Server listening");
+      startBackgroundServices();
+    });
 
-process.on("SIGTERM", () => {
-  server.close(() => {
-    logger.info("Server closed");
-    process.exit(0);
+    process.on("SIGTERM", () => {
+      server.close(() => {
+        logger.info("Server closed");
+        process.exit(0);
+      });
+    });
+  })
+  .catch((err) => {
+    logger.error({ err }, "Startup migrations failed; aborting");
+    process.exit(1);
   });
-});
+

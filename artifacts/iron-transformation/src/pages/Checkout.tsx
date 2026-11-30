@@ -3,16 +3,11 @@ import { Link, useLocation } from "wouter";
 import { useCart } from "@/context/CartContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Check, Loader2, CreditCard, ShieldCheck, Lock } from "lucide-react";
-import { loadStripe, type Stripe as StripeType } from "@stripe/stripe-js";
-import {
-  Elements,
-  CardElement,
-  useStripe,
-  useElements,
-} from "@stripe/react-stripe-js";
+import { ArrowLeft, Check, Loader2, MapPin, MessageCircle } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
+import { trackEvent } from "@/lib/analytics";
+import PickupTicket, { type PickupTicketItem } from "@/components/PickupTicket";
 
 async function readApiResponse(response: Response): Promise<Record<string, unknown>> {
   const raw = await response.text();
@@ -23,13 +18,6 @@ async function readApiResponse(response: Response): Promise<Record<string, unkno
   } catch {
     return {};
   }
-}
-
-// ─── Inner payment form (must live inside <Elements>) ──────────────────────
-interface PaymentFormProps {
-  onSuccess: (paymentIntentId: string) => void;
-  total: number;
-  clientSecret: string;
 }
 
 type ShippingRate = {
@@ -63,138 +51,91 @@ function normalizeState(value: string): string {
     : STATE_CODES[normalized] ?? value.trim().toUpperCase();
 }
 
-function StripePaymentForm({ onSuccess, total, clientSecret }: PaymentFormProps) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const { t } = useTranslation();
-
-  const handlePay = async () => {
-    if (!stripe || !elements) return;
-    setLoading(true);
-    setError(null);
-
-    const card = elements.getElement(CardElement);
-    if (!card) {
-      setError(t("checkout.err_payment"));
-      setLoading(false);
-      return;
-    }
-
-    const { error: confirmError, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
-      payment_method: {
-        card,
-      },
-    });
-
-    if (confirmError) {
-      setError(confirmError.message ?? t("checkout.err_payment"));
-      setLoading(false);
-    } else if (paymentIntent?.status === "succeeded") {
-      onSuccess(paymentIntent.id);
-    } else {
-      setError(t("checkout.err_unexpected"));
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="p-6 border border-border bg-background rounded-none">
-        <CardElement
-          options={{
-            hidePostalCode: false,
-            style: {
-              base: {
-                color: "#ffffff",
-                fontFamily: "Inter, sans-serif",
-                fontSize: "16px",
-                "::placeholder": { color: "#8b8b8b" },
-              },
-              invalid: { color: "#ef4444" },
-            },
-          }}
-        />
-      </div>
-
-      {error && (
-        <div className="p-4 border border-destructive/50 bg-destructive/10 text-destructive text-sm">{error}</div>
-      )}
-
-      <Button onClick={handlePay} disabled={loading || !stripe || !elements}
-        className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
-        {loading ? (
-          <Loader2 className="w-5 h-5 animate-spin" />
-        ) : (
-          <span className="flex items-center gap-2">
-            <Lock className="w-4 h-4" /> {t("checkout.pay_secure", { amount: total.toFixed(2) })}
-          </span>
-        )}
-      </Button>
-
-      <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
-        <ShieldCheck className="w-4 h-4 text-primary" />
-        <span>{t("checkout.ssl")}</span>
-      </div>
-    </div>
-  );
+function PickupDate({ value }: { value: string }) {
+  const { i18n } = useTranslation();
+  return new Intl.DateTimeFormat(i18n.language.startsWith("es") ? "es-US" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(value));
 }
 
 // ─── Main Checkout component ───────────────────────────────────────────────
-type Step = "info" | "payment" | "confirm";
+type Step = "info" | "confirm";
 
 export default function Checkout() {
   useSEO({ title: "Checkout", noindex: true });
   const { t } = useTranslation();
 
-  const { items, subtotal, clearCart } = useCart();
+  const { items, removeItem, clearCart } = useCart();
+  const purchasableItems = items.filter((item) => !item.isUpcoming);
+  const hasUpcomingItems = purchasableItems.length !== items.length;
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<Step>("info");
-  const [stripePromise, setStripePromise] = useState<Promise<StripeType | null> | null>(null);
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<number | null>(null);
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [pickupReadyAt, setPickupReadyAt] = useState<string | null>(null);
+  const [pickupExpiresAt, setPickupExpiresAt] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [stripeConfigured, setStripeConfigured] = useState<boolean | null>(null);
   const [serverTotal, setServerTotal] = useState<number | null>(null);
   const [shippingRates, setShippingRates] = useState<ShippingRate[]>([]);
   const [selectedShippingRate, setSelectedShippingRate] = useState<ShippingRate | null>(null);
   const [shippingMessage, setShippingMessage] = useState<string | null>(null);
   const [shippingLoading, setShippingLoading] = useState(false);
   const [checkoutReference] = useState(() => crypto.randomUUID());
+  const isPickupOnly = purchasableItems.length > 0 && purchasableItems.every((item) => item.pickupOnly === true);
+  const [shopEnabled, setShopEnabled] = useState<boolean | null>(null);
+  const [pickupReservation, setPickupReservation] = useState(false);
+  const [pickupTicketItems, setPickupTicketItems] = useState<PickupTicketItem[]>([]);
+  const [pickupTicketDate, setPickupTicketDate] = useState<string | null>(null);
 
   const [info, setInfo] = useState({
     firstName: "", lastName: "", email: "", phone: "",
     address: "", city: "", state: "FL", zip: "", notes: "",
   });
 
-  const tax = subtotal * 0.07;
+  const subtotal = purchasableItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const tax = isPickupOnly ? 0 : subtotal * 0.07;
   const total = subtotal + tax;
   const displayTotal = serverTotal ?? total + (selectedShippingRate?.amount ?? 0);
 
   const updateInfo = (k: string, v: string) => setInfo((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
+    if (hasUpcomingItems) {
+      items.filter((item) => item.isUpcoming).forEach((item) => {
+        removeItem(item.id);
+      });
+    }
+  }, [hasUpcomingItems, items, removeItem]);
+
+  useEffect(() => {
     fetch("/api/payments/config")
       .then((r) => readApiResponse(r))
       .then((data) => {
-        const publishableKey = typeof data.publishableKey === "string" ? data.publishableKey : "";
-        if (publishableKey) {
-          setStripePromise(loadStripe(publishableKey));
-          setStripeConfigured(true);
-        } else {
-          setStripeConfigured(false);
-        }
+        setShopEnabled(data.shopEnabled === true);
       })
-      .catch(() => setStripeConfigured(false));
+      .catch(() => {
+        setShopEnabled(false);
+      });
   }, []);
 
   const handleContinueToPayment = useCallback(async () => {
     setLoading(true);
     setApiError(null);
-    if (stripeConfigured !== true) {
-      setApiError(t("checkout.stripe_unavailable_message"));
+    if (hasUpcomingItems) {
+      setApiError(t("checkout.coming_soon_blocked"));
+      setLoading(false);
+      return;
+    }
+    if (shopEnabled !== true) {
+      setApiError("La tienda no está disponible en este momento.");
+      setLoading(false);
+      return;
+    }
+    if (!isPickupOnly) {
+      setApiError(t("checkout.payment_unavailable"));
       setLoading(false);
       return;
     }
@@ -208,7 +149,7 @@ export default function Checkout() {
       zip: info.zip,
       country: "US",
     };
-    const lines = items.map((item) => ({ productId: item.productId, quantity: item.quantity }));
+    const lines = purchasableItems.map((item) => ({ productId: item.productId, quantity: item.quantity }));
     const body = {
       customerName: `${info.firstName} ${info.lastName}`.trim(),
       customerEmail: info.email,
@@ -224,7 +165,7 @@ export default function Checkout() {
     };
 
     try {
-      if (!selectedShippingRate && shippingRates.length === 0) {
+      if (!isPickupOnly && !selectedShippingRate && shippingRates.length === 0) {
         const ratesResponse = await fetch("/api/shipping/rates", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -246,49 +187,49 @@ export default function Checkout() {
       const data = await readApiResponse(res);
       if (!res.ok) {
         throw new Error(
-          typeof data.error === "string"
+          data.error === "PICKUP_EXPIRED"
+            ? t("checkout.pickup_expired")
+            : typeof data.error === "string"
             ? data.error
             : t("checkout.payment_unavailable"),
         );
       }
 
-      if (typeof data.clientSecret !== "string" || typeof data.orderId !== "number") {
+      if (typeof data.orderId !== "number" || typeof data.orderNumber !== "string") {
         throw new Error(t("checkout.payment_unavailable"));
       }
-      setClientSecret(data.clientSecret);
       setOrderId(data.orderId);
+      setOrderNumber(data.orderNumber);
       setServerTotal(typeof data.total === "number" ? data.total : null);
-      setStep("payment");
+      setPickupReadyAt(typeof data.pickupReadyAt === "string" ? data.pickupReadyAt : null);
+      setPickupExpiresAt(typeof data.pickupExpiresAt === "string" ? data.pickupExpiresAt : null);
+      if (isPickupOnly && data.requiresPayment === false) {
+        setPickupTicketItems(purchasableItems.map((item) => ({
+          name: item.name,
+          category: item.category,
+          quantity: item.quantity,
+          unitPrice: item.price,
+        })));
+        setPickupTicketDate(typeof data.createdAt === "string" ? data.createdAt : new Date().toISOString());
+        setPickupReservation(true);
+        trackEvent("checkout_completed", {
+          item_count: purchasableItems.reduce((count, item) => count + item.quantity, 0),
+          order_value: typeof data.total === "number" ? data.total : total,
+        });
+        clearCart();
+        setStep("confirm");
+        return;
+      }
     } catch (err: unknown) {
       setApiError(err instanceof Error ? err.message : t("checkout.payment_unavailable"));
     } finally {
       setShippingLoading(false);
       setLoading(false);
     }
-  }, [checkoutReference, info, items, selectedShippingRate, shippingRates.length, stripeConfigured, t]);
-
-  const handlePaymentSuccess = useCallback(
-    async (paymentIntentId: string) => {
-      if (orderId) {
-        const response = await fetch(`/api/payments/confirm/${orderId}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ paymentIntentId }),
-        });
-        const data = await readApiResponse(response);
-        if (!response.ok) {
-          setApiError(typeof data.error === "string" ? data.error : t("checkout.err_unexpected"));
-          return;
-        }
-      }
-      clearCart();
-      setStep("confirm");
-    },
-    [orderId, clearCart, t]
-  );
+  }, [checkoutReference, hasUpcomingItems, info, isPickupOnly, purchasableItems, selectedShippingRate, shippingRates.length, shopEnabled, t, clearCart, total]);
 
   // Redirect if cart empty
-  if (items.length === 0 && step !== "confirm") {
+  if (purchasableItems.length === 0 && step !== "confirm") {
     return (
       <div className="min-h-screen bg-background pt-32 pb-20 flex items-center justify-center">
         <div className="text-center px-6">
@@ -305,6 +246,14 @@ export default function Checkout() {
 
   // Confirmation screen
   if (step === "confirm") {
+    const formattedOrderId = orderNumber ?? (orderId ? `ORD-${String(orderId).padStart(4, "0")}` : "—");
+    // Store prefill data in sessionStorage so TrackOrder can auto-submit without exposing email in URL
+    if (formattedOrderId !== "—" && info.email) {
+      try {
+        sessionStorage.setItem("iron-track-prefill", JSON.stringify({ orderId: formattedOrderId, email: info.email }));
+      } catch { /* sessionStorage unavailable — manual entry works */ }
+    }
+    const trackUrl = "/track-order";
     return (
       <div className="min-h-screen bg-background pt-32 pb-20 flex items-center justify-center">
         <div className="text-center max-w-lg px-6">
@@ -316,23 +265,55 @@ export default function Checkout() {
           </h1>
           <div className="bg-card border border-border p-6 text-left mb-10 space-y-3 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_order", { id: orderId ?? "—" })}</span>
-                  <span className="font-bold text-primary">{orderId ?? "—"}</span>
+              <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_order")}</span>
+              <span className="font-bold text-primary font-mono">{formattedOrderId}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_total")}</span>
-                  <span className="font-bold">${displayTotal.toFixed(2)}</span>
+              <span className="font-bold">${displayTotal.toFixed(2)}</span>
             </div>
+            {pickupReservation && (
+              <div className="border-t border-border pt-3 text-sm text-primary font-bold">
+                {t("checkout.pickup_payment_pending")}
+              </div>
+            )}
+            {pickupReservation && pickupReadyAt && pickupExpiresAt && (
+              <div className="border-t border-border pt-3 space-y-2 text-sm">
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_pickup_ready")}</span>
+                  <span className="font-bold text-right"><PickupDate value={pickupReadyAt} /></span>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_pickup_expires")}</span>
+                  <span className="font-bold text-right"><PickupDate value={pickupExpiresAt} /></span>
+                </div>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_email")}</span>
               <span className="font-bold truncate ml-4">{info.email}</span>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground mb-8">{t("checkout.confirmed_next")}</p>
+            {pickupReservation && (
+              <div className="mb-10">
+                <PickupTicket
+                  orderNumber={formattedOrderId}
+                  customerName={`${info.firstName} ${info.lastName}`.trim()}
+                  customerEmail={info.email}
+                  items={pickupTicketItems}
+                  total={displayTotal}
+                  createdAt={pickupTicketDate}
+                   pickupReadyAt={pickupReadyAt}
+                   pickupExpiresAt={pickupExpiresAt}
+                  paymentStatus="pay_at_pickup"
+                />
+              </div>
+            )}
+          <p className="text-sm text-muted-foreground mb-8">{t(pickupReservation ? "checkout.confirmed_next_pickup" : "checkout.confirmed_next")}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/portfolio">
+            <Link href={trackUrl}>
               <Button className="rounded-none h-12 px-8 bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-xs font-bold">
-                {t("quote.btn_view_work")}
+                {t("checkout.confirmed_track")}
               </Button>
             </Link>
             <Link href="/">
@@ -359,13 +340,12 @@ export default function Checkout() {
           <div className="lg:col-span-2 space-y-8">
             {/* Step tabs */}
             <div className="flex border-b border-border">
-              {(["info", "payment"] as const).map((s, i) => (
+              {(["info"] as const).map((s, i) => (
                 <button key={s}
-                  onClick={() => s === "info" && step === "payment" && setStep("info")}
                   className={`flex-1 py-4 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${
                     step === s ? "border-primary text-primary" : "border-transparent text-muted-foreground"
-                  } ${s === "info" && step === "payment" ? "cursor-pointer" : "cursor-default"}`}>
-                  {i + 1}. {s === "info" ? t("checkout.step_info") : t("checkout.step_payment")}
+                  } cursor-default`}>
+                  {i + 1}. {t("checkout.step_info")}
                 </button>
               ))}
             </div>
@@ -388,14 +368,27 @@ export default function Checkout() {
                   ))}
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{t("checkout.address")}</label>
-                  <Input required value={info.address} onChange={(e) => updateInfo("address", e.target.value)}
-                    className="h-14 bg-background border-border rounded-none focus-visible:ring-primary text-base"
-                    placeholder={t("checkout.street")} />
-                </div>
+                {isPickupOnly ? (
+                  <div className="border border-primary/30 bg-primary/5 p-5 text-sm text-muted-foreground">
+                    <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">{t("checkout.pickup_title")}</p>
+                    <p>{t("checkout.pickup_description")}</p>
+                    <div className="mt-4 border-2 border-primary bg-primary/10 p-4 text-foreground">
+                      <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-primary inline-flex items-center gap-2">
+                        <MapPin className="w-4 h-4" /> {t("checkout.pickup_address_label")}
+                      </p>
+                      <p className="font-display text-lg font-bold uppercase tracking-wide mt-2">{t("checkout.pickup_address")}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{t("checkout.address")}</label>
+                    <Input required value={info.address} onChange={(e) => updateInfo("address", e.target.value)}
+                      className="h-14 bg-background border-border rounded-none focus-visible:ring-primary text-base"
+                      placeholder={t("checkout.street")} />
+                  </div>
+                )}
 
-                <div className="grid grid-cols-3 gap-4">
+                {!isPickupOnly && <div className="grid grid-cols-3 gap-4">
                   {[
                     { k: "city", labelKey: "checkout.city", placeholder: "Tampa" },
                     { k: "state", labelKey: "checkout.state", placeholder: "FL" },
@@ -407,7 +400,7 @@ export default function Checkout() {
                         className="h-14 bg-background border-border rounded-none focus-visible:ring-primary text-base" />
                     </div>
                   ))}
-                </div>
+                </div>}
 
                 <div className="space-y-2">
                   <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{t("checkout.notes")}</label>
@@ -441,59 +434,32 @@ export default function Checkout() {
                 )}
                 {shippingMessage && <p className="text-xs text-muted-foreground border border-border p-3">{shippingMessage}</p>}
 
+                {!isPickupOnly && (
+                  <div className="border border-border bg-card p-5 text-sm text-muted-foreground">
+                    <div className="flex items-start gap-3">
+                      <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                      <div>
+                        <p className="font-bold uppercase tracking-widest text-xs text-foreground">{t("checkout.payment_unavailable")}</p>
+                        <p className="mt-2">{t("checkout.payment_unavailable")}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <Button onClick={handleContinueToPayment}
-                  disabled={loading || stripeConfigured !== true || !info.firstName || !info.lastName || !info.email || !info.phone || !info.address}
+                  disabled={hasUpcomingItems || loading || shopEnabled !== true || !isPickupOnly || !info.firstName || !info.lastName || !info.email || !info.phone}
                   className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
                   {loading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <span className="flex items-center gap-2">
-                      <CreditCard className="w-4 h-4" /> {t("checkout.continue_payment")}
+                      <MessageCircle className="w-4 h-4" /> {t("checkout.pickup_request")}
                     </span>
                   )}
                 </Button>
               </div>
             )}
 
-            {/* Step 2: Payment */}
-            {step === "payment" && (
-              <div className="space-y-6">
-                {stripeConfigured === false ? (
-                  <div className="p-6 border border-border bg-card text-muted-foreground text-sm space-y-2">
-                    <p className="font-bold uppercase tracking-widest text-xs text-foreground">{t("checkout.stripe_unavailable_title")}</p>
-                    <p>{t("checkout.stripe_unavailable_message")}</p>
-                  </div>
-                ) : stripeConfigured === null || !stripePromise || !clientSecret ? (
-                  <div className="flex items-center justify-center py-12">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                  </div>
-                ) : (
-                  <Elements
-                    stripe={stripePromise}
-                    options={{
-                      appearance: {
-                        theme: "night",
-                        variables: {
-                          colorPrimary: "#f97316",
-                          colorBackground: "#0a0a0a",
-                          colorText: "#ffffff",
-                          colorDanger: "#ef4444",
-                          fontFamily: "Inter, sans-serif",
-                          borderRadius: "0px",
-                          spacingUnit: "4px",
-                        },
-                      },
-                    }}
-                  >
-                    <StripePaymentForm
-                      onSuccess={handlePaymentSuccess}
-                      total={total}
-                      clientSecret={clientSecret}
-                    />
-                  </Elements>
-                )}
-              </div>
-            )}
           </div>
 
           {/* Order Summary */}
@@ -501,7 +467,7 @@ export default function Checkout() {
             <div className="bg-card border border-border p-6 sticky top-32">
               <h2 className="text-sm font-bold uppercase tracking-widest mb-6">{t("cart.order_summary")}</h2>
               <div className="space-y-4 mb-6">
-                {items.map((item) => (
+                {purchasableItems.map((item) => (
                   <div key={item.id} className="flex justify-between items-start text-sm">
                     <div className="min-w-0 mr-4">
                       <div className="font-bold truncate">{item.name}</div>
@@ -518,10 +484,12 @@ export default function Checkout() {
                   <span className="text-muted-foreground uppercase tracking-widest">{t("cart.subtotal")}</span>
                   <span className="font-bold">${subtotal.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground uppercase tracking-widest">{t("cart.tax")}</span>
-                  <span className="font-bold">${tax.toFixed(2)}</span>
-                </div>
+                {!isPickupOnly && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground uppercase tracking-widest">{t("cart.tax")}</span>
+                    <span className="font-bold">${tax.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between border-t border-border pt-2 mt-2">
                   <span className="font-bold uppercase tracking-widest">{t("cart.total_due")}</span>
                   <span className="font-bold text-primary text-lg">${total.toFixed(2)}</span>

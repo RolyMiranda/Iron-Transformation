@@ -3,9 +3,10 @@ import express, { type Express } from "express";
 import cors, { type CorsOptions } from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
+import { publicPortfolioRouter } from "./routes/portfolio";
+import { publicSeoRouter } from "./routes/seo";
 import { logger } from "./lib/logger";
 import { redirectMiddleware } from "./middleware/redirectMiddleware";
-import { WebhookHandlers } from "./lib/webhookHandlers";
 
 // ── CORS origin allowlist ──────────────────────────────────────────────────
 //
@@ -72,6 +73,18 @@ const corsOptions: CorsOptions = {
 const app: Express = express();
 app.disable("etag");
 
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
+
 // Dynamic HTML/API responses must always reflect the latest admin/content
 // changes. Fingerprinted static assets remain cacheable by the static host.
 app.use((req, res, next) => {
@@ -91,7 +104,7 @@ app.use(
         return {
           id: req.id,
           method: req.method,
-          url: req.url?.split("?")[0],
+          url: req.url?.split("?")[0]?.replace(/(\/wholesale\/orders\/)[^/]+/, "$1[private]"),
         };
       },
       res(res) {
@@ -103,28 +116,45 @@ app.use(
   }),
 );
 app.use(cors(corsOptions));
-
-// Stripe signs webhook payloads, so this route must receive the raw body
-// before express.json() is registered.
-app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
-  const signature = req.headers["stripe-signature"];
-  try {
-    if (!signature) {
-      res.status(400).json({ error: "Missing stripe-signature" });
-      return;
-    }
-    await WebhookHandlers.processWebhook(
-      req.body as Buffer,
-      Array.isArray(signature) ? signature[0] : signature,
-    );
-    res.status(200).json({ received: true });
-  } catch (error) {
-    logger.error({ err: error }, "Stripe webhook processing failed");
-    res.status(400).json({ error: "Webhook processing failed" });
+app.use((error: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (error instanceof Error && error.message.startsWith("CORS: origin")) {
+    res.status(403).json({ error: "Origin is not allowed" });
+    return;
   }
+  next(error);
 });
 
-app.use(express.json());
+// Ornament image analysis accepts an inline image. Parse only this endpoint
+// with a larger limit; keep the normal API body limit everywhere else.
+app.use("/api/ornament-technical-sheets/analyze-image", express.json({ limit: "12mb" }));
+// Showroom product-image classification accepts one compressed inline image.
+app.use("/api/admin/showroom/analyze-product-image", express.json({ limit: "12mb" }));
+app.use("/api/admin/showroom/analyze-portfolio-work", express.json({ limit: "12mb" }));
+// Gate design analysis accepts a small batch of compressed inline images from the admin panel.
+app.use("/api/admin/gate-catalog", express.json({ limit: "24mb" }));
+// Fence/door catalog analysis uses the same bounded batch of compressed inline images.
+// Register it before the normal JSON parser so base64 image payloads reach the analysis route.
+app.use("/api/admin/catalog-ai", express.json({ limit: "24mb" }));
+// Direct worker identity documents use the same bounded inline-image flow.
+// This must be registered before the normal JSON parser, otherwise Express
+// rejects the base64 payload at its default limit before the OCR route runs.
+app.use("/api/hiring/direct-workers/analyze-document", express.json({ limit: "12mb" }));
+// Portable admin backups can contain SEO history, catalog content, and
+// communication records. Keep the larger parser scoped to the import route;
+// all other JSON endpoints retain the normal body limit.
+app.use("/api/admin/data-backup/import", express.json({ limit: "2mb" }));
+// Replay chunks are bounded by the route handler but can contain a batch of
+// rrweb events larger than the default 100 KB parser limit. Keep this parser
+// scoped to public replay ingestion; no event payload is logged.
+app.use("/api/analytics/replay/chunks", express.json({ limit: "256kb" }));
+// End-of-call reports include transcript text, so accept a bounded larger
+// payload for Vapi without increasing limits for unrelated JSON endpoints.
+app.use("/api/voice/vapi/webhook", express.json({ limit: "2mb" }));
+app.use(express.json({
+  verify: (req, _res, buffer) => {
+    (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
+  },
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(process.env.SESSION_SECRET));
 
@@ -134,6 +164,15 @@ app.use(cookieParser(process.env.SESSION_SECRET));
 app.get("/api", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
+
+// Public portfolio data uses a non-API path so JSON feeds are not mistaken for
+// indexable page URLs. Keep the /api routes for generated clients/admin
+// compatibility, but mark this public data surface as non-indexable.
+app.use("/data", (req, res, next) => {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  next();
+}, publicPortfolioRouter);
+app.use(publicSeoRouter);
 
 // 301 redirects — must be before the API router so they fire on any path
 app.use(redirectMiddleware);

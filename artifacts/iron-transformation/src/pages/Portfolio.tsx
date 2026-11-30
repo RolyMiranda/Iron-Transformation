@@ -1,19 +1,39 @@
+import { englishImageAlt } from "@/lib/englishImageAlt";
 import { useState } from "react";
 import { Link } from "wouter";
-import { useListPortfolio } from "@workspace/api-client-react";
+import { useGetPublicMapSettings, useListPortfolio, useListPublishedMapProjects } from "@workspace/api-client-react";
 import { ArrowRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/hooks/useSEO";
 import { projectPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
 import { ImagePreview } from "@/components/ImagePreview";
+import CompletedProjectsMap from "@/components/CompletedProjectsMap";
+import { portfolioCoverImage } from "@/lib/portfolioImages";
+import { trackEvent } from "@/lib/analytics";
+import { portfolioTitle } from "@/lib/portfolioCopy";
+
+function quoteServiceForProject(project: { type?: string | null; collectionSlugs?: string[] | null }) {
+  const collection = project.collectionSlugs?.find((slug) =>
+    ["gates", "iron-doors", "stairs", "railings", "fencing"].includes(slug),
+  );
+  if (collection) return collection;
+  const type = project.type?.toLowerCase() ?? "";
+  if (type.includes("door")) return "iron-doors";
+  if (type.includes("gate")) return "gates";
+  if (type.includes("stair")) return "stairs";
+  if (type.includes("rail")) return "railings";
+  if (type.includes("fence")) return "fencing";
+  return "ironwork";
+}
 
 export default function Portfolio() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language?.startsWith("es") ? "es" : "en";
   useSEO({
-    title: "Portfolio – Custom Iron Fabrication Projects Across Florida",
+    title: "Portfolio – Custom Iron Fabrication Projects",
     description:
-      "See our completed custom iron projects across Florida — railings, driveway gates, iron entry doors, fences, and ornamental metalwork installed statewide from Clearwater to Miami.",
+      "Explore completed custom iron gates, railings, doors, fences, and architectural metalwork. Tell us about your project and our team will discuss the next steps with you.",
     canonical: "https://irontransformation.com/portfolio",
   });
 
@@ -25,14 +45,17 @@ export default function Portfolio() {
     type: filterType || undefined,
     city: filterCity || undefined,
   });
+  const { data: publicMapSettings } = useGetPublicMapSettings();
+  const { data: publishedMapProjects } = useListPublishedMapProjects();
 
+  const visibleProjects = projects;
   const filtered = filterStyle
-    ? projects?.filter(p => p.style?.toLowerCase().includes(filterStyle.toLowerCase()))
-    : projects;
+    ? visibleProjects?.filter(p => p.style?.toLowerCase().includes(filterStyle.toLowerCase()))
+    : visibleProjects;
 
-  const types = ["Railings", "Gates", "Doors", "Balconies", "Custom"];
-  const cities = ["Tampa", "St. Petersburg", "Clearwater", "Sarasota"];
-  const styles = ["Modern", "Classic", "Mediterranean", "Industrial", "Ornamental"];
+  const types = Array.from(new Set(visibleProjects?.map((project) => project.type).filter((type): type is string => Boolean(type)))).sort();
+  const cities = Array.from(new Set(visibleProjects?.map((project) => project.city).filter((city): city is string => Boolean(city)))).sort();
+  const styles = Array.from(new Set(visibleProjects?.map((project) => project.style).filter((style): style is string => Boolean(style)))).sort();
   const hasFilters = !!(filterType || filterCity || filterStyle);
 
   return (
@@ -48,17 +71,26 @@ export default function Portfolio() {
         {/* Filters */}
         <div className="flex flex-wrap gap-4 mb-12 items-center">
           <select className="h-12 px-4 bg-card border border-border rounded-none text-foreground uppercase tracking-widest text-xs font-bold focus:border-primary outline-none"
-            value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+             value={filterType} onChange={(e) => {
+               setFilterType(e.target.value);
+               if (e.target.value) trackEvent("portfolio_filter_used", { filter: "type", value: e.target.value });
+             }}>
             <option value="">{t("portfolio.filter_all_types")}</option>
             {types.map(t_ => <option key={t_} value={t_}>{t_}</option>)}
           </select>
           <select className="h-12 px-4 bg-card border border-border rounded-none text-foreground uppercase tracking-widest text-xs font-bold focus:border-primary outline-none"
-            value={filterCity} onChange={(e) => setFilterCity(e.target.value)}>
+             value={filterCity} onChange={(e) => {
+               setFilterCity(e.target.value);
+               if (e.target.value) trackEvent("portfolio_filter_used", { filter: "city", value: e.target.value });
+             }}>
             <option value="">{t("portfolio.filter_all_cities")}</option>
             {cities.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
           <select className="h-12 px-4 bg-card border border-border rounded-none text-foreground uppercase tracking-widest text-xs font-bold focus:border-primary outline-none"
-            value={filterStyle} onChange={(e) => setFilterStyle(e.target.value)}>
+             value={filterStyle} onChange={(e) => {
+               setFilterStyle(e.target.value);
+               if (e.target.value) trackEvent("portfolio_filter_used", { filter: "style", value: e.target.value });
+             }}>
             <option value="">{t("portfolio.filter_all_styles")}</option>
             {styles.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
@@ -89,14 +121,26 @@ export default function Portfolio() {
           ) : (
             filtered?.map((project, idx) => (
               <Link key={project.id} href={projectPath(project)}
-                className={`group block relative ${idx % 2 === 1 ? 'md:mt-24' : ''}`}>
+                 className="group relative block">
                 <div className="relative aspect-[4/3] overflow-hidden bg-card border border-border mb-6">
-                  {project.afterImages?.[0] ? (
+                  {portfolioCoverImage(project) ? (
                     <ImagePreview
-                      src={project.afterImages[0]}
-                      alt={project.title}
+                      src={portfolioCoverImage(project)!}
+                      alt={englishImageAlt(project)}
+                      descriptionEn={englishImageAlt(project)}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"
+                      share={{
+                        title: portfolioTitle(project, language),
+                        description: project.mapSeoDescription ?? project.description,
+                        url: projectPath(project),
+                      }}
+                       quoteCta={{
+                         service: quoteServiceForProject(project),
+                         project: portfolioTitle(project, language),
+                         reference: project.slug ?? project.id,
+                         pageSource: "portfolio-image",
+                       }}
                       onTriggerClick={(event) => {
                         event.preventDefault();
                         event.stopPropagation();
@@ -123,7 +167,7 @@ export default function Portfolio() {
                 </div>
                 <div className="flex justify-between items-start">
                   <div>
-                    <h3 className="text-3xl font-display font-bold uppercase tracking-tight mb-2 group-hover:text-primary transition-colors">{project.title}</h3>
+                    <h3 className="text-3xl font-display font-bold uppercase tracking-tight mb-2 group-hover:text-primary transition-colors">{portfolioTitle(project, language)}</h3>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground uppercase tracking-widest font-bold">
                       <span>{project.type}</span>
                       <span className="w-1 h-1 bg-primary rounded-full" />
@@ -138,6 +182,29 @@ export default function Portfolio() {
             ))
           )}
         </div>
+
+        {publicMapSettings?.enabled && publicMapSettings.widgetEnabled && publishedMapProjects?.length ? (
+          <section className="mt-24 border-t border-border pt-16" aria-labelledby="portfolio-map-title">
+            <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <div className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+                  {t("studio_home.map_label")}
+                </div>
+                <h2 id="portfolio-map-title" className="mt-4 text-4xl font-display font-bold uppercase tracking-tight md:text-5xl">
+                  {t("studio_home.map_title")}
+                </h2>
+                <p className="mt-4 text-lg font-light text-muted-foreground">
+                  {t("studio_home.map_sub")}
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                <MapPin className="h-4 w-4 text-primary" />
+                {t("portfolio.projects_count", { count: publishedMapProjects.length })}
+              </span>
+            </div>
+            <CompletedProjectsMap projects={publishedMapProjects} />
+          </section>
+        ) : null}
       </div>
     </div>
   );

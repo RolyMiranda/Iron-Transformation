@@ -9,6 +9,7 @@ import {
   ObjectPermission,
   setObjectAclPolicy,
 } from './objectAcl';
+import { extensionForMime } from './uploadValidation';
 
 const REPLIT_SIDECAR_ENDPOINT = 'http://127.0.0.1:1106';
 
@@ -111,7 +112,10 @@ export class ObjectStorageService {
     return new Response(webStream, { headers });
   }
 
-  async getObjectEntityUploadURL(): Promise<string> {
+  async getObjectEntityUploadURL(options: {
+    namespace?: string;
+    contentType?: string;
+  } = {}): Promise<string> {
     const privateObjectDir = this.getPrivateObjectDir();
     if (!privateObjectDir) {
       throw new Error(
@@ -120,8 +124,22 @@ export class ObjectStorageService {
       );
     }
 
-    const objectId = randomUUID();
-    const fullPath = `${privateObjectDir}/uploads/${objectId}`;
+    const namespace = options.namespace ?? 'uploads';
+    const namespaceSegments = namespace.split('/');
+    if (
+      namespaceSegments.some(
+        (segment) =>
+          !segment ||
+          segment === '.' ||
+          segment === '..' ||
+          !/^[a-z0-9-]+$/i.test(segment),
+      )
+    ) {
+      throw new Error('Invalid upload namespace');
+    }
+
+    const objectId = `${randomUUID()}${options.contentType ? extensionForMime(options.contentType) : ''}`;
+    const fullPath = `${privateObjectDir.replace(/\/+$/, '')}/${namespace}/${objectId}`;
 
     const { bucketName, objectName } = parseObjectPath(fullPath);
 
@@ -157,6 +175,15 @@ export class ObjectStorageService {
       throw new ObjectNotFoundError();
     }
     return objectFile;
+  }
+
+  async deleteObjectEntity(objectPath: string): Promise<void> {
+    try {
+      const objectFile = await this.getObjectEntityFile(objectPath);
+      await objectFile.delete({ ignoreNotFound: true });
+    } catch (error) {
+      if (!(error instanceof ObjectNotFoundError)) throw error;
+    }
   }
 
   normalizeObjectEntityPath(rawPath: string): string {

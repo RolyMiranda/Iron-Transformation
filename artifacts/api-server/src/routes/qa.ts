@@ -1,6 +1,5 @@
 import { Router, type IRouter } from "express";
 import { adminAuth } from "../middleware/adminAuth";
-import { getUncachableStripeClient } from "../lib/stripeClient";
 
 const router: IRouter = Router();
 
@@ -126,27 +125,6 @@ router.post("/admin/qa/run", adminAuth, async (_req, res): Promise<void> => {
     return "Consulta incompleta rechazada correctamente.";
   }));
 
-  checks.push(await check("stripe-webhook", "Protección del webhook Stripe", async () => {
-    const response = await requestLocal("/api/stripe/webhook", {
-      method: "POST",
-      body: "{}",
-    });
-    if (response.status !== 400) throw new Error(`Expected HTTP 400 without signature, received ${response.status}`);
-    return "Webhook exige firma Stripe antes de procesar eventos.";
-  }));
-
-  checks.push(await check("stripe-account", "Cuenta Stripe receptora", async () => {
-    const stripe = await getUncachableStripeClient();
-    const account = await stripe.accounts.retrieve(null) as unknown as {
-      id?: string;
-      livemode?: boolean;
-      charges_enabled?: boolean;
-    };
-    if (!account.id) throw new Error("Stripe account id is missing");
-    if (!account.charges_enabled) throw new Error("Stripe charges are not enabled for this account");
-    return `${account.id} · ${account.livemode ? "live" : "test"} · cargos habilitados.`;
-  }));
-
   const adminReadChecks: Array<{ id: string; label: string; path: string; summarize: (data: any) => string }> = [
     {
       id: "admin-stats",
@@ -212,7 +190,7 @@ router.post("/admin/qa/run", adminAuth, async (_req, res): Promise<void> => {
       id: "admin-connections",
       label: "Panel: conexiones",
       path: "/api/connections/status",
-      summarize: (data) => `Stripe ${data.stripe?.configured ? "conectado" : "no conectado"}.`,
+      summarize: () => "Conexiones administrativas disponibles.",
     },
     {
       id: "admin-users",

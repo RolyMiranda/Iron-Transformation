@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { MessageSquare, Phone, X } from "lucide-react";
+import { Phone, X } from "lucide-react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
+import { formatPhoneForDisplay } from "@/lib/formatPhone";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const FALLBACK_PHONE = "+1 813 797 2316";
@@ -15,6 +16,7 @@ export default function CallIntentModal() {
   const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [businessPhone, setBusinessPhone] = useState(FALLBACK_PHONE);
+  const displayPhone = formatPhoneForDisplay(businessPhone);
 
   useEffect(() => {
     if (location !== "/") return;
@@ -66,17 +68,8 @@ export default function CallIntentModal() {
 
   const phoneNumber = businessPhone.replace(/[^\d+]/g, "");
   const phoneHref = `tel:${phoneNumber}`;
-  const smsHref = `sms:${phoneNumber}?body=${encodeURIComponent(
-    "Hi, I would like to talk about a custom ironwork project.",
-  )}`;
-
   const handlePhoneClick = () => {
     trackEvent("phone_click", { page_source: "home", source: "call_intent_modal" });
-    setIsOpen(false);
-  };
-
-  const handleSmsClick = () => {
-    trackEvent("sms_click", { page_source: "home", source: "call_intent_modal" });
     setIsOpen(false);
   };
 
@@ -128,24 +121,18 @@ export default function CallIntentModal() {
         >
           <Phone className="h-5 w-5" />
           <span>
-            {t("home.call_intent.call")} <span className="ml-1 block font-display text-xl tracking-tight sm:inline sm:text-lg">{businessPhone}</span>
+            {t("home.call_intent.call")}{" "}
+            <span className="ml-1 block whitespace-nowrap font-sans text-[0.95em] font-semibold tabular-nums tracking-[0.02em] sm:inline">
+              {displayPhone}
+            </span>
           </span>
         </a>
 
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <a
-            href={smsHref}
-            onClick={handleSmsClick}
-            className="inline-flex min-h-12 items-center justify-center gap-2 border border-border px-3 text-center text-[10px] font-bold uppercase tracking-[0.1em] transition-colors hover:border-primary hover:text-primary"
-            data-testid="link-call-intent-sms"
-          >
-            <MessageSquare className="h-4 w-4" />
-            {t("home.call_intent.text")}
-          </a>
+        <div className="mt-3">
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            className="min-h-12 border border-border px-3 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+            className="min-h-12 w-full border border-border px-3 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
             data-testid="button-continue-browsing"
           >
             {t("home.call_intent.continue")}
