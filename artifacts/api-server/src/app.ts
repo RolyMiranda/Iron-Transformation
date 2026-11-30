@@ -179,4 +179,26 @@ app.use(redirectMiddleware);
 
 app.use("/api", router);
 
+app.use((error: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+
+  const path = req.originalUrl.split("?")[0];
+  if (path !== "/api" && !path.startsWith("/api/")) {
+    next(error);
+    return;
+  }
+
+  const statusValue = error && typeof error === "object" && "status" in error
+    ? Number((error as { status?: unknown }).status)
+    : 500;
+  const status = Number.isInteger(statusValue) && statusValue >= 400 && statusValue <= 599 ? statusValue : 500;
+  req.log.error({ err: error, status }, "Unhandled API request error");
+  res.status(status).json({
+    error: status >= 500 ? "Internal server error" : error instanceof Error ? error.message : "Invalid request",
+  });
+});
+
 export default app;
